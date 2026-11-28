@@ -1,6 +1,9 @@
 import { expect, Page, test } from '@playwright/test';
 
-import { captureEvidence } from '../../helpers/evidence';
+import {
+  captureEvidence,
+  isEvidenceCaptureEnabled,
+} from '../../helpers/evidence';
 import { mockApiRoute } from '../../helpers/route';
 import { seedMockAuthSession } from '../../helpers/session';
 
@@ -557,7 +560,7 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
     expect(putProfileCalled).toBe(false);
   });
 
-  test('Mentee 造訪 /profile/card → 顯示翻面小卡與「開始尋找導師」、「前往個人頁」導向', async ({
+  test('Mentee 造訪 /profile/card → 鍵盤翻卡、焦點框和減少動態', async ({
     page,
   }) => {
     await seedProfileUser(page, false);
@@ -587,23 +590,128 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
       'Frontend Engineer'
     );
 
-    const flip = page.getByRole('button', { name: '翻轉學員小卡查看歡迎語' });
-    await flip.focus();
+    const flip = page.getByRole('button', { name: '顯示學員小卡背面' });
+    const front = page.getByTestId('mentee-card-front');
+    const back = page.getByTestId('mentee-card-back');
+    await captureEvidence(page, 'mentee-card-front', { fullPage: true });
+    await flip.click();
+    await expect(back).toHaveAttribute('aria-hidden', 'false');
+    await captureEvidence(page, 'mentee-card-back', { fullPage: true });
+    await flip.click();
+    if (isEvidenceCaptureEnabled()) {
+      const originalViewport = page.viewportSize()!;
+      await page.setViewportSize({ width: 390, height: 844 });
+      await captureEvidence(page, 'mentee-card-front', { fullPage: true });
+      await flip.click();
+      await expect(back).toHaveAttribute('aria-hidden', 'false');
+      await captureEvidence(page, 'mentee-card-back', { fullPage: true });
+      await flip.click();
+      await page.setViewportSize(originalViewport);
+    }
+
+    // Capture the normal focus indicator before switching to forced colors.
+    await page.emulateMedia({
+      forcedColors: 'none',
+      reducedMotion: 'no-preference',
+    });
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Shift+Tab');
     await expect(flip).toBeFocused();
+    const focusFrame = flip.locator('../..');
+    await focusFrame.evaluate((node) =>
+      node.scrollIntoView({ block: 'center' })
+    );
+    await captureEvidence(page, 'mentee-card-focus-front', {
+      locator: focusFrame,
+      preserveMotionStyles: true,
+    });
     await flip.press('Space');
-    const flipBack = page.getByRole('button', { name: '翻回學員小卡正面' });
-    await expect(flipBack).toBeFocused();
-    await expect(flipBack).toHaveAttribute('aria-pressed', 'true');
-    await flipBack.press('Enter');
+    await expect(flip).toBeFocused();
+    await expect(flip).toHaveAttribute('aria-pressed', 'true');
+    await captureEvidence(page, 'mentee-card-focus-back', {
+      locator: focusFrame,
+      preserveMotionStyles: true,
+    });
+    await flip.press('Enter');
     await expect(flip).toHaveAttribute('aria-pressed', 'false');
 
-    const profileBtn = page.getByRole('button', { name: '前往個人頁' });
-    await profileBtn.click();
-    await expect(page).toHaveURL(`/profile/${USER_ID}`, { timeout: 15_000 });
+    // Box shadows disappear in forced colors, but the outline must remain.
+    await page.emulateMedia({
+      forcedColors: 'active',
+      reducedMotion: 'reduce',
+    });
+    await expect(flip).toHaveCSS('outline-style', 'solid');
+    await expect(flip).toHaveCSS('outline-width', '2px');
+    await expect(front).toBeVisible();
+    await expect(back).toBeHidden();
+    const turningLayer = front.locator('..');
+    await expect(turningLayer).toHaveCSS('transition-duration', '0s');
+    await flip.press('Space');
+    await expect(flip).toBeFocused();
+    await expect(flip).toHaveAttribute('aria-pressed', 'true');
+    await expect(flip).toHaveCSS('outline-width', '2px');
+    await expect(turningLayer).toHaveCSS('transform', 'none');
+    await expect(front).toBeHidden();
+    await expect(back).toBeVisible();
+    await flip.press('Enter');
+    await expect(flip).toHaveAttribute('aria-pressed', 'false');
+    await expect(front).toBeVisible();
+    await page.emulateMedia({
+      forcedColors: 'none',
+      reducedMotion: 'no-preference',
+    });
+  });
+
+  test('Mentee 完成頁的兩個按鈕導向個人頁與導師列表', async ({ page }) => {
+    await seedProfileUser(page, false);
+    await mockDropdowns(page);
+    await mockApiRoute(
+      page,
+      new RegExp(`/v1/mentors/${USER_ID}/zh_TW/profile`),
+      {
+        body: makeProfile({ isMentor: false }),
+      }
+    );
+    await page.goto('/profile/card');
+    await page.getByRole('button', { name: '前往個人頁' }).click();
+    await expect(page).toHaveURL(`/profile/${USER_ID}`, { timeout: 30_000 });
 
     await page.goto('/profile/card');
     await page.getByRole('button', { name: '開始尋找導師' }).click();
-    await expect(page).toHaveURL('/mentor-pool', { timeout: 15_000 });
+    await expect(page).toHaveURL('/mentor-pool', { timeout: 30_000 });
+  });
+
+  test('學員長姓名在手機上換行且不會截斷', async ({ page }) => {
+    const name = '陳大明亞歷山大安東尼Christopher';
+    await page.setViewportSize({ width: 320, height: 844 });
+    await seedProfileUser(page, false);
+    await mockDropdowns(page);
+    await mockApiRoute(
+      page,
+      new RegExp(`/v1/mentors/${USER_ID}/zh_TW/profile`),
+      {
+        body: makeProfile({ name, isMentor: false }),
+      }
+    );
+    await page.goto('/profile/card');
+    const heading = page.getByRole('heading', { name, exact: true });
+    await expect(heading).toBeVisible();
+    await expect
+      .poll(() =>
+        heading.evaluate((node) => {
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          return new Set(Array.from(range.getClientRects(), (rect) => rect.top))
+            .size;
+        })
+      )
+      .toBeGreaterThan(1);
+    await expect
+      .poll(() =>
+        heading.evaluate((node) => node.scrollWidth <= node.clientWidth)
+      )
+      .toBe(true);
+    await captureEvidence(page, 'mentee-card-long-name', { fullPage: true });
   });
 
   test('Mentor 造訪 /profile/card → 顯示 D-2 Mentor 資料已建立完成翻面小卡，點擊「前往導師頁」導向 /profile/:id', async ({

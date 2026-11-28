@@ -305,7 +305,7 @@ test('complete single-page Mentee onboarding → saves default_1 avatar & single
   await captureEvidence(page, 'mentee-onboarding-completed-card-mobile', {
     fullPage: true,
   });
-  await page.getByRole('button', { name: '翻轉學員小卡查看歡迎語' }).click();
+  await page.getByRole('button', { name: '顯示學員小卡背面' }).click();
   await expect(page.getByTestId('mentee-card-back')).toHaveAttribute(
     'aria-hidden',
     'false'
@@ -314,7 +314,7 @@ test('complete single-page Mentee onboarding → saves default_1 avatar & single
   await captureEvidence(page, 'mentee-onboarding-completed-card-back-mobile', {
     fullPage: true,
   });
-  await page.getByRole('button', { name: '翻回學員小卡正面' }).click();
+  await page.getByRole('button', { name: '顯示學員小卡背面' }).click();
   await expect(page.getByTestId('mentee-card-front')).toHaveAttribute(
     'aria-hidden',
     'false'

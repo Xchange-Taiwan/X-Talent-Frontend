@@ -84,7 +84,13 @@ function WelcomeFlipCard({
       : '';
   const metaParts = [resolvedLocation, formattedExp].filter(Boolean);
 
-  const latestRole = isMentee ? resolveMenteeLatestRole(userData) : null;
+  const latestRole = isMentee
+    ? resolveMenteeLatestRole({
+        workExperiences: userData.workExperiences?.filter(
+          ({ job, company }) => job.trim() && company.trim()
+        ),
+      })
+    : null;
   const menteeRoleLine =
     latestRole?.jobTitle && latestRole.company
       ? `${latestRole.jobTitle}\nat ${latestRole.company}`
@@ -97,207 +103,207 @@ function WelcomeFlipCard({
   const roleLine = isMentee ? menteeRoleLine : mentorRoleLine;
 
   return (
-    <div
-      className={cn(
-        'mx-auto w-full max-w-[368px] p-2 [perspective:1200px]',
-        className
-      )}
-    >
-      <div
-        className={cn(
-          'group relative block min-h-[476px] w-full rounded-3xl text-left transition-transform duration-500 [transform-style:preserve-3d]',
-          isFlipped ? '[transform:rotateY(180deg)]' : '-rotate-1 hover:rotate-0'
-        )}
-      >
+    <div className={cn('mx-auto w-full max-w-[368px] p-2', className)}>
+      <div className="group relative isolate [perspective:1200px]">
         <button
           type="button"
           data-testid={`${variant}-welcome-flip-card`}
           aria-pressed={isFlipped}
-          aria-label={
-            isFlipped
-              ? `翻回${roleLabel}小卡正面`
-              : `翻轉${roleLabel}小卡查看歡迎語`
-          }
+          aria-label={`顯示${roleLabel}小卡背面`}
           onClick={() => setIsFlipped((prev) => !prev)}
-          className={cn(
-            FOCUS_RING_NO_OFFSET_CLASSES,
-            'absolute inset-0 z-10 cursor-pointer rounded-3xl bg-transparent'
-          )}
+          className="text-text-primary absolute inset-0 z-0 cursor-pointer rounded-3xl bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current forced-colors:focus-visible:outline-[Highlight]"
         />
-
         <div
-          data-testid={`${variant}-card-front`}
-          aria-hidden={isFlipped}
           className={cn(
-            'border-background-border bg-background-white pointer-events-none flex min-h-[476px] w-full flex-col justify-between overflow-hidden rounded-3xl border shadow-lg [backface-visibility:hidden]'
+            'pointer-events-none relative z-10 min-h-[476px] w-full rounded-3xl text-left [transform-style:preserve-3d] motion-safe:transition-transform motion-safe:duration-500',
+            isFlipped
+              ? 'motion-safe:[transform:rotateY(180deg)]'
+              : 'motion-safe:-rotate-1 motion-safe:group-focus-within:rotate-0 motion-safe:group-hover:rotate-0'
           )}
         >
-          <div>
-            <div className="from-auth-gradient-1 via-auth-gradient-2/60 to-auth-gradient-3 relative flex h-28 items-start justify-between bg-gradient-to-br px-6 pt-5">
-              <Image
-                src={LogoImgUrl}
-                alt="X-Talent"
-                width={92}
-                height={18}
-                className="h-[18px] w-auto"
-              />
-              <span className="bg-background-white/90 text-text-primary text-11 inline-flex items-center rounded-full px-3 py-1 font-bold tracking-wider uppercase shadow-xs">
-                {isMentee ? 'MENTEE' : 'MENTOR'}
-              </span>
-            </div>
+          <div
+            data-testid={`${variant}-card-front`}
+            aria-hidden={isFlipped}
+            className={cn(
+              'border-background-border bg-background-white pointer-events-none flex min-h-[476px] w-full flex-col justify-between overflow-hidden rounded-3xl border shadow-lg [backface-visibility:hidden]',
+              isFlipped && 'motion-reduce:invisible'
+            )}
+          >
+            <div>
+              <div className="from-auth-gradient-1 via-auth-gradient-2/60 to-auth-gradient-3 relative flex h-28 items-start justify-between bg-gradient-to-br px-6 pt-5">
+                <Image
+                  src={LogoImgUrl}
+                  alt="X-Talent"
+                  width={92}
+                  height={18}
+                  className="h-[18px] w-auto"
+                />
+                <span className="bg-background-white/90 text-text-primary text-11 inline-flex items-center rounded-full px-3 py-1 font-bold tracking-wider uppercase shadow-xs">
+                  {isMentee ? 'MENTEE' : 'MENTOR'}
+                </span>
+              </div>
 
-            <div
-              data-clarity-mask={isMentee ? 'true' : undefined}
-              className="border-background-white bg-background-white relative mx-auto -mt-11 size-[84px] overflow-hidden rounded-full border-4 shadow-sm"
-            >
-              <Image
-                src={avatarSrc}
-                alt={`Avatar of ${userData.name}`}
-                fill
-                sizes="84px"
-                className="object-cover"
-              />
-            </div>
+              <div
+                data-clarity-mask={isMentee ? 'true' : undefined}
+                className="border-background-white bg-background-white relative mx-auto -mt-11 size-[84px] overflow-hidden rounded-full border-4 shadow-sm"
+              >
+                <Image
+                  src={avatarSrc}
+                  alt={`Avatar of ${userData.name}`}
+                  fill
+                  sizes="84px"
+                  className="object-cover"
+                />
+              </div>
 
-            <div
-              data-clarity-mask={isMentee ? 'true' : undefined}
-              className="px-6 pt-3 pb-5 text-center"
-            >
-              <h2 className="text-text-primary truncate text-2xl font-bold">
-                {userData.name}
-              </h2>
+              <div
+                data-clarity-mask={isMentee ? 'true' : undefined}
+                className="px-6 pt-3 pb-5 text-center"
+              >
+                <h2
+                  className={cn(
+                    'text-text-primary text-2xl font-bold',
+                    isMentee ? '[overflow-wrap:anywhere]' : 'truncate'
+                  )}
+                >
+                  {userData.name}
+                </h2>
 
-              {roleLine && (
-                <p className="text-text-secondary mt-1.5 text-xs leading-relaxed font-medium whitespace-pre-line">
-                  {roleLine}
-                </p>
-              )}
-
-              {interestPositions.length > 0 && (
-                <div className="mt-5">
-                  <p className="text-text-secondary text-xs font-semibold">
-                    有興趣多了解的職位方向
+                {roleLine && (
+                  <p className="text-text-secondary mt-1.5 text-xs leading-relaxed font-medium whitespace-pre-line">
+                    {roleLine}
                   </p>
-                  <div className="mt-2 flex flex-wrap justify-center gap-2">
-                    {interestPositions.map((position, index) => (
+                )}
+
+                {interestPositions.length > 0 && (
+                  <div className="mt-5">
+                    <p className="text-text-secondary text-xs font-semibold">
+                      有興趣多了解的職位方向
+                    </p>
+                    <div className="mt-2 flex flex-wrap justify-center gap-2">
+                      {interestPositions.map((position, index) => (
+                        <span
+                          key={`${position.subject_group}-${index}`}
+                          className="bg-brand-50 text-brand-700 inline-flex max-w-full items-center rounded-full px-3 py-1 text-xs font-medium [overflow-wrap:anywhere]"
+                        >
+                          {position.subject}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {!isMentee && userData.about?.trim() && (
+                  <p className="text-text-secondary mt-4 line-clamp-2 text-left text-xs leading-relaxed">
+                    {userData.about}
+                  </p>
+                )}
+
+                {!isMentee && servicesSummary && (
+                  <p className="text-brand-700 mt-4 text-xs font-semibold">
+                    {servicesSummary}
+                  </p>
+                )}
+
+                {!isMentee && skills.length > 0 && (
+                  <div className="mt-3 flex flex-wrap justify-center gap-2">
+                    {skills.map((skill, idx) => (
                       <span
-                        key={`${position.subject_group}-${index}`}
-                        className="bg-brand-50 text-brand-700 inline-flex max-w-full items-center rounded-full px-3 py-1 text-xs font-medium [overflow-wrap:anywhere]"
+                        key={`${skill.subject_group}-${idx}`}
+                        className="bg-brand-50 text-brand-700 inline-flex items-center rounded-full px-3 py-1 text-xs font-medium"
                       >
-                        {position.subject}
+                        {skill.subject}
                       </span>
                     ))}
                   </div>
-                </div>
-              )}
+                )}
 
-              {!isMentee && userData.about?.trim() && (
-                <p className="text-text-secondary mt-4 line-clamp-2 text-left text-xs leading-relaxed">
-                  {userData.about}
-                </p>
-              )}
+                {!isMentee && metaParts.length > 0 && (
+                  <div className="text-text-tertiary mt-4 inline-flex items-center justify-center gap-1.5 text-xs font-medium">
+                    <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
+                    <span>{metaParts.join(' · ')}</span>
+                  </div>
+                )}
+              </div>
+            </div>
 
-              {!isMentee && servicesSummary && (
-                <p className="text-brand-700 mt-4 text-xs font-semibold">
-                  {servicesSummary}
-                </p>
-              )}
-
-              {!isMentee && skills.length > 0 && (
-                <div className="mt-3 flex flex-wrap justify-center gap-2">
-                  {skills.map((skill, idx) => (
-                    <span
-                      key={`${skill.subject_group}-${idx}`}
-                      className="bg-brand-50 text-brand-700 inline-flex items-center rounded-full px-3 py-1 text-xs font-medium"
-                    >
-                      {skill.subject}
-                    </span>
-                  ))}
-                </div>
-              )}
-
-              {!isMentee && metaParts.length > 0 && (
-                <div className="text-text-tertiary mt-4 inline-flex items-center justify-center gap-1.5 text-xs font-medium">
-                  <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
-                  <span>{metaParts.join(' · ')}</span>
-                </div>
+            <div className="border-background-border border-t px-6 py-3.5 text-center">
+              {onEditProfile ? (
+                <button
+                  type="button"
+                  tabIndex={isFlipped ? -1 : 0}
+                  disabled={isFlipped}
+                  onClick={() => {
+                    if (!isFlipped) onEditProfile();
+                  }}
+                  className={cn(
+                    FOCUS_RING_NO_OFFSET_CLASSES,
+                    'text-brand-700 hover:text-brand-500 relative z-20 inline-block cursor-pointer rounded-sm px-2 py-0.5 text-xs font-semibold transition-colors',
+                    !isFlipped && 'pointer-events-auto'
+                  )}
+                >
+                  編輯資料
+                </button>
+              ) : (
+                <span className="text-brand-700 text-xs font-semibold">
+                  點卡片翻面
+                </span>
               )}
             </div>
           </div>
 
-          <div className="border-background-border border-t px-6 py-3.5 text-center">
-            {onEditProfile ? (
-              <button
-                type="button"
-                tabIndex={isFlipped ? -1 : 0}
-                disabled={isFlipped}
-                onClick={() => {
-                  if (!isFlipped) onEditProfile();
-                }}
-                className={cn(
-                  FOCUS_RING_NO_OFFSET_CLASSES,
-                  'text-brand-700 hover:text-brand-500 relative z-20 inline-block cursor-pointer rounded-sm px-2 py-0.5 text-xs font-semibold transition-colors',
-                  !isFlipped && 'pointer-events-auto'
-                )}
-              >
-                編輯資料
-              </button>
-            ) : (
-              <span className="text-brand-700 text-xs font-semibold">
-                點卡片翻面
-              </span>
+          <div
+            data-testid={`${variant}-card-back`}
+            aria-hidden={!isFlipped}
+            className={cn(
+              'from-brand-800 via-brand-900 to-brand-900 text-text-white pointer-events-none absolute inset-0 flex min-h-[476px] w-full flex-col justify-between overflow-hidden rounded-3xl bg-gradient-to-br p-7 shadow-lg [backface-visibility:hidden] motion-safe:[transform:rotateY(180deg)]',
+              !isFlipped && 'motion-reduce:invisible'
             )}
-          </div>
-        </div>
-
-        <div
-          data-testid={`${variant}-card-back`}
-          aria-hidden={!isFlipped}
-          className="from-brand-800 via-brand-900 to-brand-900 text-text-white pointer-events-none absolute inset-0 flex min-h-[476px] w-full [transform:rotateY(180deg)] flex-col justify-between overflow-hidden rounded-3xl bg-gradient-to-br p-7 shadow-lg [backface-visibility:hidden]"
-        >
-          <div
-            aria-hidden="true"
-            className="border-background-white/10 pointer-events-none absolute top-1/2 -right-24 size-[340px] -translate-y-1/2 rounded-full border-[22px]"
-          />
-          <div
-            aria-hidden="true"
-            className="border-background-white/5 pointer-events-none absolute top-1/2 -right-14 size-[236px] -translate-y-1/2 rounded-full border-[14px]"
-          />
-
-          <div className="relative z-10 flex items-center justify-between">
-            <Image
-              src={LogoImgUrl}
-              alt="X-Talent"
-              width={96}
-              height={19}
-              className="h-[19px] w-auto brightness-0 invert"
-            />
-          </div>
-
-          <div className="relative z-10 my-6 space-y-3">
-            <p className="text-brand-200/80 text-11 font-semibold tracking-widest uppercase">
-              WELCOME TO X-TALENT
-            </p>
-            <p className="sm:text-28 text-2xl leading-snug font-bold">
-              很高興，
-              <br />
-              有你一起。
-            </p>
-            <p className="text-text-white/80 pt-1 text-sm leading-relaxed">
-              讓經驗成為連結，
-              <br />
-              陪伴下一段成長。
-            </p>
-          </div>
-
-          <div className="border-background-white/15 relative z-10 flex items-center justify-between border-t pt-4">
-            <span className="text-text-white/85 text-xs font-medium tracking-wide">
-              X-Talent {isMentee ? 'Mentee' : 'Mentor'}
-            </span>
-            <RotateCcw
-              className="text-text-white/75 size-4 shrink-0"
+          >
+            <div
               aria-hidden="true"
+              className="border-background-white/10 pointer-events-none absolute top-1/2 -right-24 size-[340px] -translate-y-1/2 rounded-full border-[22px]"
             />
+            <div
+              aria-hidden="true"
+              className="border-background-white/5 pointer-events-none absolute top-1/2 -right-14 size-[236px] -translate-y-1/2 rounded-full border-[14px]"
+            />
+
+            <div className="relative z-10 flex items-center justify-between">
+              <Image
+                src={LogoImgUrl}
+                alt="X-Talent"
+                width={96}
+                height={19}
+                className="h-[19px] w-auto brightness-0 invert"
+              />
+            </div>
+
+            <div className="relative z-10 my-6 space-y-3">
+              <p className="text-brand-200/80 text-11 font-semibold tracking-widest uppercase">
+                WELCOME TO X-TALENT
+              </p>
+              <p className="sm:text-28 text-2xl leading-snug font-bold">
+                很高興，
+                <br />
+                有你一起。
+              </p>
+              <p className="text-text-white/80 pt-1 text-sm leading-relaxed">
+                讓經驗成為連結，
+                <br />
+                陪伴下一段成長。
+              </p>
+            </div>
+
+            <div className="border-background-white/15 relative z-10 flex items-center justify-between border-t pt-4">
+              <span className="text-text-white/85 text-xs font-medium tracking-wide">
+                X-Talent {isMentee ? 'Mentee' : 'Mentor'}
+              </span>
+              <RotateCcw
+                className="text-text-white/75 size-4 shrink-0"
+                aria-hidden="true"
+              />
+            </div>
           </div>
         </div>
       </div>

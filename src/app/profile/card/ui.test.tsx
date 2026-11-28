@@ -78,11 +78,11 @@ describe('ProfileCardUI', () => {
     }
     expect(screen.queryByText('產品經理')).not.toBeInTheDocument();
 
-    const flip = screen.getByRole('button', { name: '翻轉學員小卡查看歡迎語' });
+    const flip = screen.getByRole('button', { name: '顯示學員小卡背面' });
     expect(flip).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(flip);
     expect(
-      screen.getByRole('button', { name: '翻回學員小卡正面' })
+      screen.getByRole('button', { name: '顯示學員小卡背面' })
     ).toHaveAttribute('aria-pressed', 'true');
     expect(
       screen.queryByRole('heading', { name: 'Alice Chen' })
@@ -98,6 +98,19 @@ describe('ProfileCardUI', () => {
     expect(
       screen.queryByRole('button', { name: '成為導師' })
     ).not.toBeInTheDocument();
+  });
+
+  it('shows the latest complete work entry when a newer one has no company', () => {
+    const older = mockUserData.workExperiences![0];
+    renderCompletion({
+      ...mockUserData,
+      workExperiences: [
+        { ...older, job: 'Designer', company: ' ', job_period_start: '2025' },
+        { ...older, job_period_end: '2024' },
+      ],
+    });
+    expect(screen.getByText(/Frontend Engineer\s+at XChange/)).toBeVisible();
+    expect(screen.queryByText('Designer')).not.toBeInTheDocument();
   });
 
   it('omits missing work experience and optional interest tags while keeping the default illustration', () => {
@@ -121,7 +134,7 @@ describe('ProfileCardUI', () => {
       screen.getByRole('heading', { name: 'Mentor 資料已建立完成' })
     ).toBeVisible();
     expect(
-      screen.getByRole('button', { name: '翻轉導師小卡查看歡迎語' })
+      screen.getByRole('button', { name: '顯示導師小卡背面' })
     ).toBeVisible();
     expect(
       screen.queryByRole('button', { name: '開始尋找導師' })

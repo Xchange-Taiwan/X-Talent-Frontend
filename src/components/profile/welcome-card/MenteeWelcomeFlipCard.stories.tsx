@@ -59,3 +59,16 @@ export const WithoutExperienceOrInterests: Story = {
     },
   },
 };
+
+export const LongName: Story = {
+  decorators: [
+    (Story) => (
+      <div style={{ maxWidth: 280 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  args: {
+    userData: { ...mentee, name: '陳大明亞歷山大安東尼Christopher' },
+  },
+};
