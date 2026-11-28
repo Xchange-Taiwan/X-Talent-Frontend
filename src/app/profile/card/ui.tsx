@@ -2,18 +2,16 @@
 
 import { Calendar, Check } from 'lucide-react';
 
-import { ProfileCard } from '@/components/profile/profile-card';
-import { MentorWelcomeFlipCard } from '@/components/profile/welcome-card';
+import {
+  MenteeWelcomeFlipCard,
+  MentorWelcomeFlipCard,
+} from '@/components/profile/welcome-card';
 import { Button } from '@/components/ui/button';
 import { UserType } from '@/hooks/user/user-data/useUserData';
-import { resolveAvatarDisplayUrl } from '@/lib/avatar/avatarUrl';
-import type { PersonalLink } from '@/lib/profile/socialLinks';
 
 interface Props {
   userData: UserType;
   isMentor?: boolean;
-  personalLinks?: PersonalLink[];
-  onBecomeMentor: () => void;
   onGoToMentorPool: () => void;
   onBackToProfile: () => void;
   onSetupSchedule?: () => void;
@@ -23,15 +21,12 @@ interface Props {
 export default function ProfileCardUI({
   userData,
   isMentor,
-  personalLinks,
-  onBecomeMentor,
   onGoToMentorPool,
   onBackToProfile,
   onSetupSchedule,
   onEditProfile,
 }: Props) {
   const resolvedIsMentor = isMentor ?? userData.is_mentor;
-  const resolvedPersonalLinks = personalLinks ?? userData.personalLinks;
 
   if (resolvedIsMentor) {
     return (
@@ -95,41 +90,32 @@ export default function ProfileCardUI({
   }
 
   return (
-    <div className="mx-auto w-11/12 max-w-[630px] pt-10 pb-20">
-      <div className="text-center">
-        <p className="mb-3 text-4xl font-bold">恭喜你完成個人頁面的建立！</p>
-        <p className="text-base">
-          現在你可以開始探索導師，或只需一步即可建立你的導師檔案
-        </p>
-      </div>
-
-      <div className="py-10">
-        <ProfileCard
-          name={userData.name}
-          avatarImgUrl={resolveAvatarDisplayUrl(userData.avatar, true)}
-          company={userData.company}
-          jobTitle={userData.job_title}
-          personalLinks={resolvedPersonalLinks}
-          interestedRole={userData.want_position}
-          skillEnhancementTarget={userData.want_skill}
-          talkTopic={userData.want_topic}
-        />
-      </div>
-
-      <div className="flex justify-center gap-4">
-        <Button
-          variant="outline"
-          className="grow rounded-full px-6 py-3 sm:grow-0"
-          onClick={onBecomeMentor}
+    <div className="mx-auto w-11/12 max-w-[800px] pt-10 pb-20">
+      <div className="flex items-center justify-center gap-3 text-center">
+        <span
+          aria-hidden="true"
+          className="bg-brand-50 text-brand-700 inline-flex size-8 shrink-0 items-center justify-center rounded-full"
         >
-          成為導師
+          <Check className="size-4 stroke-[2.5]" />
+        </span>
+        <h1 className="text-text-primary text-2xl font-bold">
+          學員資料建立完成
+        </h1>
+      </div>
+      <p className="text-text-secondary mt-3 text-center text-sm">
+        接下來，找一位導師聊聊吧。
+      </p>
+
+      <div className="py-8">
+        <MenteeWelcomeFlipCard userData={userData} />
+      </div>
+
+      <div className="mx-auto flex max-w-[560px] flex-wrap justify-center gap-3">
+        <Button variant="default" onClick={onGoToMentorPool}>
+          開始尋找導師
         </Button>
-        <Button
-          variant="default"
-          className="grow rounded-full px-6 py-3 sm:grow-0"
-          onClick={onGoToMentorPool}
-        >
-          開始探索 X-Talent
+        <Button variant="outline" onClick={onBackToProfile}>
+          前往個人頁
         </Button>
       </div>
     </div>

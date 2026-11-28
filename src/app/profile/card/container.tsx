@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { PageLoading } from '@/components/ui/loading-spinner';
 import { useResolvedIdentity } from '@/hooks/user/auth/useResolvedIdentity';
 import useUserData from '@/hooks/user/user-data/useUserData';
-import { getMentorOnboardingUrl, OPEN_SCHEDULE_DIALOG_KEY } from '@/lib/routes';
+import { OPEN_SCHEDULE_DIALOG_KEY } from '@/lib/routes';
 import type { TagCatalogsByBucket } from '@/types/tagCatalog';
 import type { MentorProfileVO } from '@/types/user';
 
@@ -57,7 +57,6 @@ export default function ProfileCardContainer({
   return (
     <ProfileCardUI
       userData={userData}
-      onBecomeMentor={() => router.push(getMentorOnboardingUrl(loginUserId))}
       onGoToMentorPool={() => router.push('/mentor-pool')}
       onBackToProfile={() => router.push(`/profile/${loginUserId}`)}
       onSetupSchedule={() =>

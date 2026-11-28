@@ -11,6 +11,7 @@ import type { UserType } from '@/hooks/user/user-data/useUserData';
 import { resolveAvatarDisplayUrl } from '@/lib/avatar/avatarUrl';
 import { splitExperienceDisplay } from '@/lib/mentor/mentorStats';
 import { resolveLocationLabel } from '@/lib/profile/locations';
+import { resolveMenteeLatestRole } from '@/lib/profile/profileProjection';
 import { FOCUS_RING_NO_OFFSET_CLASSES } from '@/lib/ui/focusRing';
 import { cn } from '@/lib/utils';
 
@@ -29,16 +30,34 @@ const LEGACY_SPAN_MAP: Readonly<Record<string, string>> = {
   OVER_TEN_YEARS: TotalWorkSpanEnum.OVER_TEN_YEAR,
 };
 
-export function MentorWelcomeFlipCard({
+export function MentorWelcomeFlipCard(props: MentorWelcomeFlipCardProps) {
+  return <WelcomeFlipCard {...props} variant="mentor" />;
+}
+
+export function MenteeWelcomeFlipCard(
+  props: Pick<MentorWelcomeFlipCardProps, 'userData' | 'defaultFlipped'>
+) {
+  return <WelcomeFlipCard {...props} variant="mentee" />;
+}
+
+function WelcomeFlipCard({
+  variant,
   userData,
   defaultFlipped = false,
   onEditProfile,
   className,
-}: MentorWelcomeFlipCardProps) {
+}: MentorWelcomeFlipCardProps & { variant: 'mentor' | 'mentee' }) {
   const [isFlipped, setIsFlipped] = useState<boolean>(defaultFlipped);
 
+  const isMentee = variant === 'mentee';
+  const roleLabel = isMentee ? '學員' : '導師';
+  const interestPositions = isMentee
+    ? (userData.want_position ?? [])
+        .filter((item) => item.subject?.trim())
+        .slice(0, 3)
+    : [];
   const avatarSrc =
-    resolveAvatarDisplayUrl(userData.avatar) || DefaultAvatarImgUrl;
+    resolveAvatarDisplayUrl(userData.avatar, isMentee) || DefaultAvatarImgUrl;
   const resolvedLocation =
     userData.location?.trim() ||
     resolveLocationLabel(
@@ -65,10 +84,17 @@ export function MentorWelcomeFlipCard({
       : '';
   const metaParts = [resolvedLocation, formattedExp].filter(Boolean);
 
-  const roleLine =
+  const latestRole = isMentee ? resolveMenteeLatestRole(userData) : null;
+  const menteeRoleLine =
+    latestRole?.jobTitle && latestRole.company
+      ? `${latestRole.jobTitle}\nat ${latestRole.company}`
+      : '';
+  const mentorRoleLine =
     userData.job_title && userData.company
       ? `${userData.job_title}\nat ${userData.company}`
       : userData.job_title || userData.company || '';
+
+  const roleLine = isMentee ? menteeRoleLine : mentorRoleLine;
 
   return (
     <div
@@ -85,9 +111,13 @@ export function MentorWelcomeFlipCard({
       >
         <button
           type="button"
-          data-testid="mentor-welcome-flip-card"
+          data-testid={`${variant}-welcome-flip-card`}
           aria-pressed={isFlipped}
-          aria-label={isFlipped ? '翻回導師小卡正面' : '翻轉導師小卡查看歡迎語'}
+          aria-label={
+            isFlipped
+              ? `翻回${roleLabel}小卡正面`
+              : `翻轉${roleLabel}小卡查看歡迎語`
+          }
           onClick={() => setIsFlipped((prev) => !prev)}
           className={cn(
             FOCUS_RING_NO_OFFSET_CLASSES,
@@ -96,7 +126,7 @@ export function MentorWelcomeFlipCard({
         />
 
         <div
-          data-testid="mentor-card-front"
+          data-testid={`${variant}-card-front`}
           aria-hidden={isFlipped}
           className={cn(
             'border-background-border bg-background-white pointer-events-none flex min-h-[476px] w-full flex-col justify-between overflow-hidden rounded-3xl border shadow-lg [backface-visibility:hidden]'
@@ -112,11 +142,14 @@ export function MentorWelcomeFlipCard({
                 className="h-[18px] w-auto"
               />
               <span className="bg-background-white/90 text-text-primary text-11 inline-flex items-center rounded-full px-3 py-1 font-bold tracking-wider uppercase shadow-xs">
-                MENTOR
+                {isMentee ? 'MENTEE' : 'MENTOR'}
               </span>
             </div>
 
-            <div className="border-background-white bg-background-white relative mx-auto -mt-11 size-[84px] overflow-hidden rounded-full border-4 shadow-sm">
+            <div
+              data-clarity-mask={isMentee ? 'true' : undefined}
+              className="border-background-white bg-background-white relative mx-auto -mt-11 size-[84px] overflow-hidden rounded-full border-4 shadow-sm"
+            >
               <Image
                 src={avatarSrc}
                 alt={`Avatar of ${userData.name}`}
@@ -126,7 +159,10 @@ export function MentorWelcomeFlipCard({
               />
             </div>
 
-            <div className="px-6 pt-3 pb-5 text-center">
+            <div
+              data-clarity-mask={isMentee ? 'true' : undefined}
+              className="px-6 pt-3 pb-5 text-center"
+            >
               <h2 className="text-text-primary truncate text-2xl font-bold">
                 {userData.name}
               </h2>
@@ -137,19 +173,37 @@ export function MentorWelcomeFlipCard({
                 </p>
               )}
 
-              {userData.about?.trim() && (
+              {interestPositions.length > 0 && (
+                <div className="mt-5">
+                  <p className="text-text-secondary text-xs font-semibold">
+                    有興趣多了解的職位方向
+                  </p>
+                  <div className="mt-2 flex flex-wrap justify-center gap-2">
+                    {interestPositions.map((position, index) => (
+                      <span
+                        key={`${position.subject_group}-${index}`}
+                        className="bg-brand-50 text-brand-700 inline-flex max-w-full items-center rounded-full px-3 py-1 text-xs font-medium [overflow-wrap:anywhere]"
+                      >
+                        {position.subject}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {!isMentee && userData.about?.trim() && (
                 <p className="text-text-secondary mt-4 line-clamp-2 text-left text-xs leading-relaxed">
                   {userData.about}
                 </p>
               )}
 
-              {servicesSummary && (
+              {!isMentee && servicesSummary && (
                 <p className="text-brand-700 mt-4 text-xs font-semibold">
                   {servicesSummary}
                 </p>
               )}
 
-              {skills.length > 0 && (
+              {!isMentee && skills.length > 0 && (
                 <div className="mt-3 flex flex-wrap justify-center gap-2">
                   {skills.map((skill, idx) => (
                     <span
@@ -162,7 +216,7 @@ export function MentorWelcomeFlipCard({
                 </div>
               )}
 
-              {metaParts.length > 0 && (
+              {!isMentee && metaParts.length > 0 && (
                 <div className="text-text-tertiary mt-4 inline-flex items-center justify-center gap-1.5 text-xs font-medium">
                   <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
                   <span>{metaParts.join(' · ')}</span>
@@ -197,7 +251,7 @@ export function MentorWelcomeFlipCard({
         </div>
 
         <div
-          data-testid="mentor-card-back"
+          data-testid={`${variant}-card-back`}
           aria-hidden={!isFlipped}
           className="from-brand-800 via-brand-900 to-brand-900 text-text-white pointer-events-none absolute inset-0 flex min-h-[476px] w-full [transform:rotateY(180deg)] flex-col justify-between overflow-hidden rounded-3xl bg-gradient-to-br p-7 shadow-lg [backface-visibility:hidden]"
         >
@@ -238,7 +292,7 @@ export function MentorWelcomeFlipCard({
 
           <div className="border-background-white/15 relative z-10 flex items-center justify-between border-t pt-4">
             <span className="text-text-white/85 text-xs font-medium tracking-wide">
-              X-Talent Mentor
+              X-Talent {isMentee ? 'Mentee' : 'Mentor'}
             </span>
             <RotateCcw
               className="text-text-white/75 size-4 shrink-0"

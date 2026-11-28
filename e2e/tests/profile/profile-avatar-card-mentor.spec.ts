@@ -557,7 +557,7 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
     expect(putProfileCalled).toBe(false);
   });
 
-  test('Mentee 造訪 /profile/card → 顯示完成個人頁面訊息與「成為導師」、「開始探索 X-Talent」導向', async ({
+  test('Mentee 造訪 /profile/card → 顯示翻面小卡與「開始尋找導師」、「前往個人頁」導向', async ({
     page,
   }) => {
     await seedProfileUser(page, false);
@@ -573,34 +573,36 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
 
     await page.goto('/profile/card');
 
-    await expect(page.getByText('恭喜你完成個人頁面的建立！')).toBeVisible({
+    await expect(
+      page.getByRole('heading', { name: '學員資料建立完成' })
+    ).toBeVisible({
       timeout: 15_000,
     });
-    await expect(
-      page.getByText('現在你可以開始探索導師，或只需一步即可建立你的導師檔案')
-    ).toBeVisible();
+    await expect(page.getByText('接下來，找一位導師聊聊吧。')).toBeVisible();
     await expect(
       page.getByRole('heading', { name: 'Test Mentee' })
     ).toBeVisible();
 
-    const becomeMentorBtn = page.getByRole('button', { name: '成為導師' });
-    const exploreBtn = page.getByRole('button', { name: '開始探索 X-Talent' });
-    await expect(becomeMentorBtn).toBeVisible();
-    await expect(exploreBtn).toBeVisible();
-
-    // Click 成為導師 → navigates to /profile/:id/edit?mentor-onboarding=true
-    await becomeMentorBtn.click();
-    await expect(page).toHaveURL(
-      `/profile/${USER_ID}/edit?mentor-onboarding=true`,
-      { timeout: 15_000 }
+    await expect(page.getByTestId('mentee-card-front')).not.toContainText(
+      'Frontend Engineer'
     );
 
-    // Navigate back to /profile/card and verify 開始探索 X-Talent → /mentor-pool
+    const flip = page.getByRole('button', { name: '翻轉學員小卡查看歡迎語' });
+    await flip.focus();
+    await expect(flip).toBeFocused();
+    await flip.press('Space');
+    const flipBack = page.getByRole('button', { name: '翻回學員小卡正面' });
+    await expect(flipBack).toBeFocused();
+    await expect(flipBack).toHaveAttribute('aria-pressed', 'true');
+    await flipBack.press('Enter');
+    await expect(flip).toHaveAttribute('aria-pressed', 'false');
+
+    const profileBtn = page.getByRole('button', { name: '前往個人頁' });
+    await profileBtn.click();
+    await expect(page).toHaveURL(`/profile/${USER_ID}`, { timeout: 15_000 });
+
     await page.goto('/profile/card');
-    await expect(
-      page.getByRole('button', { name: '開始探索 X-Talent' })
-    ).toBeVisible({ timeout: 15_000 });
-    await page.getByRole('button', { name: '開始探索 X-Talent' }).click();
+    await page.getByRole('button', { name: '開始尋找導師' }).click();
     await expect(page).toHaveURL('/mentor-pool', { timeout: 15_000 });
   });
 
