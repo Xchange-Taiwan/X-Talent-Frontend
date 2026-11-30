@@ -100,6 +100,44 @@ describe('useStepForm', () => {
     expect(result.current.stepper.findFirstInvalidStepIndex()).toBe(1);
   });
 
+  it('re-validates a failed step live so fixed errors clear without pressing 下一步 again', async () => {
+    const { result } = setup();
+    await act(async () => {
+      await result.current.stepper.goNext();
+    });
+    expect(result.current.form.getFieldState('name').invalid).toBe(true);
+
+    await act(async () => {
+      result.current.form.setValue('name', 'Jack');
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(result.current.form.getFieldState('name').invalid).toBe(false);
+  });
+
+  it('does not re-validate on change before the step was attempted', async () => {
+    const { result } = setup({ name: 'Jack' });
+    await act(async () => {
+      result.current.form.setValue('name', '');
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(result.current.form.getFieldState('name').invalid).toBe(false);
+  });
+
+  it('ignores a second goNext while the first one is still validating', async () => {
+    const { result } = setup({ name: 'Jack', city: 'Toronto' });
+    await act(async () => {
+      await Promise.all([
+        result.current.stepper.goNext(),
+        result.current.stepper.goNext(),
+      ]);
+    });
+    expect(result.current.stepper.currentIndex).toBe(1);
+  });
+
   it('clamps goTo / goPrev / goNext within the step range', async () => {
     const { result } = setup({ name: 'Jack', city: 'Toronto' });
     act(() => {

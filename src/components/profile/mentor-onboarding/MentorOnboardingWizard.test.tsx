@@ -7,7 +7,7 @@ import {
   waitFor,
 } from '@testing-library/react';
 import React from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, type UseFormReturn } from 'react-hook-form';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/analytics', () => ({
@@ -108,7 +108,7 @@ const completeMentorValues: ProfileFormValues = {
 interface HarnessProps {
   values?: Partial<ProfileFormValues>;
   initialStepIndex?: number;
-  onSubmit?: () => unknown;
+  onSubmit?: (form: UseFormReturn<ProfileFormValues>) => unknown;
   onExit?: () => void;
 }
 
@@ -122,6 +122,7 @@ function Harness({
     resolver: zodResolver(createProfileFormSchema(true, true)),
     defaultValues: { ...defaultValues, is_mentor: true, ...values },
   });
+  const submit = () => onSubmit(form);
   return (
     <MentorOnboardingWizard
       form={form}
@@ -132,7 +133,7 @@ function Harness({
       haveSkillCategories={[]}
       isSaving={false}
       onAvatarFileChange={vi.fn()}
-      onSubmit={onSubmit}
+      onSubmit={submit}
       onExit={onExit}
       initialStepIndex={initialStepIndex}
     />
@@ -306,6 +307,106 @@ describe('MentorOnboardingWizard (#992)', () => {
     expect(await heading('基本資料')).toBeInTheDocument();
     expect(await screen.findByText('請填寫關於我')).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('returns to 基本資料 when the save reports an avatar upload error on step 2 (no silent failure)', async () => {
+    const onSubmit = vi.fn((form: UseFormReturn<ProfileFormValues>) => {
+      // Mirrors reportAvatarUploadFailure: the save attaches the error to
+      // avatarFile and shows no toast.
+      form.setError('avatarFile', {
+        type: 'manual',
+        message: '頭像上傳失敗，請重新選擇照片',
+      });
+    });
+    render(
+      <Harness
+        initialStepIndex={5}
+        values={completeMentorValues}
+        onSubmit={onSubmit}
+      />
+    );
+    fireEvent.click(await screen.findByRole('button', { name: '完成建立' }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(await heading('基本資料')).toBeInTheDocument();
+    expect(trackFormValidationFailed).toHaveBeenCalledWith(
+      expect.objectContaining({ step: 2, invalidKeys: ['avatarFile'] })
+    );
+  });
+
+  it('clears a step error as soon as the field is fixed (no stale errors)', async () => {
+    render(<Harness />);
+    fireEvent.click(await screen.findByRole('button', { name: '下一步' }));
+    expect(await screen.findByText('請輸入姓名')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByPlaceholderText('請輸入姓名'), {
+      target: { value: 'Jack' },
+    });
+    await waitFor(() =>
+      expect(screen.queryByText('請輸入姓名')).not.toBeInTheDocument()
+    );
+  });
+
+  it.each([
+    {
+      index: 2,
+      title: '服務與專長',
+      values: { have_topic: [], have_skill: [] },
+      invalidKeys: ['have_topic', 'have_skill'],
+    },
+    {
+      index: 3,
+      title: '工作經驗',
+      values: { work_experiences: [] },
+      invalidKeys: ['work_experiences'],
+    },
+    {
+      index: 4,
+      title: '教育經歷',
+      values: { educations: [] },
+      invalidKeys: ['educations'],
+    },
+  ])(
+    'blocks $title until it has at least one entry',
+    async ({ index, title, values, invalidKeys }) => {
+      render(
+        <Harness
+          initialStepIndex={index}
+          values={{ ...completeMentorValues, ...values }}
+        />
+      );
+      fireEvent.click(await screen.findByRole('button', { name: '下一步' }));
+      await waitFor(() =>
+        expect(trackFormValidationFailed).toHaveBeenCalledWith(
+          expect.objectContaining({ step: index + 1, invalidKeys })
+        )
+      );
+      expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(
+        title
+      );
+    }
+  );
+
+  it('a fast double click on 下一步 only advances one step', async () => {
+    render(<Harness values={completeMentorValues} />);
+    const next = await screen.findByRole('button', { name: '下一步' });
+    fireEvent.click(next);
+    fireEvent.click(next);
+    expect(await heading('基本資料')).toBeInTheDocument();
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(
+      '基本資料'
+    );
+  });
+
+  it('has a hidden submit button so Enter advances in real browsers (implicit submission)', async () => {
+    const { container } = render(<Harness />);
+    await heading('身分資料');
+    const submit = container.querySelector('form button[type="submit"]');
+    expect(submit).not.toBeNull();
+    expect(submit).toHaveAttribute('aria-hidden', 'true');
+    expect(submit).toHaveAttribute('tabindex', '-1');
   });
 
   it('pressing Enter inside a field advances the step instead of saving', async () => {

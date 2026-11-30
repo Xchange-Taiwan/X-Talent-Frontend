@@ -294,7 +294,11 @@ export const createProfileFormSchema = (
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['years_of_experience'],
-          message: isOnboardingMode ? '請選擇您的年資區間' : '請選擇經驗',
+          message: isOnboardingMode
+            ? '請選擇您的年資區間'
+            : isMentorOnboarding
+              ? '請選擇工作年資'
+              : '請選擇經驗',
         });
       }
       if (!data.industry?.trim()) {

@@ -1,6 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import { useEffect, useMemo, useRef } from 'react';
 import { useWatch } from 'react-hook-form';
 
 import { StepFormShell } from '@/components/form-stepper/StepFormShell';
@@ -179,6 +180,37 @@ export function MentorOnboardingWizard({
   });
   const guidelinesError = form.formState.errors.agreed_guidelines?.message;
 
+  const sectionLayout = useMemo(
+    () => ({ stacked: true, hiddenTitles: [currentStep.title] }),
+    [currentStep.title]
+  );
+
+  // A field to scroll to once its step has mounted (after jumping back).
+  const pendingScrollFieldRef = useRef<string | null>(null);
+  const isSubmittingRef = useRef(false);
+
+  useEffect(() => {
+    const field = pendingScrollFieldRef.current;
+    if (!field || typeof window === 'undefined') return undefined;
+    pendingScrollFieldRef.current = null;
+    const frame = window.requestAnimationFrame(() => {
+      document
+        .getElementById(fieldToDomId(field))
+        ?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [currentIndex]);
+
+  const scrollToField = (field: string, stepIndex: number) => {
+    if (stepIndex !== currentIndex) {
+      pendingScrollFieldRef.current = field;
+      return;
+    }
+    document
+      .getElementById(fieldToDomId(field))
+      ?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+  };
+
   const reportStepErrors = (stepIndex: number) => {
     const step = MENTOR_ONBOARDING_STEPS[stepIndex];
     if (!step) return;
@@ -193,32 +225,44 @@ export function MentorOnboardingWizard({
     });
     const first = invalid[0];
     if (first && typeof document !== 'undefined') {
-      document
-        .getElementById(fieldToDomId(first))
-        ?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+      scrollToField(first, stepIndex);
     }
   };
 
+  /** Sends the user to the first step that holds an error. */
+  const returnToFirstInvalidStep = (): boolean => {
+    const invalidIndex = stepper.findFirstInvalidStepIndex();
+    if (invalidIndex < 0) return false;
+    stepper.markStepAttempted(invalidIndex);
+    reportStepErrors(invalidIndex);
+    if (invalidIndex !== currentIndex) stepper.goTo(invalidIndex);
+    return true;
+  };
+
   const handleNext = async () => {
-    if (isSaving) return;
+    if (isSaving || isSubmittingRef.current) return;
     if (!isLastStep) {
       const advanced = await stepper.goNext();
       if (!advanced) reportStepErrors(currentIndex);
       return;
     }
 
-    // Last page: make sure nothing on an earlier page became invalid, and
-    // send the user back there instead of failing on a hidden field.
-    const allValid = await form.trigger();
-    if (!allValid) {
-      const invalidIndex = stepper.findFirstInvalidStepIndex();
-      if (invalidIndex >= 0) {
-        if (invalidIndex !== currentIndex) stepper.goTo(invalidIndex);
-        reportStepErrors(invalidIndex);
-        return;
-      }
+    isSubmittingRef.current = true;
+    try {
+      // Last page: make sure nothing on an earlier page became invalid, and
+      // send the user back there instead of failing on a hidden field.
+      const allValid = await form.trigger();
+      if (!allValid && returnToFirstInvalidStep()) return;
+
+      await onSubmit();
+
+      // The save itself can attach an error to an earlier step's field
+      // (e.g. the avatar upload failing reports on 真人頭像 in step 2 with no
+      // toast). Bring the user back there so the error is visible.
+      returnToFirstInvalidStep();
+    } finally {
+      isSubmittingRef.current = false;
     }
-    await onSubmit();
   };
 
   const handlePrev = () => {
@@ -250,9 +294,7 @@ export function MentorOnboardingWizard({
           onNext={() => void handleNext()}
           isSubmitting={isSaving}
         >
-          <SectionLayoutProvider
-            value={{ stacked: true, hiddenTitles: [currentStep.title] }}
-          >
+          <SectionLayoutProvider value={sectionLayout}>
             {currentStep.id === 'identity' && (
               <>
                 <Section
@@ -469,6 +511,20 @@ export function MentorOnboardingWizard({
             )}
           </SectionLayoutProvider>
         </StepFormShell>
+        {/*
+          Implicit submission: browsers only submit on Enter when the form
+          has a submit button (or a single text input). This visually hidden
+          button lets Enter advance the step; the form's onSubmit routes it
+          through handleNext.
+        */}
+        <button
+          type="submit"
+          tabIndex={-1}
+          aria-hidden="true"
+          className="sr-only"
+        >
+          下一步
+        </button>
       </form>
     </Form>
   );
