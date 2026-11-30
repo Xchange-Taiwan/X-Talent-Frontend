@@ -121,10 +121,10 @@ function RealPhotoHint({ form }: { form: ProfileFormContext }) {
   return null;
 }
 
-function Greeting({ form }: { form: ProfileFormContext }) {
+function useGreeting(form: ProfileFormContext): string | undefined {
   const watchedName = useWatch({ control: form.control, name: 'name' });
   const name = typeof watchedName === 'string' ? watchedName.trim() : '';
-  return name ? <>Hi {name}</> : null;
+  return name ? `Hi ${name}` : undefined;
 }
 
 export interface MentorOnboardingWizardProps {
@@ -186,6 +186,7 @@ export function MentorOnboardingWizard({
     });
   const { currentStep, currentIndex } = stepper;
 
+  const greeting = useGreeting(form);
   const watchedAgreedGuidelines = useWatch({
     control: form.control,
     name: 'agreed_guidelines',
@@ -213,7 +214,7 @@ export function MentorOnboardingWizard({
           steps={MENTOR_ONBOARDING_STEPS}
           currentIndex={currentIndex}
           eyebrow="建立導師資料"
-          greeting={currentIndex > 0 ? <Greeting form={form} /> : undefined}
+          greeting={currentIndex > 0 ? greeting : undefined}
           onPrev={handlePrev}
           onNext={() => void handleNext()}
           isSubmitting={isSaving}

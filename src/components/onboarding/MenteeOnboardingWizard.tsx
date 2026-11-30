@@ -1,6 +1,6 @@
 'use client';
 
-import { type RefObject, useEffect, useMemo } from 'react';
+import { type RefObject, useEffect, useMemo, useRef } from 'react';
 import { type UseFormReturn, useWatch } from 'react-hook-form';
 
 import { StepFormShell } from '@/components/form-stepper/StepFormShell';
@@ -34,12 +34,6 @@ function NameLengthCounter({ form }: { form: OnboardingForm }) {
   return (
     <span className="text-text-tertiary text-xs tabular-nums">{len} / 20</span>
   );
-}
-
-function Greeting({ form }: { form: OnboardingForm }) {
-  const watchedName = useWatch({ control: form.control, name: 'name' });
-  const name = typeof watchedName === 'string' ? watchedName.trim() : '';
-  return name ? <>Hi {name}</> : null;
 }
 
 export interface MenteeOnboardingWizardProps {
@@ -100,10 +94,12 @@ export function MenteeOnboardingWizard({
     });
   const { currentStep, currentIndex } = stepper;
 
-  // Step 1 is reported by useOnboardingForm on mount; report the rest here
-  // so the onboarding funnel shows where new members drop off.
+  // Step 1 is reported by useOnboardingForm on mount; report each later step
+  // once (not again on 上一步 / jump back) so the funnel shows drop-off.
+  const reportedStepsRef = useRef(new Set<number>([0]));
   useEffect(() => {
-    if (currentIndex === 0) return;
+    if (reportedStepsRef.current.has(currentIndex)) return;
+    reportedStepsRef.current.add(currentIndex);
     trackEvent({
       name: 'onboarding_step_viewed',
       feature: 'onboarding',
@@ -112,6 +108,7 @@ export function MenteeOnboardingWizard({
   }, [currentIndex]);
 
   const watchedName = useWatch({ control: form.control, name: 'name' });
+  const trimmedName = typeof watchedName === 'string' ? watchedName.trim() : '';
 
   const sectionLayout = useMemo(
     () => ({ stacked: true, hiddenTitles: [currentStep.title] }),
@@ -138,7 +135,9 @@ export function MenteeOnboardingWizard({
           steps={MENTEE_ONBOARDING_STEPS}
           currentIndex={currentIndex}
           eyebrow="歡迎加入 X-Talent"
-          greeting={currentIndex > 0 ? <Greeting form={form} /> : undefined}
+          greeting={
+            currentIndex > 0 && trimmedName ? `Hi ${trimmedName}` : undefined
+          }
           onPrev={handlePrev}
           onNext={() => void handleNext()}
           isSubmitting={isSubmitting}

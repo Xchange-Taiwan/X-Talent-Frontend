@@ -290,6 +290,30 @@ describe('MenteeOnboardingWizard (#993)', () => {
     expect(await heading('個人資料')).toBeInTheDocument();
   });
 
+  it('reports each step view once, not again after 上一步', async () => {
+    render(<Harness initialStepIndex={0} values={completeValues} />);
+    fireEvent.click(await screen.findByRole('button', { name: '下一步' }));
+    expect(await heading('職涯背景')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '上一步' }));
+    expect(await heading('個人資料')).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    fireEvent.click(screen.getByRole('button', { name: '下一步' }));
+    expect(await heading('職涯背景')).toBeInTheDocument();
+
+    const stepViews = vi
+      .mocked(trackEvent)
+      .mock.calls.filter(([event]) => event.name === 'onboarding_step_viewed');
+    expect(stepViews).toHaveLength(1);
+  });
+
+  it('does not render an empty greeting for a whitespace-only name', async () => {
+    const { container } = render(
+      <Harness initialStepIndex={1} values={{ name: '   ' }} />
+    );
+    expect(await heading('職涯背景')).toBeInTheDocument();
+    expect(container.textContent).not.toContain('Hi');
+  });
+
   it('上一步 keeps what was entered', async () => {
     render(<Harness initialStepIndex={1} values={{ name: '陳大明' }} />);
     expect(await heading('職涯背景')).toBeInTheDocument();
