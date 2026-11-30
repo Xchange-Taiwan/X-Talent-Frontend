@@ -19,6 +19,19 @@ const SectionLayoutContext = createContext<SectionLayoutOptions>({});
 
 export const SectionLayoutProvider = SectionLayoutContext.Provider;
 
+/** Lets custom section-like layouts follow the same stacked mode. */
+export function useSectionLayout(): SectionLayoutOptions {
+  return useContext(SectionLayoutContext);
+}
+
+/**
+ * 「新增」 button of a repeatable section (work / education) inside a
+ * multi-step page, where it is often the page's only action: a full-width
+ * dashed tile, as in the 11/30 prototype.
+ */
+export const STACKED_ADD_BUTTON_CLASSES =
+  'border-brand-300 bg-brand-50 text-brand-700 hover:bg-brand-100 h-[52px] w-full justify-center rounded-2xl border border-dashed font-medium focus-visible:ring-offset-0';
+
 //--------------------------------------------------
 // 🧩 Section Wrapper (Two-column default & Card variant)
 //--------------------------------------------------
@@ -57,10 +70,8 @@ export const Section = ({
     <>
       {requiredPosition === 'prefix' && <RequiredIndicator show={required} />}
       {title}
-      {requiredPosition === 'suffix' && required && (
-        <span className="text-status-error-default ml-1" aria-hidden="true">
-          *
-        </span>
+      {requiredPosition === 'suffix' && (
+        <RequiredIndicator show={required} position="suffix" />
       )}
       {!required && optional && (
         <span className="text-text-tertiary ml-2 text-xs font-normal">
@@ -77,14 +88,31 @@ export const Section = ({
         data-testid={dataTestId}
         className={cn('min-w-0', className)}
       >
-        <div className="mb-2 flex items-center justify-between gap-2">
+        {/*
+          Stacked (multi-step) layout follows #984 v25: 12px from label to
+          field on mobile, 16px on desktop. The default layout is unchanged.
+        */}
+        <div
+          className={cn(
+            'flex items-center justify-between gap-2',
+            !layout.stacked && 'mb-2',
+            layout.stacked && (subtitle ? 'mb-1' : 'mb-3 sm:mb-4')
+          )}
+        >
           <p className="text-text-primary text-sm font-bold">
             {renderTitleContent()}
           </p>
           {headerAction}
         </div>
         {subtitle && (
-          <p className="text-text-tertiary mb-2 text-xs">{subtitle}</p>
+          <p
+            className={cn(
+              'text-text-tertiary text-xs',
+              layout.stacked ? 'mb-3 sm:mb-4' : 'mb-2'
+            )}
+          >
+            {subtitle}
+          </p>
         )}
         {children}
       </div>
@@ -127,7 +155,7 @@ export const Section = ({
         id={id}
         data-testid={dataTestId}
         data-layout="stacked"
-        className={cn('flex flex-col gap-3', className)}
+        className={cn('flex flex-col gap-3 sm:gap-4', className)}
       >
         {showHeader && (
           <div>

@@ -1,3 +1,8 @@
+import {
+  EDUCATION_SECTION_TITLE,
+  JOB_EXPERIENCE_SECTION_TITLE,
+  LINKS_SECTION_TITLE,
+} from '@/components/profile/edit/sectionTitles';
 import type { StepDefinition } from '@/hooks/useStepForm';
 import type { ProfileFormValues } from '@/schemas/profileSchema';
 
@@ -26,9 +31,13 @@ export const MENTOR_ONBOARDING_STEPS = [
     title: '服務與專長',
     fields: ['have_topic', 'have_skill'],
   },
-  { id: 'work', title: '工作經驗', fields: ['work_experiences'] },
-  { id: 'education', title: '教育經歷', fields: ['educations'] },
-  { id: 'links', title: '個人連結', fields: ['links'] },
+  {
+    id: 'work',
+    title: JOB_EXPERIENCE_SECTION_TITLE,
+    fields: ['work_experiences'],
+  },
+  { id: 'education', title: EDUCATION_SECTION_TITLE, fields: ['educations'] },
+  { id: 'links', title: LINKS_SECTION_TITLE, fields: ['links'] },
 ] as const satisfies readonly StepDefinition<ProfileFormValues>[];
 
 export type MentorOnboardingStepId =

@@ -19,6 +19,7 @@ import type { ProfileFormValues } from '@/schemas/profileSchema';
 
 import { platformLabelMap } from '../social-links/platformLabelMap';
 import { Section } from './Section';
+import { LINKS_SECTION_TITLE } from './sectionTitles';
 
 const SOCIAL_LINKS = SOCIAL_PLATFORM_KEYS.map((platform) => ({
   platform,
@@ -49,7 +50,7 @@ export const LinksSection = ({
     : SOCIAL_LINKS;
 
   return (
-    <Section id={id} title="個人連結" optional variant="option-a">
+    <Section id={id} title={LINKS_SECTION_TITLE} optional variant="option-a">
       <div className="grid grid-cols-1 gap-5">
         {visibleLinks.map(({ platform, label, placeholder, icon }) => (
           <FormField

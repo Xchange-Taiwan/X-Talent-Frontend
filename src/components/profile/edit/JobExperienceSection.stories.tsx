@@ -10,6 +10,7 @@ import {
 
 import { JobExperienceSection } from './JobExperienceSection';
 import { ProfileStoryWrapper } from './ProfileStoryWrapper';
+import { SectionLayoutProvider } from './Section';
 
 const locationsMock = [
   { value: 'TWN', text: '臺灣 (Taiwan)' },
@@ -180,5 +181,32 @@ export const InvalidPeriod: Story = {
         },
       ]}
     />
+  ),
+};
+
+export const StackedEmptyInWizard: Story = {
+  name: '多步驟精靈內：尚無工作經驗（全寬虛線新增鈕，#992）',
+  render: () => (
+    <ProfileStoryWrapper
+      schema={createProfileFormSchema(true, true)}
+      defaultValues={{
+        ...defaultValues,
+        is_mentor: true,
+        work_experiences: [],
+      }}
+    >
+      {(form) => (
+        <SectionLayoutProvider
+          value={{ stacked: true, hiddenTitles: ['工作經驗'] }}
+        >
+          <JobExperienceSection
+            form={form}
+            industries={industriesMock}
+            locations={locationsMock}
+            isMentor
+          />
+        </SectionLayoutProvider>
+      )}
+    </ProfileStoryWrapper>
   ),
 };

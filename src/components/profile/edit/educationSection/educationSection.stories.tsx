@@ -9,6 +9,7 @@ import {
 } from '@/schemas/profileSchema';
 
 import { ProfileStoryWrapper } from '../ProfileStoryWrapper';
+import { SectionLayoutProvider } from '../Section';
 import { EducationSection } from './educationSection';
 
 const meta: Meta<typeof EducationSection> = {
@@ -142,5 +143,23 @@ export const InvalidPeriod: Story = {
         },
       ]}
     />
+  ),
+};
+
+export const StackedEmptyInWizard: Story = {
+  name: '多步驟精靈內：尚無教育經歷（全寬虛線新增鈕，#992）',
+  render: () => (
+    <ProfileStoryWrapper
+      schema={createProfileFormSchema(true, true)}
+      defaultValues={{ ...defaultValues, is_mentor: true, educations: [] }}
+    >
+      {(form) => (
+        <SectionLayoutProvider
+          value={{ stacked: true, hiddenTitles: ['教育經歷'] }}
+        >
+          <EducationSection form={form} isMentor />
+        </SectionLayoutProvider>
+      )}
+    </ProfileStoryWrapper>
   ),
 };

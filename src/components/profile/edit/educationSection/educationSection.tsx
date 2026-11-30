@@ -37,7 +37,12 @@ import { hasExactMatch, searchSchools } from '@/lib/profile/searchSchools';
 import { cn } from '@/lib/utils';
 import type { ProfileFormValues } from '@/schemas/profileSchema';
 
-import { Section } from '../Section';
+import {
+  Section,
+  STACKED_ADD_BUTTON_CLASSES,
+  useSectionLayout,
+} from '../Section';
+import { EDUCATION_SECTION_TITLE } from '../sectionTitles';
 import { taiwanSchools } from './schoolData';
 
 export function SchoolComboboxField({
@@ -127,6 +132,7 @@ interface Props {
 }
 
 export const EducationSection = ({ form, isMentor }: Props) => {
+  const { stacked } = useSectionLayout();
   const {
     control,
     formState: { errors },
@@ -155,7 +161,7 @@ export const EducationSection = ({ form, isMentor }: Props) => {
 
   return (
     <Section
-      title="教育經歷"
+      title={EDUCATION_SECTION_TITLE}
       required={isMentor}
       optional={!isMentor}
       subtitle={
@@ -163,7 +169,7 @@ export const EducationSection = ({ form, isMentor }: Props) => {
       }
       variant="option-a"
     >
-      {isMentor && fields.length === 0 && (
+      {isMentor && fields.length === 0 && !stacked && (
         <p className="text-text-tertiary mb-4 text-sm">
           請新增至少一項教育經歷
         </p>
@@ -288,7 +294,11 @@ export const EducationSection = ({ form, isMentor }: Props) => {
       <Button
         type="button"
         variant="ghost"
-        className="text-brand-500 rounded-full px-4 py-3 focus-visible:ring-offset-0"
+        className={
+          stacked
+            ? STACKED_ADD_BUTTON_CLASSES
+            : 'text-brand-500 rounded-full px-4 py-3 focus-visible:ring-offset-0'
+        }
         onClick={addEducation}
       >
         <PlusIcon className="mr-2 size-5" />

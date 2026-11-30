@@ -93,11 +93,17 @@ vi.mock('@/components/profile/edit/Section', () => ({
   Section: ({ id, children }: { id?: string; children: React.ReactNode }) => (
     <div id={id}>{children}</div>
   ),
+  SectionLayoutProvider: ({ children }: { children: React.ReactNode }) => (
+    <>{children}</>
+  ),
+  useSectionLayout: () => ({}),
+  STACKED_ADD_BUTTON_CLASSES: '',
 }));
 vi.mock('@/components/profile/edit/LinkSection', () => ({
   LinksSection: () => <div data-testid="links-section" />,
 }));
 
+import { MENTOR_ONBOARDING_KEY } from '@/lib/routes';
 import type { TagCatalogsByBucket } from '@/types/tagCatalog';
 import type { MentorProfileVO } from '@/types/user';
 
@@ -146,6 +152,53 @@ describe('EditProfileContainer unsaved-changes interception (integration, real h
     expect(await screen.findByText('尚未儲存的變更')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '離開頁面' }));
 
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/profile/1'));
+  });
+
+  it('asks before leaving the first-time mentor wizard via 上一步 on step 1, and keeps the data on 繼續編輯 (#992)', async () => {
+    mockSearchParamsGet.mockImplementation((key: string) =>
+      key === MENTOR_ONBOARDING_KEY ? 'true' : null
+    );
+    mockUseUserProfileDto.mockReturnValue({
+      userDto: {
+        user_id: 1,
+        name: '',
+        is_mentor: false,
+      } as unknown as MentorProfileVO,
+      error: null,
+    });
+
+    render(
+      <EditProfileContainer
+        pageUserId="1"
+        initialTagCatalog={{} as unknown as TagCatalogsByBucket}
+      />
+    );
+
+    // The wizard is lazy-loaded; wait for step 1.
+    expect(
+      await screen.findByRole('heading', { level: 2, name: '身分資料' })
+    ).toBeInTheDocument();
+    const nameInput = screen.getByPlaceholderText('請輸入姓名');
+    fireEvent.change(nameInput, { target: { value: 'Jonas' } });
+    await waitFor(() => expect(nameInput).toHaveValue('Jonas'));
+
+    fireEvent.click(screen.getByRole('button', { name: '上一步' }));
+    expect(await screen.findByText('尚未儲存的變更')).toBeInTheDocument();
+    expect(mockPush).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: '繼續編輯' }));
+    await waitFor(() =>
+      expect(screen.queryByText('尚未儲存的變更')).not.toBeInTheDocument()
+    );
+    expect(
+      screen.getByRole('heading', { level: 2, name: '身分資料' })
+    ).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('請輸入姓名')).toHaveValue('Jonas');
+
+    fireEvent.click(screen.getByRole('button', { name: '上一步' }));
+    expect(await screen.findByText('尚未儲存的變更')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '離開頁面' }));
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/profile/1'));
   });
 
