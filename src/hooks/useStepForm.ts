@@ -14,6 +14,13 @@ export interface StepDefinition<TValues extends FieldValues> {
   fields: readonly FieldPath<TValues>[];
 }
 
+/**
+ * After the step changes, ignore 下一步 for a moment: the second click of a
+ * normal double click (~100–300ms) would otherwise land on the new page's
+ * button (e.g. 完成建立) before the user has seen it.
+ */
+export const STEP_SETTLE_MS = 350;
+
 export interface UseStepFormOptions<TValues extends FieldValues> {
   form: UseFormReturn<TValues>;
   steps: readonly StepDefinition<TValues>[];
@@ -42,8 +49,24 @@ export function useStepForm<TValues extends FieldValues>({
   const [currentIndex, setCurrentIndex] = useState(() => clamp(initialIndex));
   const attemptedStepsRef = useRef(new Set<number>());
   const isAdvancingRef = useRef(false);
+  const lastStepChangeAtRef = useRef(0);
+  const previousIndexRef = useRef(currentIndex);
 
   const currentStep = steps[currentIndex];
+
+  useEffect(() => {
+    if (previousIndexRef.current === currentIndex) return;
+    previousIndexRef.current = currentIndex;
+    lastStepChangeAtRef.current = Date.now();
+  }, [currentIndex]);
+
+  /** False while a step is validating or right after the step changed. */
+  const canAdvance = useCallback(
+    () =>
+      !isAdvancingRef.current &&
+      Date.now() - lastStepChangeAtRef.current >= STEP_SETTLE_MS,
+    []
+  );
 
   const markStepAttempted = useCallback((index: number) => {
     attemptedStepsRef.current.add(index);
@@ -84,9 +107,9 @@ export function useStepForm<TValues extends FieldValues>({
   );
 
   const goNext = useCallback(async (): Promise<boolean> => {
-    // Ignore repeated clicks / Enter presses while a step is being validated,
-    // so a fast double click cannot skip the next step's validation.
-    if (isAdvancingRef.current) return false;
+    // Ignore repeated clicks / Enter presses while a step is being validated
+    // or has just changed, so a double click cannot skip a page.
+    if (!canAdvance()) return false;
     isAdvancingRef.current = true;
     try {
       const isValid = await validateCurrentStep();
@@ -96,7 +119,7 @@ export function useStepForm<TValues extends FieldValues>({
     } finally {
       isAdvancingRef.current = false;
     }
-  }, [clamp, currentIndex, validateCurrentStep]);
+  }, [canAdvance, clamp, currentIndex, validateCurrentStep]);
 
   // Reads the live error state (not the render-time formState proxy), so it
   // is accurate right after an awaited `form.trigger()` or a failed save.
@@ -121,6 +144,7 @@ export function useStepForm<TValues extends FieldValues>({
       validateCurrentStep,
       findFirstInvalidStepIndex,
       markStepAttempted,
+      canAdvance,
     }),
     [
       currentIndex,
@@ -133,6 +157,7 @@ export function useStepForm<TValues extends FieldValues>({
       validateCurrentStep,
       findFirstInvalidStepIndex,
       markStepAttempted,
+      canAdvance,
     ]
   );
 }

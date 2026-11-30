@@ -328,9 +328,8 @@ describe('MentorOnboardingWizard (#992)', () => {
     fireEvent.click(await screen.findByRole('button', { name: '完成建立' }));
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
     expect(await heading('基本資料')).toBeInTheDocument();
-    expect(trackFormValidationFailed).toHaveBeenCalledWith(
-      expect.objectContaining({ step: 2, invalidKeys: ['avatarFile'] })
-    );
+    // A failed save is not a validation failure, so it is not tracked as one.
+    expect(trackFormValidationFailed).not.toHaveBeenCalled();
   });
 
   it('clears a step error as soon as the field is fixed (no stale errors)', async () => {
@@ -398,6 +397,36 @@ describe('MentorOnboardingWizard (#992)', () => {
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(
       '基本資料'
     );
+  });
+
+  it('a double click on step 5 does not press 完成建立 on step 6', async () => {
+    const onSubmit = vi.fn();
+    render(
+      <Harness
+        initialStepIndex={4}
+        values={completeMentorValues}
+        onSubmit={onSubmit}
+      />
+    );
+    fireEvent.click(await screen.findByRole('button', { name: '下一步' }));
+    expect(await heading('個人連結')).toBeInTheDocument();
+    // Second click of the double click lands on the new page's button.
+    fireEvent.click(screen.getByRole('button', { name: '完成建立' }));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('does not log a validation failure for an ignored repeat click', async () => {
+    render(<Harness values={completeMentorValues} />);
+    fireEvent.click(await screen.findByRole('button', { name: '下一步' }));
+    expect(await heading('基本資料')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '下一步' }));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(trackFormValidationFailed).not.toHaveBeenCalled();
   });
 
   it('has a hidden submit button so Enter advances in real browsers (implicit submission)', async () => {

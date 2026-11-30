@@ -1,10 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { act, renderHook } from '@testing-library/react';
 import { useForm } from 'react-hook-form';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as z from 'zod';
 
-import { type StepDefinition, useStepForm } from './useStepForm';
+import {
+  STEP_SETTLE_MS,
+  type StepDefinition,
+  useStepForm,
+} from './useStepForm';
 
 const schema = z.object({
   name: z.string().min(1, '請輸入姓名'),
@@ -136,6 +140,37 @@ describe('useStepForm', () => {
       ]);
     });
     expect(result.current.stepper.currentIndex).toBe(1);
+  });
+
+  describe('settle window after a step change', () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('ignores 下一步 right after the step changed (second click of a double click)', async () => {
+      let now = 10_000;
+      vi.spyOn(Date, 'now').mockImplementation(() => now);
+      const { result } = setup({ name: 'Jack', city: 'Toronto' });
+
+      await act(async () => {
+        await result.current.stepper.goNext();
+      });
+      expect(result.current.stepper.currentIndex).toBe(1);
+
+      now += 120; // typical double-click gap
+      expect(result.current.stepper.canAdvance()).toBe(false);
+      await act(async () => {
+        await result.current.stepper.goNext();
+      });
+      expect(result.current.stepper.currentIndex).toBe(1);
+
+      now += STEP_SETTLE_MS;
+      expect(result.current.stepper.canAdvance()).toBe(true);
+      await act(async () => {
+        await result.current.stepper.goNext();
+      });
+      expect(result.current.stepper.currentIndex).toBe(2);
+    });
   });
 
   it('clamps goTo / goPrev / goNext within the step range', async () => {
