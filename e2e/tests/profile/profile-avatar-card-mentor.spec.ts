@@ -302,6 +302,23 @@ async function mockDropdowns(page: Page): Promise<void> {
   });
 }
 
+/** First-time mentor creation wizard (#992): asserts the current page title. */
+async function expectWizardStep(page: Page, title: string): Promise<void> {
+  await expect(
+    page.getByRole('heading', { level: 2, name: title })
+  ).toBeVisible({ timeout: 15_000 });
+}
+
+/**
+ * Presses 下一步 / 完成建立 in the wizard. The wizard ignores clicks for a short
+ * settle window right after a page change (so a double click cannot skip a
+ * page), so wait it out like a user reading the new page would.
+ */
+async function clickWizardNext(page: Page, name = '下一步'): Promise<void> {
+  await page.waitForTimeout(450);
+  await page.getByRole('button', { name, exact: true }).click();
+}
+
 async function cropAndConfirmAvatar(page: Page): Promise<void> {
   const menteeTrigger = page.getByRole('button', { name: '點擊編輯頭像' });
   const usedMenteeDialog = await menteeTrigger.isVisible();
@@ -762,48 +779,45 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
 
     await page.goto(`/profile/${USER_ID}/edit?mentor-onboarding=true`);
 
-    // Even though session.user.isMentor is false, ?mentor-onboarding=true
-    // unlocks the Mentor-only sections and marks Header 成為導師 as current page (#961).
-    await expect(page.getByText('我能提供的服務')).toBeVisible({
-      timeout: 15_000,
-    });
+    // First-time mentor creation is a 6-step wizard (#992). Even though
+    // session.user.isMentor is false, ?mentor-onboarding=true opens it and
+    // marks Header 成為導師 as current page (#961).
+    await expectWizardStep(page, '身分資料');
     await expect(
       page.getByRole('banner').getByRole('link', { name: '成為導師' })
     ).toHaveAttribute('aria-current', 'page');
-    await expect(page.getByText('專業能力')).toBeVisible();
 
-    // Wait for dynamic sections (JobExperienceSection & EducationSection) to mount
-    const workSection = page.locator('#work_experiences');
-    const eduSection = page.locator('#educations');
-    await expect(workSection.getByRole('button', { name: '新增' })).toBeVisible(
-      { timeout: 15_000 }
-    );
-    await expect(eduSection.getByRole('button', { name: '新增' })).toBeVisible({
-      timeout: 15_000,
-    });
+    // Step 1: LinkedIn is required for first-time mentors (#992).
+    await clickWizardNext(page);
+    await expect(page.getByText('請填寫 LinkedIn 個人頁連結')).toBeVisible();
+    await page
+      .getByPlaceholder('https://www.linkedin.com/in/yourname')
+      .fill('https://www.linkedin.com/in/test-mentee');
+    await clickWizardNext(page);
 
-    // Submitting while Mentor guidelines & required fields are empty triggers Zod validation errors (#961)
-    const submitBtn = page.getByRole('button', { name: '儲存並建立' });
-    await submitBtn.click();
+    // Step 2: guidelines and 關於我 are validated before leaving the page (#961).
+    await expectWizardStep(page, '基本資料');
+    await clickWizardNext(page);
     await expect(page.getByText('請先閱讀並勾選同意導師規範')).toBeVisible();
+    await expect(page.getByText('請填寫關於我')).toBeVisible();
     await page.getByRole('button', { name: '查看規範' }).click();
     await expect(page.getByText('真實身分')).toBeVisible();
     await page
       .getByRole('checkbox', { name: /我已閱讀並同意導師規範/ })
       .click();
-    await expect(page.getByText('請填寫關於我')).toBeVisible();
-    await expect(page.getByText('請至少選擇一個主題')).toBeVisible();
-    await expect(page.getByText('請至少選擇一個技能')).toBeVisible();
-    await expect(page.getByText('請填寫至少一項工作經歷')).toBeVisible();
-    await expect(page.getByText('請填寫至少一項學歷')).toBeVisible();
-    expect(submittedPayload).toBeNull();
-
-    // 1. Fill '關於我'
     await page
       .locator('textarea[name="about"]')
       .fill('我擁有豐富的前端與職涯輔導經驗');
+    await clickWizardNext(page);
 
-    // 2. Select at least one topic in '我能提供的服務' (#have_topic)
+    // Step 3: services and skills.
+    await expectWizardStep(page, '服務與專長');
+    await clickWizardNext(page);
+    await expect(page.getByText('請至少選擇一個主題')).toBeVisible();
+    await expect(page.getByText('請至少選擇一個技能')).toBeVisible();
+    expect(submittedPayload).toBeNull();
+
+    // Select at least one topic in '我能提供的服務' (#have_topic)
     await page
       .locator('#have_topic')
       .getByRole('button', { name: '新增服務' })
@@ -828,8 +842,16 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
       .click();
     await skillDialog.locator('[role="checkbox"]').first().click();
     await page.keyboard.press('Escape');
+    await clickWizardNext(page);
 
-    // 4. Add and fill a work experience entry (#work_experiences)
+    // Step 4: at least one work experience (#work_experiences)
+    await expectWizardStep(page, '工作經驗');
+    const workSection = page.locator('#work_experiences');
+    await expect(workSection.getByRole('button', { name: '新增' })).toBeVisible(
+      { timeout: 15_000 }
+    );
+    await clickWizardNext(page);
+    await expect(page.getByText('請填寫至少一項工作經歷')).toBeVisible();
     await workSection.getByRole('button', { name: '新增' }).click();
     await workSection
       .locator('input[name="work_experiences.0.job"]')
@@ -851,8 +873,16 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
     await workSection
       .locator('textarea[name="work_experiences.0.description"]')
       .fill('負責設計系統與前端架構');
+    await clickWizardNext(page);
 
-    // 5. Add and fill an education entry (#educations)
+    // Step 5: at least one education entry (#educations)
+    await expectWizardStep(page, '教育經歷');
+    const eduSection = page.locator('#educations');
+    await expect(eduSection.getByRole('button', { name: '新增' })).toBeVisible({
+      timeout: 15_000,
+    });
+    await clickWizardNext(page);
+    await expect(page.getByText('請填寫至少一項學歷')).toBeVisible();
     await eduSection.getByRole('button', { name: '新增' }).click();
     await eduSection
       .getByRole('combobox')
@@ -868,14 +898,28 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
       .first()
       .click();
     await page.getByRole('option', { name: '2017' }).click();
+    await clickWizardNext(page);
 
-    // Submit the completed Mentor onboarding form
-    await page.getByRole('button', { name: '儲存' }).click();
+    // Step 6: optional links (LinkedIn is not asked again), then submit.
+    await expectWizardStep(page, '個人連結');
+    await expect(
+      page.getByPlaceholder('https://facebook.com/yourname')
+    ).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(
+      page.getByPlaceholder('https://www.linkedin.com/in/yourname')
+    ).toHaveCount(0);
+    await captureEvidence(page, 'become-mentor-wizard-step6-links');
+    await clickWizardNext(page, '完成建立');
 
     // Should PUT with is_mentor: true and redirect to /profile/card
     await expect(page).toHaveURL('/profile/card', { timeout: 30_000 });
     expect(submittedPayload).not.toBeNull();
     expect(submittedPayload?.['is_mentor']).toBe(true);
+    expect(JSON.stringify(submittedPayload)).toContain(
+      'linkedin.com/in/test-mentee'
+    );
     expect(submittedPayload?.['about']).toBe('我擁有豐富的前端與職涯輔導經驗');
     expect(submittedPayload?.['want_position']).toEqual(['TEST_POS']);
     expect(submittedPayload?.['want_skill']).toEqual(['TEST_SKILL']);
@@ -996,19 +1040,20 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
       `/profile/${USER_ID}/edit?mentor-onboarding=true`,
       { timeout: 20_000 }
     );
-    await expect(
-      page.getByRole('heading', { name: '建立導師資料' })
-    ).toBeVisible();
+    await expect(page.getByText('建立導師資料')).toBeVisible();
+    await expectWizardStep(page, '身分資料');
     await expect(headerBecomeMentor).toHaveAttribute('aria-current', 'page');
+    await captureEvidence(page, 'become-mentor-wizard-step1');
+
+    // Step 2 holds the real-photo hint and the guidelines (#969 / #961).
+    await page
+      .getByPlaceholder('https://www.linkedin.com/in/yourname')
+      .fill('https://www.linkedin.com/in/test-mentee');
+    await clickWizardNext(page);
+    await expectWizardStep(page, '基本資料');
     await expect(
       page.getByText('成為導師需使用本人真實照片，請點擊相機圖示上傳照片。')
     ).toBeVisible();
-    await expect(
-      page.getByRole('button', { name: '新增工作經驗' })
-    ).toBeVisible({ timeout: 15_000 });
-    await expect(
-      page.getByRole('button', { name: '新增教育經歷' })
-    ).toBeVisible({ timeout: 15_000 });
 
     await captureEvidence(page, 'become-mentor-d1-edit', { fullPage: true });
 
