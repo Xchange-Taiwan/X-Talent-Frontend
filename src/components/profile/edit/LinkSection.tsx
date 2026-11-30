@@ -11,7 +11,10 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { SOCIAL_PLATFORM_KEYS } from '@/lib/profile/socialLinks';
+import {
+  SOCIAL_PLATFORM_KEYS,
+  type SocialPlatformKey,
+} from '@/lib/profile/socialLinks';
 import type { ProfileFormValues } from '@/schemas/profileSchema';
 
 import { platformLabelMap } from '../social-links/platformLabelMap';
@@ -27,13 +30,28 @@ const SOCIAL_LINKS = SOCIAL_PLATFORM_KEYS.map((platform) => ({
 interface Props {
   id?: string;
   form: UseFormReturn<ProfileFormValues>;
+  /**
+   * Platforms collected elsewhere in the same flow (e.g. LinkedIn on step 1
+   * of the first-time mentor wizard, #992) so they are not asked twice.
+   */
+  excludePlatforms?: readonly SocialPlatformKey[];
 }
 
-export const LinksSection = ({ id = 'links', form }: Props) => {
+export const LinksSection = ({
+  id = 'links',
+  form,
+  excludePlatforms,
+}: Props) => {
+  const visibleLinks = excludePlatforms?.length
+    ? SOCIAL_LINKS.filter(
+        ({ platform }) => !excludePlatforms.includes(platform)
+      )
+    : SOCIAL_LINKS;
+
   return (
     <Section id={id} title="個人連結" optional variant="option-a">
       <div className="grid grid-cols-1 gap-5">
-        {SOCIAL_LINKS.map(({ platform, label, placeholder, icon }) => (
+        {visibleLinks.map(({ platform, label, placeholder, icon }) => (
           <FormField
             key={platform}
             control={form.control}

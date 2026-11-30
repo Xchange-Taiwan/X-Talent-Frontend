@@ -1,0 +1,322 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
+import React from 'react';
+import { useForm } from 'react-hook-form';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@/lib/analytics', () => ({
+  trackFormValidationFailed: vi.fn(),
+}));
+
+vi.mock('@/components/profile/edit/AvatarSection', () => ({
+  AvatarSection: ({ id }: { id?: string }) => (
+    <div id={id} data-testid="avatar-section" />
+  ),
+}));
+vi.mock('@/components/profile/edit/CategoryMultiSelectField', () => ({
+  CategoryMultiSelectField: ({ name }: { name: string }) => (
+    <div data-testid={`multiselect-${name}`} />
+  ),
+}));
+vi.mock('@/components/profile/edit/Fields', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('@/components/profile/edit/Fields')>();
+  return {
+    ...actual,
+    SelectField: ({ name }: { name: string }) => (
+      <div data-testid={`select-${name}`} />
+    ),
+    ComboboxField: ({ name }: { name: string }) => (
+      <div data-testid={`combobox-${name}`} />
+    ),
+  };
+});
+vi.mock('@/components/profile/edit/JobExperienceSection', () => ({
+  JobExperienceSection: () => <div data-testid="job-experience-section" />,
+}));
+vi.mock('@/components/profile/edit/educationSection/educationSection', () => ({
+  EducationSection: () => <div data-testid="education-section" />,
+}));
+vi.mock('@/components/profile/edit/LinkSection', () => ({
+  LinksSection: ({
+    excludePlatforms,
+  }: {
+    excludePlatforms?: readonly string[];
+  }) => (
+    <div
+      data-testid="links-section"
+      data-exclude={(excludePlatforms ?? []).join(',')}
+    />
+  ),
+}));
+
+import { trackFormValidationFailed } from '@/lib/analytics';
+import {
+  createProfileFormSchema,
+  defaultValues,
+  type ProfileFormValues,
+} from '@/schemas/profileSchema';
+
+import { MentorOnboardingWizard } from './MentorOnboardingWizard';
+
+const completeMentorValues: ProfileFormValues = {
+  ...defaultValues,
+  is_mentor: true,
+  name: 'Jack',
+  avatar: 'https://example.com/real-photo.jpg',
+  agreed_guidelines: true,
+  location: 'TWN',
+  years_of_experience: 'THREE_TO_FIVE_YEARS',
+  industry: 'software',
+  about: '十年前端經驗，想協助轉職工程師。',
+  have_topic: ['resume_review'],
+  have_skill: ['react'],
+  work_experiences: [
+    {
+      id: 1,
+      job: 'Software Developer',
+      company: 'Scotiabank',
+      job_period_start: '2022',
+      job_period_end: 'now',
+      industry: 'software',
+      job_location: 'CAN',
+      description: 'Frontend',
+      is_primary: true,
+    },
+  ],
+  educations: [
+    {
+      id: 1,
+      subject: '醫學工程',
+      school: '中原大學',
+      education_period_start: '2012',
+      education_period_end: '2016',
+    },
+  ],
+  links: {
+    ...defaultValues.links,
+    linkedin: 'https://www.linkedin.com/in/jack',
+  },
+};
+
+interface HarnessProps {
+  values?: Partial<ProfileFormValues>;
+  initialStepIndex?: number;
+  onSubmit?: () => unknown;
+  onExit?: () => void;
+}
+
+function Harness({
+  values,
+  initialStepIndex,
+  onSubmit = vi.fn(),
+  onExit = vi.fn(),
+}: HarnessProps) {
+  const form = useForm<ProfileFormValues>({
+    resolver: zodResolver(createProfileFormSchema(true, true)),
+    defaultValues: { ...defaultValues, is_mentor: true, ...values },
+  });
+  return (
+    <MentorOnboardingWizard
+      form={form}
+      locationOptions={[]}
+      locations={[]}
+      industries={[]}
+      haveTopicCategories={[]}
+      haveSkillCategories={[]}
+      isSaving={false}
+      onAvatarFileChange={vi.fn()}
+      onSubmit={onSubmit}
+      onExit={onExit}
+      initialStepIndex={initialStepIndex}
+    />
+  );
+}
+
+const heading = (name: string) =>
+  screen.findByRole('heading', { level: 2, name });
+
+describe('MentorOnboardingWizard (#992)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    Element.prototype.scrollIntoView = vi.fn();
+  });
+
+  it('starts on 身分資料 with 姓名 and a required LinkedIn field', async () => {
+    render(<Harness />);
+    expect(await heading('身分資料')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('請輸入姓名')).toBeInTheDocument();
+    expect(
+      screen.getByPlaceholderText('https://www.linkedin.com/in/yourname')
+    ).toBeInTheDocument();
+    expect(screen.getByRole('progressbar')).toHaveAttribute(
+      'aria-valuetext',
+      '第 1 步，共 6 步：身分資料'
+    );
+  });
+
+  it('blocks 下一步 until 姓名 and LinkedIn are valid, and reports the failed step', async () => {
+    render(<Harness />);
+    fireEvent.click(await screen.findByRole('button', { name: '下一步' }));
+
+    expect(await screen.findByText('請輸入姓名')).toBeInTheDocument();
+    expect(screen.getByText('請填寫 LinkedIn 個人頁連結')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(
+      '身分資料'
+    );
+    expect(trackFormValidationFailed).toHaveBeenCalledWith(
+      expect.objectContaining({
+        formId: 'mentor_onboarding',
+        step: 1,
+        invalidKeys: ['name', 'links.linkedin'],
+      })
+    );
+  });
+
+  it('rejects a non-LinkedIn URL on step 1', async () => {
+    render(<Harness values={{ name: 'Jack' }} />);
+    fireEvent.change(
+      screen.getByPlaceholderText('https://www.linkedin.com/in/yourname'),
+      { target: { value: 'https://example.com/jack' } }
+    );
+    fireEvent.click(screen.getByRole('button', { name: '下一步' }));
+    expect(
+      await screen.findByText(/請輸入有效的 LinkedIn HTTPS 網址/)
+    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(
+      '身分資料'
+    );
+  });
+
+  it('moves to 基本資料 with a greeting once step 1 is valid, and keeps values when going back', async () => {
+    render(
+      <Harness
+        values={{
+          name: 'Jack',
+          links: {
+            ...defaultValues.links,
+            linkedin: 'https://www.linkedin.com/in/jack',
+          },
+        }}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: '下一步' }));
+    expect(await heading('基本資料')).toBeInTheDocument();
+    expect(screen.getByText('Hi Jack')).toBeInTheDocument();
+    // Fields of later steps were not validated while leaving step 1.
+    expect(screen.queryByText('請填寫關於我')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '上一步' }));
+    expect(await heading('身分資料')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('請輸入姓名')).toHaveValue('Jack');
+  });
+
+  it('calls onExit when 上一步 is pressed on the first step', async () => {
+    const onExit = vi.fn();
+    render(<Harness onExit={onExit} />);
+    fireEvent.click(await screen.findByRole('button', { name: '上一步' }));
+    expect(onExit).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the real-photo hint and the required guidelines checkbox on 基本資料 (#961 / #969)', async () => {
+    render(
+      <Harness
+        initialStepIndex={1}
+        values={{ name: 'Jack', avatar: 'default_1' }}
+      />
+    );
+    expect(await heading('基本資料')).toBeInTheDocument();
+    expect(
+      screen.getByText('成為導師需使用本人真實照片，請點擊相機圖示上傳照片。')
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '下一步' }));
+    expect(
+      await screen.findByText('請先閱讀並勾選同意導師規範')
+    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(
+      '基本資料'
+    );
+
+    const checkbox = screen.getByRole('checkbox', {
+      name: /我已閱讀並同意導師規範/,
+    });
+    fireEvent.click(checkbox);
+    expect(checkbox).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('asks to confirm a Google-prefilled avatar is a real photo', async () => {
+    render(
+      <Harness
+        initialStepIndex={1}
+        values={{
+          name: 'Jack',
+          avatar: 'https://lh3.googleusercontent.com/a/ACg8oc=s512-c',
+        }}
+      />
+    );
+    expect(
+      await screen.findByText('請確認預填頭像為本人真實照片，或點擊更換照片。')
+    ).toBeInTheDocument();
+  });
+
+  it('does not ask for LinkedIn again on 個人連結', async () => {
+    render(<Harness initialStepIndex={5} values={completeMentorValues} />);
+    expect(await heading('個人連結')).toBeInTheDocument();
+    expect(await screen.findByTestId('links-section')).toHaveAttribute(
+      'data-exclude',
+      'linkedin'
+    );
+    expect(
+      screen.getByRole('button', { name: '完成建立' })
+    ).toBeInTheDocument();
+  });
+
+  it('submits through the existing handler exactly once when every step is valid', async () => {
+    const onSubmit = vi.fn();
+    render(
+      <Harness
+        initialStepIndex={5}
+        values={completeMentorValues}
+        onSubmit={onSubmit}
+      />
+    );
+    fireEvent.click(await screen.findByRole('button', { name: '完成建立' }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+  });
+
+  it('jumps back to the first invalid step instead of submitting', async () => {
+    const onSubmit = vi.fn();
+    render(
+      <Harness
+        initialStepIndex={5}
+        values={{ ...completeMentorValues, about: '' }}
+        onSubmit={onSubmit}
+      />
+    );
+    await act(async () => {
+      fireEvent.click(await screen.findByRole('button', { name: '完成建立' }));
+    });
+    expect(await heading('基本資料')).toBeInTheDocument();
+    expect(await screen.findByText('請填寫關於我')).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('pressing Enter inside a field advances the step instead of saving', async () => {
+    const onSubmit = vi.fn();
+    render(<Harness values={completeMentorValues} onSubmit={onSubmit} />);
+    const form = (await screen.findByPlaceholderText('請輸入姓名')).closest(
+      'form'
+    );
+    expect(form).not.toBeNull();
+    fireEvent.submit(form as HTMLFormElement);
+    expect(await heading('基本資料')).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+});

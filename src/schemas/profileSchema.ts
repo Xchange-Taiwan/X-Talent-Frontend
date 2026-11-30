@@ -255,6 +255,24 @@ export const createProfileFormSchema = (
           message: '請先閱讀並勾選同意導師規範',
         });
       }
+      // First-time mentor creation (#992, D-1 step 1) requires a LinkedIn
+      // profile. Format/host is still checked by socialLinksFormSchema; existing
+      // mentors editing their profile keep LinkedIn optional. When the URL
+      // itself is invalid the link schema has already reported it (and the
+      // transformed value is no longer a string), so only check emptiness.
+      const linkedin: unknown = data.links?.linkedin;
+      if (
+        isMentorOnboarding &&
+        !isOnboardingMode &&
+        (linkedin === undefined ||
+          (typeof linkedin === 'string' && linkedin.trim() === ''))
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['links', 'linkedin'],
+          message: '請填寫 LinkedIn 個人頁連結',
+        });
+      }
       if (
         !data.avatarFile &&
         (!data.avatar || isPresetAvatarUrl(data.avatar))

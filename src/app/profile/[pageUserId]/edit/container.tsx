@@ -15,9 +15,9 @@ import {
   TextField,
 } from '@/components/profile/edit/Fields';
 import { MenteeDirectionPreferenceSection } from '@/components/profile/edit/MenteeDirectionPreferenceSection';
-import { MentorGuidelinesCard } from '@/components/profile/edit/MentorGuidelinesCard';
 import { ProfileEditChapterNav } from '@/components/profile/edit/ProfileEditChapterNav';
 import { Section } from '@/components/profile/edit/Section';
+import { MentorOnboardingWizard } from '@/components/profile/mentor-onboarding/MentorOnboardingWizard';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -37,10 +37,6 @@ import {
   useProfileEditorSession,
 } from '@/hooks/user/profile/useProfileEditorSession';
 import useTagCatalog from '@/hooks/user/tags/useTagCatalog';
-import {
-  isGooglePrefillAvatarUrl,
-  isPresetAvatarUrl,
-} from '@/lib/avatar/avatarUrl';
 import { isDualTrackV2Enabled } from '@/lib/featureFlags';
 import { tagGroupsToCategories } from '@/lib/profile/categoryGrouping';
 import { MENTOR_ONBOARDING_KEY } from '@/lib/routes';
@@ -102,42 +98,6 @@ function AboutLengthCounter({ form }: { form: ProfileFormContext }) {
   );
 }
 
-function MentorOnboardingAvatarHint({
-  form,
-  isMentorOnboarding,
-}: {
-  form: ProfileFormContext;
-  isMentorOnboarding: boolean;
-}) {
-  const watchedAvatar = useWatch({ control: form.control, name: 'avatar' });
-  const watchedAvatarFile = useWatch({
-    control: form.control,
-    name: 'avatarFile',
-  });
-
-  if (!isMentorOnboarding || watchedAvatarFile) {
-    return null;
-  }
-
-  if (isGooglePrefillAvatarUrl(watchedAvatar)) {
-    return (
-      <p className="text-text-tertiary max-w-[220px] text-xs leading-relaxed">
-        請確認預填頭像為本人真實照片，或點擊更換照片。
-      </p>
-    );
-  }
-
-  if (!watchedAvatar || isPresetAvatarUrl(watchedAvatar)) {
-    return (
-      <p className="text-text-tertiary max-w-[220px] text-xs leading-relaxed">
-        成為導師需使用本人真實照片，請點擊相機圖示上傳照片。
-      </p>
-    );
-  }
-
-  return null;
-}
-
 interface Props {
   pageUserId: string;
   initialTagCatalog: TagCatalogsByBucket;
@@ -186,13 +146,6 @@ export default function EditProfileContainer({
     industryCatalog: industries,
   });
 
-  const watchedAgreedGuidelines = useWatch({
-    control: form.control,
-    name: 'agreed_guidelines',
-  });
-  const agreedGuidelines = Boolean(watchedAgreedGuidelines);
-  const guidelinesError = form.formState.errors.agreed_guidelines?.message;
-
   const haveTopicCategories = useMemo(
     () => tagGroupsToCategories(tagCatalog.have_topic),
     [tagCatalog.have_topic]
@@ -232,6 +185,55 @@ export default function EditProfileContainer({
   }
 
   if (isHydrating) return <PageLoading />;
+
+  const unsavedChangesDialog = (
+    <Dialog
+      open={isPromptOpen}
+      onOpenChange={(open) => {
+        if (!open) cancelLeave();
+      }}
+    >
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>尚未儲存的變更</DialogTitle>
+          <DialogDescription>尚未儲存的變更將不會保留。</DialogDescription>
+        </DialogHeader>
+        <DialogFooter className="gap-2 sm:justify-end">
+          <Button variant="outline" onClick={cancelLeave}>
+            繼續編輯
+          </Button>
+          <Button variant="destructive" onClick={confirmLeave}>
+            離開頁面
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+
+  // First-time mentor creation is a multi-step wizard (#992); existing
+  // mentors and mentees keep the single-page editor below. Both use the same
+  // form instance and save handler from useProfileEditorSession.
+  if (isMentorOnboarding) {
+    return (
+      <div className="bg-background-bottom min-h-[calc(100vh-70px)] pb-16">
+        <MentorOnboardingWizard
+          form={form}
+          formRef={formRef}
+          userName={userDto?.name ?? undefined}
+          locationOptions={locationOptions}
+          locations={locations}
+          industries={industries}
+          haveTopicCategories={haveTopicCategories}
+          haveSkillCategories={haveSkillCategories}
+          isSaving={isSaving}
+          onAvatarFileChange={handleAvatarFileChange}
+          onSubmit={handleFormSubmit}
+          onExit={handleGoToPrev}
+        />
+        {unsavedChangesDialog}
+      </div>
+    );
+  }
 
   return (
     <div className="pb-24">
@@ -274,10 +276,6 @@ export default function EditProfileContainer({
                         isMentorRole ? undefined : handleSelectPresetAvatar
                       }
                     />
-                    <MentorOnboardingAvatarHint
-                      form={form}
-                      isMentorOnboarding={isMentorOnboarding}
-                    />
                   </div>
 
                   <Section
@@ -298,24 +296,6 @@ export default function EditProfileContainer({
                     />
                   </Section>
                 </div>
-
-                {isMentorOnboarding && (
-                  <MentorGuidelinesCard
-                    id="agreed_guidelines"
-                    checked={agreedGuidelines}
-                    errorMessage={
-                      typeof guidelinesError === 'string'
-                        ? guidelinesError
-                        : undefined
-                    }
-                    onCheckedChange={(next) =>
-                      form.setValue('agreed_guidelines', next, {
-                        shouldDirty: true,
-                        shouldValidate: true,
-                      })
-                    }
-                  />
-                )}
 
                 <div className="grid grid-cols-1 gap-5 pt-1 sm:grid-cols-2 md:grid-cols-[1fr_1fr_1.2fr]">
                   <Section
@@ -463,27 +443,7 @@ export default function EditProfileContainer({
         </div>
       </div>
 
-      <Dialog
-        open={isPromptOpen}
-        onOpenChange={(open) => {
-          if (!open) cancelLeave();
-        }}
-      >
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>尚未儲存的變更</DialogTitle>
-            <DialogDescription>尚未儲存的變更將不會保留。</DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2 sm:justify-end">
-            <Button variant="outline" onClick={cancelLeave}>
-              繼續編輯
-            </Button>
-            <Button variant="destructive" onClick={confirmLeave}>
-              離開頁面
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {unsavedChangesDialog}
     </div>
   );
 }

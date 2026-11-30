@@ -1,8 +1,23 @@
-import React from 'react';
+import React, { createContext, useContext } from 'react';
 
 import { cn } from '@/lib/utils';
 
 import { RequiredIndicator } from './RequiredIndicator';
+
+/**
+ * Lets a narrow parent (e.g. one page of a multi-step form, #992) render the
+ * existing `option-a` sections stacked (label above field, no divider) and
+ * drop a section title that only repeats the parent's own heading. Pages that
+ * do not provide this context keep the original two-column layout.
+ */
+export interface SectionLayoutOptions {
+  stacked?: boolean;
+  hiddenTitles?: readonly string[];
+}
+
+const SectionLayoutContext = createContext<SectionLayoutOptions>({});
+
+export const SectionLayoutProvider = SectionLayoutContext.Provider;
 
 //--------------------------------------------------
 // 🧩 Section Wrapper (Two-column default & Card variant)
@@ -37,6 +52,7 @@ export const Section = ({
   dataTestId,
   className,
 }: SectionProps) => {
+  const layout = useContext(SectionLayoutContext);
   const renderTitleContent = () => (
     <>
       {requiredPosition === 'prefix' && <RequiredIndicator show={required} />}
@@ -98,6 +114,47 @@ export const Section = ({
         </div>
         {children}
       </section>
+    );
+  }
+
+  if (variant === 'option-a' && layout.stacked) {
+    const hideTitle =
+      typeof title === 'string' &&
+      Boolean(layout.hiddenTitles?.includes(title));
+    const showHeader = !hideTitle || Boolean(subtitle);
+    return (
+      <div
+        id={id}
+        data-testid={dataTestId}
+        data-layout="stacked"
+        className={cn('flex flex-col gap-3', className)}
+      >
+        {showHeader && (
+          <div>
+            {!hideTitle && (
+              <p className="text-text-primary text-sm font-bold">
+                {renderTitleContent()}
+              </p>
+            )}
+            {subtitle && (
+              <p
+                className={cn(
+                  'text-text-tertiary text-xs leading-relaxed',
+                  !hideTitle && 'mt-1.5'
+                )}
+              >
+                {subtitle}
+              </p>
+            )}
+          </div>
+        )}
+        <div className="min-w-0">
+          {children}
+          {headerAction && (
+            <div className="mt-1.5 flex justify-end">{headerAction}</div>
+          )}
+        </div>
+      </div>
     );
   }
 

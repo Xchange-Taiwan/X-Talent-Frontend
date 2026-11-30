@@ -1,0 +1,118 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { act, renderHook } from '@testing-library/react';
+import { useForm } from 'react-hook-form';
+import { describe, expect, it } from 'vitest';
+import * as z from 'zod';
+
+import { type StepDefinition, useStepForm } from './useStepForm';
+
+const schema = z.object({
+  name: z.string().min(1, '請輸入姓名'),
+  city: z.string().min(1, '請選擇城市'),
+  bio: z.string().optional(),
+});
+type Values = z.infer<typeof schema>;
+
+const steps: readonly StepDefinition<Values>[] = [
+  { id: 'identity', title: '身分資料', fields: ['name'] },
+  { id: 'basic', title: '基本資料', fields: ['city'] },
+  { id: 'extra', title: '補充', fields: [] },
+];
+
+function setup(defaults: Partial<Values> = {}) {
+  return renderHook(() => {
+    const form = useForm<Values>({
+      resolver: zodResolver(schema),
+      defaultValues: { name: '', city: '', bio: '', ...defaults },
+    });
+    const stepper = useStepForm({ form, steps });
+    return { form, stepper };
+  });
+}
+
+describe('useStepForm', () => {
+  it('starts on the first step and exposes step metadata', () => {
+    const { result } = setup();
+    expect(result.current.stepper.currentIndex).toBe(0);
+    expect(result.current.stepper.currentStep.id).toBe('identity');
+    expect(result.current.stepper.isFirstStep).toBe(true);
+    expect(result.current.stepper.isLastStep).toBe(false);
+    expect(result.current.stepper.totalSteps).toBe(3);
+  });
+
+  it('does not advance when the current step has invalid fields', async () => {
+    const { result } = setup();
+    let advanced = true;
+    await act(async () => {
+      advanced = await result.current.stepper.goNext();
+    });
+    expect(advanced).toBe(false);
+    expect(result.current.stepper.currentIndex).toBe(0);
+    expect(result.current.form.getFieldState('name').error?.message).toBe(
+      '請輸入姓名'
+    );
+  });
+
+  it('only validates the fields that belong to the current step', async () => {
+    const { result } = setup({ name: 'Jack' });
+    await act(async () => {
+      await result.current.stepper.goNext();
+    });
+    expect(result.current.stepper.currentIndex).toBe(1);
+    // city belongs to step 2 and must not be flagged while leaving step 1
+    expect(result.current.form.getFieldState('city').invalid).toBe(false);
+  });
+
+  it('keeps entered values when going back to a previous step', async () => {
+    const { result } = setup({ name: 'Jack' });
+    await act(async () => {
+      await result.current.stepper.goNext();
+    });
+    act(() => {
+      result.current.form.setValue('city', 'Toronto');
+      result.current.stepper.goPrev();
+    });
+    expect(result.current.stepper.currentIndex).toBe(0);
+    expect(result.current.form.getValues()).toMatchObject({
+      name: 'Jack',
+      city: 'Toronto',
+    });
+  });
+
+  it('treats a step without fields as always valid instead of validating the whole form', async () => {
+    const { result } = setup({ name: 'Jack', city: 'Toronto' });
+    act(() => {
+      result.current.stepper.goTo(2);
+    });
+    let advanced = false;
+    await act(async () => {
+      advanced = await result.current.stepper.validateCurrentStep();
+    });
+    expect(advanced).toBe(true);
+    expect(result.current.stepper.isLastStep).toBe(true);
+  });
+
+  it('finds the first step that owns an error so the final submit can jump back to it', async () => {
+    const { result } = setup({ name: 'Jack' });
+    await act(async () => {
+      await result.current.form.trigger();
+    });
+    expect(result.current.stepper.findFirstInvalidStepIndex()).toBe(1);
+  });
+
+  it('clamps goTo / goPrev / goNext within the step range', async () => {
+    const { result } = setup({ name: 'Jack', city: 'Toronto' });
+    act(() => {
+      result.current.stepper.goPrev();
+    });
+    expect(result.current.stepper.currentIndex).toBe(0);
+    act(() => {
+      result.current.stepper.goTo(99);
+    });
+    expect(result.current.stepper.currentIndex).toBe(2);
+    await act(async () => {
+      await result.current.stepper.goNext();
+    });
+    expect(result.current.stepper.currentIndex).toBe(2);
+  });
+});

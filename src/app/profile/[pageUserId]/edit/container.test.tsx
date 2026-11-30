@@ -1,4 +1,4 @@
-import { fireEvent, render } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -135,6 +135,9 @@ vi.mock('@/components/profile/edit/Section', () => ({
       {children}
     </div>
   ),
+  SectionLayoutProvider: ({ children }: { children: React.ReactNode }) => (
+    <>{children}</>
+  ),
 }));
 
 vi.mock('@/components/profile/edit/LinkSection', () => ({
@@ -243,21 +246,31 @@ describe('EditProfileContainer mentor-only section visibility', () => {
     });
   });
 
-  it('renders have_topic/have_skill sections during mentor onboarding even though isMentor (DB flag) is still false', () => {
+  it('renders the multi-step wizard (step 1: 姓名 + LinkedIn) instead of the single-page editor during first-time mentor creation (#992)', () => {
     mockSearchParamsGet.mockImplementation((key) => {
       if (key === MENTOR_ONBOARDING_KEY) return 'true';
       return null;
     });
 
-    const { container } = render(
+    const { container, getByRole, getByTestId, queryByTestId } = render(
       <EditProfileContainer
         pageUserId="1"
         initialTagCatalog={{} as unknown as TagCatalogsByBucket}
       />
     );
 
-    expect(container.querySelector('#have_topic')).not.toBeNull();
-    expect(container.querySelector('#have_skill')).not.toBeNull();
+    expect(
+      getByRole('heading', { level: 2, name: '身分資料' })
+    ).toBeInTheDocument();
+    expect(getByRole('progressbar', { name: '資料建立進度' })).toHaveAttribute(
+      'aria-valuemax',
+      '6'
+    );
+    expect(getByTestId('textfield-name')).toBeInTheDocument();
+    expect(getByTestId('textfield-links.linkedin')).toBeInTheDocument();
+    // Later steps are not mounted yet, and the single-page header is gone.
+    expect(container.querySelector('#have_topic')).toBeNull();
+    expect(queryByTestId('edit-header')).not.toBeInTheDocument();
   });
 
   it('does not render have_topic/have_skill sections for a plain mentee (not onboarding, not a mentor)', () => {
@@ -566,12 +579,6 @@ describe('EditProfileContainer isMentorRole logic', () => {
 
   it.each([
     {
-      onboardingParam: 'true',
-      isMentorDb: false,
-      expectedIsMentor: true,
-      desc: 'when isMentorOnboarding is true',
-    },
-    {
       onboardingParam: null,
       isMentorDb: true,
       expectedIsMentor: true,
@@ -661,54 +668,31 @@ describe('EditProfileContainer isMentorRole logic', () => {
     }
   );
 
-  it('renders mentor guidelines, preset-avatar real-photo guidance, and Google prefill photo confirmation hint in mentor-onboarding mode (#969)', () => {
-    mockSearchParamsGet.mockImplementation((key) =>
-      key === MENTOR_ONBOARDING_KEY ? 'true' : null
-    );
+  it('keeps the existing single-page editor (no wizard, no guidelines card) for a mentor editing their profile (#992)', () => {
+    mockSearchParamsGet.mockImplementation(() => null);
     mockUseUserProfileDto.mockReturnValue({
       userDto: {
         user_id: 1,
-        name: 'Mentee Applicant',
-        avatar: 'default_1',
-        is_mentor: false,
+        name: 'Existing Mentor',
+        is_mentor: true,
       } as unknown as MentorProfileVO,
       error: null,
     });
 
-    const { getByRole, getByText, unmount } = render(
+    const { getByTestId, queryByRole } = render(
       <EditProfileContainer
         pageUserId="1"
         initialTagCatalog={{} as unknown as TagCatalogsByBucket}
       />
     );
 
+    expect(getByTestId('edit-header')).toBeInTheDocument();
+    expect(getByTestId('links-section')).toBeInTheDocument();
     expect(
-      getByText('成為導師需使用本人真實照片，請點擊相機圖示上傳照片。')
-    ).toBeInTheDocument();
-
-    const checkbox = getByRole('checkbox', { name: /我已閱讀並同意導師規範/ });
-    expect(checkbox).toHaveAttribute('aria-checked', 'false');
-    fireEvent.click(checkbox);
-    expect(checkbox).toHaveAttribute('aria-checked', 'true');
-    unmount();
-
-    mockUseUserProfileDto.mockReturnValue({
-      userDto: {
-        user_id: 1,
-        name: 'Google Applicant',
-        avatar: 'https://lh3.googleusercontent.com/a/ACg8oc=s512-c',
-        is_mentor: false,
-      } as unknown as MentorProfileVO,
-      error: null,
-    });
-    const { getByText: getByText2 } = render(
-      <EditProfileContainer
-        pageUserId="1"
-        initialTagCatalog={{} as unknown as TagCatalogsByBucket}
-      />
-    );
+      queryByRole('progressbar', { name: '資料建立進度' })
+    ).not.toBeInTheDocument();
     expect(
-      getByText2('請確認預填頭像為本人真實照片，或點擊更換照片。')
-    ).toBeInTheDocument();
+      queryByRole('checkbox', { name: /我已閱讀並同意導師規範/ })
+    ).not.toBeInTheDocument();
   });
 });
