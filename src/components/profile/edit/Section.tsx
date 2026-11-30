@@ -19,6 +19,11 @@ const SectionLayoutContext = createContext<SectionLayoutOptions>({});
 
 export const SectionLayoutProvider = SectionLayoutContext.Provider;
 
+/** Lets custom section-like layouts follow the same stacked mode. */
+export function useSectionLayout(): SectionLayoutOptions {
+  return useContext(SectionLayoutContext);
+}
+
 //--------------------------------------------------
 // 🧩 Section Wrapper (Two-column default & Card variant)
 //--------------------------------------------------

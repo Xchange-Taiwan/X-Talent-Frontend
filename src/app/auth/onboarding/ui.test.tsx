@@ -114,7 +114,7 @@ describe('OnboardingUI single-page dual-role (#836 A-4 & #970 release gate)', ()
     vi.unstubAllEnvs();
   });
 
-  it('hides RoleSelectorCards and locks single-page onboarding to Mentee mode by default (#970)', () => {
+  it('hides RoleSelectorCards and shows the Mentee-only 4-step wizard by default (#970, #993)', () => {
     render(<Harness initialRole="mentor" />);
 
     expect(
@@ -123,9 +123,18 @@ describe('OnboardingUI single-page dual-role (#836 A-4 & #970 release gate)', ()
     expect(
       screen.queryByRole('button', { name: '雙軌身分說明' })
     ).not.toBeInTheDocument();
-    expect(screen.getByText('有興趣多了解的職位')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 2, name: '個人資料' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('progressbar', { name: '資料建立進度' })
+    ).toHaveAttribute('aria-valuemax', '4');
     expect(
       screen.queryByText('我已閱讀並同意導師規範')
+    ).not.toBeInTheDocument();
+    // Nothing to go back to on the first registration page.
+    expect(
+      screen.queryByRole('button', { name: '上一步' })
     ).not.toBeInTheDocument();
   });
 
@@ -155,6 +164,9 @@ describe('OnboardingUI single-page dual-role (#836 A-4 & #970 release gate)', ()
   });
 
   it('clears skills and topics associated with a position direction when that position is unchecked', () => {
+    // Single-page layout (dual-track switch on); the wizard covers the same
+    // picker on its 探索職位 step.
+    vi.stubEnv('NEXT_PUBLIC_ENABLE_DUAL_TRACK_V2', 'true');
     render(
       <Harness
         initialPositions={['fe']}

@@ -6,6 +6,12 @@ import {
   clearMockAuthSession,
   seedMockAuthSession,
 } from '../../helpers/session';
+import {
+  clickWizardNext,
+  expectWizardStep,
+  pickFirstCategoryOption,
+  WIZARD_TAG_CATALOG,
+} from '../../helpers/wizard';
 
 test.use({ timezoneId: 'Asia/Taipei' });
 
@@ -532,7 +538,7 @@ test.describe('收藏登入攔截與狀態同步 (#756)', () => {
     await captureEvidence(page, 'favorite-self-blocked-toast');
   });
 
-  test('新註冊帳號點擊書籤後完成 5 步驟 Onboarding，導回原導師個人頁 /profile/:id 並自動完成收藏', async ({
+  test('新註冊帳號點擊書籤後完成 4 步驟 Onboarding，導回原導師個人頁 /profile/:id 並自動完成收藏', async ({
     page,
   }) => {
     const favoritedSet = new Set<number>();
@@ -540,6 +546,10 @@ test.describe('收藏登入攔截與狀態同步 (#756)', () => {
 
     await clearMockAuthSession(page);
     await setupCommonSupportRoutes(page);
+    // The 4-step onboarding needs at least one position / skill / topic.
+    await mockApiRoute(page, /\/v1\/users\/zh_TW\/tags\/catalog/, {
+      body: WIZARD_TAG_CATALOG,
+    });
 
     await page.route(/\/v1\/mentors\/9002\/profile$/, async (route) => {
       if (route.request().method() === 'OPTIONS') {
@@ -635,26 +645,24 @@ test.describe('收藏登入攔截與狀態同步 (#756)', () => {
     await expect(page).toHaveURL(/\/auth\/onboarding$/, { timeout: 10_000 });
     expect(putCount).toBe(0);
 
-    // 3. 依序完成 5 步驟新手引導
+    // 3. 依序完成 4 步驟新手引導 (#993)
+    await expectWizardStep(page, '個人資料');
     const nameInput = page.locator('input[name="name"]');
     await expect(nameInput).toHaveValue('New Mentee');
-    await page.getByRole('button', { name: '下一步' }).click();
+    await clickWizardNext(page);
 
-    await expect(page.getByText('步驟 2 / 5')).toBeVisible();
+    await expectWizardStep(page, '職涯背景');
     await page.getByText('請選擇您的年資區間').click();
     await page.getByRole('option', { name: '1 年以下' }).click();
-    await page.getByRole('button', { name: '下一步' }).click();
+    await clickWizardNext(page);
 
-    await expect(page.getByText('步驟 3 / 5')).toBeVisible();
-    await page.getByRole('checkbox').first().click();
-    await page.getByRole('button', { name: '下一步' }).click();
+    await expectWizardStep(page, '探索職位');
+    await pickFirstCategoryOption(page, '新增職位');
+    await clickWizardNext(page);
 
-    await expect(page.getByText('步驟 4 / 5')).toBeVisible();
-    await page.getByRole('checkbox').first().click();
-    await page.getByRole('button', { name: '下一步' }).click();
-
-    await expect(page.getByText('步驟 5 / 5')).toBeVisible();
-    await page.getByRole('checkbox').first().click();
+    await expectWizardStep(page, '交流偏好');
+    await pickFirstCategoryOption(page, '新增技能');
+    await pickFirstCategoryOption(page, '新增主題');
 
     const putPromise = page.waitForResponse(
       (res) =>
@@ -664,7 +672,7 @@ test.describe('收藏登入攔截與狀態同步 (#756)', () => {
             `/v1/users/9002/favorite-mentors/${TARGET_MENTOR_ID_STR}`
           ) && res.request().method() === 'PUT'
     );
-    await page.getByRole('button', { name: '提交' }).click();
+    await clickWizardNext(page, '完成建立');
 
     // 4. Onboarding 完成後自動導回原導師個人頁 /profile/:id 並完成收藏
     await putPromise;

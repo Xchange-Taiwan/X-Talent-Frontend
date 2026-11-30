@@ -114,6 +114,24 @@ describe('StepFormShell', () => {
     expect(screen.getByRole('button', { name: /儲存中/ })).toBeDisabled();
   });
 
+  it('can hide 上一步 when there is nothing to go back to', () => {
+    render(
+      <StepFormShell
+        steps={steps}
+        currentIndex={0}
+        onPrev={vi.fn()}
+        onNext={vi.fn()}
+        showPrev={false}
+      >
+        <p>content</p>
+      </StepFormShell>
+    );
+    expect(
+      screen.queryByRole('button', { name: '上一步' })
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '下一步' })).toBeInTheDocument();
+  });
+
   it('renders the optional eyebrow and greeting', () => {
     render(
       <StepFormShell

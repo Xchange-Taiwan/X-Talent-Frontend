@@ -19,7 +19,7 @@ import {
 } from '@/schemas/profileSchema';
 
 import { RequiredIndicator } from './RequiredIndicator';
-import { Section } from './Section';
+import { Section, useSectionLayout } from './Section';
 
 export interface MenteeDirectionPreferenceSectionProps {
   form: UseFormReturn<ProfileFormValues>;
@@ -29,6 +29,12 @@ export interface MenteeDirectionPreferenceSectionProps {
   directionMap: MenteeDirectionMap;
   onDirectionMapChange: (next: MenteeDirectionMap) => void;
   required?: boolean;
+  /**
+   * Render only part of the section, so a multi-step form can put the
+   * position picker and the per-direction preferences on separate pages
+   * (#993). Defaults to the full section.
+   */
+  part?: 'all' | 'positions' | 'preferences';
 }
 
 function buildOptionLabelMap(categories: Category[]): Map<string, string> {
@@ -49,7 +55,26 @@ function MenteeDirectionPreferenceSectionInner({
   directionMap,
   onDirectionMapChange,
   required = false,
+  part = 'all',
 }: MenteeDirectionPreferenceSectionProps) {
+  const { stacked } = useSectionLayout();
+  const showPositions = part !== 'preferences';
+  const showPreferences = part !== 'positions';
+  const rowClass = stacked
+    ? 'flex flex-col gap-3'
+    : 'flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-8';
+  const labelColumnClass = stacked ? undefined : 'lg:w-48 lg:shrink-0';
+  const requiredMark = (
+    <>
+      {required && !stacked && <RequiredIndicator />}
+      {required && stacked && (
+        <span className="text-status-error-default ml-1" aria-hidden="true">
+          *
+        </span>
+      )}
+    </>
+  );
+
   const watchedPositions = useWatch({
     control: form.control,
     name: 'want_position',
@@ -214,177 +239,68 @@ function MenteeDirectionPreferenceSectionInner({
 
   return (
     <div className="space-y-7">
-      <Section
-        id="want_position"
-        dataTestId="mentee-section-preferences"
-        variant="option-a"
-        title="有興趣多了解的職位"
-        required={required}
-      >
-        <div className="space-y-2">
-          <CompactCategoryPicker
-            categories={wantPositionCategories}
-            value={selectedPositions}
-            onChange={handlePositionsChange}
-            maxSelected={MENTEE_MAX_WANT_POSITIONS}
-            singleSelect={isSinglePositionMode && !hasLegacyMultiplePositions}
-            addLabel="新增職位"
-            searchPlaceholder="搜尋職位"
-            countText={`已選 ${selectedPositions.length} / ${MENTEE_MAX_WANT_POSITIONS}`}
-          />
-          {hasLegacyMultiplePositions && !positionError && (
-            <p
-              role="alert"
-              className="text-status-error-default text-xs font-medium"
-            >
-              目前僅開放選擇 1 個職位方向，請先移除多餘項目後再儲存變更。
-            </p>
-          )}
-          {positionError && (
-            <p className="text-status-error-default text-sm font-medium">
-              {String(positionError)}
-            </p>
-          )}
-        </div>
-      </Section>
-
-      <div
-        id="want_skill"
-        data-testid="mentee-direction-panel"
-        className="space-y-6"
-      >
-        {selectedPositions.length === 0 ? (
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-8">
-            <div className="hidden lg:block lg:w-48 lg:shrink-0" />
-            <div className="min-w-0 flex-1 space-y-2">
-              <p className="text-text-tertiary py-1 text-sm">
-                請先在上方選擇 1 個職位方向，再挑選想加強的技能與主題。
-              </p>
-              {skillError && (
-                <p className="text-status-error-default text-sm font-medium">
-                  {String(skillError)}
-                </p>
-              )}
-              {topicError && (
-                <p
-                  id="want_topic"
-                  className="text-status-error-default text-sm font-medium"
-                >
-                  {String(topicError)}
-                </p>
-              )}
-            </div>
-          </div>
-        ) : (
-          <>
-            <div className="flex flex-col lg:flex-row lg:items-start lg:gap-8">
-              <div className="hidden lg:block lg:w-48 lg:shrink-0" />
-              <div
-                role="tablist"
-                aria-label="職位方向"
-                className="border-background-border flex min-w-0 flex-1 flex-wrap items-center gap-6 border-b"
+      {showPositions && (
+        <Section
+          id="want_position"
+          dataTestId="mentee-section-preferences"
+          variant="option-a"
+          title="有興趣多了解的職位"
+          required={required}
+          requiredPosition={stacked ? 'suffix' : 'prefix'}
+        >
+          <div className="space-y-2">
+            <CompactCategoryPicker
+              categories={wantPositionCategories}
+              value={selectedPositions}
+              onChange={handlePositionsChange}
+              maxSelected={MENTEE_MAX_WANT_POSITIONS}
+              singleSelect={isSinglePositionMode && !hasLegacyMultiplePositions}
+              addLabel="新增職位"
+              searchPlaceholder="搜尋職位"
+              countText={`已選 ${selectedPositions.length} / ${MENTEE_MAX_WANT_POSITIONS}`}
+            />
+            {hasLegacyMultiplePositions && !positionError && (
+              <p
+                role="alert"
+                className="text-status-error-default text-xs font-medium"
               >
-                {selectedPositions.map((posCode) => {
-                  const isSelected = posCode === resolvedActiveDirection;
-                  const label = positionLabelMap.get(posCode) ?? posCode;
-                  const bucket = directionMap[posCode];
-                  const dirCount =
-                    (bucket?.skills.length ?? 0) + (bucket?.topics.length ?? 0);
-                  return (
-                    <button
-                      key={posCode}
-                      type="button"
-                      role="tab"
-                      aria-label={label}
-                      aria-selected={isSelected}
-                      onClick={() => setActiveDirectionState(posCode)}
-                      className={cn(
-                        '-mb-px inline-flex cursor-pointer items-baseline gap-1.5 border-b-2 px-1 pt-1 pb-2.5 text-sm transition-colors',
-                        isSelected
-                          ? 'border-brand-700 text-brand-700 font-semibold'
-                          : 'text-text-secondary hover:text-text-primary border-transparent font-medium',
-                        FOCUS_RING_NO_OFFSET_CLASSES
-                      )}
-                    >
-                      <span>{label}</span>
-                      <span
-                        aria-hidden="true"
-                        className={cn(
-                          'text-xs tabular-nums',
-                          isSelected ? 'text-brand-700' : 'text-text-tertiary'
-                        )}
-                      >
-                        {dirCount}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+                目前僅開放選擇 1 個職位方向，請先移除多餘項目後再儲存變更。
+              </p>
+            )}
+            {positionError && (
+              <p className="text-status-error-default text-sm font-medium">
+                {String(positionError)}
+              </p>
+            )}
+          </div>
+        </Section>
+      )}
 
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-8">
-              <div className="lg:w-48 lg:shrink-0">
-                <p className="text-text-primary text-sm font-bold">
-                  {required && <RequiredIndicator />}
-                  想加強的技能
-                </p>
-              </div>
+      {showPreferences && (
+        <div
+          id="want_skill"
+          data-testid="mentee-direction-panel"
+          className="space-y-6"
+        >
+          {selectedPositions.length === 0 ? (
+            <div className={rowClass}>
+              {!stacked && (
+                <div className="hidden lg:block lg:w-48 lg:shrink-0" />
+              )}
               <div className="min-w-0 flex-1 space-y-2">
-                <CompactCategoryPicker
-                  key={`skill-${resolvedActiveDirection}`}
-                  categories={wantSkillCategories}
-                  value={activeSkills}
-                  onChange={handleDirectionSkillsChange}
-                  maxSelected={skillMaxForActive}
-                  addLabel="新增技能"
-                  searchPlaceholder="搜尋技能"
-                  countText={`已選 ${totalUniqueSkills} / 10`}
-                  limitHelperText={(selected) =>
-                    totalUniqueSkills >= 10
-                      ? `此方向已選 ${selected} 項（全方向共 ${totalUniqueSkills} / 10 — 取消其他項目以繼續選擇）`
-                      : `此方向已選 ${selected} 項（全方向共 ${totalUniqueSkills} / 10）`
-                  }
-                />
+                <p className="text-text-tertiary py-1 text-sm">
+                  {part === 'preferences'
+                    ? '請先回到上一步選擇 1 個職位方向，再挑選想加強的技能與主題。'
+                    : '請先在上方選擇 1 個職位方向，再挑選想加強的技能與主題。'}
+                </p>
                 {skillError && (
-                  <p
-                    role="alert"
-                    className="text-status-error-default text-sm font-medium"
-                  >
+                  <p className="text-status-error-default text-sm font-medium">
                     {String(skillError)}
                   </p>
                 )}
-              </div>
-            </div>
-
-            <div
-              id="want_topic"
-              className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-8"
-            >
-              <div className="lg:w-48 lg:shrink-0">
-                <p className="text-text-primary text-sm font-bold">
-                  {required && <RequiredIndicator />}
-                  想了解的主題
-                </p>
-              </div>
-              <div className="min-w-0 flex-1 space-y-2">
-                <CompactCategoryPicker
-                  key={`topic-${resolvedActiveDirection}`}
-                  categories={wantTopicCategories}
-                  value={activeTopics}
-                  onChange={handleDirectionTopicsChange}
-                  maxSelected={topicMaxForActive}
-                  addLabel="新增主題"
-                  searchPlaceholder="搜尋主題"
-                  countText={`已選 ${totalUniqueTopics} / 10`}
-                  limitHelperText={(selected) =>
-                    totalUniqueTopics >= 10
-                      ? `此方向已選 ${selected} 項（全方向共 ${totalUniqueTopics} / 10 — 取消其他項目以繼續選擇）`
-                      : `此方向已選 ${selected} 項（全方向共 ${totalUniqueTopics} / 10）`
-                  }
-                />
                 {topicError && (
                   <p
-                    role="alert"
+                    id="want_topic"
                     className="text-status-error-default text-sm font-medium"
                   >
                     {String(topicError)}
@@ -392,9 +308,135 @@ function MenteeDirectionPreferenceSectionInner({
                 )}
               </div>
             </div>
-          </>
-        )}
-      </div>
+          ) : (
+            <>
+              <div
+                className={
+                  stacked
+                    ? 'flex flex-col'
+                    : 'flex flex-col lg:flex-row lg:items-start lg:gap-8'
+                }
+              >
+                {!stacked && (
+                  <div className="hidden lg:block lg:w-48 lg:shrink-0" />
+                )}
+                <div
+                  role="tablist"
+                  aria-label="職位方向"
+                  className="border-background-border flex min-w-0 flex-1 flex-wrap items-center gap-6 border-b"
+                >
+                  {selectedPositions.map((posCode) => {
+                    const isSelected = posCode === resolvedActiveDirection;
+                    const label = positionLabelMap.get(posCode) ?? posCode;
+                    const bucket = directionMap[posCode];
+                    const dirCount =
+                      (bucket?.skills.length ?? 0) +
+                      (bucket?.topics.length ?? 0);
+                    return (
+                      <button
+                        key={posCode}
+                        type="button"
+                        role="tab"
+                        aria-label={label}
+                        aria-selected={isSelected}
+                        onClick={() => setActiveDirectionState(posCode)}
+                        className={cn(
+                          '-mb-px inline-flex cursor-pointer items-baseline gap-1.5 border-b-2 px-1 pt-1 pb-2.5 text-sm transition-colors',
+                          isSelected
+                            ? 'border-brand-700 text-brand-700 font-semibold'
+                            : 'text-text-secondary hover:text-text-primary border-transparent font-medium',
+                          FOCUS_RING_NO_OFFSET_CLASSES
+                        )}
+                      >
+                        <span>{label}</span>
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            'text-xs tabular-nums',
+                            isSelected ? 'text-brand-700' : 'text-text-tertiary'
+                          )}
+                        >
+                          {dirCount}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className={rowClass}>
+                <div className={labelColumnClass}>
+                  <p className="text-text-primary text-sm font-bold">
+                    {!stacked && requiredMark}
+                    想加強的技能
+                    {stacked && requiredMark}
+                  </p>
+                </div>
+                <div className="min-w-0 flex-1 space-y-2">
+                  <CompactCategoryPicker
+                    key={`skill-${resolvedActiveDirection}`}
+                    categories={wantSkillCategories}
+                    value={activeSkills}
+                    onChange={handleDirectionSkillsChange}
+                    maxSelected={skillMaxForActive}
+                    addLabel="新增技能"
+                    searchPlaceholder="搜尋技能"
+                    countText={`已選 ${totalUniqueSkills} / 10`}
+                    limitHelperText={(selected) =>
+                      totalUniqueSkills >= 10
+                        ? `此方向已選 ${selected} 項（全方向共 ${totalUniqueSkills} / 10 — 取消其他項目以繼續選擇）`
+                        : `此方向已選 ${selected} 項（全方向共 ${totalUniqueSkills} / 10）`
+                    }
+                  />
+                  {skillError && (
+                    <p
+                      role="alert"
+                      className="text-status-error-default text-sm font-medium"
+                    >
+                      {String(skillError)}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div id="want_topic" className={rowClass}>
+                <div className={labelColumnClass}>
+                  <p className="text-text-primary text-sm font-bold">
+                    {!stacked && requiredMark}
+                    想了解的主題
+                    {stacked && requiredMark}
+                  </p>
+                </div>
+                <div className="min-w-0 flex-1 space-y-2">
+                  <CompactCategoryPicker
+                    key={`topic-${resolvedActiveDirection}`}
+                    categories={wantTopicCategories}
+                    value={activeTopics}
+                    onChange={handleDirectionTopicsChange}
+                    maxSelected={topicMaxForActive}
+                    addLabel="新增主題"
+                    searchPlaceholder="搜尋主題"
+                    countText={`已選 ${totalUniqueTopics} / 10`}
+                    limitHelperText={(selected) =>
+                      totalUniqueTopics >= 10
+                        ? `此方向已選 ${selected} 項（全方向共 ${totalUniqueTopics} / 10 — 取消其他項目以繼續選擇）`
+                        : `此方向已選 ${selected} 項（全方向共 ${totalUniqueTopics} / 10）`
+                    }
+                  />
+                  {topicError && (
+                    <p
+                      role="alert"
+                      className="text-status-error-default text-sm font-medium"
+                    >
+                      {String(topicError)}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }

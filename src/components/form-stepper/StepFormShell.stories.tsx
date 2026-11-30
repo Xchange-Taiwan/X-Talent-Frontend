@@ -78,3 +78,23 @@ export const Mobile390: Story = {
     </div>
   ),
 };
+
+export const WithoutPrev: Story = {
+  name: '第 1 步不顯示上一步（註冊新手引導）',
+  render: () => (
+    <div className="bg-background-bottom min-h-screen">
+      <StepFormShell
+        steps={steps.slice(0, 4)}
+        currentIndex={0}
+        eyebrow="歡迎加入 X-Talent"
+        showPrev={false}
+        onPrev={() => {}}
+        onNext={() => {}}
+      >
+        <div className="border-background-border text-text-tertiary rounded-xl border border-dashed p-8 text-center text-sm">
+          第 1 步的欄位
+        </div>
+      </StepFormShell>
+    </div>
+  ),
+};

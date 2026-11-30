@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import React, { type FormEvent, useMemo } from 'react';
 import { type UseFormReturn, useFormState, useWatch } from 'react-hook-form';
 
+import { MenteeOnboardingWizard } from '@/components/onboarding/MenteeOnboardingWizard';
 import { RoleSelectorCards } from '@/components/onboarding/RoleSelectorCards';
 import { AvatarSection } from '@/components/profile/edit/AvatarSection';
 import { CategoryMultiSelectField } from '@/components/profile/edit/CategoryMultiSelectField';
@@ -242,6 +243,32 @@ export default function OnboardingUI({
     event.preventDefault();
     void onSubmit();
   };
+
+  // While the dual-track switch is off (#970), onboarding is Mentee-only and
+  // shown as a four-step wizard (#993) with the same form and submit
+  // handler. Turning the switch on keeps the single page below until #971
+  // reworks the role selection.
+  if (!showRoleSelector) {
+    return (
+      <div className="bg-background-bottom min-h-[calc(100vh-70px)] pb-16">
+        <MenteeOnboardingWizard
+          form={form}
+          formRef={formRef}
+          locationOptions={locationOptions}
+          industries={industries}
+          wantPositionCategories={wantPositionCategories}
+          wantSkillCategories={wantSkillCategories}
+          wantTopicCategories={wantTopicCategories}
+          directionMap={directionMap}
+          onDirectionMapChange={onDirectionMapChange}
+          onAvatarFileChange={onAvatarFileChange}
+          onSelectPresetAvatar={onSelectPresetAvatar}
+          isSubmitting={isSubmitting}
+          onSubmit={onSubmit}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto w-11/12 max-w-[960px] pt-12 pb-24">

@@ -3,6 +3,11 @@ import { expect, Page, test } from '@playwright/test';
 import { captureEvidence } from '../../helpers/evidence';
 import { mockApiRoute } from '../../helpers/route';
 import { seedMockAuthSession } from '../../helpers/session';
+import {
+  clickWizardNext,
+  expectWizardStep,
+  pickFirstCategoryOption,
+} from '../../helpers/wizard';
 
 // ─── Mock payloads ───────────────────────────────────────────────────────────
 
@@ -210,20 +215,22 @@ async function gotoOnboarding(page: Page): Promise<void> {
 
 // ─── Tests ───────────────────────────────────────────────────────────────────
 
-test('submit single-page onboarding with empty name → inline validation error shown (#836)', async ({
+test('個人資料 step with empty name → 下一步 shows inline validation error and stays (#836, #993)', async ({
   page,
 }) => {
   await gotoOnboarding(page);
+  await expectWizardStep(page, '個人資料');
 
   const nameInput = page.locator('input[name="name"]');
   await expect(nameInput).toHaveValue('Test User');
   await nameInput.fill('');
-  await page.getByRole('button', { name: '提交' }).click();
+  await clickWizardNext(page);
 
   await expect(page.getByText('請輸入姓名')).toBeVisible();
+  await expectWizardStep(page, '個人資料');
 });
 
-test('complete single-page Mentee onboarding → saves default_1 avatar & single position and redirects to /profile/card completion screen (#973)', async ({
+test('complete the 4-step Mentee onboarding → saves default_1 avatar & single position and redirects to /profile/card completion screen (#973, #993)', async ({
   page,
 }) => {
   await gotoOnboarding(page);
@@ -257,36 +264,36 @@ test('complete single-page Mentee onboarding → saves default_1 avatar & single
     return route.fallback();
   });
 
+  // Step 1: 個人資料
+  await expectWizardStep(page, '個人資料');
   await page.fill('input[name="name"]', 'Test User');
+  await captureEvidence(page, 'onboarding-wizard-step1-profile');
+  await clickWizardNext(page);
+
+  // Step 2: 職涯背景 (地區 defaults to 台灣; 工作年資 is required)
+  await expectWizardStep(page, '職涯背景');
+  await expect(page.getByText('Hi Test User')).toBeVisible();
   await page.getByText('請選擇您的年資區間').click();
   await page.getByRole('option', { name: '1 年以下' }).click();
+  await clickWizardNext(page);
 
-  // Select 1 interested position via CompactCategoryPicker
-  await page.getByRole('button', { name: '新增職位' }).click();
-  const posPopover = page.locator('[data-radix-popper-content-wrapper]');
-  await posPopover.locator('.max-h-80 button[type="button"]').first().click();
-  await posPopover.locator('[role="checkbox"]').first().click();
-  await page.keyboard.press('Escape');
+  // Step 3: 探索職位 — 1 interested position via CompactCategoryPicker
+  await expectWizardStep(page, '探索職位');
+  await clickWizardNext(page);
+  await expect(page.getByText('請至少選擇一個職位')).toBeVisible();
+  await pickFirstCategoryOption(page, '新增職位');
   await expect(page.getByText('已選 1 / 1', { exact: true })).toBeVisible();
+  await clickWizardNext(page);
 
-  // Select 1 skill
-  await page.getByRole('button', { name: '新增技能' }).click();
-  const skillPopover = page.locator('[data-radix-popper-content-wrapper]');
-  await skillPopover.locator('.max-h-80 button[type="button"]').first().click();
-  await skillPopover.locator('[role="checkbox"]').first().click();
-  await page.keyboard.press('Escape');
+  // Step 4: 交流偏好 — 1 skill and 1 topic for the chosen direction
+  await expectWizardStep(page, '交流偏好');
+  await pickFirstCategoryOption(page, '新增技能');
+  await pickFirstCategoryOption(page, '新增主題');
 
-  // Select 1 topic
-  await page.getByRole('button', { name: '新增主題' }).click();
-  const topicPopover = page.locator('[data-radix-popper-content-wrapper]');
-  await topicPopover.locator('.max-h-80 button[type="button"]').first().click();
-  await topicPopover.locator('[role="checkbox"]').first().click();
-  await page.keyboard.press('Escape');
-
-  await captureEvidence(page, 'onboarding-single-page-mentee', {
+  await captureEvidence(page, 'onboarding-wizard-step4-preferences', {
     fullPage: true,
   });
-  await page.getByRole('button', { name: '提交' }).click();
+  await clickWizardNext(page, '完成建立');
 
   await expect(page).toHaveURL('/profile/card', { timeout: 35_000 });
   await expect(page.getByText('恭喜你完成個人頁面的建立！')).toBeVisible({
@@ -312,7 +319,7 @@ test('complete single-page Mentee onboarding → saves default_1 avatar & single
   ).toBe(true);
 });
 
-test('hides dual-track role selector on single-page onboarding by default and locks to Mentee mode (#970)', async ({
+test('hides dual-track role selector by default and shows the Mentee-only 4-step wizard (#970, #993)', async ({
   page,
 }) => {
   await gotoOnboarding(page);
@@ -321,7 +328,11 @@ test('hides dual-track role selector on single-page onboarding by default and lo
   await expect(page.getByRole('button', { name: '雙軌身分說明' })).toHaveCount(
     0
   );
-  await expect(page.getByText('有興趣多了解的職位')).toBeVisible();
+  await expectWizardStep(page, '個人資料');
+  await expect(
+    page.getByRole('progressbar', { name: '資料建立進度' })
+  ).toHaveAttribute('aria-valuemax', '4');
+  await expect(page.getByRole('button', { name: '上一步' })).toHaveCount(0);
   await captureEvidence(page, 'onboarding-mentee-only-release-mode', {
     fullPage: true,
   });

@@ -12,8 +12,12 @@ import {
   defaultValues,
 } from '@/schemas/profileSchema';
 
-import { MenteeDirectionPreferenceSection } from './MenteeDirectionPreferenceSection';
+import {
+  MenteeDirectionPreferenceSection,
+  type MenteeDirectionPreferenceSectionProps,
+} from './MenteeDirectionPreferenceSection';
 import { ProfileStoryWrapper } from './ProfileStoryWrapper';
+import { SectionLayoutProvider } from './Section';
 
 const mockPositions: Category[] = [
   {
@@ -75,10 +79,14 @@ function DirectionPreferenceDemo({
   initialPositions,
   initialSkills,
   initialTopics,
+  part,
+  stacked = false,
 }: {
   initialPositions: string[];
   initialSkills: string[];
   initialTopics: string[];
+  part?: MenteeDirectionPreferenceSectionProps['part'];
+  stacked?: boolean;
 }) {
   const [directionMap, setDirectionMap] = useState<MenteeDirectionMap>(() =>
     hydrateMenteeDirectionMap({
@@ -99,14 +107,18 @@ function DirectionPreferenceDemo({
       }}
     >
       {(form: ProfileFormContext) => (
-        <MenteeDirectionPreferenceSection
-          form={form}
-          wantPositionCategories={mockPositions}
-          wantSkillCategories={mockSkills}
-          wantTopicCategories={mockTopics}
-          directionMap={directionMap}
-          onDirectionMapChange={setDirectionMap}
-        />
+        <SectionLayoutProvider value={{ stacked }}>
+          <MenteeDirectionPreferenceSection
+            form={form}
+            wantPositionCategories={mockPositions}
+            wantSkillCategories={mockSkills}
+            wantTopicCategories={mockTopics}
+            directionMap={directionMap}
+            onDirectionMapChange={setDirectionMap}
+            required={stacked}
+            part={part}
+          />
+        </SectionLayoutProvider>
       )}
     </ProfileStoryWrapper>
   );
@@ -130,6 +142,32 @@ export const EmptyDirections: Story = {
       initialPositions={[]}
       initialSkills={[]}
       initialTopics={[]}
+    />
+  ),
+};
+
+export const WizardPositionsOnly: Story = {
+  name: '多步驟：只顯示職位（探索職位，#993）',
+  render: () => (
+    <DirectionPreferenceDemo
+      initialPositions={['frontend_engineer']}
+      initialSkills={[]}
+      initialTopics={[]}
+      part="positions"
+      stacked
+    />
+  ),
+};
+
+export const WizardPreferencesOnly: Story = {
+  name: '多步驟：只顯示技能與主題（交流偏好，#993）',
+  render: () => (
+    <DirectionPreferenceDemo
+      initialPositions={['frontend_engineer']}
+      initialSkills={['react']}
+      initialTopics={['portfolio_guidance']}
+      part="preferences"
+      stacked
     />
   ),
 };

@@ -1,7 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo } from 'react';
 import { useWatch } from 'react-hook-form';
 
 import { StepFormShell } from '@/components/form-stepper/StepFormShell';
@@ -24,7 +24,7 @@ import type {
   ProfileFormContext,
   useProfileEditorSession,
 } from '@/hooks/user/profile/useProfileEditorSession';
-import { useStepForm } from '@/hooks/useStepForm';
+import { useStepFormController } from '@/hooks/useStepFormController';
 import { trackFormValidationFailed } from '@/lib/analytics';
 import {
   isGooglePrefillAvatarUrl,
@@ -167,12 +167,24 @@ export function MentorOnboardingWizard({
   onExit,
   initialStepIndex = 0,
 }: MentorOnboardingWizardProps) {
-  const stepper = useStepForm({
-    form,
-    steps: MENTOR_ONBOARDING_STEPS,
-    initialIndex: initialStepIndex,
-  });
-  const { currentStep, currentIndex, isFirstStep, isLastStep } = stepper;
+  const { stepper, handleNext, handlePrev, isFinalizing } =
+    useStepFormController({
+      form,
+      steps: MENTOR_ONBOARDING_STEPS,
+      initialIndex: initialStepIndex,
+      isSaving,
+      onSubmit,
+      onExit,
+      getFieldElementId: fieldToDomId,
+      onStepInvalid: ({ stepIndex, invalidKeys }) =>
+        trackFormValidationFailed({
+          feature: 'profile',
+          formId: 'mentor_onboarding',
+          invalidKeys,
+          step: stepIndex + 1,
+        }),
+    });
+  const { currentStep, currentIndex } = stepper;
 
   const watchedAgreedGuidelines = useWatch({
     control: form.control,
@@ -184,105 +196,6 @@ export function MentorOnboardingWizard({
     () => ({ stacked: true, hiddenTitles: [currentStep.title] }),
     [currentStep.title]
   );
-
-  // A field to scroll to once its step has mounted (after jumping back).
-  const pendingScrollFieldRef = useRef<string | null>(null);
-  const isSubmittingRef = useRef(false);
-  // True from the final full validation until the save settles, so 上一步
-  // cannot move pages underneath an in-flight submit.
-  const [isFinalizing, setIsFinalizing] = useState(false);
-
-  useEffect(() => {
-    const field = pendingScrollFieldRef.current;
-    if (!field || typeof window === 'undefined') return undefined;
-    pendingScrollFieldRef.current = null;
-    const frame = window.requestAnimationFrame(() => {
-      document
-        .getElementById(fieldToDomId(field))
-        ?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [currentIndex]);
-
-  const scrollToField = (field: string, stepIndex: number) => {
-    if (stepIndex !== currentIndex) {
-      pendingScrollFieldRef.current = field;
-      return;
-    }
-    document
-      .getElementById(fieldToDomId(field))
-      ?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
-  };
-
-  const reportStepErrors = (stepIndex: number, track = true) => {
-    const step = MENTOR_ONBOARDING_STEPS[stepIndex];
-    if (!step) return;
-    const invalid = step.fields.filter(
-      (field) => form.getFieldState(field).invalid
-    );
-    if (track) {
-      trackFormValidationFailed({
-        feature: 'profile',
-        formId: 'mentor_onboarding',
-        invalidKeys: invalid,
-        step: stepIndex + 1,
-      });
-    }
-    const first = invalid[0];
-    if (first && typeof document !== 'undefined') {
-      scrollToField(first, stepIndex);
-    }
-  };
-
-  /** Sends the user to the first step that holds an error. */
-  const returnToFirstInvalidStep = (track = true): boolean => {
-    const invalidIndex = stepper.findFirstInvalidStepIndex();
-    if (invalidIndex < 0) return false;
-    stepper.markStepAttempted(invalidIndex);
-    reportStepErrors(invalidIndex, track);
-    if (invalidIndex !== currentIndex) stepper.goTo(invalidIndex);
-    return true;
-  };
-
-  const handleNext = async () => {
-    // Ignore clicks while saving, while a step is validating, and right after
-    // the page changed (the second click of a double click on step 5 must not
-    // press 完成建立 on step 6).
-    if (isSaving || isSubmittingRef.current || !stepper.canAdvance()) return;
-    if (!isLastStep) {
-      const advanced = await stepper.goNext();
-      if (!advanced) reportStepErrors(currentIndex);
-      return;
-    }
-
-    isSubmittingRef.current = true;
-    setIsFinalizing(true);
-    try {
-      // Last page: make sure nothing on an earlier page became invalid, and
-      // send the user back there instead of failing on a hidden field.
-      const allValid = await form.trigger();
-      if (!allValid && returnToFirstInvalidStep()) return;
-
-      await onSubmit();
-
-      // The save itself can attach an error to an earlier step's field
-      // (e.g. the avatar upload failing reports on 真人頭像 in step 2 with no
-      // toast). Bring the user back there so the error is visible. This is a
-      // save failure, not a validation failure, so it is not tracked as one.
-      returnToFirstInvalidStep(false);
-    } finally {
-      isSubmittingRef.current = false;
-      setIsFinalizing(false);
-    }
-  };
-
-  const handlePrev = () => {
-    if (isFirstStep) {
-      onExit();
-      return;
-    }
-    stepper.goPrev();
-  };
 
   return (
     <Form {...form}>
