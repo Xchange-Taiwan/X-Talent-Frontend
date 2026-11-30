@@ -100,8 +100,12 @@ export function StepFormShell({
                     : 'upcoming'
               }
               className={cn(
-                'h-1.5 flex-1 rounded-full transition-colors',
-                index <= currentIndex ? 'bg-brand-600' : 'bg-background-border'
+                'h-1.5 flex-1 rounded-full transition-colors duration-200',
+                index < currentIndex
+                  ? 'bg-brand-200'
+                  : index === currentIndex
+                    ? 'bg-brand-600'
+                    : 'bg-background-border'
               )}
             />
           ))}
@@ -117,15 +121,26 @@ export function StepFormShell({
             {greeting}
           </p>
         )}
-        <h2
-          ref={headingRef}
-          tabIndex={-1}
-          className="text-text-primary mb-8 scroll-mt-28 text-2xl font-semibold outline-none sm:text-3xl"
+        {/*
+          Keyed by step so each page re-mounts with a short enter animation
+          (fade + slight rise, as in the prototype); skipped for users who
+          prefer reduced motion.
+        */}
+        <div
+          key={current?.id}
+          data-testid="step-form-page"
+          className="motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-safe:duration-300"
         >
-          {current?.title}
-        </h2>
+          <h2
+            ref={headingRef}
+            tabIndex={-1}
+            className="text-text-primary mb-8 scroll-mt-28 text-2xl font-semibold outline-none sm:text-3xl"
+          >
+            {current?.title}
+          </h2>
 
-        <div className="space-y-6">{children}</div>
+          <div className="space-y-6">{children}</div>
+        </div>
 
         <div className="mt-10 flex items-center justify-between gap-4">
           {showPrev ? (

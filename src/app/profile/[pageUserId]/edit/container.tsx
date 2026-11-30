@@ -17,7 +17,6 @@ import {
 import { MenteeDirectionPreferenceSection } from '@/components/profile/edit/MenteeDirectionPreferenceSection';
 import { ProfileEditChapterNav } from '@/components/profile/edit/ProfileEditChapterNav';
 import { Section } from '@/components/profile/edit/Section';
-import { MentorOnboardingWizard } from '@/components/profile/mentor-onboarding/MentorOnboardingWizard';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -41,6 +40,17 @@ import { isDualTrackV2Enabled } from '@/lib/featureFlags';
 import { tagGroupsToCategories } from '@/lib/profile/categoryGrouping';
 import { MENTOR_ONBOARDING_KEY } from '@/lib/routes';
 import type { TagCatalogsByBucket } from '@/types/tagCatalog';
+
+// Only first-time mentor creation (?mentor-onboarding=true) uses the wizard,
+// so keep it out of the edit page chunk that every profile edit loads.
+const MentorOnboardingWizard = dynamic(
+  async () => {
+    const m =
+      await import('@/components/profile/mentor-onboarding/MentorOnboardingWizard');
+    return { default: m.MentorOnboardingWizard };
+  },
+  { ssr: false, loading: () => <PageLoading /> }
+);
 
 const JobExperienceSection = dynamic(
   async () => {
