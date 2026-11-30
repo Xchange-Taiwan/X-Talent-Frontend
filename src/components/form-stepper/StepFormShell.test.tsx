@@ -44,6 +44,43 @@ describe('StepFormShell', () => {
       'data-state',
       'upcoming'
     );
+    // Completed, current and upcoming segments are visually distinct.
+    expect(screen.getByTestId('step-segment-identity')).toHaveClass(
+      'bg-brand-200'
+    );
+    expect(screen.getByTestId('step-segment-basic')).toHaveClass(
+      'bg-brand-600'
+    );
+    expect(screen.getByTestId('step-segment-links')).toHaveClass(
+      'bg-background-border'
+    );
+  });
+
+  it('re-mounts the page content with an enter animation on step change', () => {
+    const { rerender } = render(
+      <StepFormShell
+        steps={steps}
+        currentIndex={0}
+        onPrev={vi.fn()}
+        onNext={vi.fn()}
+      >
+        <p>content</p>
+      </StepFormShell>
+    );
+    const first = screen.getByTestId('step-form-page');
+    expect(first).toHaveClass('motion-safe:animate-in');
+
+    rerender(
+      <StepFormShell
+        steps={steps}
+        currentIndex={1}
+        onPrev={vi.fn()}
+        onNext={vi.fn()}
+      >
+        <p>content</p>
+      </StepFormShell>
+    );
+    expect(screen.getByTestId('step-form-page')).not.toBe(first);
   });
 
   it('shows 下一步 before the last step and 完成建立 on the last step', () => {

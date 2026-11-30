@@ -189,3 +189,106 @@ describe('useStepForm', () => {
     expect(result.current.stepper.currentIndex).toBe(2);
   });
 });
+
+describe('useStepForm live re-validation for nested and array fields', () => {
+  const nestedSchema = z.object({
+    links: z.object({
+      linkedin: z.string().min(1, '請填寫 LinkedIn'),
+      facebook: z.string(),
+    }),
+    items: z
+      .array(z.object({ title: z.string().min(1, '請輸入標題') }))
+      .min(1, '至少一筆'),
+    other: z.string().min(1, '必填'),
+  });
+  type NestedValues = z.infer<typeof nestedSchema>;
+  const nestedSteps: readonly StepDefinition<NestedValues>[] = [
+    { id: 'links', title: '連結', fields: ['links'] },
+    { id: 'items', title: '項目', fields: ['items'] },
+    { id: 'other', title: '其他', fields: ['other'] },
+  ];
+
+  function setupNested(defaults: Partial<NestedValues> = {}) {
+    return renderHook(() => {
+      const form = useForm<NestedValues>({
+        resolver: zodResolver(nestedSchema),
+        defaultValues: {
+          links: { linkedin: '', facebook: '' },
+          items: [],
+          other: '',
+          ...defaults,
+        },
+      });
+      const stepper = useStepForm({ form, steps: nestedSteps });
+      return { form, stepper };
+    });
+  }
+
+  const flush = async () => {
+    await act(async () => {
+      await Promise.resolve();
+    });
+  };
+
+  it('clears a nested object error (links.linkedin) when a sub-field of the step changes', async () => {
+    const { result } = setupNested();
+    await act(async () => {
+      await result.current.stepper.goNext();
+    });
+    expect(result.current.form.getFieldState('links.linkedin').invalid).toBe(
+      true
+    );
+
+    await act(async () => {
+      result.current.form.setValue(
+        'links.linkedin',
+        'https://www.linkedin.com/in/jack'
+      );
+    });
+    await flush();
+    expect(result.current.form.getFieldState('links.linkedin').invalid).toBe(
+      false
+    );
+  });
+
+  it('clears an array item error (items.0.title) when the item is edited', async () => {
+    let now = 50_000;
+    vi.spyOn(Date, 'now').mockImplementation(() => now);
+    const { result } = setupNested({
+      links: { linkedin: 'x', facebook: '' },
+      items: [{ title: '' }],
+    });
+    await act(async () => {
+      await result.current.stepper.goNext();
+    });
+    expect(result.current.stepper.currentIndex).toBe(1);
+    now += STEP_SETTLE_MS;
+    await act(async () => {
+      await result.current.stepper.goNext();
+    });
+    expect(result.current.form.getFieldState('items.0.title').invalid).toBe(
+      true
+    );
+
+    await act(async () => {
+      result.current.form.setValue('items.0.title', 'Frontend');
+    });
+    await flush();
+    expect(result.current.form.getFieldState('items.0.title').invalid).toBe(
+      false
+    );
+    vi.restoreAllMocks();
+  });
+
+  it('does not validate another step when a field outside the current step changes', async () => {
+    const { result } = setupNested();
+    await act(async () => {
+      await result.current.stepper.goNext();
+    });
+    await act(async () => {
+      result.current.form.setValue('other', '');
+    });
+    await flush();
+    expect(result.current.form.getFieldState('other').invalid).toBe(false);
+  });
+});

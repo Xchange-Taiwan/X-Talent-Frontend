@@ -246,21 +246,23 @@ describe('EditProfileContainer mentor-only section visibility', () => {
     });
   });
 
-  it('renders the multi-step wizard (step 1: 姓名 + LinkedIn) instead of the single-page editor during first-time mentor creation (#992)', () => {
+  it('renders the multi-step wizard (step 1: 姓名 + LinkedIn) instead of the single-page editor during first-time mentor creation (#992)', async () => {
     mockSearchParamsGet.mockImplementation((key) => {
       if (key === MENTOR_ONBOARDING_KEY) return 'true';
       return null;
     });
 
-    const { container, getByRole, getByTestId, queryByTestId } = render(
-      <EditProfileContainer
-        pageUserId="1"
-        initialTagCatalog={{} as unknown as TagCatalogsByBucket}
-      />
-    );
+    const { container, findByRole, getByRole, getByTestId, queryByTestId } =
+      render(
+        <EditProfileContainer
+          pageUserId="1"
+          initialTagCatalog={{} as unknown as TagCatalogsByBucket}
+        />
+      );
 
+    // The wizard is lazy-loaded (kept out of the edit page chunk).
     expect(
-      getByRole('heading', { level: 2, name: '身分資料' })
+      await findByRole('heading', { level: 2, name: '身分資料' })
     ).toBeInTheDocument();
     expect(getByRole('progressbar', { name: '資料建立進度' })).toHaveAttribute(
       'aria-valuemax',
