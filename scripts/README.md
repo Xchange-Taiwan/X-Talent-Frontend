@@ -57,6 +57,10 @@ Fail-closed `pnpm audit --json` vulnerability gate and pre-commit / CI credentia
 
 Classifies PR diff paths for CI fast-pass gating and runs `vitest related` on modified files during local `.husky/pre-push`.
 
+## backend-dev-smoke.mjs (backend dev deploy receiver)
+
+`.github/workflows/backend-dev-deployed.yml` runs when X-Talent-Backend `deploy-dev.yml` finishes a dev deploy and sends a `repository_dispatch` event `backend-dev-deployed` with `client_payload.backend_sha` (X-Talent-Tracker #893). It validates the SHA (7-40 hex chars), reuses `openapi-types-check.yml` (via `workflow_call`) to compare `src/types/api.ts` with the dev BFF spec, and runs this script's read-only GET smoke (`/v1/users/en_US/countries`, `/v1/users/zh_TW/tags/catalog`, `/v1/mentors?limit=1`; override the base with the `BFF_API_URL` repo variable). Nothing signs in or writes to dev. The backend needs the `FRONTEND_DISPATCH_TOKEN` secret: a fine-grained PAT limited to X-Talent-Frontend with **Contents: Read and write**. Run it manually with `gh workflow run backend-dev-deployed.yml -f backend_sha=<sha>`.
+
 ## verify-deployment-boundaries.mjs
 
 Post-deploy boundary verification for Staging and Production (verifies zero `.map` files in static output, non-redirect `200` status on public routes, Google OAuth `redirect_uri` origin match, and Feature Flag summary).

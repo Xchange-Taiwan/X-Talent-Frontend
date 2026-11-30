@@ -1,0 +1,111 @@
+name: Backend Dev Deployed Checks
+
+# Sent by X-Talent-Backend `deploy-dev.yml` after a successful dev deploy
+# (X-Talent-Tracker #893). This repository is public, so these cross-service
+# checks cost no Actions minutes. Read-only: no sign-in, no writes against dev.
+on:
+  repository_dispatch:
+    types: [backend-dev-deployed]
+  workflow_dispatch:
+    inputs:
+      backend_sha:
+        description: 'Backend commit SHA that was deployed to dev (optional, 7-40 hex chars)'
+        required: false
+        default: ''
+
+# A newer backend deploy supersedes checks still running for an older one.
+# The group must differ from the called OpenAPI workflow's
+# `${{ github.workflow }}-${{ github.ref }}` group to avoid a self-deadlock.
+concurrency:
+  group: backend-dev-deployed-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  validate-payload:
+    name: Validate dispatch payload
+    runs-on: ubuntu-latest
+    outputs:
+      backend_sha: ${{ steps.sha.outputs.backend_sha }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Validate backend_sha
+        id: sha
+        env:
+          # Untrusted payload: only ever passed through env, never interpolated.
+          BACKEND_SHA: ${{ github.event.client_payload.backend_sha || inputs.backend_sha }}
+        run: node scripts/backend-dev-smoke.mjs --validate-sha
+
+  openapi-types:
+    name: OpenAPI types sync
+    needs: validate-payload
+    uses: ./.github/workflows/openapi-types-check.yml
+    secrets: inherit
+
+  api-smoke:
+    name: Dev BFF read-only API smoke
+    needs: validate-payload
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Run read-only smoke
+        env:
+          BACKEND_SHA: ${{ needs.validate-payload.outputs.backend_sha }}
+          BFF_API_URL: ${{ vars.BFF_API_URL }}
+        run: node scripts/backend-dev-smoke.mjs
+
+  summary:
+    name: Summary
+    if: always()
+    needs: [validate-payload, openapi-types, api-smoke]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Write step summary
+        env:
+          BACKEND_SHA: ${{ needs.validate-payload.outputs.backend_sha }}
+          VALIDATE_RESULT: ${{ needs.validate-payload.result }}
+          OPENAPI_RESULT: ${{ needs.openapi-types.result }}
+          SMOKE_RESULT: ${{ needs.api-smoke.result }}
+          EVENT_NAME: ${{ github.event_name }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            echo "## Backend dev deployed checks"
+            echo ""
+            echo "- Trigger: \`$EVENT_NAME\`"
+            if [ -n "$BACKEND_SHA" ]; then
+              echo "- Backend SHA: [\`$BACKEND_SHA\`](https://github.com/Xchange-Taiwan/X-Talent-Backend/commit/$BACKEND_SHA)"
+            else
+              echo "- Backend SHA: _not provided_"
+            fi
+            echo "- Dev site: https://xtalentdev.vercel.app"
+            echo "- Run: $RUN_URL"
+            echo ""
+            echo "| Check | Result |"
+            echo "| --- | --- |"
+            echo "| Payload validation | $VALIDATE_RESULT |"
+            echo "| OpenAPI types sync (\`src/types/api.ts\` vs dev BFF) | $OPENAPI_RESULT |"
+            echo "| Dev BFF read-only API smoke | $SMOKE_RESULT |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail when any check failed
+        if: needs.validate-payload.result != 'success' || needs.openapi-types.result != 'success' || needs.api-smoke.result != 'success'
+        run: |
+          echo "::error::One or more backend-dev-deployed checks did not succeed."
+          exit 1
