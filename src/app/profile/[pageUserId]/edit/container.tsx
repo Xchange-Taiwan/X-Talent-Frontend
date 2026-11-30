@@ -3,17 +3,22 @@
 import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import { useMemo } from 'react';
-import { useWatch } from 'react-hook-form';
 
 import { AvatarSection } from '@/components/profile/edit/AvatarSection';
 import { CategoryMultiSelectField } from '@/components/profile/edit/CategoryMultiSelectField';
 import { EditPageHeader } from '@/components/profile/edit/EditPageHeader';
+import { FieldLengthCounter } from '@/components/profile/edit/FieldLengthCounter';
 import {
   ComboboxField,
   SelectField,
   TextareaField,
   TextField,
 } from '@/components/profile/edit/Fields';
+import {
+  LazyEducationSection,
+  LazyJobExperienceSection,
+  LazyLinksSection,
+} from '@/components/profile/edit/lazySections';
 import { MenteeDirectionPreferenceSection } from '@/components/profile/edit/MenteeDirectionPreferenceSection';
 import { ProfileEditChapterNav } from '@/components/profile/edit/ProfileEditChapterNav';
 import { Section } from '@/components/profile/edit/Section';
@@ -31,10 +36,7 @@ import { PageLoading } from '@/components/ui/loading-spinner';
 import { totalWorkSpanOptions } from '@/constant/seniority';
 import { useProfileAuth } from '@/hooks/user/auth/useProfileAuth';
 import useLocations from '@/hooks/user/country/useLocations';
-import {
-  type ProfileFormContext,
-  useProfileEditorSession,
-} from '@/hooks/user/profile/useProfileEditorSession';
+import { useProfileEditorSession } from '@/hooks/user/profile/useProfileEditorSession';
 import useTagCatalog from '@/hooks/user/tags/useTagCatalog';
 import { isDualTrackV2Enabled } from '@/lib/featureFlags';
 import { tagGroupsToCategories } from '@/lib/profile/categoryGrouping';
@@ -51,62 +53,6 @@ const MentorOnboardingWizard = dynamic(
   },
   { ssr: false, loading: () => <PageLoading /> }
 );
-
-const JobExperienceSection = dynamic(
-  async () => {
-    const m = await import('@/components/profile/edit/JobExperienceSection');
-    return { default: m.JobExperienceSection };
-  },
-  {
-    ssr: false,
-    loading: () => (
-      <div className="bg-muted h-40 w-full animate-pulse rounded" />
-    ),
-  }
-);
-
-const EducationSection = dynamic(
-  async () => {
-    const m =
-      await import('@/components/profile/edit/educationSection/educationSection');
-    return { default: m.EducationSection };
-  },
-  {
-    ssr: false,
-    loading: () => (
-      <div className="bg-muted h-40 w-full animate-pulse rounded" />
-    ),
-  }
-);
-
-const LinksSection = dynamic(
-  async () => {
-    const m = await import('@/components/profile/edit/LinkSection');
-    return { default: m.LinksSection };
-  },
-  {
-    ssr: false,
-    loading: () => (
-      <div className="bg-muted h-32 w-full animate-pulse rounded" />
-    ),
-  }
-);
-
-function NameLengthCounter({ form }: { form: ProfileFormContext }) {
-  const watchedName = useWatch({ control: form.control, name: 'name' });
-  const len = typeof watchedName === 'string' ? watchedName.length : 0;
-  return (
-    <span className="text-text-tertiary text-xs tabular-nums">{len}/20</span>
-  );
-}
-
-function AboutLengthCounter({ form }: { form: ProfileFormContext }) {
-  const watchedAbout = useWatch({ control: form.control, name: 'about' });
-  const len = typeof watchedAbout === 'string' ? watchedAbout.length : 0;
-  return (
-    <span className="text-text-tertiary text-xs tabular-nums">{len} 字</span>
-  );
-}
 
 interface Props {
   pageUserId: string;
@@ -295,7 +241,13 @@ export default function EditProfileContainer({
                     title="姓名"
                     required
                     requiredPosition="suffix"
-                    headerAction={<NameLengthCounter form={form} />}
+                    headerAction={
+                      <FieldLengthCounter
+                        control={form.control}
+                        name="name"
+                        max={20}
+                      />
+                    }
                   >
                     <TextField
                       control={form.control}
@@ -363,7 +315,9 @@ export default function EditProfileContainer({
                 className="scroll-mt-28"
                 title="關於我"
                 required={isMentorRole}
-                headerAction={<AboutLengthCounter form={form} />}
+                headerAction={
+                  <FieldLengthCounter control={form.control} name="about" />
+                }
               >
                 <TextareaField
                   control={form.control}
@@ -433,7 +387,7 @@ export default function EditProfileContainer({
               )}
 
               <div id="work_experiences" className="scroll-mt-28">
-                <JobExperienceSection
+                <LazyJobExperienceSection
                   industries={industries}
                   locations={locations}
                   form={form}
@@ -442,11 +396,11 @@ export default function EditProfileContainer({
               </div>
 
               <div id="educations" className="scroll-mt-28">
-                <EducationSection form={form} isMentor={isMentorRole} />
+                <LazyEducationSection form={form} isMentor={isMentorRole} />
               </div>
 
               <div className="scroll-mt-28">
-                <LinksSection id="links" form={form} />
+                <LazyLinksSection id="links" form={form} />
               </div>
             </form>
           </Form>

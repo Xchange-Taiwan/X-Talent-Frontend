@@ -31,7 +31,12 @@ import {
 } from '@/hooks/user/profile/useRepeatablePeriodSection';
 import type { ProfileFormValues } from '@/schemas/profileSchema';
 
-import { Section } from './Section';
+import {
+  Section,
+  STACKED_ADD_BUTTON_CLASSES,
+  useSectionLayout,
+} from './Section';
+import { JOB_EXPERIENCE_SECTION_TITLE } from './sectionTitles';
 
 interface Props {
   industries: {
@@ -52,6 +57,7 @@ export const JobExperienceSection = ({
   form,
   isMentor,
 }: Props) => {
+  const { stacked } = useSectionLayout();
   const {
     control,
     getValues,
@@ -108,7 +114,7 @@ export const JobExperienceSection = ({
 
   return (
     <Section
-      title="工作經驗"
+      title={JOB_EXPERIENCE_SECTION_TITLE}
       required={isMentor}
       optional={!isMentor}
       subtitle={
@@ -116,7 +122,7 @@ export const JobExperienceSection = ({
       }
       variant="option-a"
     >
-      {isMentor && fields.length === 0 && (
+      {isMentor && fields.length === 0 && !stacked && (
         <p className="text-text-tertiary mb-4 text-sm">
           請新增至少一項工作經歷
         </p>
@@ -326,7 +332,11 @@ export const JobExperienceSection = ({
       <Button
         type="button"
         variant="ghost"
-        className="text-brand-500 rounded-full px-4 py-3 focus-visible:ring-offset-0"
+        className={
+          stacked
+            ? STACKED_ADD_BUTTON_CLASSES
+            : 'text-brand-500 rounded-full px-4 py-3 focus-visible:ring-offset-0'
+        }
         onClick={addJob}
       >
         <PlusIcon className="mr-2 size-5" />

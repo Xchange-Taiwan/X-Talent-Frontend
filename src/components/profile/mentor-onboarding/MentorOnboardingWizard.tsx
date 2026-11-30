@@ -1,19 +1,25 @@
 'use client';
 
-import dynamic from 'next/dynamic';
 import { useMemo } from 'react';
 import { useWatch } from 'react-hook-form';
 
 import { StepFormShell } from '@/components/form-stepper/StepFormShell';
 import { AvatarSection } from '@/components/profile/edit/AvatarSection';
 import { CategoryMultiSelectField } from '@/components/profile/edit/CategoryMultiSelectField';
+import { FieldLengthCounter } from '@/components/profile/edit/FieldLengthCounter';
 import {
   ComboboxField,
   SelectField,
   TextareaField,
   TextField,
 } from '@/components/profile/edit/Fields';
+import {
+  LazyEducationSection,
+  LazyJobExperienceSection,
+  LazyLinksSection,
+} from '@/components/profile/edit/lazySections';
 import { MentorGuidelinesCard } from '@/components/profile/edit/MentorGuidelinesCard';
+import { RequiredIndicator } from '@/components/profile/edit/RequiredIndicator';
 import {
   Section,
   SectionLayoutProvider,
@@ -38,63 +44,7 @@ import type { IndustryOption } from '@/types/tagCatalog';
 
 import { MENTOR_ONBOARDING_STEPS } from './mentorOnboardingSteps';
 
-const JobExperienceSection = dynamic(
-  async () => {
-    const m = await import('@/components/profile/edit/JobExperienceSection');
-    return { default: m.JobExperienceSection };
-  },
-  {
-    ssr: false,
-    loading: () => (
-      <div className="bg-muted h-40 w-full animate-pulse rounded" />
-    ),
-  }
-);
-
-const EducationSection = dynamic(
-  async () => {
-    const m =
-      await import('@/components/profile/edit/educationSection/educationSection');
-    return { default: m.EducationSection };
-  },
-  {
-    ssr: false,
-    loading: () => (
-      <div className="bg-muted h-40 w-full animate-pulse rounded" />
-    ),
-  }
-);
-
-const LinksSection = dynamic(
-  async () => {
-    const m = await import('@/components/profile/edit/LinkSection');
-    return { default: m.LinksSection };
-  },
-  {
-    ssr: false,
-    loading: () => (
-      <div className="bg-muted h-32 w-full animate-pulse rounded" />
-    ),
-  }
-);
-
 const LINKEDIN_EXCLUDED = ['linkedin'] as const;
-
-function NameLengthCounter({ form }: { form: ProfileFormContext }) {
-  const watchedName = useWatch({ control: form.control, name: 'name' });
-  const len = typeof watchedName === 'string' ? watchedName.length : 0;
-  return (
-    <span className="text-text-tertiary text-xs tabular-nums">{len}/20</span>
-  );
-}
-
-function AboutLengthCounter({ form }: { form: ProfileFormContext }) {
-  const watchedAbout = useWatch({ control: form.control, name: 'about' });
-  const len = typeof watchedAbout === 'string' ? watchedAbout.length : 0;
-  return (
-    <span className="text-text-tertiary text-xs tabular-nums">{len} 字</span>
-  );
-}
 
 function RealPhotoHint({ form }: { form: ProfileFormContext }) {
   const watchedAvatar = useWatch({ control: form.control, name: 'avatar' });
@@ -231,7 +181,13 @@ export function MentorOnboardingWizard({
                   title="姓名"
                   required
                   requiredPosition="suffix"
-                  headerAction={<NameLengthCounter form={form} />}
+                  headerAction={
+                    <FieldLengthCounter
+                      control={form.control}
+                      name="name"
+                      max={20}
+                    />
+                  }
                 >
                   <TextField
                     control={form.control}
@@ -274,18 +230,13 @@ export function MentorOnboardingWizard({
                   <div className="space-y-1">
                     <p className="text-text-primary text-sm font-bold">
                       真人頭像
-                      <span
-                        className="text-status-error-default ml-1"
-                        aria-hidden="true"
-                      >
-                        *
-                      </span>
+                      <RequiredIndicator position="suffix" />
                     </p>
                     <RealPhotoHint form={form} />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                   <Section
                     id="location"
                     variant="inline"
@@ -341,7 +292,9 @@ export function MentorOnboardingWizard({
                   title="關於我"
                   required
                   requiredPosition="suffix"
-                  headerAction={<AboutLengthCounter form={form} />}
+                  headerAction={
+                    <FieldLengthCounter control={form.control} name="about" />
+                  }
                 >
                   <TextareaField
                     control={form.control}
@@ -412,7 +365,7 @@ export function MentorOnboardingWizard({
 
             {currentStep.id === 'work' && (
               <div id="work_experiences">
-                <JobExperienceSection
+                <LazyJobExperienceSection
                   industries={[...industries]}
                   locations={locations}
                   form={form}
@@ -423,7 +376,7 @@ export function MentorOnboardingWizard({
 
             {currentStep.id === 'education' && (
               <div id="educations">
-                <EducationSection form={form} isMentor />
+                <LazyEducationSection form={form} isMentor />
               </div>
             )}
 
@@ -432,7 +385,7 @@ export function MentorOnboardingWizard({
                 <p className="text-text-tertiary text-sm">
                   以下皆為選填，會顯示在你的導師頁。
                 </p>
-                <LinksSection
+                <LazyLinksSection
                   id="links"
                   form={form}
                   excludePlatforms={LINKEDIN_EXCLUDED}
