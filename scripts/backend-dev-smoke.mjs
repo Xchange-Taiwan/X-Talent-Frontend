@@ -163,10 +163,12 @@ export async function runSmokeChecks({
   return results;
 }
 
-const cell = (v) =>
+/** Makes a value safe to place inside a Markdown table cell. */
+export const markdownCell = (v) =>
   String(v ?? '')
     .replace(/[\r\n]+/g, ' ')
-    .replace(/\|/g, '\\|');
+    .replace(/[\\|`]/g, (ch) => `\\${ch}`);
+const cell = markdownCell;
 
 export function formatSmokeSummary({ backendSha, baseUrl, results }) {
   const passed = results.filter((r) => r.ok).length;

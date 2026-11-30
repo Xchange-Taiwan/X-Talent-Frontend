@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_DEV_API_URL,
   formatSmokeSummary,
+  markdownCell,
   normalizeApiBaseUrl,
   normalizeBackendSha,
   runSmokeChecks,
@@ -162,6 +163,13 @@ describe('runSmokeChecks', () => {
     expect(results[0].error).toMatch(/HTTP 500/);
     expect(results[1].error).toMatch(/JSON/);
     expect(results[2].error).toMatch(/ECONNRESET/);
+  });
+});
+
+describe('markdownCell', () => {
+  it('escapes backslashes, pipes, and backticks and flattens newlines', () => {
+    expect(markdownCell('a\\|b`c\r\nd')).toBe('a\\\\\\|b\\`c d');
+    expect(markdownCell(undefined)).toBe('');
   });
 });
 
