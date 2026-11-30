@@ -32,7 +32,7 @@ function NameLengthCounter({ form }: { form: OnboardingForm }) {
   const watchedName = useWatch({ control: form.control, name: 'name' });
   const len = typeof watchedName === 'string' ? watchedName.length : 0;
   return (
-    <span className="text-text-tertiary text-xs tabular-nums">{len} / 20</span>
+    <span className="text-text-tertiary text-xs tabular-nums">{len}/20</span>
   );
 }
 

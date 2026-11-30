@@ -33,8 +33,3 @@ export const MENTOR_ONBOARDING_STEPS = [
 
 export type MentorOnboardingStepId =
   (typeof MENTOR_ONBOARDING_STEPS)[number]['id'];
-
-/** DOM id of the element that wraps a form path, used to scroll to errors. */
-export function fieldToDomId(field: string): string {
-  return field.replace(/\./g, '-');
-}

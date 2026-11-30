@@ -24,7 +24,10 @@ import type {
   ProfileFormContext,
   useProfileEditorSession,
 } from '@/hooks/user/profile/useProfileEditorSession';
-import { useStepFormController } from '@/hooks/useStepFormController';
+import {
+  fieldPathToDomId,
+  useStepFormController,
+} from '@/hooks/useStepFormController';
 import { trackFormValidationFailed } from '@/lib/analytics';
 import {
   isGooglePrefillAvatarUrl,
@@ -33,7 +36,7 @@ import {
 import type { Category } from '@/types/category';
 import type { IndustryOption } from '@/types/tagCatalog';
 
-import { fieldToDomId, MENTOR_ONBOARDING_STEPS } from './mentorOnboardingSteps';
+import { MENTOR_ONBOARDING_STEPS } from './mentorOnboardingSteps';
 
 const JobExperienceSection = dynamic(
   async () => {
@@ -175,7 +178,6 @@ export function MentorOnboardingWizard({
       isSaving,
       onSubmit,
       onExit,
-      getFieldElementId: fieldToDomId,
       onStepInvalid: ({ stepIndex, invalidKeys }) =>
         trackFormValidationFailed({
           feature: 'profile',
@@ -240,7 +242,7 @@ export function MentorOnboardingWizard({
                   />
                 </Section>
                 <Section
-                  id={fieldToDomId('links.linkedin')}
+                  id={fieldPathToDomId('links.linkedin')}
                   variant="inline"
                   title="LinkedIn 個人頁連結"
                   required
