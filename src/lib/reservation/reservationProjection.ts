@@ -44,14 +44,25 @@ export type ReservationInfoVOWithCancelledBy = Omit<
   cancelled_by?: 'MENTEE' | 'MENTOR' | 'SYSTEM' | null;
 };
 
-export type ReservationInfoVOWithVersion = Omit<
-  components['schemas']['ReservationInfoVO'],
-  'feedback'
-> & {
+export type ReservationInfoVOWithVersion = ReservationInfoVOWithCancelledBy & {
   version?: number;
-  cancelled_by?: 'MENTEE' | 'MENTOR' | 'SYSTEM' | null;
   feedback?: RawReservationFeedback | null;
 };
+
+/**
+ * The viewer already answered: no next step and an attendance answer on file.
+ * Omitted fields (all optional in the BFF spec) count as `null`, the same way
+ * `mapReservationFeedbackDto` reads them.
+ */
+function isAnsweredRawFeedback(
+  feedback: RawReservationFeedback | null | undefined
+): boolean {
+  if (!feedback) return false;
+  return (
+    (feedback.next_step ?? null) === null &&
+    (feedback.meeting_happened ?? null) !== null
+  );
+}
 
 export type PendingFeedbackCandidate =
   ReservationInfoVOWithVersion | RawPendingFeedbackItem;
@@ -874,11 +885,7 @@ export function mapPendingFeedbackCandidate(
     if (!mapped.id || mapped.cancelledBy) {
       return null;
     }
-    if (
-      candidate.feedback &&
-      candidate.feedback.next_step === null &&
-      candidate.feedback.meeting_happened !== null
-    ) {
+    if (isAnsweredRawFeedback(candidate.feedback)) {
       return null;
     }
     const formattedDateTime =
@@ -915,11 +922,7 @@ export function mapPendingFeedbackCandidate(
   if (candidate.cancelled_by) {
     return null;
   }
-  if (
-    candidate.feedback &&
-    candidate.feedback.next_step === null &&
-    candidate.feedback.meeting_happened !== null
-  ) {
+  if (isAnsweredRawFeedback(candidate.feedback)) {
     return null;
   }
 

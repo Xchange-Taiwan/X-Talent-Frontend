@@ -57,9 +57,8 @@ export const NOT_HAPPENED_REASON_LABELS: Record<
 export type FeedbackNextStep = 'ANSWER' | 'RATE' | null;
 
 /**
- * Wire shape of ReservationRatingVO. uthor_name is optional in the BFF
- * spec; mappers treat a missing value as 
-ull.
+ * Wire shape of `ReservationRatingVO`. `author_name` is optional in the BFF
+ * spec; mappers treat a missing value as `null`.
  */
 export interface RawReservationRating {
   rating: number;
@@ -73,8 +72,7 @@ export interface RawReservationRating {
 /**
  * Wire shape of ReservationFeedbackVO plus fields older payloads may carry.
  * Every field is optional in the BFF spec; mappers treat a missing value as
- * 
-ull (not answered / no rating / no next step).
+ * `null` (not answered / no rating / no next step).
  */
 export interface RawReservationFeedback {
   meeting_happened?: boolean | null;

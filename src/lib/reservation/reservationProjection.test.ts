@@ -423,6 +423,53 @@ describe('pending feedback extraction, candidate projection & sorting (#932)', (
     ).toEqual([]);
   });
 
+  it('treats omitted spec feedback fields as null when filtering answered candidates (#994)', () => {
+    // Full ReservationInfoVO branch: next_step omitted + attendance answered = done.
+    expect(
+      mapPendingFeedbackCandidate(
+        makeReservationDto({ id: 701, feedback: { meeting_happened: true } }),
+        '10'
+      )
+    ).toBeNull();
+    // meeting_happened omitted + next_step ANSWER = still pending.
+    expect(
+      mapPendingFeedbackCandidate(
+        makeReservationDto({ id: 702, feedback: { next_step: 'ANSWER' } }),
+        '10',
+        'MENTEE'
+      )
+    ).toMatchObject({ id: '702', feedback: { nextStep: 'ANSWER' } });
+
+    // Simplified RawPendingFeedbackItem branch, same rules.
+    const simplifiedBase = {
+      dtstart: DTSTART,
+      dtend: DTEND,
+      counterparty: { user_id: 88, name: 'Emily Chen' },
+    };
+    expect(
+      mapPendingFeedbackCandidate(
+        fromPartial<RawPendingFeedbackItem>({
+          ...simplifiedBase,
+          id: 703,
+          feedback: { meeting_happened: false },
+        }),
+        '1',
+        'MENTOR'
+      )
+    ).toBeNull();
+    expect(
+      mapPendingFeedbackCandidate(
+        fromPartial<RawPendingFeedbackItem>({
+          ...simplifiedBase,
+          id: 704,
+          feedback: { next_step: 'ANSWER' },
+        }),
+        '1',
+        'MENTOR'
+      )
+    ).toMatchObject({ id: '704', feedback: { nextStep: 'ANSWER' } });
+  });
+
   it('sorts pending feedback reservations oldest-first by dtend, then dtstart, then numeric id without mutating input', () => {
     const items: Reservation[] = [
       buildReservationFixture({ id: '12', dtstart: 100, dtend: 300 }),

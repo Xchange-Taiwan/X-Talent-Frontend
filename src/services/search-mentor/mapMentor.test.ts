@@ -3,6 +3,7 @@ import { describe, expect, expectTypeOf, it } from 'vitest';
 import avatarImage from '@/assets/default-avatar.png';
 import type { components } from '@/types/api';
 import type { MentorType } from '@/types/mentor';
+import type { MentorProfileVO } from '@/types/user';
 
 import {
   mapMentor,
@@ -381,10 +382,13 @@ describe('mapMentorPage', () => {
 });
 
 describe('BFF MentorStatsVO wire shape (#994)', () => {
-  it('keeps SearchMentorProfileVO assignable to RawMentor (compile-time guard)', () => {
+  it('keeps SearchMentorProfileVO / MentorProfileVO assignable to the loose wire types (compile-time guard)', () => {
     expectTypeOf<
       components['schemas']['SearchMentorProfileVO']
     >().toExtend<RawMentor>();
+    expectTypeOf<
+      components['schemas']['MentorProfileVO']
+    >().toExtend<MentorProfileVO>();
   });
 
   it('reads the renamed total_rating_count from a spec-shaped stats payload', () => {
