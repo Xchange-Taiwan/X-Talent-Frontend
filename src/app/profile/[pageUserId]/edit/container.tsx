@@ -3,19 +3,23 @@
 import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import { useMemo } from 'react';
-import { useWatch } from 'react-hook-form';
 
 import { AvatarSection } from '@/components/profile/edit/AvatarSection';
 import { CategoryMultiSelectField } from '@/components/profile/edit/CategoryMultiSelectField';
 import { EditPageHeader } from '@/components/profile/edit/EditPageHeader';
+import { FieldLengthCounter } from '@/components/profile/edit/FieldLengthCounter';
 import {
   ComboboxField,
   SelectField,
   TextareaField,
   TextField,
 } from '@/components/profile/edit/Fields';
+import {
+  LazyEducationSection,
+  LazyJobExperienceSection,
+  LazyLinksSection,
+} from '@/components/profile/edit/lazySections';
 import { MenteeDirectionPreferenceSection } from '@/components/profile/edit/MenteeDirectionPreferenceSection';
-import { MentorGuidelinesCard } from '@/components/profile/edit/MentorGuidelinesCard';
 import { ProfileEditChapterNav } from '@/components/profile/edit/ProfileEditChapterNav';
 import { Section } from '@/components/profile/edit/Section';
 import { Button } from '@/components/ui/button';
@@ -32,111 +36,23 @@ import { PageLoading } from '@/components/ui/loading-spinner';
 import { totalWorkSpanOptions } from '@/constant/seniority';
 import { useProfileAuth } from '@/hooks/user/auth/useProfileAuth';
 import useLocations from '@/hooks/user/country/useLocations';
-import {
-  type ProfileFormContext,
-  useProfileEditorSession,
-} from '@/hooks/user/profile/useProfileEditorSession';
+import { useProfileEditorSession } from '@/hooks/user/profile/useProfileEditorSession';
 import useTagCatalog from '@/hooks/user/tags/useTagCatalog';
-import {
-  isGooglePrefillAvatarUrl,
-  isPresetAvatarUrl,
-} from '@/lib/avatar/avatarUrl';
 import { isDualTrackV2Enabled } from '@/lib/featureFlags';
 import { tagGroupsToCategories } from '@/lib/profile/categoryGrouping';
 import { MENTOR_ONBOARDING_KEY } from '@/lib/routes';
 import type { TagCatalogsByBucket } from '@/types/tagCatalog';
 
-const JobExperienceSection = dynamic(
-  async () => {
-    const m = await import('@/components/profile/edit/JobExperienceSection');
-    return { default: m.JobExperienceSection };
-  },
-  {
-    ssr: false,
-    loading: () => (
-      <div className="bg-muted h-40 w-full animate-pulse rounded" />
-    ),
-  }
-);
-
-const EducationSection = dynamic(
+// Only first-time mentor creation (?mentor-onboarding=true) uses the wizard,
+// so keep it out of the edit page chunk that every profile edit loads.
+const MentorOnboardingWizard = dynamic(
   async () => {
     const m =
-      await import('@/components/profile/edit/educationSection/educationSection');
-    return { default: m.EducationSection };
+      await import('@/components/profile/mentor-onboarding/MentorOnboardingWizard');
+    return { default: m.MentorOnboardingWizard };
   },
-  {
-    ssr: false,
-    loading: () => (
-      <div className="bg-muted h-40 w-full animate-pulse rounded" />
-    ),
-  }
+  { ssr: false, loading: () => <PageLoading /> }
 );
-
-const LinksSection = dynamic(
-  async () => {
-    const m = await import('@/components/profile/edit/LinkSection');
-    return { default: m.LinksSection };
-  },
-  {
-    ssr: false,
-    loading: () => (
-      <div className="bg-muted h-32 w-full animate-pulse rounded" />
-    ),
-  }
-);
-
-function NameLengthCounter({ form }: { form: ProfileFormContext }) {
-  const watchedName = useWatch({ control: form.control, name: 'name' });
-  const len = typeof watchedName === 'string' ? watchedName.length : 0;
-  return (
-    <span className="text-text-tertiary text-xs tabular-nums">{len}/20</span>
-  );
-}
-
-function AboutLengthCounter({ form }: { form: ProfileFormContext }) {
-  const watchedAbout = useWatch({ control: form.control, name: 'about' });
-  const len = typeof watchedAbout === 'string' ? watchedAbout.length : 0;
-  return (
-    <span className="text-text-tertiary text-xs tabular-nums">{len} 字</span>
-  );
-}
-
-function MentorOnboardingAvatarHint({
-  form,
-  isMentorOnboarding,
-}: {
-  form: ProfileFormContext;
-  isMentorOnboarding: boolean;
-}) {
-  const watchedAvatar = useWatch({ control: form.control, name: 'avatar' });
-  const watchedAvatarFile = useWatch({
-    control: form.control,
-    name: 'avatarFile',
-  });
-
-  if (!isMentorOnboarding || watchedAvatarFile) {
-    return null;
-  }
-
-  if (isGooglePrefillAvatarUrl(watchedAvatar)) {
-    return (
-      <p className="text-text-tertiary max-w-[220px] text-xs leading-relaxed">
-        請確認預填頭像為本人真實照片，或點擊更換照片。
-      </p>
-    );
-  }
-
-  if (!watchedAvatar || isPresetAvatarUrl(watchedAvatar)) {
-    return (
-      <p className="text-text-tertiary max-w-[220px] text-xs leading-relaxed">
-        成為導師需使用本人真實照片，請點擊相機圖示上傳照片。
-      </p>
-    );
-  }
-
-  return null;
-}
 
 interface Props {
   pageUserId: string;
@@ -186,13 +102,6 @@ export default function EditProfileContainer({
     industryCatalog: industries,
   });
 
-  const watchedAgreedGuidelines = useWatch({
-    control: form.control,
-    name: 'agreed_guidelines',
-  });
-  const agreedGuidelines = Boolean(watchedAgreedGuidelines);
-  const guidelinesError = form.formState.errors.agreed_guidelines?.message;
-
   const haveTopicCategories = useMemo(
     () => tagGroupsToCategories(tagCatalog.have_topic),
     [tagCatalog.have_topic]
@@ -232,6 +141,55 @@ export default function EditProfileContainer({
   }
 
   if (isHydrating) return <PageLoading />;
+
+  const unsavedChangesDialog = (
+    <Dialog
+      open={isPromptOpen}
+      onOpenChange={(open) => {
+        if (!open) cancelLeave();
+      }}
+    >
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>尚未儲存的變更</DialogTitle>
+          <DialogDescription>尚未儲存的變更將不會保留。</DialogDescription>
+        </DialogHeader>
+        <DialogFooter className="gap-2 sm:justify-end">
+          <Button variant="outline" onClick={cancelLeave}>
+            繼續編輯
+          </Button>
+          <Button variant="destructive" onClick={confirmLeave}>
+            離開頁面
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+
+  // First-time mentor creation is a multi-step wizard (#992); existing
+  // mentors and mentees keep the single-page editor below. Both use the same
+  // form instance and save handler from useProfileEditorSession.
+  if (isMentorOnboarding) {
+    return (
+      <div className="bg-background-bottom min-h-[calc(100vh-70px)] pb-16">
+        <MentorOnboardingWizard
+          form={form}
+          formRef={formRef}
+          userName={userDto?.name ?? undefined}
+          locationOptions={locationOptions}
+          locations={locations}
+          industries={industries}
+          haveTopicCategories={haveTopicCategories}
+          haveSkillCategories={haveSkillCategories}
+          isSaving={isSaving}
+          onAvatarFileChange={handleAvatarFileChange}
+          onSubmit={handleFormSubmit}
+          onExit={handleGoToPrev}
+        />
+        {unsavedChangesDialog}
+      </div>
+    );
+  }
 
   return (
     <div className="pb-24">
@@ -274,10 +232,6 @@ export default function EditProfileContainer({
                         isMentorRole ? undefined : handleSelectPresetAvatar
                       }
                     />
-                    <MentorOnboardingAvatarHint
-                      form={form}
-                      isMentorOnboarding={isMentorOnboarding}
-                    />
                   </div>
 
                   <Section
@@ -287,7 +241,13 @@ export default function EditProfileContainer({
                     title="姓名"
                     required
                     requiredPosition="suffix"
-                    headerAction={<NameLengthCounter form={form} />}
+                    headerAction={
+                      <FieldLengthCounter
+                        control={form.control}
+                        name="name"
+                        max={20}
+                      />
+                    }
                   >
                     <TextField
                       control={form.control}
@@ -298,24 +258,6 @@ export default function EditProfileContainer({
                     />
                   </Section>
                 </div>
-
-                {isMentorOnboarding && (
-                  <MentorGuidelinesCard
-                    id="agreed_guidelines"
-                    checked={agreedGuidelines}
-                    errorMessage={
-                      typeof guidelinesError === 'string'
-                        ? guidelinesError
-                        : undefined
-                    }
-                    onCheckedChange={(next) =>
-                      form.setValue('agreed_guidelines', next, {
-                        shouldDirty: true,
-                        shouldValidate: true,
-                      })
-                    }
-                  />
-                )}
 
                 <div className="grid grid-cols-1 gap-5 pt-1 sm:grid-cols-2 md:grid-cols-[1fr_1fr_1.2fr]">
                   <Section
@@ -373,7 +315,9 @@ export default function EditProfileContainer({
                 className="scroll-mt-28"
                 title="關於我"
                 required={isMentorRole}
-                headerAction={<AboutLengthCounter form={form} />}
+                headerAction={
+                  <FieldLengthCounter control={form.control} name="about" />
+                }
               >
                 <TextareaField
                   control={form.control}
@@ -443,7 +387,7 @@ export default function EditProfileContainer({
               )}
 
               <div id="work_experiences" className="scroll-mt-28">
-                <JobExperienceSection
+                <LazyJobExperienceSection
                   industries={industries}
                   locations={locations}
                   form={form}
@@ -452,38 +396,18 @@ export default function EditProfileContainer({
               </div>
 
               <div id="educations" className="scroll-mt-28">
-                <EducationSection form={form} isMentor={isMentorRole} />
+                <LazyEducationSection form={form} isMentor={isMentorRole} />
               </div>
 
               <div className="scroll-mt-28">
-                <LinksSection id="links" form={form} />
+                <LazyLinksSection id="links" form={form} />
               </div>
             </form>
           </Form>
         </div>
       </div>
 
-      <Dialog
-        open={isPromptOpen}
-        onOpenChange={(open) => {
-          if (!open) cancelLeave();
-        }}
-      >
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>尚未儲存的變更</DialogTitle>
-            <DialogDescription>尚未儲存的變更將不會保留。</DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2 sm:justify-end">
-            <Button variant="outline" onClick={cancelLeave}>
-              繼續編輯
-            </Button>
-            <Button variant="destructive" onClick={confirmLeave}>
-              離開頁面
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {unsavedChangesDialog}
     </div>
   );
 }

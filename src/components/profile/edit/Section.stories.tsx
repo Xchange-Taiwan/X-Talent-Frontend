@@ -2,7 +2,12 @@ import type { Meta, StoryObj } from '@storybook/nextjs';
 import React from 'react';
 
 import { RequiredIndicator } from './RequiredIndicator';
-import { Section } from './Section';
+import {
+  Section,
+  SectionAddButton,
+  SectionEmptyHint,
+  SectionLayoutProvider,
+} from './Section';
 
 const meta: Meta<typeof Section> = {
   title: '業務模組元件/個人檔案(Profile)/Edit/Section',
@@ -110,6 +115,68 @@ export const RequiredIndicatorDemo: Story = {
             預設必填
           </span>
         </div>
+      </div>
+    </div>
+  ),
+};
+
+export const StackedInsideStepForm: Story = {
+  name: '多步驟表單內堆疊排列 (#992)',
+  render: () => (
+    <div className="max-w-[680px] space-y-6">
+      <SectionLayoutProvider
+        value={{ stacked: true, hiddenTitles: ['工作經驗'] }}
+      >
+        <Section
+          variant="option-a"
+          title="我能提供的服務"
+          required
+          subtitle="至少選擇 1 項，最多 10 項。"
+        >
+          <div className="border-background-border text-text-tertiary rounded-lg border p-4 text-sm">
+            標題在上、欄位在下，沒有上方分隔線。
+          </div>
+        </Section>
+        <Section
+          variant="option-a"
+          title="工作經驗"
+          required
+          subtitle="與步驟標題相同的區塊標題會隱藏，只保留說明文字。"
+        >
+          <div className="border-background-border text-text-tertiary rounded-lg border p-4 text-sm">
+            工作經驗欄位
+          </div>
+        </Section>
+      </SectionLayoutProvider>
+    </div>
+  ),
+};
+
+export const RequiredIndicatorSuffix: Story = {
+  name: 'RequiredIndicator 後置星號（多步驟表單，#992）',
+  render: () => (
+    <p className="text-text-primary text-sm font-bold">
+      真人頭像
+      <RequiredIndicator position="suffix" />
+    </p>
+  ),
+};
+
+export const AddButtonAndEmptyHint: Story = {
+  name: '新增鈕與空狀態提示：單頁 vs 多步驟（#992）',
+  render: () => (
+    <div className="grid max-w-[720px] gap-10">
+      <div className="space-y-2">
+        <p className="text-text-tertiary text-xs">個人資料編輯頁（預設）</p>
+        <SectionEmptyHint show>請新增至少一項工作經歷</SectionEmptyHint>
+        <SectionAddButton onClick={() => {}}>新增工作經驗</SectionAddButton>
+      </div>
+      <div className="space-y-2">
+        <p className="text-text-tertiary text-xs">多步驟精靈內（stacked）</p>
+        <SectionLayoutProvider value={{ stacked: true }}>
+          <SectionEmptyHint show>請新增至少一項工作經歷</SectionEmptyHint>
+          <SectionAddButton onClick={() => {}}>新增工作經驗</SectionAddButton>
+        </SectionLayoutProvider>
       </div>
     </div>
   ),

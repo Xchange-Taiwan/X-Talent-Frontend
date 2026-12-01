@@ -93,6 +93,10 @@ vi.mock('@/components/profile/edit/Section', () => ({
   Section: ({ id, children }: { id?: string; children: React.ReactNode }) => (
     <div id={id}>{children}</div>
   ),
+  SectionLayoutProvider: ({ children }: { children: React.ReactNode }) => (
+    <>{children}</>
+  ),
+  useSectionLayout: () => ({}),
 }));
 vi.mock('@/components/profile/edit/JobExperienceSection', () => ({
   JobExperienceSection: () => <div data-testid="job-experience-section" />,

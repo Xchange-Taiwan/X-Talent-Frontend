@@ -16,9 +16,20 @@ const meta: Meta<typeof RequiredIndicator> = {
         defaultValue: { summary: 'true' },
       },
     },
+    position: {
+      control: 'inline-radio',
+      options: ['prefix', 'suffix'],
+      description:
+        '星號位置：prefix 放在標籤前（「* 標籤」），suffix 放在標籤後（「標籤 *」，多步驟表單使用）',
+      table: {
+        type: { summary: "'prefix' | 'suffix'" },
+        defaultValue: { summary: 'prefix' },
+      },
+    },
   },
   args: {
     show: true,
+    position: 'prefix',
   },
 };
 

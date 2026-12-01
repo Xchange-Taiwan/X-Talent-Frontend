@@ -109,3 +109,15 @@ export const WithValidationErrors: Story = {
     );
   },
 };
+
+export const WithoutLinkedIn: Story = {
+  name: '排除 LinkedIn（成為導師第 6 步，#992）',
+  render: () => {
+    const schema = createProfileFormSchema(true, true);
+    return (
+      <ProfileStoryWrapper schema={schema} defaultValues={defaultValues}>
+        {(form) => <LinksSection form={form} excludePlatforms={['linkedin']} />}
+      </ProfileStoryWrapper>
+    );
+  },
+};
