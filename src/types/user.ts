@@ -9,9 +9,12 @@ import type { TagVO } from '@/types/tag';
 
 export type MentorIndustryVO = Partial<TagVO> | Record<string, never>;
 
+// `stats` is re-declared loosely (see RawMentor in @/types/mentor): the BFF
+// now sends the required `total_rating_count`, but cached profiles and older
+// fixtures may still carry the pre-rename `rating_count`.
 export type MentorProfileVO = Omit<
   components['schemas']['MentorProfileVO'],
-  'industry'
+  'industry' | 'stats'
 > & {
   industry?: MentorIndustryVO | null;
   stats?: RawMentorStats | null;

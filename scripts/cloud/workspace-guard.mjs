@@ -10,14 +10,17 @@ import {
   createDefaultCommandPort,
   redactCredentials,
 } from '../../.agents/scripts/tracker-ops.mjs';
+import {
+  apiBaseUrlFromOpenApiUrl,
+  DEFAULT_DEV_API_URL,
+} from '../dev-bff-url.mjs';
+
+export { DEFAULT_DEV_API_URL };
 
 const NUL = String.fromCharCode(0);
 const LF = String.fromCharCode(10);
 const CR = String.fromCharCode(13);
 const BS = String.fromCharCode(92);
-
-export const DEFAULT_DEV_API_URL =
-  'https://8br2lpf3ll.execute-api.ap-northeast-1.amazonaws.com/dev/api';
 
 export const HEADLESS_EXCLUDED_TOOLS = Object.freeze([
   'run_shell_command',
@@ -103,17 +106,11 @@ export function isSecretEnvFile(filePath = '') {
 }
 
 export function resolveCloudApiUrl(env = process.env) {
-  let resolvedApiUrl =
-    String(env?.NEXT_PUBLIC_API_URL || '').trim() || DEFAULT_DEV_API_URL;
-  const rawBffUrl = String(env?.BFF_OPENAPI_URL || '').trim();
-  if (rawBffUrl) {
-    let derived = rawBffUrl.replace(/\/openapi\.json$/, '');
-    if (!derived.endsWith('/api')) {
-      derived = `${derived.replace(/\/+$/, '')}/api`;
-    }
-    resolvedApiUrl = derived;
-  }
-  return resolvedApiUrl;
+  return (
+    apiBaseUrlFromOpenApiUrl(env?.BFF_OPENAPI_URL) ||
+    String(env?.NEXT_PUBLIC_API_URL || '').trim() ||
+    DEFAULT_DEV_API_URL
+  );
 }
 
 export function mergeHeadlessGeminiSettings(
