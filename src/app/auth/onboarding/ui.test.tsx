@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import React, { useState } from 'react';
+import React from 'react';
 import { useForm } from 'react-hook-form';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -11,7 +11,6 @@ vi.mock('next-auth/react', () => ({
   }),
 }));
 
-import type { MenteeDirectionMap } from '@/lib/profile/menteeDirectionPreference';
 import {
   onboardingDefaultValues,
   onboardingFormSchema,
@@ -42,7 +41,6 @@ const SAMPLE_GROUPS: TagCatalogGroupVO[] = [
 function Harness({
   initialRole = 'mentee',
   initialAvatar = '',
-  initialDirectionMap = {},
   initialPositions = [],
   initialSkills = [],
   initialTopics = [],
@@ -50,7 +48,6 @@ function Harness({
 }: {
   initialRole?: OnboardingRole;
   initialAvatar?: string;
-  initialDirectionMap?: MenteeDirectionMap;
   initialPositions?: string[];
   initialSkills?: string[];
   initialTopics?: string[];
@@ -68,8 +65,6 @@ function Harness({
       want_topic: initialTopics,
     },
   });
-  const [directionMap, setDirectionMap] =
-    useState<MenteeDirectionMap>(initialDirectionMap);
   const role = form.watch('role') ?? initialRole;
 
   const watchedPos = form.watch('want_position');
@@ -93,8 +88,6 @@ function Harness({
         wantPositionGroups={SAMPLE_GROUPS}
         wantSkillGroups={SAMPLE_GROUPS}
         wantTopicGroups={SAMPLE_GROUPS}
-        directionMap={directionMap}
-        onDirectionMapChange={setDirectionMap}
         onAvatarFileChange={() => {}}
         onSelectPresetAvatar={(code) => form.setValue('avatar', code)}
         isSubmitting={false}
@@ -163,7 +156,7 @@ describe('OnboardingUI single-page dual-role (#836 A-4 & #970 release gate)', ()
     expect(screen.queryByText('有興趣多了解的職位')).not.toBeInTheDocument();
   });
 
-  it('clears skills and topics associated with a position direction when that position is unchecked', () => {
+  it('keeps skills and topics when a position is unchecked, since they are not bound to positions (#1000)', () => {
     // Single-page layout (dual-track switch on). The wizard's cross-step
     // version is covered in MenteeOnboardingWizard.test.tsx.
     vi.stubEnv('NEXT_PUBLIC_ENABLE_DUAL_TRACK_V2', 'true');
@@ -172,7 +165,6 @@ describe('OnboardingUI single-page dual-role (#836 A-4 & #970 release gate)', ()
         initialPositions={['fe']}
         initialSkills={['fe']}
         initialTopics={['fe']}
-        initialDirectionMap={{ fe: { skills: ['fe'], topics: ['fe'] } }}
       />
     );
 
@@ -184,9 +176,9 @@ describe('OnboardingUI single-page dual-role (#836 A-4 & #970 release gate)', ()
     fireEvent.click(screen.getByRole('button', { name: /軟體開發/ }));
     fireEvent.click(screen.getByRole('checkbox'));
 
-    expect(screen.getByTestId('flat-positions')).toHaveTextContent('');
-    expect(screen.getByTestId('flat-skills')).toHaveTextContent('');
-    expect(screen.getByTestId('flat-topics')).toHaveTextContent('');
+    expect(screen.getByTestId('flat-positions')).toHaveTextContent(/^$/);
+    expect(screen.getByTestId('flat-skills')).toHaveTextContent('fe');
+    expect(screen.getByTestId('flat-topics')).toHaveTextContent('fe');
   });
 
   it('shows Google OAuth prefill photo confirmation hint only in Mentor mode and clears role validation errors when switching roles', async () => {

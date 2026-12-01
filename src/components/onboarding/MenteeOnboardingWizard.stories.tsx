@@ -1,9 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { Meta, StoryObj } from '@storybook/nextjs';
-import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
-import type { MenteeDirectionMap } from '@/lib/profile/menteeDirectionPreference';
 import {
   onboardingDefaultValues,
   onboardingFormSchema,
@@ -68,20 +66,16 @@ const topics: Category[] = [
 function WizardStory({
   initialStepIndex = 0,
   values,
-  directionMap: initialDirectionMap = {},
   isSubmitting = false,
 }: {
   initialStepIndex?: number;
   values?: Partial<ProfileFormValues>;
-  directionMap?: MenteeDirectionMap;
   isSubmitting?: boolean;
 }) {
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(onboardingFormSchema),
     defaultValues: { ...onboardingDefaultValues, ...values },
   });
-  const [directionMap, setDirectionMap] =
-    useState<MenteeDirectionMap>(initialDirectionMap);
   return (
     <div className="bg-background-bottom min-h-screen">
       <MenteeOnboardingWizard
@@ -97,8 +91,6 @@ function WizardStory({
         wantPositionCategories={positions}
         wantSkillCategories={skills}
         wantTopicCategories={topics}
-        directionMap={directionMap}
-        onDirectionMapChange={setDirectionMap}
         onAvatarFileChange={() => {}}
         onSelectPresetAvatar={(code) => form.setValue('avatar', code)}
         isSubmitting={isSubmitting}
@@ -117,7 +109,7 @@ const filled: Partial<ProfileFormValues> = {
   location: 'TWN',
   years_of_experience: 'ONE_TO_THREE_YEARS',
   industry: 'software',
-  want_position: ['frontend_engineer'],
+  want_position: ['frontend_engineer', 'backend_engineer'],
   want_skill: ['react'],
   want_topic: ['resume_review'],
 };
@@ -135,7 +127,7 @@ export const Step2Career: Story = {
 };
 
 export const Step3Positions: Story = {
-  name: '第 3 步：探索職位',
+  name: '第 3 步：探索職位（可多選，#1000）',
   render: () => (
     <WizardStory
       initialStepIndex={2}
@@ -145,28 +137,13 @@ export const Step3Positions: Story = {
 };
 
 export const Step4Preferences: Story = {
-  name: '第 4 步：交流偏好',
-  render: () => (
-    <WizardStory
-      initialStepIndex={3}
-      values={filled}
-      directionMap={{
-        frontend_engineer: { skills: ['react'], topics: ['resume_review'] },
-      }}
-    />
-  ),
+  name: '第 4 步：交流偏好（技能、主題不分職位，#1000）',
+  render: () => <WizardStory initialStepIndex={3} values={filled} />,
 };
 
 export const Submitting: Story = {
   name: '完成建立：送出中',
   render: () => (
-    <WizardStory
-      initialStepIndex={3}
-      values={filled}
-      directionMap={{
-        frontend_engineer: { skills: ['react'], topics: ['resume_review'] },
-      }}
-      isSubmitting
-    />
+    <WizardStory initialStepIndex={3} values={filled} isSubmitting />
   ),
 };

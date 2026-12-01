@@ -1,22 +1,18 @@
 import type { Meta, StoryObj } from '@storybook/nextjs';
-import React, { useState } from 'react';
+import React from 'react';
 
 import { SectionLayoutProvider } from '@/components/form-layout/sectionLayout';
 import type { Category } from '@/components/ui/category-multi-select';
 import type { ProfileFormContext } from '@/hooks/user/profile/useProfileEditorSession';
-import {
-  hydrateMenteeDirectionMap,
-  type MenteeDirectionMap,
-} from '@/lib/profile/menteeDirectionPreference';
 import {
   createProfileFormSchema,
   defaultValues,
 } from '@/schemas/profileSchema';
 
 import {
-  MenteeDirectionPreferenceSection,
-  type MenteeDirectionPreferenceSectionProps,
-} from './MenteeDirectionPreferenceSection';
+  MenteePreferenceSection,
+  type MenteePreferenceSectionProps,
+} from './MenteePreferenceSection';
 import { ProfileStoryWrapper } from './ProfileStoryWrapper';
 
 const mockPositions: Category[] = [
@@ -65,17 +61,17 @@ const mockTopics: Category[] = [
   },
 ];
 
-const meta: Meta<typeof MenteeDirectionPreferenceSection> = {
-  title: '業務模組元件/個人檔案(Profile)/Edit/MenteeDirectionPreferenceSection',
-  component: MenteeDirectionPreferenceSection,
+const meta: Meta<typeof MenteePreferenceSection> = {
+  title: '業務模組元件/個人檔案(Profile)/Edit/MenteePreferenceSection',
+  component: MenteePreferenceSection,
   tags: ['autodocs'],
 };
 
 export default meta;
 
-type Story = StoryObj<typeof MenteeDirectionPreferenceSection>;
+type Story = StoryObj<typeof MenteePreferenceSection>;
 
-function DirectionPreferenceDemo({
+function PreferenceDemo({
   initialPositions,
   initialSkills,
   initialTopics,
@@ -85,17 +81,9 @@ function DirectionPreferenceDemo({
   initialPositions: string[];
   initialSkills: string[];
   initialTopics: string[];
-  part?: MenteeDirectionPreferenceSectionProps['part'];
+  part?: MenteePreferenceSectionProps['part'];
   stacked?: boolean;
 }) {
-  const [directionMap, setDirectionMap] = useState<MenteeDirectionMap>(() =>
-    hydrateMenteeDirectionMap({
-      positions: initialPositions,
-      flatSkills: initialSkills,
-      flatTopics: initialTopics,
-    })
-  );
-
   return (
     <ProfileStoryWrapper
       schema={createProfileFormSchema(false)}
@@ -108,13 +96,11 @@ function DirectionPreferenceDemo({
     >
       {(form: ProfileFormContext) => (
         <SectionLayoutProvider value={{ stacked }}>
-          <MenteeDirectionPreferenceSection
+          <MenteePreferenceSection
             form={form}
             wantPositionCategories={mockPositions}
             wantSkillCategories={mockSkills}
             wantTopicCategories={mockTopics}
-            directionMap={directionMap}
-            onDirectionMapChange={setDirectionMap}
             required={stacked}
             part={part}
           />
@@ -124,21 +110,21 @@ function DirectionPreferenceDemo({
   );
 }
 
-export const SingleDirectionFilled: Story = {
-  name: '已選擇單一職位方向（含技能與主題膠囊）',
+export const Filled: Story = {
+  name: '職位、技能、主題各自獨立（多個職位，#1000）',
   render: () => (
-    <DirectionPreferenceDemo
-      initialPositions={['frontend_engineer']}
+    <PreferenceDemo
+      initialPositions={['frontend_engineer', 'product_manager']}
       initialSkills={['react', 'typescript']}
       initialTopics={['portfolio_guidance', 'interview_skills']}
     />
   ),
 };
 
-export const EmptyDirections: Story = {
-  name: '尚未選擇職位方向',
+export const Empty: Story = {
+  name: '尚未選擇任何職位、技能、主題',
   render: () => (
-    <DirectionPreferenceDemo
+    <PreferenceDemo
       initialPositions={[]}
       initialSkills={[]}
       initialTopics={[]}
@@ -149,8 +135,8 @@ export const EmptyDirections: Story = {
 export const WizardPositionsOnly: Story = {
   name: '多步驟：只顯示職位（探索職位，#993）',
   render: () => (
-    <DirectionPreferenceDemo
-      initialPositions={['frontend_engineer']}
+    <PreferenceDemo
+      initialPositions={['frontend_engineer', 'backend_engineer']}
       initialSkills={[]}
       initialTopics={[]}
       part="positions"
@@ -160,14 +146,26 @@ export const WizardPositionsOnly: Story = {
 };
 
 export const WizardPreferencesOnly: Story = {
-  name: '多步驟：只顯示技能與主題（交流偏好，#993）',
+  name: '多步驟：只顯示技能與主題（交流偏好，不分職位，#993 / #1000）',
   render: () => (
-    <DirectionPreferenceDemo
-      initialPositions={['frontend_engineer']}
+    <PreferenceDemo
+      initialPositions={['frontend_engineer', 'product_manager']}
       initialSkills={['react']}
       initialTopics={['portfolio_guidance']}
       part="preferences"
       stacked
+    />
+  ),
+};
+
+export const DesktopTwoColumn: Story = {
+  name: '編輯頁桌機版：左欄標題、右欄選擇器',
+  parameters: { viewport: { defaultViewport: 'desktop' } },
+  render: () => (
+    <PreferenceDemo
+      initialPositions={['fullstack_engineer']}
+      initialSkills={['go', 'python', 'nextjs']}
+      initialTopics={['career_transition']}
     />
   ),
 };

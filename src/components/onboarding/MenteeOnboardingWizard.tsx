@@ -11,12 +11,11 @@ import {
   SelectField,
   TextField,
 } from '@/components/profile/edit/Fields';
-import { MenteeDirectionPreferenceSection } from '@/components/profile/edit/MenteeDirectionPreferenceSection';
+import { MenteePreferenceSection } from '@/components/profile/edit/MenteePreferenceSection';
 import { Section } from '@/components/profile/edit/Section';
 import { totalWorkSpanOptions } from '@/constant/seniority';
 import { useStepFormController } from '@/hooks/useStepFormController';
 import { trackFormValidationFailed } from '@/lib/analytics';
-import type { MenteeDirectionMap } from '@/lib/profile/menteeDirectionPreference';
 import type { ProfileFormValues } from '@/schemas/profileSchema';
 import type { Category } from '@/types/category';
 import type { IndustryOption } from '@/types/tagCatalog';
@@ -33,8 +32,6 @@ export interface MenteeOnboardingWizardProps {
   wantPositionCategories: Category[];
   wantSkillCategories: Category[];
   wantTopicCategories: Category[];
-  directionMap: MenteeDirectionMap;
-  onDirectionMapChange: (next: MenteeDirectionMap) => void;
   onAvatarFileChange: (file: File) => void;
   onSelectPresetAvatar: (presetUrlOrCode: string) => void;
   isSubmitting: boolean;
@@ -60,8 +57,6 @@ export function MenteeOnboardingWizard({
   wantPositionCategories,
   wantSkillCategories,
   wantTopicCategories,
-  directionMap,
-  onDirectionMapChange,
   onAvatarFileChange,
   onSelectPresetAvatar,
   isSubmitting,
@@ -198,13 +193,11 @@ export function MenteeOnboardingWizard({
       )}
 
       {(currentStep.id === 'positions' || currentStep.id === 'preferences') && (
-        <MenteeDirectionPreferenceSection
+        <MenteePreferenceSection
           form={form}
           wantPositionCategories={wantPositionCategories}
           wantSkillCategories={wantSkillCategories}
           wantTopicCategories={wantTopicCategories}
-          directionMap={directionMap}
-          onDirectionMapChange={onDirectionMapChange}
           required
           part={currentStep.id === 'positions' ? 'positions' : 'preferences'}
         />

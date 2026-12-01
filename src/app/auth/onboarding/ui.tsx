@@ -15,7 +15,7 @@ import {
   TextareaField,
   TextField,
 } from '@/components/profile/edit/Fields';
-import { MenteeDirectionPreferenceSection } from '@/components/profile/edit/MenteeDirectionPreferenceSection';
+import { MenteePreferenceSection } from '@/components/profile/edit/MenteePreferenceSection';
 import { MentorGuidelinesCard } from '@/components/profile/edit/MentorGuidelinesCard';
 import { Section } from '@/components/profile/edit/Section';
 import { Button } from '@/components/ui/button';
@@ -25,7 +25,6 @@ import { totalWorkSpanOptions } from '@/constant/seniority';
 import { isGooglePrefillAvatarUrl } from '@/lib/avatar/avatarUrl';
 import { isDualTrackV2Enabled } from '@/lib/featureFlags';
 import { tagGroupsToCategories } from '@/lib/profile/categoryGrouping';
-import type { MenteeDirectionMap } from '@/lib/profile/menteeDirectionPreference';
 import { FOCUS_RING_NO_OFFSET_CLASSES } from '@/lib/ui/focusRing';
 import { cn } from '@/lib/utils';
 import type {
@@ -181,8 +180,6 @@ export interface OnboardingUIProps {
   wantPositionGroups: TagCatalogGroupVO[];
   wantSkillGroups: TagCatalogGroupVO[];
   wantTopicGroups: TagCatalogGroupVO[];
-  directionMap: MenteeDirectionMap;
-  onDirectionMapChange: (next: MenteeDirectionMap) => void;
   onAvatarFileChange: (file: File) => void;
   onSelectPresetAvatar: (presetUrlOrCode: string) => void;
   isSubmitting: boolean;
@@ -204,8 +201,6 @@ export default function OnboardingUI({
   wantPositionGroups,
   wantSkillGroups,
   wantTopicGroups,
-  directionMap,
-  onDirectionMapChange,
   onAvatarFileChange,
   onSelectPresetAvatar,
   isSubmitting,
@@ -262,8 +257,6 @@ export default function OnboardingUI({
           wantPositionCategories={wantPositionCategories}
           wantSkillCategories={wantSkillCategories}
           wantTopicCategories={wantTopicCategories}
-          directionMap={directionMap}
-          onDirectionMapChange={onDirectionMapChange}
           onAvatarFileChange={onAvatarFileChange}
           onSelectPresetAvatar={onSelectPresetAvatar}
           isSubmitting={isSubmitting}
@@ -437,13 +430,11 @@ export default function OnboardingUI({
             </>
           ) : (
             <div id="preferences">
-              <MenteeDirectionPreferenceSection
+              <MenteePreferenceSection
                 form={form}
                 wantPositionCategories={wantPositionCategories}
                 wantSkillCategories={wantSkillCategories}
                 wantTopicCategories={wantTopicCategories}
-                directionMap={directionMap}
-                onDirectionMapChange={onDirectionMapChange}
                 required
               />
             </div>

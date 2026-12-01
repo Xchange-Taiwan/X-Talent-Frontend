@@ -5,6 +5,7 @@ import {
   defaultValues,
   educationSchema,
   jobSchema,
+  MENTEE_MAX_WANT_POSITIONS,
   onboardingDefaultValues,
 } from '@/schemas/profileSchema';
 
@@ -370,20 +371,30 @@ describe('createProfileFormSchema Option A Mentor vs Mentee rules (#959)', () =>
     expect(result.success).toBe(true);
   });
 
-  it('locks mentee want_position to single-select (max 1) until backend want_direction_map lands (#966)', () => {
-    const result = createProfileFormSchema(false).safeParse({
+  it('lets a mentee pick up to 10 positions while skills and topics stay unbound (#1000)', () => {
+    const tenPositions = Array.from({ length: 10 }, (_, i) => `pos${i}`);
+    expect(MENTEE_MAX_WANT_POSITIONS).toBe(10);
+    expect(
+      createProfileFormSchema(false).safeParse({
+        ...defaultValues,
+        name: '陳小華',
+        want_position: tenPositions,
+        want_skill: ['system_performance'],
+        want_topic: ['upward_management'],
+      }).success
+    ).toBe(true);
+
+    const overLimit = createProfileFormSchema(false).safeParse({
       ...defaultValues,
       name: '陳小華',
-      want_position: ['intl_trade', 'ad_creative'],
-      want_skill: ['system_performance'],
-      want_topic: ['upward_management'],
+      want_position: [...tenPositions, 'pos10'],
+      want_skill: [],
+      want_topic: [],
     });
-    expect(result.success).toBe(false);
+    expect(overLimit.success).toBe(false);
     expect(
-      result.error?.issues.some(
-        (i) =>
-          i.path[0] === 'want_position' &&
-          i.message === '目前僅開放選擇 1 個職位方向'
+      overLimit.error?.issues.some(
+        (i) => i.path[0] === 'want_position' && i.message === '最多選 10 個'
       )
     ).toBe(true);
   });
@@ -407,41 +418,15 @@ describe('createProfileFormSchema Option A Mentor vs Mentee rules (#959)', () =>
     ).toBe(true);
   });
 
-  it('blocks mentee save when a position direction is selected (e.g. 廣告創意) without any skill or topic', () => {
-    const blocked = createProfileFormSchema(false).safeParse({
+  it('saves a mentee with positions but no skills or topics, since they are not bound to positions (#1000)', () => {
+    const result = createProfileFormSchema(false).safeParse({
       ...defaultValues,
       name: '陳小華',
-      want_position: ['ad_creative'],
+      want_position: ['ad_creative', 'intl_trade'],
       want_skill: [],
       want_topic: [],
     });
-    expect(blocked.success).toBe(false);
-    expect(
-      blocked.error?.issues.some(
-        (i) =>
-          i.path[0] === 'want_skill' &&
-          i.message ===
-            '已選擇職位方向時，請至少選擇一項想加強的技能或想了解的主題'
-      )
-    ).toBe(true);
-
-    const skillOnly = createProfileFormSchema(false).safeParse({
-      ...defaultValues,
-      name: '陳小華',
-      want_position: ['ad_creative'],
-      want_skill: ['copywriting'],
-      want_topic: [],
-    });
-    expect(skillOnly.success).toBe(true);
-
-    const topicOnly = createProfileFormSchema(false).safeParse({
-      ...defaultValues,
-      name: '陳小華',
-      want_position: ['ad_creative'],
-      want_skill: [],
-      want_topic: ['career_planning'],
-    });
-    expect(topicOnly.success).toBe(true);
+    expect(result.success).toBe(true);
   });
 });
 
@@ -557,8 +542,8 @@ describe('createProfileFormSchema onboarding mode (#836 / #970 / #980)', () => {
     }
   });
 
-  it('enforces Mentee onboarding single-position lock (#966) and max 10 skills/topics', () => {
-    const overPosition = onboardingSchema.safeParse({
+  it('allows Mentee onboarding to pick several positions (#1000) and still caps skills/topics at 10', () => {
+    const severalPositions = onboardingSchema.safeParse({
       ...onboardingDefaultValues,
       role: 'mentee',
       name: 'John Doe',
@@ -568,14 +553,7 @@ describe('createProfileFormSchema onboarding mode (#836 / #970 / #980)', () => {
       want_skill: ['skill1'],
       want_topic: ['topic1'],
     });
-    expect(overPosition.success).toBe(false);
-    expect(
-      overPosition.error?.issues.some(
-        (i) =>
-          i.path[0] === 'want_position' &&
-          i.message === '目前僅開放選擇 1 個職位方向'
-      )
-    ).toBe(true);
+    expect(severalPositions.success).toBe(true);
 
     const overSkillsAndTopics = onboardingSchema.safeParse({
       ...onboardingDefaultValues,

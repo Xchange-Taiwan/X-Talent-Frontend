@@ -2,20 +2,20 @@
 
 import { Compass } from 'lucide-react';
 
-import type { MenteeDirectionReadGroup } from '@/lib/profile/menteeDirectionPreference';
 import { cn } from '@/lib/utils';
+import type { TagDisplay } from '@/types/user';
 
 export interface MenteeWatchedPositionsCardProps {
-  groups: ReadonlyArray<MenteeDirectionReadGroup>;
-  activeDirection?: string | null;
-  onSelectDirection?: (directionKey: string) => void;
+  /**
+   * Positions the learner wants to explore. Skills and topics are not tied to
+   * a position until the backend stores them per position (#964 / #1000).
+   */
+  positions: ReadonlyArray<TagDisplay>;
   className?: string;
 }
 
 export function MenteeWatchedPositionsCard({
-  groups,
-  activeDirection,
-  onSelectDirection,
+  positions,
   className,
 }: MenteeWatchedPositionsCardProps) {
   return (
@@ -35,38 +35,19 @@ export function MenteeWatchedPositionsCard({
         />
       </div>
 
-      {groups.length === 0 ? (
+      {positions.length === 0 ? (
         <p className="text-text-tertiary text-sm">尚未選擇職位</p>
       ) : (
-        <div className="divide-background-border flex flex-col divide-y">
-          {groups.map((group) => {
-            const isActive = activeDirection === group.key;
-            return (
-              <div key={group.key} className="py-3 first:pt-1 last:pb-1">
-                <button
-                  type="button"
-                  aria-pressed={isActive}
-                  onClick={() => onSelectDirection?.(group.key)}
-                  className="focus-visible:ring-brand-500 -mx-2 flex w-full flex-col items-start gap-1 rounded-lg px-2 py-1 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none"
-                >
-                  <span
-                    className={cn(
-                      'text-sm transition-colors',
-                      isActive
-                        ? 'text-brand-700 font-bold'
-                        : 'text-text-primary hover:text-brand-700 font-semibold'
-                    )}
-                  >
-                    {group.label}
-                  </span>
-                  <span className="text-text-tertiary text-xs tabular-nums">
-                    {group.skills.length} 項技能 · {group.topics.length} 個主題
-                  </span>
-                </button>
-              </div>
-            );
-          })}
-        </div>
+        <ul className="divide-background-border flex flex-col divide-y">
+          {positions.map((position, index) => (
+            <li
+              key={`${position.subject_group}-${index}`}
+              className="text-text-primary py-3 text-sm font-semibold break-words first:pt-1 last:pb-1"
+            >
+              {position.subject}
+            </li>
+          ))}
+        </ul>
       )}
     </aside>
   );

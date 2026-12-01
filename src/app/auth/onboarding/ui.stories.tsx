@@ -1,9 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { Meta, StoryObj } from '@storybook/nextjs';
-import React, { useState } from 'react';
+import React from 'react';
 import { useForm } from 'react-hook-form';
 
-import type { MenteeDirectionMap } from '@/lib/profile/menteeDirectionPreference';
 import {
   onboardingDefaultValues,
   onboardingFormSchema,
@@ -57,7 +56,6 @@ function OnboardingStoryDemo({
       name: '陳大明 Alex Chen',
     },
   });
-  const [directionMap, setDirectionMap] = useState<MenteeDirectionMap>({});
   const role = form.watch('role') ?? initialRole;
 
   return (
@@ -73,8 +71,6 @@ function OnboardingStoryDemo({
       wantPositionGroups={SAMPLE_GROUPS}
       wantSkillGroups={SAMPLE_GROUPS}
       wantTopicGroups={SAMPLE_GROUPS}
-      directionMap={directionMap}
-      onDirectionMapChange={setDirectionMap}
       onAvatarFileChange={() => {}}
       onSelectPresetAvatar={(code) => form.setValue('avatar', code)}
       isSubmitting={false}

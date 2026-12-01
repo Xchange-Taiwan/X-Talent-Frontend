@@ -1,0 +1,191 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import React from 'react';
+import { useForm } from 'react-hook-form';
+import { describe, expect, it } from 'vitest';
+
+import type { Category } from '@/components/ui/category-multi-select';
+import { Form } from '@/components/ui/form';
+import {
+  createProfileFormSchema,
+  defaultValues,
+  type ProfileFormInput,
+  type ProfileFormValues,
+} from '@/schemas/profileSchema';
+
+import { MenteePreferenceSection } from './MenteePreferenceSection';
+
+const POS_CATEGORIES: Category[] = [
+  {
+    key: 'software_dev',
+    label: '軟體開發',
+    options: [
+      { value: 'frontend_engineer', label: '前端工程師' },
+      { value: 'backend_engineer', label: '後端工程師' },
+    ],
+  },
+];
+
+const SKILL_CATEGORIES: Category[] = [
+  {
+    key: 'software_dev',
+    label: '軟體開發',
+    options: [
+      { value: 'react', label: 'React' },
+      { value: 'go', label: 'Go' },
+    ],
+  },
+];
+
+const TOPIC_CATEGORIES: Category[] = [
+  {
+    key: 'career',
+    label: '職涯發展',
+    options: [
+      { value: 'portfolio_guidance', label: '履歷健檢' },
+      { value: 'interview_skills', label: '模擬面試' },
+    ],
+  },
+];
+
+function Harness({
+  initialPositions = ['frontend_engineer'],
+  initialSkills = ['react'],
+  initialTopics = ['portfolio_guidance'],
+  part,
+}: {
+  initialPositions?: string[];
+  initialSkills?: string[];
+  initialTopics?: string[];
+  part?: 'all' | 'positions' | 'preferences';
+}) {
+  const form = useForm<ProfileFormInput, unknown, ProfileFormValues>({
+    resolver: zodResolver(createProfileFormSchema(false)),
+    defaultValues: {
+      ...defaultValues,
+      name: '陳小華',
+      want_position: initialPositions,
+      want_skill: initialSkills,
+      want_topic: initialTopics,
+    },
+  });
+
+  const watchedPos = form.watch('want_position');
+  const watchedSkill = form.watch('want_skill');
+  const watchedTopic = form.watch('want_topic');
+
+  return (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(() => undefined)}>
+        <MenteePreferenceSection
+          form={form}
+          wantPositionCategories={POS_CATEGORIES}
+          wantSkillCategories={SKILL_CATEGORIES}
+          wantTopicCategories={TOPIC_CATEGORIES}
+          part={part}
+        />
+        <output data-testid="flat-positions">{watchedPos.join(',')}</output>
+        <output data-testid="flat-skills">{watchedSkill.join(',')}</output>
+        <output data-testid="flat-topics">{watchedTopic.join(',')}</output>
+        <button type="submit">送出驗證</button>
+      </form>
+    </Form>
+  );
+}
+
+/** Opens a picker once and toggles each option in order. */
+function pick(addLabel: string, groupLabel: RegExp, ...options: string[]) {
+  fireEvent.click(screen.getByRole('button', { name: addLabel }));
+  fireEvent.click(screen.getByRole('button', { name: groupLabel }));
+  for (const option of options) {
+    fireEvent.click(screen.getAllByText(option).at(-1)!);
+  }
+  fireEvent.keyDown(document.activeElement ?? document.body, {
+    key: 'Escape',
+  });
+}
+
+const positionsSection = () => screen.getByTestId('mentee-section-preferences');
+
+describe('MenteePreferenceSection (#1000: skills and topics not bound to positions)', () => {
+  it('lets the learner pick several positions (up to 10) without per-position tabs', () => {
+    render(<Harness />);
+
+    expect(
+      within(positionsSection()).getByText('已選 1 / 10')
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+
+    pick('新增職位', /軟體開發/, '後端工程師');
+
+    expect(screen.getByTestId('flat-positions')).toHaveTextContent(
+      'frontend_engineer,backend_engineer'
+    );
+    expect(
+      within(positionsSection()).getByText('已選 2 / 10')
+    ).toBeInTheDocument();
+  });
+
+  it('keeps skills and topics when positions change, since they are independent lists', () => {
+    render(<Harness />);
+
+    // add 後端工程師 and deselect 前端工程師
+    pick('新增職位', /軟體開發/, '後端工程師', '前端工程師');
+
+    expect(screen.getByTestId('flat-positions')).toHaveTextContent(
+      'backend_engineer'
+    );
+    expect(screen.getByTestId('flat-skills')).toHaveTextContent('react');
+    expect(screen.getByTestId('flat-topics')).toHaveTextContent(
+      'portfolio_guidance'
+    );
+  });
+
+  it('shows skill and topic pickers even before any position is chosen', () => {
+    render(
+      <Harness initialPositions={[]} initialSkills={[]} initialTopics={[]} />
+    );
+
+    pick('新增技能', /軟體開發/, 'Go');
+    pick('新增主題', /職涯發展/, '模擬面試');
+
+    expect(screen.getByTestId('flat-skills')).toHaveTextContent('go');
+    expect(screen.getByTestId('flat-topics')).toHaveTextContent(
+      'interview_skills'
+    );
+    expect(
+      within(screen.getByTestId('mentee-preference-panel')).getAllByText(
+        '已選 1 / 10'
+      )
+    ).toHaveLength(2);
+    expect(
+      within(positionsSection()).getByText('已選 0 / 10')
+    ).toBeInTheDocument();
+  });
+
+  it('no longer requires a skill or topic just because a position is selected', async () => {
+    render(<Harness initialSkills={[]} initialTopics={[]} />);
+
+    fireEvent.click(screen.getByRole('button', { name: '送出驗證' }));
+
+    // Give react-hook-form a tick to run the resolver.
+    await screen.findByTestId('flat-positions');
+    expect(screen.queryByText(/已選擇職位方向時/)).not.toBeInTheDocument();
+  });
+
+  it('renders only the requested part for the multi-step onboarding', () => {
+    const { unmount } = render(<Harness part="positions" />);
+    expect(screen.getByRole('button', { name: '新增職位' })).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: '新增技能' })
+    ).not.toBeInTheDocument();
+    unmount();
+
+    render(<Harness part="preferences" />);
+    expect(
+      screen.queryByRole('button', { name: '新增職位' })
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '新增技能' })).toBeVisible();
+    expect(screen.getByRole('button', { name: '新增主題' })).toBeVisible();
+  });
+});

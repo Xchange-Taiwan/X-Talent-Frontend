@@ -1,9 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs';
-import { useState } from 'react';
 
 import { resolveDisplaySocialLinks } from '@/components/profile/social-links/platformLabelMap';
 import type { UserType } from '@/hooks/user/user-data/useUserData';
-import { buildMenteeDirectionReadGroups } from '@/lib/profile/menteeDirectionPreference';
 import { resolveProfileIndustryHashtag } from '@/lib/profile/profileProjection';
 
 import { MenteeProfileContent } from './MenteeProfileContent';
@@ -73,38 +71,17 @@ const sampleMentee: UserType = {
 };
 
 export const Filled: Story = {
-  render: () => {
-    const [activeDirection, setActiveDirection] = useState<string>('uiux');
-    const groups = buildMenteeDirectionReadGroups({
-      positions: sampleMentee.want_position,
-      skills: sampleMentee.want_skill,
-      topics: sampleMentee.want_topic,
-      storedMap: {
-        uiux: {
-          skills: ['ux_research', 'design_system'],
-          topics: ['portfolio', 'career'],
-        },
-        fe: {
-          skills: ['react'],
-          topics: ['interview'],
-        },
-      },
-    });
-
-    return (
-      <div className="max-w-[720px] p-6">
-        <MenteeProfileContent
-          userData={sampleMentee}
-          isEmpty={false}
-          industryHashtag={resolveProfileIndustryHashtag(sampleMentee)}
-          directionGroups={groups}
-          activeDirection={activeDirection}
-          onSelectDirection={setActiveDirection}
-          personalLinks={resolveDisplaySocialLinks(sampleMentee.personalLinks)}
-        />
-      </div>
-    );
-  },
+  name: '交流偏好：技能與主題各一份清單（不分職位，#1000）',
+  render: () => (
+    <div className="max-w-[720px] p-6">
+      <MenteeProfileContent
+        userData={sampleMentee}
+        isEmpty={false}
+        industryHashtag={resolveProfileIndustryHashtag(sampleMentee)}
+        personalLinks={resolveDisplaySocialLinks(sampleMentee.personalLinks)}
+      />
+    </div>
+  ),
 };
 
 export const Empty: Story = {
@@ -122,9 +99,6 @@ export const Empty: Story = {
     },
     isEmpty: true,
     industryHashtag: null,
-    directionGroups: [],
-    activeDirection: null,
-    onSelectDirection: () => {},
     personalLinks: [],
   },
 };

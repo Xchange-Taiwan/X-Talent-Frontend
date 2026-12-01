@@ -12,7 +12,6 @@ import {
   getPendingFavoriteMentorId,
   savePendingFavoriteMentor,
 } from '@/lib/favorites';
-import { readStoredMenteeDirectionMap } from '@/lib/profile/menteeDirectionPreference';
 import type { ProfileSavePort } from '@/lib/profile/saveProfile';
 import type { TagCatalogsByBucket } from '@/types/tagCatalog';
 import type { MentorProfileVO } from '@/types/user';
@@ -337,9 +336,6 @@ describe('useOnboardingForm (single-form + commitProfileMutation #905)', () => {
     );
 
     act(() => {
-      result.current.setDirectionMap({
-        pos1: { skills: ['skill1'], topics: ['topic1'] },
-      });
       result.current.form.reset({
         ...result.current.form.getValues(),
         role: 'mentee',
@@ -350,7 +346,7 @@ describe('useOnboardingForm (single-form + commitProfileMutation #905)', () => {
         location: 'TWN',
         years_of_experience: '1_3',
         industry: 'TECH',
-        want_position: ['pos1'],
+        want_position: ['pos1', 'pos2'],
         want_skill: ['skill1'],
         want_topic: ['topic1'],
       });
@@ -365,9 +361,12 @@ describe('useOnboardingForm (single-form + commitProfileMutation #905)', () => {
     expect(mockWriteProfile.mock.invocationCallOrder[0]).toBeLessThan(
       mockMarkCommitted.mock.invocationCallOrder[0]
     );
-    expect(readStoredMenteeDirectionMap('1')).toEqual({
-      pos1: { skills: ['skill1'], topics: ['topic1'] },
-    });
+    // #1000: no per-position mapping is kept in the browser any more.
+    expect(
+      Object.keys(window.localStorage).filter((key) =>
+        key.startsWith('xtalent:mentee-direction-map')
+      )
+    ).toEqual([]);
     expect(mockWriteProfile).toHaveBeenCalledWith('1', {
       name: 'John Doe',
       avatar: 'https://s3.amazonaws.com/new-avatar.png?v=100',
@@ -379,7 +378,7 @@ describe('useOnboardingForm (single-form + commitProfileMutation #905)', () => {
       onboarding: true,
       about: '',
       personal_statement: '',
-      want_position: ['pos1'],
+      want_position: ['pos1', 'pos2'],
       want_skill: ['skill1'],
       want_topic: ['topic1'],
     });
@@ -412,7 +411,7 @@ describe('useOnboardingForm (single-form + commitProfileMutation #905)', () => {
         location: 'TWN',
         years_of_experience: '1_3',
         industry: 'TECH',
-        want_position: ['pos1'],
+        want_position: ['pos1', 'pos2'],
         want_skill: ['skill1'],
         want_topic: ['topic1'],
       });
@@ -472,7 +471,7 @@ describe('useOnboardingForm (single-form + commitProfileMutation #905)', () => {
         location: 'TWN',
         years_of_experience: '1_3',
         industry: 'TECH',
-        want_position: ['pos1'],
+        want_position: ['pos1', 'pos2'],
         want_skill: ['skill1'],
         want_topic: ['topic1'],
       });
@@ -618,7 +617,7 @@ describe('useOnboardingForm (single-form + commitProfileMutation #905)', () => {
         location: 'TWN',
         years_of_experience: '1_3',
         industry: 'TECH',
-        want_position: ['pos1'],
+        want_position: ['pos1', 'pos2'],
         want_skill: ['skill1'],
         want_topic: ['topic1'],
       });
