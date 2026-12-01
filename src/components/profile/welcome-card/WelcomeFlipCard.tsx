@@ -94,7 +94,9 @@ export function WelcomeFlipCard({
             'pointer-events-none relative z-10 min-h-[476px] w-full rounded-3xl text-left [transform-style:preserve-3d] motion-safe:transition-transform motion-safe:duration-500',
             isFlipped
               ? 'motion-safe:[transform:rotateY(180deg)]'
-              : 'motion-safe:-rotate-1 motion-safe:group-focus-within:rotate-0 motion-safe:group-hover:rotate-0'
+              : // Straighten only while the keyboard ring shows (it is drawn
+                // unrotated), so a mouse click doesn't drop the resting tilt.
+                'motion-safe:-rotate-1 motion-safe:group-hover:rotate-0 motion-safe:group-has-[:focus-visible]:rotate-0'
           )}
         >
           <div

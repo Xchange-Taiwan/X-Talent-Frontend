@@ -1,4 +1,4 @@
-import { expect, Page, test } from '@playwright/test';
+import { expect, Locator, Page, test } from '@playwright/test';
 
 import {
   captureEvidence,
@@ -263,6 +263,23 @@ async function seedProfileUser(
     jobTitle: 'Frontend Engineer',
     company: 'XChange',
   });
+}
+
+/**
+ * The welcome card's keyboard focus indicator must be the shared no-offset
+ * ring: no outline, and exactly one visible box-shadow layer that is not a
+ * white offset band (an offset leaves a detached double ring on the dark back).
+ */
+async function expectRingHugsCard(flip: Locator): Promise<void> {
+  await expect(flip).toHaveCSS('outline-style', 'none');
+  const visibleLayers = await flip.evaluate((node) =>
+    getComputedStyle(node)
+      .boxShadow.split(/,(?![^(]*\))/)
+      .map((layer) => layer.trim())
+      .filter((layer) => layer !== 'none' && !/0px 0px 0px 0px/.test(layer))
+  );
+  expect(visibleLayers).toHaveLength(1);
+  expect(visibleLayers[0]).not.toMatch(/rgb\(255, 255, 255\)/);
 }
 
 async function mockDropdowns(page: Page): Promise<void> {
@@ -644,9 +661,19 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
       forcedColors: 'none',
       reducedMotion: 'no-preference',
     });
+    // A mouse flip must not leave the card straightened: the resting tilt
+    // returns once the pointer leaves (only keyboard focus straightens it).
+    const turningLayer = front.locator('..');
+    await flip.click();
+    await flip.click();
+    await page.mouse.move(0, 0);
+    await expect(turningLayer).toHaveCSS('rotate', '-1deg');
+
     await page.keyboard.press('Tab');
     await page.keyboard.press('Shift+Tab');
     await expect(flip).toBeFocused();
+    await expect(turningLayer).toHaveCSS('rotate', '0deg');
+    await expectRingHugsCard(flip);
     const focusFrame = flip.locator('../..');
     await focusFrame.evaluate((node) =>
       node.scrollIntoView({ block: 'center' })
@@ -658,6 +685,8 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
     await flip.press('Space');
     await expect(flip).toBeFocused();
     await expect(flip).toHaveAttribute('aria-pressed', 'true');
+    // Dark back face: still a single ring with no white offset gap.
+    await expectRingHugsCard(flip);
     await captureEvidence(page, 'mentee-card-focus-back', {
       locator: focusFrame,
       preserveMotionStyles: true,
@@ -674,7 +703,6 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
     await expect(flip).toHaveCSS('outline-width', '2px');
     await expect(front).toBeVisible();
     await expect(back).toBeHidden();
-    const turningLayer = front.locator('..');
     await expect(turningLayer).toHaveCSS('transition-duration', '0s');
     await flip.press('Space');
     await expect(flip).toBeFocused();
