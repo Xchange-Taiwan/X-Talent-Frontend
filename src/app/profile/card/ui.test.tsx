@@ -177,6 +177,14 @@ describe('ProfileCardUI', () => {
     expect(
       screen.queryByRole('button', { name: '開始尋找導師' })
     ).not.toBeInTheDocument();
+    // The learner's onboarding interests (still present in this data) belong
+    // to the mentee card only; the mentor card shows its own services/skills.
+    expect(screen.queryByRole('group')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(
+        /有興趣多了解的職位方向|想多了解、加強的技能|想多了解的主題|軟體測試/
+      )
+    ).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '設定時段' }));
     expect(actions.onSetupSchedule).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole('button', { name: '前往導師頁' }));

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs';
 
 import type { UserType } from '@/hooks/user/user-data/useUserData';
 
-import { MenteeWelcomeFlipCard } from './MentorWelcomeFlipCard';
+import { MenteeWelcomeFlipCard } from './MenteeWelcomeFlipCard';
 
 const meta: Meta<typeof MenteeWelcomeFlipCard> = {
   title: '業務模組元件/個人檔案(Profile)/MenteeWelcomeFlipCard',

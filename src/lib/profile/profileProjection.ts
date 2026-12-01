@@ -291,6 +291,64 @@ export function resolveMenteeLatestRole(
   return { jobTitle, company };
 }
 
+/**
+ * The latest work entry with both a job title and a company, for the mentee
+ * welcome card's "job at company" line (#972: hidden without real experience).
+ */
+export function resolveMenteeCompleteRole(
+  userData: Pick<UserType, 'workExperiences'> | null | undefined,
+  currentYear = new Date().getFullYear()
+): { jobTitle: string; company: string } | null {
+  const role = resolveMenteeLatestRole(
+    {
+      workExperiences: userData?.workExperiences?.filter(({ job, company }) =>
+        Boolean(job?.trim() && company?.trim())
+      ),
+    },
+    currentYear
+  );
+  return role?.jobTitle && role.company ? role : null;
+}
+
+/** Max tags each interest group shows on the mentee welcome card (#972). */
+export const MENTEE_INTEREST_TAG_LIMIT = 3;
+
+const MENTEE_INTEREST_GROUPS = [
+  { key: 'want_position', title: '有興趣多了解的職位方向' },
+  { key: 'want_skill', title: '想多了解、加強的技能' },
+  { key: 'want_topic', title: '想多了解的主題' },
+] as const;
+
+export interface MenteeInterestGroup {
+  key: (typeof MENTEE_INTEREST_GROUPS)[number]['key'];
+  title: string;
+  shown: TagDisplay[];
+  hiddenCount: number;
+}
+
+/**
+ * The interests a learner picked during onboarding (#836), grouped like the
+ * original completion card: positions, skills, topics. Blank tags are dropped,
+ * empty groups are omitted, and each group keeps its first `limit` tags with
+ * the rest counted in `hiddenCount`.
+ */
+export function resolveMenteeInterestGroups(
+  userData: Partial<
+    Pick<UserType, 'want_position' | 'want_skill' | 'want_topic'>
+  >,
+  limit = MENTEE_INTEREST_TAG_LIMIT
+): MenteeInterestGroup[] {
+  return MENTEE_INTEREST_GROUPS.map(({ key, title }) => {
+    const items = (userData[key] ?? []).filter((item) => item.subject?.trim());
+    return {
+      key,
+      title,
+      shown: items.slice(0, limit),
+      hiddenCount: Math.max(0, items.length - limit),
+    };
+  }).filter((group) => group.shown.length > 0);
+}
+
 export function resolveMenteeExperienceSummary(
   userData:
     | Pick<UserType, 'workExperiences' | 'years_of_experience'>
