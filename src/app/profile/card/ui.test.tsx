@@ -86,6 +86,14 @@ describe('ProfileCardUI', () => {
       screen.getByRole('img', { name: 'Avatar of Alice Chen' })
     ).toHaveAttribute('src', '/avatars/default_3.webp');
     expect(screen.getByText(/Frontend Engineer\s+at XChange/)).toBeVisible();
+    // #950: the learner's name, avatar and role stay masked from session replay.
+    for (const el of [
+      screen.getByRole('heading', { name: 'Alice Chen' }),
+      screen.getByRole('img', { name: 'Avatar of Alice Chen' }),
+      screen.getByText(/Frontend Engineer\s+at XChange/),
+    ]) {
+      expect(el.closest('[data-clarity-mask="true"]')).not.toBeNull();
+    }
     const positions = interestGroup('有興趣多了解的職位方向');
     for (const role of ['前端工程師', '後端工程師', '測試工程師']) {
       expect(within(positions).getByText(role)).toBeVisible();
@@ -177,6 +185,12 @@ describe('ProfileCardUI', () => {
     expect(
       screen.queryByRole('button', { name: '開始尋找導師' })
     ).not.toBeInTheDocument();
+    // Mentor profiles are public; the D-2 card is not masked.
+    expect(
+      screen
+        .getByRole('heading', { name: 'Alice Chen' })
+        .closest('[data-clarity-mask]')
+    ).toBeNull();
     // The learner's onboarding interests (still present in this data) belong
     // to the mentee card only; the mentor card shows its own services/skills.
     expect(screen.queryByRole('group')).not.toBeInTheDocument();
