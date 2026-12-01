@@ -81,7 +81,13 @@ export function WelcomeFlipCard({
           aria-pressed={isFlipped}
           aria-label={`顯示${config.roleLabel}小卡背面`}
           onClick={() => setIsFlipped((prev) => !prev)}
-          className="text-text-primary absolute inset-0 z-0 cursor-pointer rounded-3xl bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current forced-colors:focus-visible:outline-[Highlight]"
+          className={cn(
+            // Ring hugs the card edge (no offset), so the dark back face never
+            // shows a white gap between card and ring; forced-colors mode drops
+            // box-shadow rings, so it gets a system-colour outline instead.
+            FOCUS_RING_NO_OFFSET_CLASSES,
+            'absolute inset-0 z-0 cursor-pointer rounded-3xl bg-transparent forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-[Highlight] forced-colors:focus-visible:outline-solid'
+          )}
         />
         <div
           className={cn(
