@@ -15,9 +15,13 @@ export interface RawMentorStats {
   rating_average?: number | null;
 }
 
+// `stats` is re-declared loosely instead of intersected with the spec's
+// MentorStatsVO: the BFF now always sends `total_rating_count`, but cached
+// search documents and older fixtures may still carry the pre-rename
+// `rating_count`, which `normalizeMentorStats` accepts.
 export type RawMentor = Omit<
   components['schemas']['SearchMentorProfileVO'],
-  'updated_at'
+  'updated_at' | 'stats'
 > & {
   updated_at?: string | number | null;
   stats?: RawMentorStats | null;

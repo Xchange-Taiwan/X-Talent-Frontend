@@ -17,6 +17,7 @@ import type {
   RawPendingFeedbackItem,
   RawPendingFeedbackResponse,
   RawReservationFeedback,
+  ReservationFeedback,
 } from '@/types/reservationFeedback';
 
 export { formatExperience };
@@ -37,17 +38,32 @@ export interface CounterpartyResolvable {
   participantUserId: number | string;
 }
 
-export type ReservationInfoVOWithCancelledBy =
-  components['schemas']['ReservationInfoVO'] & {
-    cancelled_by?: 'MENTEE' | 'MENTOR' | 'SYSTEM' | null;
-  };
+export type ReservationInfoVOWithCancelledBy = Omit<
+  components['schemas']['ReservationInfoVO'],
+  'feedback'
+> & {
+  cancelled_by?: 'MENTEE' | 'MENTOR' | 'SYSTEM' | null;
+};
 
-export type ReservationInfoVOWithVersion =
-  components['schemas']['ReservationInfoVO'] & {
-    version?: number;
-    cancelled_by?: 'MENTEE' | 'MENTOR' | 'SYSTEM' | null;
-    feedback?: RawReservationFeedback | null;
-  };
+export type ReservationInfoVOWithVersion = ReservationInfoVOWithCancelledBy & {
+  version?: number;
+  feedback?: RawReservationFeedback | null;
+};
+
+/**
+ * The viewer already answered: no next step and an attendance answer on file.
+ * Takes mapped feedback, so wire normalisation (omitted or unexpected values
+ * become `null`) lives only in `mapReservationFeedbackDto`.
+ */
+function isAnsweredFeedback(
+  feedback: ReservationFeedback | undefined
+): boolean {
+  return (
+    feedback !== undefined &&
+    feedback.nextStep === null &&
+    feedback.meetingHappened !== null
+  );
+}
 
 export type PendingFeedbackCandidate =
   ReservationInfoVOWithVersion | RawPendingFeedbackItem;
@@ -870,11 +886,7 @@ export function mapPendingFeedbackCandidate(
     if (!mapped.id || mapped.cancelledBy) {
       return null;
     }
-    if (
-      candidate.feedback &&
-      candidate.feedback.next_step === null &&
-      candidate.feedback.meeting_happened !== null
-    ) {
+    if (isAnsweredFeedback(mapped.feedback)) {
       return null;
     }
     const formattedDateTime =
@@ -911,11 +923,7 @@ export function mapPendingFeedbackCandidate(
   if (candidate.cancelled_by) {
     return null;
   }
-  if (
-    candidate.feedback &&
-    candidate.feedback.next_step === null &&
-    candidate.feedback.meeting_happened !== null
-  ) {
+  if (isAnsweredFeedback(mapReservationFeedbackDto(candidate.feedback))) {
     return null;
   }
 

@@ -1,7 +1,11 @@
 import { fromAny, fromPartial } from '@total-typescript/shoehorn';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 
-import type { RawReservationRating } from '@/types/reservationFeedback';
+import type { components } from '@/types/api';
+import type {
+  RawReservationFeedback,
+  RawReservationRating,
+} from '@/types/reservationFeedback';
 
 import {
   extractBackendIsPublic,
@@ -250,5 +254,56 @@ describe('mapReservationFeedbackDto (#888)', () => {
       })
     ).toBeNull();
     expect(extractBackendMyMeetingHappened({})).toBeUndefined();
+  });
+});
+
+describe('BFF ReservationFeedbackVO wire shape (#994)', () => {
+  it('keeps the spec shapes assignable to the hand-written wire types (compile-time guard)', () => {
+    // `pnpm type-check` fails here if the BFF spec drifts from what the mappers accept.
+    expectTypeOf<
+      components['schemas']['ReservationFeedbackVO']
+    >().toExtend<RawReservationFeedback>();
+    expectTypeOf<
+      components['schemas']['ReservationRatingVO']
+    >().toExtend<RawReservationRating>();
+  });
+
+  it('maps a spec payload whose optional fields are omitted to null, not undefined', () => {
+    const spec: components['schemas']['ReservationFeedbackVO'] = {
+      next_step: 'ANSWER',
+    };
+    expect(mapReservationFeedbackDto(spec)).toEqual({
+      meetingHappened: null,
+      myMeetingHappened: null,
+      rating: null,
+      nextStep: 'ANSWER',
+    });
+  });
+
+  it('maps a spec rating without author_name to authorName null', () => {
+    const spec: components['schemas']['ReservationFeedbackVO'] = {
+      meeting_happened: true,
+      rating: {
+        rating: 9,
+        content: '很有收穫',
+        created_at: 1760000000,
+        updated_at: 1760000000,
+        is_public: true,
+      },
+      next_step: null,
+    };
+    expect(mapReservationFeedbackDto(spec)).toEqual({
+      meetingHappened: true,
+      myMeetingHappened: true,
+      rating: {
+        rating: 9,
+        content: '很有收穫',
+        createdAt: 1760000000,
+        updatedAt: 1760000000,
+        authorName: null,
+        isPublic: true,
+      },
+      nextStep: null,
+    });
   });
 });
