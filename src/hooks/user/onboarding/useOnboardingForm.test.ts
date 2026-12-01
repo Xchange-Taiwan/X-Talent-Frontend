@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useToast } from '@/components/ui/use-toast';
 import { useBackgroundAvatarUpload } from '@/hooks/user/profile/useBackgroundAvatarUpload';
-import { trackFormValidationFailed } from '@/lib/analytics';
+import { trackEvent, trackFormValidationFailed } from '@/lib/analytics';
 import {
   getPendingFavoriteMentorId,
   savePendingFavoriteMentor,
@@ -135,6 +135,37 @@ describe('useOnboardingForm (single-form + commitProfileMutation #905)', () => {
       result.current.setRole('mentor');
     });
     expect(result.current.role).toBe('mentee');
+  });
+
+  it('reports onboarding_step_viewed once per role and step: step 1 on mount, later steps via trackStepViewed (#993)', () => {
+    const { result } = renderHook(() =>
+      useOnboardingForm({
+        industries: mockIndustries,
+        port: buildPort(),
+      })
+    );
+    const stepViews = () =>
+      vi
+        .mocked(trackEvent)
+        .mock.calls.filter(([event]) => event.name === 'onboarding_step_viewed')
+        .map(([event]) => event.metadata);
+
+    expect(stepViews()).toEqual([{ step: 1, role: 'mentee' }]);
+
+    act(() => {
+      // The wizard reports every page it shows, including repeats.
+      result.current.trackStepViewed(1);
+      result.current.trackStepViewed(2);
+      result.current.trackStepViewed(1);
+      result.current.trackStepViewed(2);
+      result.current.trackStepViewed(3);
+    });
+
+    expect(stepViews()).toEqual([
+      { step: 1, role: 'mentee' },
+      { step: 2, role: 'mentee' },
+      { step: 3, role: 'mentee' },
+    ]);
   });
 
   it('validates Mentee single-page fields, switches to Mentor role, and submits Mentor onboarding to /profile/card when NEXT_PUBLIC_ENABLE_DUAL_TRACK_V2=true (#836)', async () => {

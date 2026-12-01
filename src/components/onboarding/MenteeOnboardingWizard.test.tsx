@@ -1,0 +1,386 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
+import React, { useState } from 'react';
+import { useForm, type UseFormReturn } from 'react-hook-form';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@/lib/analytics', () => ({
+  trackEvent: vi.fn(),
+  trackFormValidationFailed: vi.fn(),
+}));
+vi.mock('@/components/profile/edit/AvatarSection', () => ({
+  AvatarSection: ({ id }: { id?: string }) => (
+    <div id={id} data-testid="avatar-section" />
+  ),
+}));
+vi.mock('@/components/profile/edit/Fields', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('@/components/profile/edit/Fields')>();
+  return {
+    ...actual,
+    SelectField: ({ name }: { name: string }) => (
+      <div data-testid={`select-${name}`} />
+    ),
+    ComboboxField: ({ name }: { name: string }) => (
+      <div data-testid={`combobox-${name}`} />
+    ),
+  };
+});
+
+import { trackEvent, trackFormValidationFailed } from '@/lib/analytics';
+import type { MenteeDirectionMap } from '@/lib/profile/menteeDirectionPreference';
+import {
+  onboardingDefaultValues,
+  onboardingFormSchema,
+  type ProfileFormValues,
+} from '@/schemas/profileSchema';
+import type { Category } from '@/types/category';
+
+import { MenteeOnboardingWizard } from './MenteeOnboardingWizard';
+
+const POSITIONS: Category[] = [
+  {
+    key: 'software',
+    label: '軟體開發',
+    options: [
+      { value: 'fe', label: '前端工程師' },
+      { value: 'be', label: '後端工程師' },
+    ],
+  },
+];
+
+const completeValues: Partial<ProfileFormValues> = {
+  name: '陳大明',
+  location: 'TWN',
+  years_of_experience: 'ONE_TO_THREE_YEARS',
+  want_position: ['fe'],
+  want_skill: ['react'],
+  want_topic: ['resume'],
+};
+
+interface HarnessProps {
+  values?: Partial<ProfileFormValues>;
+  directionMap?: MenteeDirectionMap;
+  initialStepIndex?: number;
+  onSubmit?: (form: UseFormReturn<ProfileFormValues>) => unknown;
+  onStepViewed?: (step: number) => void;
+  onDirectionMapChange?: (map: MenteeDirectionMap) => void;
+  formRef?: { current: UseFormReturn<ProfileFormValues> | null };
+}
+
+function Harness({
+  values,
+  directionMap: initialDirectionMap = {},
+  initialStepIndex,
+  onSubmit = vi.fn(),
+  onStepViewed,
+  onDirectionMapChange,
+  formRef,
+}: HarnessProps) {
+  const form = useForm<ProfileFormValues>({
+    resolver: zodResolver(onboardingFormSchema),
+    defaultValues: { ...onboardingDefaultValues, name: '', ...values },
+  });
+  const [directionMap, setDirectionMap] =
+    useState<MenteeDirectionMap>(initialDirectionMap);
+  if (formRef) formRef.current = form;
+  return (
+    <MenteeOnboardingWizard
+      form={form}
+      locationOptions={[{ value: 'TWN', label: '台灣' }]}
+      industries={[{ subject_group: 'TECH', subject: '科技業' }]}
+      wantPositionCategories={POSITIONS}
+      wantSkillCategories={POSITIONS}
+      wantTopicCategories={POSITIONS}
+      directionMap={directionMap}
+      onDirectionMapChange={(map) => {
+        onDirectionMapChange?.(map);
+        setDirectionMap(map);
+      }}
+      onAvatarFileChange={vi.fn()}
+      onSelectPresetAvatar={vi.fn()}
+      isSubmitting={false}
+      onSubmit={async () => {
+        await onSubmit(form);
+      }}
+      initialStepIndex={initialStepIndex}
+      onStepViewed={onStepViewed}
+    />
+  );
+}
+
+const heading = (name: string) =>
+  screen.findByRole('heading', { level: 2, name });
+
+describe('MenteeOnboardingWizard (#993)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    Element.prototype.scrollIntoView = vi.fn();
+  });
+
+  it('starts on 個人資料 with avatar and a required name, without 上一步', async () => {
+    render(<Harness />);
+    expect(await heading('個人資料')).toBeInTheDocument();
+    expect(screen.getByTestId('avatar-section')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('請輸入姓名')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar')).toHaveAttribute(
+      'aria-valuetext',
+      '第 1 步，共 4 步：個人資料'
+    );
+    expect(
+      screen.queryByRole('button', { name: '上一步' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('blocks 下一步 until a name is entered, then greets the member on 職涯背景', async () => {
+    const onStepViewed = vi.fn();
+    render(<Harness onStepViewed={onStepViewed} />);
+    fireEvent.click(await screen.findByRole('button', { name: '下一步' }));
+    expect(await screen.findByText('請輸入姓名')).toBeInTheDocument();
+    expect(trackFormValidationFailed).toHaveBeenCalledWith(
+      expect.objectContaining({
+        feature: 'onboarding',
+        formId: 'mentee_onboarding',
+        step: 1,
+        invalidKeys: ['name'],
+      })
+    );
+
+    fireEvent.change(screen.getByPlaceholderText('請輸入姓名'), {
+      target: { value: '陳大明' },
+    });
+    await waitFor(() =>
+      expect(screen.queryByText('請輸入姓名')).not.toBeInTheDocument()
+    );
+    fireEvent.click(screen.getByRole('button', { name: '下一步' }));
+    expect(await heading('職涯背景')).toBeInTheDocument();
+    expect(screen.getByText('Hi 陳大明')).toBeInTheDocument();
+    expect(onStepViewed).toHaveBeenLastCalledWith(2);
+  });
+
+  it('keeps the current required rules on 職涯背景 (地區 and 工作年資)', async () => {
+    render(
+      <Harness
+        initialStepIndex={1}
+        values={{ name: '陳大明', location: '', years_of_experience: '' }}
+      />
+    );
+    expect(await heading('職涯背景')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '下一步' }));
+    // Selects are mocked here, so assert on the reported invalid fields.
+    await waitFor(() =>
+      expect(trackFormValidationFailed).toHaveBeenCalledWith(
+        expect.objectContaining({
+          step: 2,
+          invalidKeys: ['location', 'years_of_experience'],
+        })
+      )
+    );
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(
+      '職涯背景'
+    );
+    // 產業 stays optional.
+    expect(screen.getByText('選填')).toBeInTheDocument();
+  });
+
+  it('asks for a position on 探索職位 and for skills/topics on 交流偏好', async () => {
+    render(
+      <Harness
+        initialStepIndex={2}
+        values={{
+          ...completeValues,
+          want_position: [],
+          want_skill: [],
+          want_topic: [],
+        }}
+      />
+    );
+    expect(await heading('探索職位')).toBeInTheDocument();
+    expect(screen.getByText('有興趣多了解的職位')).toBeInTheDocument();
+    expect(screen.queryByText('想加強的技能')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '下一步' }));
+    expect(await screen.findByText('請至少選擇一個職位')).toBeInTheDocument();
+  });
+
+  it('shows the selected direction with its skills and topics on 交流偏好', async () => {
+    render(
+      <Harness
+        initialStepIndex={3}
+        values={completeValues}
+        directionMap={{ fe: { skills: ['react'], topics: ['resume'] } }}
+      />
+    );
+    expect(await heading('交流偏好')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: '前端工程師' })).toBeInTheDocument();
+    expect(screen.getByText('想加強的技能')).toBeInTheDocument();
+    expect(screen.getByText('想了解的主題')).toBeInTheDocument();
+    expect(screen.queryByText('有興趣多了解的職位')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: '完成建立' })
+    ).toBeInTheDocument();
+  });
+
+  it('points back to the previous step when no direction is chosen yet', async () => {
+    render(
+      <Harness
+        initialStepIndex={3}
+        values={{
+          ...completeValues,
+          want_position: [],
+          want_skill: [],
+          want_topic: [],
+        }}
+      />
+    );
+    expect(await heading('交流偏好')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        '請先回到上一步選擇 1 個職位方向，再挑選想加強的技能與主題。'
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('submits through the existing handler once when every step is valid', async () => {
+    const onSubmit = vi.fn();
+    render(
+      <Harness
+        initialStepIndex={3}
+        values={completeValues}
+        directionMap={{ fe: { skills: ['react'], topics: ['resume'] } }}
+        onSubmit={onSubmit}
+      />
+    );
+    fireEvent.click(await screen.findByRole('button', { name: '完成建立' }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+  });
+
+  it('jumps back to the step with an error instead of submitting', async () => {
+    const onSubmit = vi.fn();
+    render(
+      <Harness
+        initialStepIndex={3}
+        values={{ ...completeValues, location: '' }}
+        directionMap={{ fe: { skills: ['react'], topics: ['resume'] } }}
+        onSubmit={onSubmit}
+      />
+    );
+    await act(async () => {
+      fireEvent.click(await screen.findByRole('button', { name: '完成建立' }));
+    });
+    expect(await heading('職涯背景')).toBeInTheDocument();
+    expect(trackFormValidationFailed).toHaveBeenCalledWith(
+      expect.objectContaining({ step: 2, invalidKeys: ['location'] })
+    );
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('returns to 個人資料 when the save reports an avatar upload error', async () => {
+    const onSubmit = vi.fn((form: UseFormReturn<ProfileFormValues>) => {
+      form.setError('avatarFile', {
+        type: 'manual',
+        message: '頭像上傳失敗，請重新選擇照片',
+      });
+    });
+    render(
+      <Harness
+        initialStepIndex={3}
+        values={completeValues}
+        directionMap={{ fe: { skills: ['react'], topics: ['resume'] } }}
+        onSubmit={onSubmit}
+      />
+    );
+    fireEvent.click(await screen.findByRole('button', { name: '完成建立' }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(await heading('個人資料')).toBeInTheDocument();
+  });
+
+  it('reports every page view (1-based) to onStepViewed; de-duplication lives in useOnboardingForm', async () => {
+    const onStepViewed = vi.fn();
+    render(
+      <Harness
+        initialStepIndex={0}
+        values={completeValues}
+        onStepViewed={onStepViewed}
+      />
+    );
+    fireEvent.click(await screen.findByRole('button', { name: '下一步' }));
+    expect(await heading('職涯背景')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '上一步' }));
+    expect(await heading('個人資料')).toBeInTheDocument();
+
+    expect(onStepViewed.mock.calls.map(([step]) => step)).toEqual([1, 2, 1]);
+    // The wizard no longer sends analytics itself.
+    expect(trackEvent).not.toHaveBeenCalled();
+  });
+  it('does not render an empty greeting for a whitespace-only name', async () => {
+    const { container } = render(
+      <Harness initialStepIndex={1} values={{ name: '   ' }} />
+    );
+    expect(await heading('職涯背景')).toBeInTheDocument();
+    expect(container.textContent).not.toContain('Hi');
+  });
+
+  it('clears the old direction skills and topics when the position is changed on 探索職位 (cross-step)', async () => {
+    const onDirectionMapChange = vi.fn();
+    const formRef: { current: UseFormReturn<ProfileFormValues> | null } = {
+      current: null,
+    };
+    render(
+      <Harness
+        initialStepIndex={3}
+        values={{
+          ...completeValues,
+          want_skill: ['fe'],
+          want_topic: ['fe'],
+        }}
+        directionMap={{ fe: { skills: ['fe'], topics: ['fe'] } }}
+        onDirectionMapChange={onDirectionMapChange}
+        formRef={formRef}
+      />
+    );
+    expect(await heading('交流偏好')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: '前端工程師' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '上一步' }));
+    expect(await heading('探索職位')).toBeInTheDocument();
+
+    // Swap 前端工程師 for 後端工程師 in the position picker.
+    fireEvent.click(screen.getByRole('button', { name: '新增職位' }));
+    fireEvent.click(screen.getByRole('button', { name: /軟體開發/ }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /前端工程師/ }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /後端工程師/ }));
+
+    await waitFor(() =>
+      expect(onDirectionMapChange).toHaveBeenLastCalledWith(
+        expect.not.objectContaining({ fe: expect.anything() })
+      )
+    );
+    expect(formRef.current?.getValues('want_position')).toEqual(['be']);
+    expect(formRef.current?.getValues('want_skill')).toEqual([]);
+    expect(formRef.current?.getValues('want_topic')).toEqual([]);
+
+    fireEvent.keyDown(document.activeElement ?? document.body, {
+      key: 'Escape',
+    });
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    fireEvent.click(screen.getByRole('button', { name: '下一步' }));
+    expect(await heading('交流偏好')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: '後端工程師' })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('tab', { name: '前端工程師' })
+    ).not.toBeInTheDocument();
+  });
+  it('上一步 keeps what was entered', async () => {
+    render(<Harness initialStepIndex={1} values={{ name: '陳大明' }} />);
+    expect(await heading('職涯背景')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '上一步' }));
+    expect(await heading('個人資料')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('請輸入姓名')).toHaveValue('陳大明');
+  });
+});

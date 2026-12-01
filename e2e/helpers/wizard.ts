@@ -1,0 +1,121 @@
+import { expect, type Page } from '@playwright/test';
+
+/**
+ * Helpers for the multi-step forms built on StepFormShell
+ * (首次建立導師資料 #992, 註冊新手引導 #993).
+ */
+
+/** Asserts the wizard is showing the step with this title. */
+export async function expectWizardStep(
+  page: Page,
+  title: string
+): Promise<void> {
+  await expect(
+    page.getByRole('heading', { level: 2, name: title })
+  ).toBeVisible({ timeout: 15_000 });
+}
+
+/**
+ * Presses 下一步 / 完成建立. The wizard ignores clicks for a short settle
+ * window right after a page change (so a double click cannot skip a page),
+ * so wait it out like a user reading the new page would.
+ */
+export async function clickWizardNext(
+  page: Page,
+  name = '下一步'
+): Promise<void> {
+  await page.waitForTimeout(450);
+  await page.getByRole('button', { name, exact: true }).click();
+}
+
+/**
+ * Opens a CompactCategoryPicker by its add button (e.g. 新增職位) and picks
+ * the first option of the first category.
+ */
+export async function pickFirstCategoryOption(
+  page: Page,
+  addLabel: string
+): Promise<void> {
+  await page.getByRole('button', { name: addLabel }).click();
+  const popover = page.locator('[data-radix-popper-content-wrapper]');
+  await popover.locator('.max-h-80 button[type="button"]').first().click();
+  await popover.locator('[role="checkbox"]').first().click();
+  await page.keyboard.press('Escape');
+}
+
+/** Minimal /tags/catalog body with one position, skill and topic, so the
+ * onboarding pickers have something to choose. */
+export const WIZARD_TAG_CATALOG = {
+  code: '0',
+  msg: 'ok',
+  data: {
+    language: 'zh_TW',
+    catalogs: {
+      position: {
+        kind: 'position',
+        groups: [
+          {
+            language: 'zh_TW',
+            subject_group: 'software_dev',
+            subject: '軟體開發',
+            leaves: [
+              {
+                tag_id: 1,
+                language: 'zh_TW',
+                subject_group: 'frontend_engineer',
+                subject: '前端工程師',
+              },
+            ],
+          },
+        ],
+      },
+      skill: {
+        kind: 'skill',
+        groups: [
+          {
+            language: 'zh_TW',
+            subject_group: 'software_dev',
+            subject: '軟體開發',
+            leaves: [
+              {
+                tag_id: 2,
+                language: 'zh_TW',
+                subject_group: 'react',
+                subject: 'React',
+              },
+            ],
+          },
+        ],
+      },
+      topic: {
+        kind: 'topic',
+        groups: [
+          {
+            language: 'zh_TW',
+            subject_group: 'career',
+            subject: '職涯發展',
+            leaves: [
+              {
+                tag_id: 3,
+                language: 'zh_TW',
+                subject_group: 'resume',
+                subject: '履歷健檢',
+              },
+            ],
+          },
+        ],
+      },
+      industry: {
+        kind: 'industry',
+        groups: [
+          {
+            language: 'zh_TW',
+            subject_group: 'TECH',
+            subject: '科技業',
+            leaves: [],
+          },
+        ],
+      },
+    },
+  },
+};

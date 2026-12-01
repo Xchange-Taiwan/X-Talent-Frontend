@@ -135,9 +135,6 @@ vi.mock('@/components/profile/edit/Section', () => ({
       {children}
     </div>
   ),
-  SectionLayoutProvider: ({ children }: { children: React.ReactNode }) => (
-    <>{children}</>
-  ),
 }));
 
 vi.mock('@/components/profile/edit/LinkSection', () => ({

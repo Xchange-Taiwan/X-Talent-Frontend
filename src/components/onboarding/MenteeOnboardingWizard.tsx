@@ -1,0 +1,214 @@
+'use client';
+
+import { type RefObject, useMemo } from 'react';
+import { type UseFormReturn, useWatch } from 'react-hook-form';
+
+import { StepForm, useNameGreeting } from '@/components/form-stepper/StepForm';
+import { AvatarSection } from '@/components/profile/edit/AvatarSection';
+import { FieldLengthCounter } from '@/components/profile/edit/FieldLengthCounter';
+import {
+  ComboboxField,
+  SelectField,
+  TextField,
+} from '@/components/profile/edit/Fields';
+import { MenteeDirectionPreferenceSection } from '@/components/profile/edit/MenteeDirectionPreferenceSection';
+import { Section } from '@/components/profile/edit/Section';
+import { totalWorkSpanOptions } from '@/constant/seniority';
+import { useStepFormController } from '@/hooks/useStepFormController';
+import { trackFormValidationFailed } from '@/lib/analytics';
+import type { MenteeDirectionMap } from '@/lib/profile/menteeDirectionPreference';
+import type { ProfileFormValues } from '@/schemas/profileSchema';
+import type { Category } from '@/types/category';
+import type { IndustryOption } from '@/types/tagCatalog';
+
+import { MENTEE_ONBOARDING_STEPS } from './menteeOnboardingSteps';
+
+type OnboardingForm = UseFormReturn<ProfileFormValues>;
+
+export interface MenteeOnboardingWizardProps {
+  form: OnboardingForm;
+  formRef?: RefObject<HTMLFormElement>;
+  locationOptions: { value: string; label: string }[];
+  industries: readonly IndustryOption[];
+  wantPositionCategories: Category[];
+  wantSkillCategories: Category[];
+  wantTopicCategories: Category[];
+  directionMap: MenteeDirectionMap;
+  onDirectionMapChange: (next: MenteeDirectionMap) => void;
+  onAvatarFileChange: (file: File) => void;
+  onSelectPresetAvatar: (presetUrlOrCode: string) => void;
+  isSubmitting: boolean;
+  /** The page's existing submit handler; called once on the last step. */
+  onSubmit: () => Promise<void>;
+  /** Funnel analytics: called with the 1-based step each time a page shows. */
+  onStepViewed?: (step: number) => void;
+  /** Storybook / tests only. */
+  initialStepIndex?: number;
+}
+
+/**
+ * Registration onboarding for Mentees as a four-step wizard (#993):
+ * 個人資料 → 職涯背景 → 探索職位 → 交流偏好. It renders the same onboarding form
+ * and submit handler as the single page, so the saved data, redirect to the
+ * completion card and validation rules are unchanged.
+ */
+export function MenteeOnboardingWizard({
+  form,
+  formRef,
+  locationOptions,
+  industries,
+  wantPositionCategories,
+  wantSkillCategories,
+  wantTopicCategories,
+  directionMap,
+  onDirectionMapChange,
+  onAvatarFileChange,
+  onSelectPresetAvatar,
+  isSubmitting,
+  onSubmit,
+  onStepViewed,
+  initialStepIndex = 0,
+}: MenteeOnboardingWizardProps) {
+  const controller = useStepFormController({
+    form,
+    steps: MENTEE_ONBOARDING_STEPS,
+    initialIndex: initialStepIndex,
+    isSaving: isSubmitting,
+    onSubmit,
+    onStepViewed: ({ stepIndex }) => onStepViewed?.(stepIndex + 1),
+    onStepInvalid: ({ stepIndex, invalidKeys }) =>
+      trackFormValidationFailed({
+        feature: 'onboarding',
+        formId: 'mentee_onboarding',
+        invalidKeys,
+        step: stepIndex + 1,
+      }),
+  });
+  const { currentStep } = controller.stepper;
+
+  const watchedName = useWatch({ control: form.control, name: 'name' });
+  const greeting = useNameGreeting(form.control, 'name');
+
+  const industryOptions = useMemo(
+    () => industries.map((i) => ({ value: i.subject_group, label: i.subject })),
+    [industries]
+  );
+
+  return (
+    <StepForm
+      form={form}
+      controller={controller}
+      steps={MENTEE_ONBOARDING_STEPS}
+      formRef={formRef}
+      eyebrow="歡迎加入 X-Talent"
+      greeting={greeting}
+      isSubmitting={isSubmitting}
+    >
+      {currentStep.id === 'profile' && (
+        <>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">
+            <AvatarSection
+              id="avatarFile"
+              variant="compact"
+              control={form.control}
+              name="avatarFile"
+              isMentor={false}
+              userName={
+                typeof watchedName === 'string' && watchedName
+                  ? watchedName
+                  : undefined
+              }
+              onFileChange={onAvatarFileChange}
+              onSelectPresetAvatar={onSelectPresetAvatar}
+            />
+            <div className="space-y-1">
+              <p className="text-text-primary text-sm font-bold">個人頭像</p>
+              <p className="text-text-tertiary text-xs leading-relaxed">
+                可上傳照片，或點擊頭像選擇預設插畫。
+              </p>
+            </div>
+          </div>
+          <Section
+            id="name"
+            variant="inline"
+            title="姓名"
+            required
+            requiredPosition="suffix"
+            headerAction={
+              <FieldLengthCounter control={form.control} name="name" max={20} />
+            }
+          >
+            <TextField
+              control={form.control}
+              name="name"
+              maxLength={20}
+              autoComplete="name"
+              placeholder="請輸入姓名"
+            />
+          </Section>
+        </>
+      )}
+
+      {currentStep.id === 'career' && (
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+          <Section
+            id="location"
+            variant="inline"
+            title="地區"
+            required
+            requiredPosition="suffix"
+          >
+            <ComboboxField
+              form={form}
+              name="location"
+              placeholder="請選擇"
+              searchPlaceholder="搜尋地區"
+              options={locationOptions}
+            />
+          </Section>
+          <Section
+            id="years_of_experience"
+            variant="inline"
+            title="工作年資"
+            required
+            requiredPosition="suffix"
+          >
+            <SelectField
+              form={form}
+              name="years_of_experience"
+              placeholder="請選擇您的年資區間"
+              options={totalWorkSpanOptions}
+            />
+          </Section>
+          <Section
+            id="industry"
+            variant="inline"
+            className="sm:col-span-2"
+            title="產業"
+            optional
+          >
+            <SelectField
+              form={form}
+              name="industry"
+              placeholder="請選擇"
+              options={industryOptions}
+            />
+          </Section>
+        </div>
+      )}
+
+      {(currentStep.id === 'positions' || currentStep.id === 'preferences') && (
+        <MenteeDirectionPreferenceSection
+          form={form}
+          wantPositionCategories={wantPositionCategories}
+          wantSkillCategories={wantSkillCategories}
+          wantTopicCategories={wantTopicCategories}
+          directionMap={directionMap}
+          onDirectionMapChange={onDirectionMapChange}
+          required
+          part={currentStep.id === 'positions' ? 'positions' : 'preferences'}
+        />
+      )}
+    </StepForm>
+  );
+}

@@ -27,6 +27,8 @@ export interface StepFormShellProps {
   isSubmitting?: boolean;
   /** Disables 上一步 (e.g. while saving). 上一步 on step 1 is still clickable so the caller can leave the flow. */
   prevDisabled?: boolean;
+  /** Hide 上一步 (e.g. the first page of a flow with nothing to go back to). */
+  showPrev?: boolean;
   className?: string;
 }
 
@@ -49,6 +51,7 @@ export function StepFormShell({
   submitLabel = '完成建立',
   isSubmitting = false,
   prevDisabled = false,
+  showPrev = true,
   className,
 }: StepFormShellProps) {
   const total = steps.length;
@@ -140,19 +143,25 @@ export function StepFormShell({
         </div>
 
         <div className="mt-10 flex items-center justify-between gap-4">
-          <Button
-            type="button"
-            variant="ghost"
-            className="text-text-primary h-11 min-w-[88px] shrink-0 rounded-2xl px-4 font-medium focus-visible:ring-offset-0"
-            onClick={onPrev}
-            disabled={prevDisabled || isSubmitting}
-          >
-            {prevLabel}
-          </Button>
+          {showPrev && (
+            <Button
+              type="button"
+              variant="ghost"
+              className="text-text-primary h-11 min-w-[88px] shrink-0 rounded-2xl px-4 font-medium focus-visible:ring-offset-0"
+              onClick={onPrev}
+              disabled={prevDisabled || isSubmitting}
+            >
+              {prevLabel}
+            </Button>
+          )}
           <Button
             type="button"
             variant="default"
-            className="bg-brand-500 text-text-primary hover:bg-brand-600 focus-visible:ring-brand-700 h-11 flex-1 rounded-2xl px-6 font-medium whitespace-nowrap focus-visible:ring-offset-0 sm:min-w-[200px] sm:flex-none"
+            className={cn(
+              'bg-brand-500 text-text-primary hover:bg-brand-600 focus-visible:ring-brand-700 h-11 flex-1 rounded-2xl px-6 font-medium whitespace-nowrap focus-visible:ring-offset-0 sm:min-w-[200px] sm:flex-none',
+              // Alone in the row: full width on mobile, right-aligned from sm up.
+              !showPrev && 'sm:ml-auto'
+            )}
             onClick={onNext}
             disabled={isSubmitting}
             aria-busy={isSubmitting || undefined}

@@ -1,30 +1,11 @@
 import { PlusIcon } from '@radix-ui/react-icons';
-import React, { createContext, useContext } from 'react';
+import React from 'react';
 
+import { useSectionLayout } from '@/components/form-layout/sectionLayout';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 import { RequiredIndicator } from './RequiredIndicator';
-
-/**
- * Lets a narrow parent (e.g. one page of a multi-step form, #992) render the
- * existing `option-a` sections stacked (label above field, no divider) and
- * drop a section title that only repeats the parent's own heading. Pages that
- * do not provide this context keep the original two-column layout.
- */
-export interface SectionLayoutOptions {
-  stacked?: boolean;
-  hiddenTitles?: readonly string[];
-}
-
-const SectionLayoutContext = createContext<SectionLayoutOptions>({});
-
-export const SectionLayoutProvider = SectionLayoutContext.Provider;
-
-/** Lets custom section-like layouts follow the same stacked mode. */
-export function useSectionLayout(): SectionLayoutOptions {
-  return useContext(SectionLayoutContext);
-}
 
 /**
  * 「新增」 button of a repeatable section (work / education) inside a
@@ -49,7 +30,7 @@ export function SectionAddButton({
   onClick: () => void;
   children: React.ReactNode;
 }) {
-  const { stacked } = useContext(SectionLayoutContext);
+  const { stacked } = useSectionLayout();
   return (
     <Button
       type="button"
@@ -76,7 +57,7 @@ export function SectionEmptyHint({
   show: boolean;
   children: React.ReactNode;
 }) {
-  const { stacked } = useContext(SectionLayoutContext);
+  const { stacked } = useSectionLayout();
   if (!show || stacked) return null;
   return <p className="text-text-tertiary mb-4 text-sm">{children}</p>;
 }
@@ -114,7 +95,7 @@ export const Section = ({
   dataTestId,
   className,
 }: SectionProps) => {
-  const layout = useContext(SectionLayoutContext);
+  const layout = useSectionLayout();
   const renderTitleContent = () => (
     <>
       {requiredPosition === 'prefix' && <RequiredIndicator show={required} />}

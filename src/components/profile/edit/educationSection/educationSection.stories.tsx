@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs';
 import React, { useEffect } from 'react';
 
+import { SectionLayoutProvider } from '@/components/form-layout/sectionLayout';
 import type { ProfileFormContext } from '@/hooks/user/profile/useProfileEditorSession';
 import {
   createProfileFormSchema,
@@ -9,7 +10,6 @@ import {
 } from '@/schemas/profileSchema';
 
 import { ProfileStoryWrapper } from '../ProfileStoryWrapper';
-import { SectionLayoutProvider } from '../Section';
 import { EducationSection } from './educationSection';
 
 const meta: Meta<typeof EducationSection> = {

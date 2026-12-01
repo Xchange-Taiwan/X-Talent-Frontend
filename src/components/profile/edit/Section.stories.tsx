@@ -1,13 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/nextjs';
 import React from 'react';
 
+import { SectionLayoutProvider } from '@/components/form-layout/sectionLayout';
+
 import { RequiredIndicator } from './RequiredIndicator';
-import {
-  Section,
-  SectionAddButton,
-  SectionEmptyHint,
-  SectionLayoutProvider,
-} from './Section';
+import { Section, SectionAddButton, SectionEmptyHint } from './Section';
 
 const meta: Meta<typeof Section> = {
   title: '業務模組元件/個人檔案(Profile)/Edit/Section',

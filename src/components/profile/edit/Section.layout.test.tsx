@@ -2,12 +2,9 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import {
-  Section,
-  SectionAddButton,
-  SectionEmptyHint,
-  SectionLayoutProvider,
-} from './Section';
+import { SectionLayoutProvider } from '@/components/form-layout/sectionLayout';
+
+import { Section, SectionAddButton, SectionEmptyHint } from './Section';
 
 const stacked = (children: React.ReactNode) => (
   <SectionLayoutProvider value={{ stacked: true, hiddenTitles: ['工作經驗'] }}>

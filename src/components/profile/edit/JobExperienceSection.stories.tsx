@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs';
 import React, { useEffect } from 'react';
 
+import { SectionLayoutProvider } from '@/components/form-layout/sectionLayout';
 import type { ProfileFormContext } from '@/hooks/user/profile/useProfileEditorSession';
 import {
   createProfileFormSchema,
@@ -10,7 +11,6 @@ import {
 
 import { JobExperienceSection } from './JobExperienceSection';
 import { ProfileStoryWrapper } from './ProfileStoryWrapper';
-import { SectionLayoutProvider } from './Section';
 
 const locationsMock = [
   { value: 'TWN', text: '臺灣 (Taiwan)' },
