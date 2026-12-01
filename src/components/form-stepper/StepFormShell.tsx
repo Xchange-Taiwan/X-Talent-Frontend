@@ -6,6 +6,8 @@ import { type ReactNode, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
+import { revealBelowHeader } from './scrollBelowHeader';
+
 export interface StepFormShellStep {
   id: string;
   title: string;
@@ -17,8 +19,6 @@ export interface StepFormShellProps {
   children: ReactNode;
   onPrev: () => void;
   onNext: () => void;
-  /** Small label above the greeting, e.g. 「建立導師資料」. */
-  eyebrow?: ReactNode;
   /** Shown above the step title, e.g. 「Hi Jack」. */
   greeting?: ReactNode;
   prevLabel?: string;
@@ -44,7 +44,6 @@ export function StepFormShell({
   children,
   onPrev,
   onNext,
-  eyebrow,
   greeting,
   prevLabel = '上一步',
   nextLabel = '下一步',
@@ -57,18 +56,23 @@ export function StepFormShell({
   const total = steps.length;
   const current = steps[currentIndex];
   const isLast = currentIndex === total - 1;
+  const cardRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const isFirstRender = useRef(true);
 
-  // Move focus to the new step title so keyboard and screen-reader users
+  // On 下一步 / 上一步, bring the card top (with the progress bar) back into
+  // view just below the fixed header + announcement banner (#1003), and
+  // move focus to the new step title so keyboard and screen-reader users
   // land at the top of the next page instead of on a button that moved.
+  // The focus call must not scroll on its own, or the browser would put the
+  // title under the fixed header again.
   useEffect(() => {
     if (isFirstRender.current) {
       isFirstRender.current = false;
       return;
     }
+    revealBelowHeader(cardRef.current);
     headingRef.current?.focus({ preventScroll: true });
-    headingRef.current?.scrollIntoView?.({ block: 'start' });
   }, [currentIndex]);
 
   return (
@@ -78,7 +82,11 @@ export function StepFormShell({
         className
       )}
     >
-      <div className="bg-background-white border-background-border rounded-2xl border p-6 shadow-sm sm:p-10">
+      <div
+        ref={cardRef}
+        data-testid="step-form-card"
+        className="bg-background-white border-background-border rounded-2xl border p-6 shadow-sm sm:p-10"
+      >
         <div
           role="progressbar"
           aria-label="資料建立進度"
@@ -111,13 +119,8 @@ export function StepFormShell({
           ))}
         </div>
 
-        {eyebrow && (
-          <p className="text-text-tertiary mb-1 text-xs font-medium">
-            {eyebrow}
-          </p>
-        )}
         {greeting && (
-          <p className="text-brand-700 mb-2 text-base font-medium">
+          <p className="text-brand-700 mb-1 text-center text-sm font-medium">
             {greeting}
           </p>
         )}
@@ -134,7 +137,7 @@ export function StepFormShell({
           <h2
             ref={headingRef}
             tabIndex={-1}
-            className="text-text-primary mb-8 scroll-mt-28 text-2xl font-semibold outline-none sm:text-3xl"
+            className="text-text-primary mb-8 text-center text-2xl font-bold tracking-wide outline-none sm:text-[26.88px]"
           >
             {current?.title}
           </h2>
@@ -158,7 +161,12 @@ export function StepFormShell({
             type="button"
             variant="default"
             className={cn(
-              'bg-brand-500 text-text-primary hover:bg-brand-600 focus-visible:ring-brand-700 h-11 flex-1 rounded-2xl px-6 font-medium whitespace-nowrap focus-visible:ring-offset-0 sm:min-w-[200px] sm:flex-none',
+              // Onboarding primary action (#1005, Jack 12/01): brand-700 fill,
+              // white 14px/400 text, brand-800 hover. The focus ring keeps a
+              // 2px white offset so it stays visible against the same-colour
+              // fill. While saving it stays at full opacity so the white
+              // 「儲存中...」 label remains readable.
+              'bg-brand-700 text-text-white hover:bg-brand-800 focus-visible:ring-brand-700 h-11 flex-1 rounded-2xl px-6 text-sm font-normal whitespace-nowrap disabled:opacity-100 sm:min-w-[200px] sm:flex-none',
               // Alone in the row: full width on mobile, right-aligned from sm up.
               !showPrev && 'sm:ml-auto'
             )}

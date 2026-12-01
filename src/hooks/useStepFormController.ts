@@ -3,7 +3,36 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FieldPath, FieldValues, UseFormReturn } from 'react-hook-form';
 
+import { revealBelowHeader } from '@/components/form-stepper/scrollBelowHeader';
+
 import { type StepDefinition, useStepForm } from './useStepForm';
+
+const FOCUSABLE_SELECTOR = [
+  'input:not([type="hidden"])',
+  'select',
+  'textarea',
+  'button',
+  '[tabindex]',
+]
+  .map(
+    (selector) =>
+      `${selector}:not([disabled]):not([tabindex="-1"]):not([aria-hidden="true"])`
+  )
+  .join(', ');
+
+/**
+ * The control to focus inside a field wrapper: the one marked invalid
+ * (e.g. a select trigger with aria-invalid="true"), else the first focusable
+ * control. Radix Select's hidden native <select> is skipped (aria-hidden).
+ */
+export function findFieldFocusTarget(wrapper: HTMLElement): HTMLElement | null {
+  if (wrapper.matches(FOCUSABLE_SELECTOR)) return wrapper;
+  return (
+    wrapper.querySelector<HTMLElement>(
+      `[aria-invalid="true"]:not([disabled]):not([aria-hidden="true"])`
+    ) ?? wrapper.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)
+  );
+}
 
 /** Default mapping from a form path to the DOM id of its wrapper. */
 export function fieldPathToDomId(field: string): string {
@@ -39,7 +68,9 @@ export interface UseStepFormControllerOptions<TValues extends FieldValues> {
 /**
  * Navigation and submit behaviour shared by multi-step forms (#992, #993):
  *
- * - 下一步 validates only the current step and scrolls to its first error.
+ * - 下一步 validates only the current step, moves focus to its first
+ *   invalid field and scrolls that field just below the fixed header.
+ *   (#1005)
  * - Clicks are ignored while saving, while validating and right after a page
  *   change, so a double click cannot skip a page or submit early.
  * - On the last step the whole form is validated first; an error on an
@@ -75,11 +106,18 @@ export function useStepFormController<TValues extends FieldValues>({
   // cannot move pages underneath an in-flight submit.
   const [isFinalizing, setIsFinalizing] = useState(false);
 
+  /**
+   * Focus the field's control without the browser's own scroll (which would
+   * leave it under the fixed header), then scroll its wrapper (label
+   * included) to just below header + banner + gap when it is not already
+   * fully visible.
+   */
   const scrollToElement = (field: string) => {
     if (typeof document === 'undefined') return;
-    document
-      .getElementById(getFieldElementId(field))
-      ?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+    const wrapper = document.getElementById(getFieldElementId(field));
+    if (!wrapper) return;
+    findFieldFocusTarget(wrapper)?.focus({ preventScroll: true });
+    revealBelowHeader(wrapper, { wholeElement: true });
   };
 
   useEffect(() => {
@@ -101,7 +139,11 @@ export function useStepFormController<TValues extends FieldValues>({
     const first = invalidKeys[0];
     if (!first) return;
     if (stepIndex === currentIndex) {
-      scrollToElement(first);
+      // Wait a frame so the error state (aria-invalid) has rendered and the
+      // invalid control inside the wrapper can be found.
+      if (typeof window !== 'undefined') {
+        window.requestAnimationFrame(() => scrollToElement(first));
+      }
     } else {
       pendingScrollFieldRef.current = first;
     }

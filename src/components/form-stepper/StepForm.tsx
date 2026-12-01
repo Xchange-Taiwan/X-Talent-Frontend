@@ -30,7 +30,6 @@ export interface StepFormProps<TValues extends FieldValues> {
   children: ReactNode;
   formRef?: Ref<HTMLFormElement>;
   formId?: string;
-  eyebrow?: ReactNode;
   /** Shown from step 2 on (e.g. 「Hi Jack」); see `useNameGreeting`. */
   greeting?: string;
   isSubmitting: boolean;
@@ -50,7 +49,6 @@ export function StepForm<TValues extends FieldValues>({
   children,
   formRef,
   formId,
-  eyebrow,
   greeting,
   isSubmitting,
 }: StepFormProps<TValues>) {
@@ -78,7 +76,6 @@ export function StepForm<TValues extends FieldValues>({
         <StepFormShell
           steps={steps}
           currentIndex={currentIndex}
-          eyebrow={eyebrow}
           greeting={currentIndex > 0 ? greeting : undefined}
           onPrev={handlePrev}
           onNext={() => void handleNext()}

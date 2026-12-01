@@ -126,6 +126,26 @@ export const Step2Career: Story = {
   ),
 };
 
+/**
+ * 地區、工作年資空著按下一步：下拉外框變紅、焦點移到第一個錯誤欄位（#1005）。
+ * 不加錯誤摘要橫幅，錯誤只顯示在各欄位下方。
+ */
+export const Step2CareerValidationErrors: Story = {
+  name: '第 2 步：未選就按下一步（下拉紅框，#1005）',
+  render: () => (
+    <WizardStory
+      initialStepIndex={1}
+      values={{ name: '陳大明', location: '', years_of_experience: '' }}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const button = Array.from(canvasElement.querySelectorAll('button')).find(
+      (b) => b.textContent?.includes('下一步')
+    );
+    button?.click();
+  },
+};
+
 export const Step3Positions: Story = {
   name: '第 3 步：探索職位（可多選，#1000）',
   render: () => (

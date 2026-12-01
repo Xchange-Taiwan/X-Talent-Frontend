@@ -37,6 +37,14 @@ import { cn } from '@/lib/utils';
 // 📦 Reusable Field Components
 //--------------------------------------------------
 
+/**
+ * Select / combobox triggers get FormControl's aria-invalid but had no
+ * visual change, so a failed 下一步 looked like nothing happened. Show the
+ * error colour on the border while invalid (#1005).
+ */
+export const INVALID_TRIGGER_CLASSES =
+  'aria-[invalid=true]:border-status-error-default';
+
 export interface TextFieldProps<
   TFieldValues extends FieldValues = FieldValues,
 > {
@@ -158,7 +166,12 @@ export const SelectField = <T extends FieldValues>({
           defaultValue={typeof field.value === 'string' ? field.value : ''}
         >
           <FormControl>
-            <SelectTrigger className="min-h-[44px] rounded-lg focus-visible:ring-offset-0">
+            <SelectTrigger
+              className={cn(
+                'min-h-[44px] rounded-lg focus-visible:ring-offset-0',
+                INVALID_TRIGGER_CLASSES
+              )}
+            >
               <SelectValue placeholder={placeholder} />
             </SelectTrigger>
           </FormControl>
@@ -237,7 +250,10 @@ export const ComboboxField = <T extends FieldValues>({
                     variant="outline"
                     role="combobox"
                     aria-expanded={open}
-                    className="hover:bg-background-white hover:text-text-primary min-h-[44px] w-full justify-between rounded-lg px-3 py-2 text-base font-normal focus-visible:ring-offset-0 disabled:cursor-not-allowed md:text-sm"
+                    className={cn(
+                      'hover:bg-background-white hover:text-text-primary min-h-[44px] w-full justify-between rounded-lg px-3 py-2 text-base font-normal focus-visible:ring-offset-0 disabled:cursor-not-allowed md:text-sm',
+                      INVALID_TRIGGER_CLASSES
+                    )}
                   >
                     <span className={cn(!selected && 'text-text-tertiary')}>
                       {selected ? selected.label : placeholder}
