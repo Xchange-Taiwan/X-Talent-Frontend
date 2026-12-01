@@ -3,6 +3,9 @@ name: OpenAPI Types Check
 on:
   pull_request:
     branches: ['**']
+  # Reused by backend-dev-deployed.yml to compare the checked-out ref against
+  # the dev BFF spec right after a backend dev deploy.
+  workflow_call:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -25,6 +28,8 @@ jobs:
 
       - name: Detect whether pure documentation files changed
         id: paths
+        # Only PRs have a diff to classify; workflow_call always runs the check.
+        if: github.event_name == 'pull_request'
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: node scripts/check-ci-paths.mjs --base "$BASE_REF"
