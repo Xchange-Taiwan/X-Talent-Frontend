@@ -61,18 +61,14 @@ function MenteeDirectionPreferenceSectionInner({
   const showPositions = part !== 'preferences';
   const showPreferences = part !== 'positions';
   const rowClass = stacked
-    ? 'flex flex-col gap-3'
+    ? 'flex flex-col gap-3 sm:gap-4'
     : 'flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-8';
   const labelColumnClass = stacked ? undefined : 'lg:w-48 lg:shrink-0';
   const requiredMark = (
-    <>
-      {required && !stacked && <RequiredIndicator />}
-      {required && stacked && (
-        <span className="text-status-error-default ml-1" aria-hidden="true">
-          *
-        </span>
-      )}
-    </>
+    <RequiredIndicator
+      show={required}
+      position={stacked ? 'suffix' : 'prefix'}
+    />
   );
 
   const watchedPositions = useWatch({
