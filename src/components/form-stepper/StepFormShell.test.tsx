@@ -151,6 +151,23 @@ describe('StepFormShell', () => {
     expect(screen.getByRole('button', { name: /儲存中/ })).toBeDisabled();
   });
 
+  it('lets the primary action fill the row on mobile and sit right-aligned from sm up (prototype parity)', () => {
+    render(
+      <StepFormShell
+        steps={steps}
+        currentIndex={1}
+        onPrev={vi.fn()}
+        onNext={vi.fn()}
+      >
+        <p>content</p>
+      </StepFormShell>
+    );
+    const next = screen.getByRole('button', { name: '下一步' });
+    expect(next).toHaveClass('flex-1', 'sm:flex-none', 'sm:min-w-[200px]');
+    expect(screen.getByRole('button', { name: '上一步' })).toHaveClass(
+      'shrink-0'
+    );
+  });
   it('renders the optional eyebrow and greeting', () => {
     render(
       <StepFormShell

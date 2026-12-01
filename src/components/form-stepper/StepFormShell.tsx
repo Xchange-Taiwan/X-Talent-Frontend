@@ -143,7 +143,7 @@ export function StepFormShell({
           <Button
             type="button"
             variant="ghost"
-            className="text-text-primary h-11 min-w-[88px] rounded-2xl px-4 font-medium focus-visible:ring-offset-0"
+            className="text-text-primary h-11 min-w-[88px] shrink-0 rounded-2xl px-4 font-medium focus-visible:ring-offset-0"
             onClick={onPrev}
             disabled={prevDisabled || isSubmitting}
           >
@@ -152,7 +152,7 @@ export function StepFormShell({
           <Button
             type="button"
             variant="default"
-            className="bg-brand-500 text-text-primary hover:bg-brand-600 focus-visible:ring-brand-700 h-11 min-w-[140px] rounded-2xl px-6 font-medium whitespace-nowrap focus-visible:ring-offset-0 sm:min-w-[200px]"
+            className="bg-brand-500 text-text-primary hover:bg-brand-600 focus-visible:ring-brand-700 h-11 flex-1 rounded-2xl px-6 font-medium whitespace-nowrap focus-visible:ring-offset-0 sm:min-w-[200px] sm:flex-none"
             onClick={onNext}
             disabled={isSubmitting}
             aria-busy={isSubmitting || undefined}
