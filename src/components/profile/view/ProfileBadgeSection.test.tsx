@@ -23,4 +23,54 @@ describe('ProfileBadgeSection', () => {
     expect(screen.getByText('React')).toBeInTheDocument();
     expect(screen.getByText('TypeScript')).toBeInTheDocument();
   });
+
+  it('renders a 14px/500 h3 subheading with 40px brand chips and 30px outlined subtle chips spaced 8px apart (#1006)', () => {
+    const items = [{ subject_group: 'g-1', subject: '履歷健檢' }];
+    const { rerender } = render(
+      <ProfileBadgeSection
+        title="我能提供的服務"
+        items={items}
+        tone="brand"
+        subheading
+      />
+    );
+
+    const heading = screen.getByRole('heading', {
+      level: 3,
+      name: '我能提供的服務',
+    });
+    expect(heading).toHaveClass('text-sm', 'font-medium', 'mb-3');
+    expect(heading).not.toHaveClass('font-semibold');
+
+    const brandChip = screen.getByText('履歷健檢');
+    expect(brandChip).toHaveClass(
+      'h-10',
+      'px-[18px]',
+      'py-2.5',
+      'font-normal',
+      'bg-brand-100',
+      'text-brand-700'
+    );
+    expect(brandChip.parentElement).toHaveClass('gap-2');
+
+    rerender(
+      <ProfileBadgeSection
+        title="專業能力"
+        items={items}
+        tone="subtle"
+        subheading
+      />
+    );
+    const subtleChip = screen.getByText('履歷健檢');
+    expect(subtleChip).toHaveClass(
+      'h-[30px]',
+      'text-xs',
+      'font-normal',
+      'text-text-secondary',
+      'bg-background-white',
+      'border',
+      'border-background-border',
+      'rounded-[20px]'
+    );
+  });
 });

@@ -23,12 +23,14 @@ export function MenteeWatchedPositionsCard({
       aria-label="關注的職位"
       data-testid="mentee-watched-positions-card"
       className={cn(
-        'border-background-border bg-background-white w-full rounded-2xl border p-6 shadow-xs md:max-w-[695px] xl:max-w-[414px]',
+        'border-background-border bg-background-white w-full rounded-2xl border p-6',
         className
       )}
     >
-      <div className="mb-4 flex items-center justify-between gap-2">
-        <h2 className="text-text-primary text-lg font-bold">關注的職位</h2>
+      <div className="mb-5 flex items-center justify-between gap-2">
+        <h2 className="text-text-primary text-lg leading-[26px] font-bold">
+          關注的職位
+        </h2>
         <Compass
           className="text-text-tertiary size-5 shrink-0"
           aria-hidden="true"
@@ -36,13 +38,13 @@ export function MenteeWatchedPositionsCard({
       </div>
 
       {positions.length === 0 ? (
-        <p className="text-text-tertiary text-sm">尚未選擇職位</p>
+        <p className="text-text-tertiary text-xs leading-5">尚未選擇職位</p>
       ) : (
         <ul className="divide-background-border flex flex-col divide-y">
           {positions.map((position, index) => (
             <li
               key={`${position.subject_group}-${index}`}
-              className="text-text-primary py-3 text-sm font-semibold break-words first:pt-1 last:pb-1"
+              className="text-text-primary px-1 py-3 text-sm leading-[22px] font-bold break-words"
             >
               {position.subject}
             </li>

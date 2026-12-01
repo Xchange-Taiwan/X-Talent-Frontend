@@ -25,6 +25,7 @@ const theme = {
       13: ['13px', { lineHeight: '1' }],
       14: ['14px', { lineHeight: '1.4' }],
       18: ['18px', { lineHeight: '1.4' }],
+      22: ['22px', { lineHeight: '28px' }],
       28: ['28px', { lineHeight: '1' }],
       32: ['32px', { lineHeight: '1.25' }],
       36: ['36px', { lineHeight: '1.25' }],

@@ -37,7 +37,7 @@ describe('Design Tokens Configuration', () => {
   describe('Canonical color registry and builders', () => {
     it('exports matching raw HSL and HEX maps for every canonical color token', () => {
       const tokenKeys = Object.keys(colorTokens);
-      expect(tokenKeys.length).toBe(69);
+      expect(tokenKeys.length).toBe(77);
       expect(Object.keys(rawColors)).toEqual(tokenKeys);
       expect(Object.keys(hexColors)).toEqual(tokenKeys);
 
@@ -98,6 +98,33 @@ describe('Design Tokens Configuration', () => {
       );
       expect(getScaleValue(colors, ['status', 'warning', 'text'])).toBe(
         'hsl(var(--color-status-warning-text) / <alpha-value>)'
+      );
+    });
+
+    it('exposes profile page cover, action, selected, and social link tokens (#1006)', () => {
+      expect(hexColors['profile-cover-1']).toBe('#E6F8FC');
+      expect(hexColors['profile-cover-2']).toBe('#E8EFFF');
+      expect(hexColors['profile-cover-3']).toBe('#ECE7FA');
+      expect(hexColors['profile-action-border']).toBe('#D8DCE3');
+      expect(hexColors['selected-surface']).toBe('#EEF8F6');
+      expect(hexColors['selected-border']).toBe('#A9D5D0');
+      expect(hexColors['social-link']).toBe('#187E80');
+      expect(hexColors['social-link-unset']).toBe('#929BA6');
+
+      expect(getScaleValue(colors, ['profile', 'action', 'border'])).toBe(
+        'hsl(var(--color-profile-action-border) / <alpha-value>)'
+      );
+      expect(getScaleValue(colors, ['selected', 'surface'])).toBe(
+        'hsl(var(--color-selected-surface) / <alpha-value>)'
+      );
+      expect(getScaleValue(colors, ['selected', 'border'])).toBe(
+        'hsl(var(--color-selected-border) / <alpha-value>)'
+      );
+      expect(getScaleValue(colors, ['social-link', 'DEFAULT'])).toBe(
+        'hsl(var(--color-social-link) / <alpha-value>)'
+      );
+      expect(getScaleValue(colors, ['social-link', 'unset'])).toBe(
+        'hsl(var(--color-social-link-unset) / <alpha-value>)'
       );
     });
 

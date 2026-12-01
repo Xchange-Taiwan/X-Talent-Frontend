@@ -1,8 +1,17 @@
 'use client';
 
 import { Briefcase, MapPin, Star, Users } from 'lucide-react';
-import type { ReactNode } from 'react';
 
+import {
+  type ProfileSummaryCell,
+  ProfileSummaryGrid,
+} from '@/components/profile/summary-bar/ProfileSummaryGrid';
+import {
+  SUMMARY_ICON_CLASS_NAME,
+  SUMMARY_UNIT_CLASS_NAME,
+  SUMMARY_VALUE_CLASS_NAME,
+  SUMMARY_VALUE_ROW_CLASS_NAME,
+} from '@/components/profile/summary-bar/profileSummaryLayout';
 import { isFeedbackEnabled } from '@/lib/featureFlags';
 import {
   formatRatingScoreValue,
@@ -19,47 +28,6 @@ export interface MentorSummaryBarProps {
   location?: string;
   includeRating?: boolean;
   className?: string;
-}
-
-interface SummaryCell {
-  key: 'rating' | 'meetings' | 'experience' | 'location';
-  label: string;
-  icon: ReactNode;
-  content: ReactNode;
-}
-
-function getGridClassName(total: number): string {
-  if (total >= 4) {
-    return 'grid-cols-2 gap-y-5 md:grid-cols-4 md:gap-y-0';
-  }
-  if (total === 3) {
-    return 'grid-cols-1 gap-y-4 sm:grid-cols-3 sm:gap-y-0';
-  }
-  return 'grid-cols-2';
-}
-
-function getCellClassName(index: number, total: number): string {
-  if (total >= 4) {
-    if (index === 0) return 'pr-4 md:pr-8';
-    if (index === 1) return 'border-background-border border-l pl-4 md:px-8';
-    if (index === 2) {
-      return 'md:border-background-border pr-4 md:border-l md:px-8';
-    }
-    return 'border-background-border border-l pl-4 md:pl-8';
-  }
-
-  if (total === 3) {
-    if (index === 0) return 'sm:pr-8';
-    if (index === 1) {
-      return 'sm:border-background-border sm:border-l sm:px-8';
-    }
-    return 'sm:border-background-border sm:border-l sm:pl-8';
-  }
-
-  if (index === 0) {
-    return 'pr-4 sm:pr-8';
-  }
-  return 'border-background-border border-l pl-4 sm:pl-8';
 }
 
 export function MentorSummaryBar({
@@ -79,9 +47,13 @@ export function MentorSummaryBar({
   const safeCompletedCount = toNonNegativeInt(completedMeetingCount);
   const hasCompletedMeetings = safeCompletedCount > 0;
   const experienceParts = splitExperienceDisplay(yearsOfExperience);
+  // 「年」 is set at the same size as the number (Design Hub, #1006).
+  const experienceLabel = experienceParts.unit
+    ? `${experienceParts.primary} ${experienceParts.unit}`
+    : experienceParts.primary;
   const locationLabel = location?.trim() || '—';
 
-  const cells: SummaryCell[] = [];
+  const cells: ProfileSummaryCell[] = [];
 
   if (hasRating) {
     cells.push({
@@ -89,16 +61,17 @@ export function MentorSummaryBar({
       label: '評分',
       icon: (
         <Star
-          className="fill-brand-700 text-brand-700 size-3.5 shrink-0"
+          className={cn(
+            'fill-brand-700 text-brand-700',
+            SUMMARY_ICON_CLASS_NAME
+          )}
           aria-hidden="true"
         />
       ),
       content: (
-        <div className="flex items-baseline gap-1">
-          <span className="text-text-primary text-2xl font-bold tracking-tight">
-            {formattedScore}
-          </span>
-          <span className="text-text-tertiary text-sm font-normal">/ 10</span>
+        <div className={SUMMARY_VALUE_ROW_CLASS_NAME}>
+          <span className={SUMMARY_VALUE_CLASS_NAME}>{formattedScore}</span>
+          <span className={SUMMARY_UNIT_CLASS_NAME}>/ 10</span>
         </div>
       ),
     });
@@ -110,16 +83,14 @@ export function MentorSummaryBar({
       label: '已完成 1-on-1',
       icon: (
         <Users
-          className="text-text-tertiary size-3.5 shrink-0"
+          className={cn('text-text-tertiary', SUMMARY_ICON_CLASS_NAME)}
           aria-hidden="true"
         />
       ),
       content: (
-        <div className="flex items-baseline gap-1">
-          <span className="text-text-primary text-2xl font-bold tracking-tight">
-            {safeCompletedCount}
-          </span>
-          <span className="text-text-secondary text-sm font-normal">場</span>
+        <div className={SUMMARY_VALUE_ROW_CLASS_NAME}>
+          <span className={SUMMARY_VALUE_CLASS_NAME}>{safeCompletedCount}</span>
+          <span className={SUMMARY_UNIT_CLASS_NAME}>場</span>
         </div>
       ),
     });
@@ -130,20 +101,13 @@ export function MentorSummaryBar({
     label: '經驗',
     icon: (
       <Briefcase
-        className="text-text-tertiary size-3.5 shrink-0"
+        className={cn('text-text-tertiary', SUMMARY_ICON_CLASS_NAME)}
         aria-hidden="true"
       />
     ),
     content: (
-      <div className="flex items-baseline gap-1">
-        <span className="text-text-primary text-2xl font-bold tracking-tight">
-          {experienceParts.primary}
-        </span>
-        {experienceParts.unit && (
-          <span className="text-text-secondary text-sm font-normal">
-            {experienceParts.unit}
-          </span>
-        )}
+      <div className={SUMMARY_VALUE_ROW_CLASS_NAME}>
+        <span className={SUMMARY_VALUE_CLASS_NAME}>{experienceLabel}</span>
       </div>
     ),
   });
@@ -153,13 +117,13 @@ export function MentorSummaryBar({
     label: '地點',
     icon: (
       <MapPin
-        className="text-text-tertiary size-3.5 shrink-0"
+        className={cn('text-text-tertiary', SUMMARY_ICON_CLASS_NAME)}
         aria-hidden="true"
       />
     ),
     content: (
-      <div className="flex items-baseline">
-        <span className="text-text-primary text-2xl font-bold tracking-tight">
+      <div className={SUMMARY_VALUE_ROW_CLASS_NAME}>
+        <span className={cn(SUMMARY_VALUE_CLASS_NAME, 'font-normal')}>
           {locationLabel}
         </span>
       </div>
@@ -167,24 +131,11 @@ export function MentorSummaryBar({
   });
 
   return (
-    <section aria-label="導師摘要資訊" className={cn('mb-8 w-full', className)}>
-      <div
-        data-testid="mentor-summary-grid"
-        className={cn(
-          'border-background-border grid border-y py-5',
-          getGridClassName(cells.length)
-        )}
-      >
-        {cells.map((cell, idx) => (
-          <div key={cell.key} className={getCellClassName(idx, cells.length)}>
-            <div className="text-text-tertiary mb-1.5 flex items-center gap-1.5 text-xs font-medium">
-              {cell.icon}
-              <span>{cell.label}</span>
-            </div>
-            {cell.content}
-          </div>
-        ))}
-      </div>
-    </section>
+    <ProfileSummaryGrid
+      cells={cells}
+      ariaLabel="導師摘要資訊"
+      testId="mentor-summary-grid"
+      className={className}
+    />
   );
 }

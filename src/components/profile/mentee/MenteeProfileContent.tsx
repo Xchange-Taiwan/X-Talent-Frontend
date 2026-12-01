@@ -1,6 +1,6 @@
 'use client';
 
-import { User } from 'lucide-react';
+import { UserRound } from 'lucide-react';
 
 import {
   EducationSection,
@@ -8,7 +8,12 @@ import {
 } from '@/components/profile/experience-section/ExperienceSection';
 import { PersonalLinksGrid } from '@/components/profile/social-links/PersonalLinksGrid';
 import type { ResolvedDisplaySocialLink } from '@/components/profile/social-links/platformLabelMap';
+import { ProfileAboutText } from '@/components/profile/view/ProfileAboutText';
 import { ProfileBadgeSection } from '@/components/profile/view/ProfileBadgeSection';
+import {
+  PROFILE_SECTION_DIVIDER_CLASS_NAME,
+  PROFILE_SECTION_HEADING_CLASS_NAME,
+} from '@/components/profile/view/profileSectionStyles';
 import type { UserType } from '@/hooks/user/user-data/useUserData';
 import { cn } from '@/lib/utils';
 
@@ -29,14 +34,14 @@ export function MenteeProfileContent({
     return (
       <div
         data-testid="mentee-profile-empty-state"
-        className="bg-background-bottom-secondary/70 rounded-2xl px-6 py-12 text-center"
+        className="bg-background-hover flex flex-col items-center justify-center gap-4 rounded-2xl px-6 py-8 text-center"
       >
-        <div className="bg-background-white text-text-tertiary mx-auto mb-3 grid size-12 place-items-center rounded-full shadow-xs">
-          <User className="size-5" aria-hidden="true" />
-        </div>
-        <p className="text-text-secondary text-sm font-medium">
+        <span className="bg-background-white text-text-secondary grid size-10 place-items-center rounded-full">
+          <UserRound className="size-5" aria-hidden="true" />
+        </span>
+        <h3 className="text-text-secondary text-sm leading-[22px] font-medium">
           尚未填寫個人資料
-        </p>
+        </h3>
       </div>
     );
   }
@@ -53,9 +58,7 @@ export function MenteeProfileContent({
 
   let renderedBefore = false;
   const nextSpacing = () => {
-    const cls = renderedBefore
-      ? 'border-background-border mt-8 border-t pt-8'
-      : undefined;
+    const cls = renderedBefore ? PROFILE_SECTION_DIVIDER_CLASS_NAME : undefined;
     renderedBefore = true;
     return cls;
   };
@@ -64,14 +67,7 @@ export function MenteeProfileContent({
     <div>
       {hasAboutSection && (
         <section className={nextSpacing()}>
-          <h2
-            className={cn(
-              industryHashtag ? 'mb-3' : 'mb-4',
-              'text-xl font-bold'
-            )}
-          >
-            關於我
-          </h2>
+          <h2 className={PROFILE_SECTION_HEADING_CLASS_NAME}>關於我</h2>
           {industryHashtag && (
             <p
               data-testid="mentee-industry-hashtag"
@@ -83,17 +79,13 @@ export function MenteeProfileContent({
               {industryHashtag}
             </p>
           )}
-          {userData.about?.trim() && (
-            <p className="text-text-secondary text-sm leading-relaxed break-words whitespace-pre-line">
-              {userData.about}
-            </p>
-          )}
+          <ProfileAboutText text={userData.about} />
         </section>
       )}
 
       {hasPreferencesSection && (
         <section className={nextSpacing()}>
-          <h2 className="mb-4 text-xl font-bold">交流偏好</h2>
+          <h2 className={PROFILE_SECTION_HEADING_CLASS_NAME}>交流偏好</h2>
 
           <div className="flex flex-col gap-6">
             <ProfileBadgeSection
@@ -114,7 +106,7 @@ export function MenteeProfileContent({
 
       {hasWork && (
         <section className={nextSpacing()}>
-          <h2 className="mb-4 text-xl font-bold">工作經驗</h2>
+          <h2 className={PROFILE_SECTION_HEADING_CLASS_NAME}>工作經驗</h2>
           <WorkExperienceSection
             workExperiences={userData.workExperiences ?? []}
             industries={userData.industries}
@@ -124,13 +116,13 @@ export function MenteeProfileContent({
 
       {hasEducation && (
         <section className={nextSpacing()}>
-          <h2 className="mb-4 text-xl font-bold">教育經歷</h2>
+          <h2 className={PROFILE_SECTION_HEADING_CLASS_NAME}>教育經歷</h2>
           <EducationSection educations={userData.educations ?? []} />
         </section>
       )}
 
       <section className={nextSpacing()}>
-        <h2 className="mb-4 text-xl font-bold">個人連結</h2>
+        <h2 className={PROFILE_SECTION_HEADING_CLASS_NAME}>個人連結</h2>
         <PersonalLinksGrid
           links={personalLinks}
           isMentor={false}

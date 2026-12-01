@@ -73,4 +73,13 @@
   --color-bd-blue: 212 100% 74%; /* #7CB8FF */
   --color-marketing-orange: 29 100% 75%; /* #FFBF82 */
   --color-landing-purple-light: 270 33% 96%; /* #F7F2FB */
+  /* Profile page tokens */
+  --color-profile-cover-1: 190.9 78.6% 94.5%; /* #E6F8FC */
+  --color-profile-cover-2: 221.7 100% 95.5%; /* #E8EFFF */
+  --color-profile-cover-3: 255.8 65.5% 94.3%; /* #ECE7FA */
+  --color-profile-action-border: 218.2 16.4% 86.9%; /* #D8DCE3 */
+  --color-selected-surface: 168 41.7% 95.3%; /* #EEF8F6 */
+  --color-selected-border: 173.2 34.4% 74.9%; /* #A9D5D0 */
+  --color-social-link: 181.2 68.4% 29.8%; /* #187E80 */
+  --color-social-link-unset: 213 10.1% 61.2%; /* #929BA6 */
 }

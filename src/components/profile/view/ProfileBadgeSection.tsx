@@ -21,13 +21,13 @@ export function ProfileBadgeSection({
   return (
     <div className={subheading ? undefined : 'mt-10'}>
       {subheading ? (
-        <h3 className="text-text-secondary mb-3 text-sm font-semibold">
+        <h3 className="text-text-secondary mb-3 text-sm leading-5 font-medium">
           {title}
         </h3>
       ) : (
         <p className="mb-4 text-xl font-bold">{title}</p>
       )}
-      <div className="flex flex-wrap gap-2.5">
+      <div className="flex flex-wrap gap-2">
         {items.map((i) =>
           tone === 'default' ? (
             <Badge variant="default" key={i.subject_group}>
@@ -37,10 +37,12 @@ export function ProfileBadgeSection({
             <span
               key={i.subject_group}
               className={cn(
-                'inline-flex items-center rounded-full px-4 py-2 text-sm font-medium',
+                'inline-flex items-center font-normal',
                 tone === 'brand'
-                  ? 'bg-brand-100 text-brand-700'
-                  : 'border-background-border bg-background-bottom-secondary/70 text-text-primary border'
+                  ? // Primary chip: services / skills to improve (#1006).
+                    'bg-brand-100 text-brand-700 h-10 rounded-3xl px-[18px] py-2.5 text-sm leading-5'
+                  : // Secondary chip: expertise / topics (#1006).
+                    'border-background-border bg-background-white text-text-secondary h-[30px] rounded-[20px] border px-3 py-[5px] text-xs leading-[18px]'
               )}
             >
               {i.subject}

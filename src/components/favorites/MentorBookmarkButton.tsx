@@ -108,7 +108,14 @@ export function MentorBookmarkButton({
           'size-10 shrink-0 items-center justify-center rounded-full transition-colors',
           variant === 'overlay'
             ? 'border-background-border/60 bg-background-white/90 hover:bg-background-white border shadow-sm backdrop-blur-sm'
-            : 'border-background-border bg-background-white hover:bg-background-hover border',
+            : // Profile header action (#1006): #D8DCE3 ring; saved state uses
+              // the selected surface / border with a brand-700 icon.
+              cn(
+                'border',
+                isFavorited
+                  ? 'bg-selected-surface border-selected-border'
+                  : 'border-profile-action-border bg-background-white hover:bg-selected-surface hover:border-selected-border'
+              ),
           FOCUS_RING_CLASSES,
           className
         )}
@@ -118,7 +125,10 @@ export function MentorBookmarkButton({
           className={cn(
             'size-5 transition-colors',
             isFavorited
-              ? 'text-brand-500 fill-current'
+              ? cn(
+                  'fill-current',
+                  variant === 'outline' ? 'text-brand-700' : 'text-brand-500'
+                )
               : 'text-text-secondary hover:text-text-primary'
           )}
         />

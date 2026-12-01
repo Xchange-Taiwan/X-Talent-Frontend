@@ -26,7 +26,12 @@ import {
   type ResolvedDisplaySocialLink,
   resolveDisplaySocialLinks,
 } from '@/components/profile/social-links/platformLabelMap';
+import { ProfileAboutText } from '@/components/profile/view/ProfileAboutText';
 import { ProfileBadgeSection } from '@/components/profile/view/ProfileBadgeSection';
+import {
+  PROFILE_SECTION_DIVIDER_CLASS_NAME,
+  PROFILE_SECTION_HEADING_CLASS_NAME,
+} from '@/components/profile/view/profileSectionStyles';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { MentorFeedbackState } from '@/hooks/user/feedback/useMentorFeedback';
@@ -44,12 +49,29 @@ import {
 import { cn } from '@/lib/utils';
 
 import {
+  PROFILE_AVATAR_FRAME_CLASS_NAME,
+  PROFILE_COLUMNS_CLASS_NAME,
+  PROFILE_HEADER_ACTIONS_CLASS_NAME,
+  PROFILE_HEADER_GRID_CLASS_NAME,
+  PROFILE_IDENTITY_CLASS_NAME,
+  PROFILE_MAIN_COLUMN_CLASS_NAME,
+  PROFILE_PAGE_CONTAINER_CLASS_NAME,
+  PROFILE_SIDE_COLUMN_CLASS_NAME,
+  PROFILE_TABS_CONTENT_CLASS_NAME,
+  PROFILE_TABS_LIST_CLASS_NAME,
+} from './profileLayoutClasses';
+import {
   ProfileContentSkeleton,
   ProfileHeaderSkeleton,
+  ProfileSummarySkeleton,
+  ProfileTabsSkeleton,
   ScheduleSkeleton,
 } from './skeleton';
 
 export type ProfileTabKey = 'about' | 'feedback';
+
+const TAB_TRIGGER_CLASS_NAME =
+  'text-text-secondary hover:text-text-primary data-[state=active]:border-brand-700 data-[state=active]:text-brand-700 -mb-px h-12 rounded-none border-b-2 border-transparent bg-transparent px-1 py-0 text-sm leading-5 font-medium shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none';
 
 interface ProfileIntroSectionsProps {
   userData: UserType;
@@ -70,14 +92,7 @@ function ProfileIntroSections({
     <>
       {hasAboutSection && (
         <div>
-          <p
-            className={cn(
-              industryHashtag ? 'mb-3' : 'mb-4',
-              'text-xl font-bold'
-            )}
-          >
-            關於我
-          </p>
+          <h2 className={PROFILE_SECTION_HEADING_CLASS_NAME}>關於我</h2>
           {industryHashtag && (
             <p
               data-testid="mentor-industry-hashtag"
@@ -89,14 +104,11 @@ function ProfileIntroSections({
               {industryHashtag}
             </p>
           )}
-          {userData.about && (
-            <p className="text-text-tertiary text-sm break-words whitespace-pre-line">
-              {userData.about}
-            </p>
-          )}
+          <ProfileAboutText text={userData.about} />
         </div>
       )}
 
+      {/* 給導生的話 is not in the Design Hub yet; kept as-is pending Bonny (#1006). */}
       {userData.personal_statement && (
         <div className={hasAboutSection ? 'mt-10' : undefined}>
           <p className="mb-4 text-xl font-bold">給導生的話</p>
@@ -109,8 +121,8 @@ function ProfileIntroSections({
       {badgeSections}
 
       {!!userData.workExperiences?.length && (
-        <div className="border-background-border mt-8 border-t pt-8">
-          <p className="mb-4 text-xl font-bold">工作經驗</p>
+        <div className={PROFILE_SECTION_DIVIDER_CLASS_NAME}>
+          <h2 className={PROFILE_SECTION_HEADING_CLASS_NAME}>工作經驗</h2>
           <WorkExperienceSection
             workExperiences={userData.workExperiences}
             industries={userData.industries}
@@ -119,14 +131,14 @@ function ProfileIntroSections({
       )}
 
       {!!userData.educations?.length && (
-        <div className="border-background-border mt-8 border-t pt-8">
-          <p className="mb-4 text-xl font-bold">教育經歷</p>
+        <div className={PROFILE_SECTION_DIVIDER_CLASS_NAME}>
+          <h2 className={PROFILE_SECTION_HEADING_CLASS_NAME}>教育經歷</h2>
           <EducationSection educations={userData.educations} />
         </div>
       )}
 
-      <div className="border-background-border mt-8 border-t pt-8">
-        <p className="mb-4 text-xl font-bold">個人連結</p>
+      <div className={PROFILE_SECTION_DIVIDER_CLASS_NAME}>
+        <h2 className={PROFILE_SECTION_HEADING_CLASS_NAME}>個人連結</h2>
         <PersonalLinksGrid
           links={personalLinks}
           isMentor={Boolean(userData.is_mentor)}
@@ -243,22 +255,34 @@ export default function ProfilePageUI({
       ? resolveMenteeAvatarSrc(userData.avatar)
       : avatarSrc;
 
+  // canShowOwnerControls gates owner actions: until useSession() settles,
+  // withhold buttons rather than flash a guest view before correcting.
+  const canShowEditButton =
+    canShowMentorOwnerControls || canShowMenteeOwnerControls;
+  const hasHeaderActions = canShowMentorBookmark || canShowEditButton;
+
   return (
     <div>
       <ProfileBanner />
 
-      <div className="container mb-20 max-w-screen-lg xl:max-w-screen-xl">
+      <div
+        data-testid="profile-page-container"
+        className={PROFILE_PAGE_CONTAINER_CLASS_NAME}
+      >
         {userLoading ? (
-          <ProfileHeaderSkeleton />
+          <>
+            <ProfileHeaderSkeleton />
+            <ProfileSummarySkeleton />
+          </>
         ) : userData ? (
           <>
-            <div className="-mt-10 mb-6 flex h-auto flex-col sm:flex-row sm:items-start">
-              <div className="border-background-white bg-background-white relative mx-auto h-[160px] w-[160px] flex-shrink-0 overflow-hidden rounded-full border-4 shadow-sm sm:mx-0">
+            <div className={PROFILE_HEADER_GRID_CLASS_NAME}>
+              <div className={PROFILE_AVATAR_FRAME_CLASS_NAME}>
                 <Image
                   src={effectiveAvatarSrc}
                   alt={'Avatar of ' + userData.name}
                   fill
-                  sizes="160px"
+                  sizes="112px"
                   className="object-cover"
                   unoptimized={
                     typeof effectiveAvatarSrc === 'string' &&
@@ -268,80 +292,63 @@ export default function ProfilePageUI({
                 />
               </div>
 
-              <div className="mt-4 flex min-w-0 flex-1 flex-col items-center sm:mt-14 sm:ml-6 sm:items-start">
-                <div className="flex w-full flex-col items-center gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex min-w-0 flex-col items-center sm:items-start">
-                    <div className="flex flex-col items-center gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2">
-                      <p className="text-2xl font-semibold break-words">
-                        {userData.name}
-                      </p>
-                    </div>
-                    {userData.is_mentor ? (
-                      (userData.job_title || userData.company) && (
-                        <p className="text-text-secondary mt-1.5 text-sm">
-                          {userData.job_title}
-                          {userData.job_title && userData.company && (
-                            <span className="text-text-tertiary"> · </span>
-                          )}
-                          {userData.company}
-                        </p>
-                      )
-                    ) : menteeLatestRole ? (
-                      <p className="text-text-secondary mt-1.5 text-sm">
-                        {menteeLatestRole.jobTitle}
-                        {menteeLatestRole.jobTitle &&
-                          menteeLatestRole.company && (
-                            <span className="text-text-tertiary"> at </span>
-                          )}
-                        {menteeLatestRole.company}
-                      </p>
-                    ) : null}
-                  </div>
-                  <div className="flex shrink-0 items-center gap-3">
-                    {canShowMentorBookmark && (
-                      <MentorBookmarkButton
-                        mentorId={userData.user_id}
-                        mentorName={userData.name}
-                        mentorSnapshot={mentorSnapshot}
-                        feature="profile"
-                        variant="outline"
-                        tooltipSide="top"
-                        tooltipAlign="end"
-                      />
+              <div className={PROFILE_IDENTITY_CLASS_NAME}>
+                <h1 className="text-text-primary lg:text-28 text-2xl leading-8 font-bold break-words lg:leading-9">
+                  {userData.name}
+                </h1>
+                {userData.is_mentor ? (
+                  (userData.job_title || userData.company) && (
+                    <p className="text-text-secondary mt-1 text-sm leading-[22px]">
+                      {userData.job_title}
+                      {userData.job_title && userData.company && (
+                        <span className="text-text-tertiary"> · </span>
+                      )}
+                      {userData.company}
+                    </p>
+                  )
+                ) : menteeLatestRole ? (
+                  <p className="text-text-secondary mt-1 text-sm leading-[22px]">
+                    {menteeLatestRole.jobTitle}
+                    {menteeLatestRole.jobTitle && menteeLatestRole.company && (
+                      <span className="text-text-tertiary"> at </span>
                     )}
-                    {canShowMenteeOwnerControls && (
-                      <Button
-                        variant="outline"
-                        className="focus-visible:border-ring rounded-lg px-4 py-2.5 focus-visible:ring-offset-0"
-                        onClick={onEditProfile}
-                        data-analytics-click="profile_edit_click"
-                        data-analytics-feature="profile"
-                        data-analytics-location="profile_header"
-                      >
-                        <Pencil className="mr-1.5 size-4" aria-hidden="true" />
-                        編輯個人資訊
-                      </Button>
-                    )}
-                  </div>
-                </div>
-                {canShowMentorOwnerControls && (
-                  <div className="mt-4 flex items-center justify-center gap-4 sm:justify-start">
-                    {/* canShowOwnerControls gates owner actions: until useSession() settles,
-                        withhold buttons rather than flash a guest view before correcting. */}
+                    {menteeLatestRole.company}
+                  </p>
+                ) : null}
+              </div>
+
+              {hasHeaderActions && (
+                <div
+                  data-testid="profile-header-actions"
+                  className={PROFILE_HEADER_ACTIONS_CLASS_NAME}
+                >
+                  {canShowMentorBookmark && (
+                    <MentorBookmarkButton
+                      mentorId={userData.user_id}
+                      mentorName={userData.name}
+                      mentorSnapshot={mentorSnapshot}
+                      feature="profile"
+                      variant="outline"
+                      tooltipSide="top"
+                      tooltipAlign="end"
+                    />
+                  )}
+                  {canShowEditButton && (
                     <Button
                       variant="outline"
-                      className="grow rounded-lg px-4 py-2.5 focus-visible:ring-offset-0 sm:grow-0"
+                      shape="pill"
+                      className="text-text-secondary h-11 gap-2 rounded-full px-3.5 focus-visible:ring-offset-0"
                       onClick={onEditProfile}
                       data-analytics-click="profile_edit_click"
                       data-analytics-feature="profile"
                       data-analytics-location="profile_header"
                     >
-                      <Pencil className="mr-1.5 size-4" aria-hidden="true" />
+                      <Pencil className="size-[18px]" aria-hidden="true" />
                       編輯個人資訊
                     </Button>
-                  </div>
-                )}
-              </div>
+                  )}
+                </div>
+              )}
             </div>
 
             {userData.is_mentor ? (
@@ -363,10 +370,16 @@ export default function ProfilePageUI({
           </>
         ) : null}
 
-        <div className="flex flex-col gap-8 xl:flex-row xl:gap-12">
-          <div className="w-full xl:w-3/5">
+        <div
+          data-testid="profile-columns"
+          className={PROFILE_COLUMNS_CLASS_NAME}
+        >
+          <div className={PROFILE_MAIN_COLUMN_CLASS_NAME}>
             {userLoading ? (
-              <ProfileContentSkeleton />
+              <>
+                <ProfileTabsSkeleton />
+                <ProfileContentSkeleton />
+              </>
             ) : userData ? (
               userData.is_mentor ? (
                 (() => {
@@ -380,20 +393,24 @@ export default function ProfilePageUI({
                           userData.have_topic?.length ||
                           userData.have_skill?.length
                         ) ? (
-                          <div className="border-background-border mt-8 space-y-6 border-t pt-8">
-                            <p className="text-xl font-bold">服務與專長</p>
-                            <ProfileBadgeSection
-                              title="我能提供的服務"
-                              items={userData.have_topic}
-                              tone="brand"
-                              subheading
-                            />
-                            <ProfileBadgeSection
-                              title="專業能力"
-                              items={userData.have_skill}
-                              tone="subtle"
-                              subheading
-                            />
+                          <div className={PROFILE_SECTION_DIVIDER_CLASS_NAME}>
+                            <h2 className={PROFILE_SECTION_HEADING_CLASS_NAME}>
+                              服務與專長
+                            </h2>
+                            <div className="flex flex-col gap-6">
+                              <ProfileBadgeSection
+                                title="我能提供的服務"
+                                items={userData.have_topic}
+                                tone="brand"
+                                subheading
+                              />
+                              <ProfileBadgeSection
+                                title="專業能力"
+                                items={userData.have_skill}
+                                tone="subtle"
+                                subheading
+                              />
+                            </div>
                           </div>
                         ) : null
                       }
@@ -408,7 +425,7 @@ export default function ProfilePageUI({
                     <Tabs defaultValue={defaultTab}>
                       <TabsList
                         aria-label="導師頁面分頁"
-                        className="border-background-border flex h-auto justify-start gap-8 rounded-none border-b bg-transparent p-0"
+                        className={PROFILE_TABS_LIST_CLASS_NAME}
                       >
                         <TabsTrigger
                           value="about"
@@ -420,7 +437,7 @@ export default function ProfilePageUI({
                           data-analytics-param-mentor-id={String(
                             userData.user_id
                           )}
-                          className="text-text-secondary hover:text-text-primary data-[state=active]:border-brand-700 data-[state=active]:text-brand-700 -mb-px rounded-none border-b-2 border-transparent bg-transparent px-1 pt-2 pb-3 text-base font-medium shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none"
+                          className={TAB_TRIGGER_CLASS_NAME}
                         >
                           簡介
                         </TabsTrigger>
@@ -434,20 +451,26 @@ export default function ProfilePageUI({
                           data-analytics-param-mentor-id={String(
                             userData.user_id
                           )}
-                          className="group text-text-secondary hover:text-text-primary data-[state=active]:border-brand-700 data-[state=active]:text-brand-700 -mb-px inline-flex items-baseline gap-1.5 rounded-none border-b-2 border-transparent bg-transparent px-1 pt-2 pb-3 text-base font-medium shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none"
+                          className={cn(TAB_TRIGGER_CLASS_NAME, 'group gap-2')}
                         >
                           <span>評價</span>
-                          <span className="text-text-tertiary group-data-[state=active]:text-brand-700 text-xs font-normal tabular-nums">
+                          <span className="text-text-tertiary group-data-[state=active]:text-brand-700 text-xs leading-4 font-normal tabular-nums">
                             {effectiveRatingCount}
                           </span>
                         </TabsTrigger>
                       </TabsList>
 
-                      <TabsContent value="about" className="mt-6">
+                      <TabsContent
+                        value="about"
+                        className={PROFILE_TABS_CONTENT_CLASS_NAME}
+                      >
                         {mentorIntroSections}
                       </TabsContent>
 
-                      <TabsContent value="feedback" className="mt-0">
+                      <TabsContent
+                        value="feedback"
+                        className={PROFILE_TABS_CONTENT_CLASS_NAME}
+                      >
                         <MentorFeedbackSection
                           items={feedback?.items ?? []}
                           totalRatingCount={effectiveRatingCount}
@@ -475,11 +498,14 @@ export default function ProfilePageUI({
           </div>
 
           {showScheduleRegion ? (
-            <div className="w-full xl:w-2/5">
+            <div
+              data-testid="profile-side-column"
+              className={PROFILE_SIDE_COLUMN_CLASS_NAME}
+            >
               {!scheduleLoaded ? (
                 <ScheduleSkeleton />
               ) : (
-                <div className="flex w-full max-w-[335px] flex-col gap-4 md:max-w-[695px] xl:max-w-[414px]">
+                <div className="flex w-full flex-col gap-4">
                   <div className="border-background-border bg-background-white w-full rounded-2xl border p-5 shadow-sm">
                     <div className="border-background-border mb-3 border-b pb-3">
                       <p className="text-text-tertiary mb-1 text-xs font-medium">
@@ -534,7 +560,10 @@ export default function ProfilePageUI({
               )}
             </div>
           ) : !userLoading && userData && !userData.is_mentor ? (
-            <div className="w-full xl:w-2/5">
+            <div
+              data-testid="profile-side-column"
+              className={PROFILE_SIDE_COLUMN_CLASS_NAME}
+            >
               <MenteeWatchedPositionsCard positions={menteePositions} />
             </div>
           ) : null}

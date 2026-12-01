@@ -621,9 +621,9 @@ describe('ProfilePageUI - BookingForm visibility', () => {
   });
 });
 
-describe('ProfilePageUI & ProfilePageSkeleton - desktop two-column breakpoint (#803)', () => {
-  it('applies xl two-column layout classes to the main profile container, left/right columns, and schedule card wrapper', () => {
-    const { container } = render(
+describe('ProfilePageUI & ProfilePageSkeleton - design-hub page widths (#803 / #1006)', () => {
+  it('caps the page at 1160px with 20/24/32px side padding and splits xl into a 688 + 48 + 360 grid so the right card lines up with the summary bar', () => {
+    render(
       <ProfilePageUI
         {...baseProps({
           userData: buildUserData({ is_mentor: true, about: 'Mentor bio' }),
@@ -632,47 +632,206 @@ describe('ProfilePageUI & ProfilePageSkeleton - desktop two-column breakpoint (#
       />
     );
 
-    const mainContainer = container.querySelector('.container');
-    expect(mainContainer).toHaveClass('max-w-screen-lg', 'xl:max-w-screen-xl');
-    expect(mainContainer).not.toHaveClass('2xl:max-w-screen-xl');
+    const page = screen.getByTestId('profile-page-container');
+    expect(page).toHaveClass(
+      'mx-auto',
+      'max-w-[1160px]',
+      'px-5',
+      'md:px-6',
+      'lg:px-8'
+    );
+    expect(page).not.toHaveClass('container');
 
-    const aboutHeading = screen.getByText('關於我');
-    const leftColumn = aboutHeading.closest('.w-full');
-    expect(leftColumn).toHaveClass('xl:w-3/5');
-    expect(leftColumn).not.toHaveClass('2xl:w-3/5');
-
-    const columnsRow = leftColumn?.parentElement;
-    expect(columnsRow).toHaveClass('flex-col', 'xl:flex-row', 'xl:gap-12');
-    expect(columnsRow).not.toHaveClass('2xl:flex-row');
+    const columns = screen.getByTestId('profile-columns');
+    expect(columns).toHaveClass(
+      'xl:grid',
+      'xl:grid-cols-[minmax(0,1fr)_360px]',
+      'xl:gap-12'
+    );
+    expect(
+      screen.getByRole('region', { name: '導師摘要資訊' })
+    ).toBeInTheDocument();
 
     const calendarCardHeading = screen.getByText('可預約日期');
     const dateHeading = calendarCardHeading.nextElementSibling;
     expect(dateHeading).toHaveClass('md:text-3xl', 'xl:text-2xl');
-    expect(dateHeading).not.toHaveClass('2xl:text-2xl');
 
-    const scheduleWrapper = screen
-      .getByTestId('schedule-calendar')
-      .closest('.max-w-\\[335px\\]');
-    expect(scheduleWrapper).toHaveClass('md:max-w-[695px]', 'xl:max-w-[414px]');
-    expect(scheduleWrapper).not.toHaveClass('2xl:max-w-[414px]');
-
-    const rightColumn = scheduleWrapper?.parentElement;
-    expect(rightColumn).toHaveClass('w-full', 'xl:w-2/5');
-    expect(rightColumn).not.toHaveClass('2xl:w-2/5');
+    const sideColumn = screen.getByTestId('profile-side-column');
+    expect(sideColumn).toHaveClass(
+      'w-full',
+      'md:max-w-[695px]',
+      'xl:max-w-none'
+    );
+    expect(sideColumn.parentElement).toBe(columns);
+    expect(sideColumn).toContainElement(
+      screen.getByTestId('schedule-calendar')
+    );
+    for (const el of [
+      sideColumn,
+      ...Array.from(sideColumn.querySelectorAll('*')),
+    ]) {
+      expect(el.className).not.toMatch(/max-w-\[(335|414)px\]/);
+    }
   });
 
-  it('keeps ProfilePageSkeleton aligned with the xl two-column layout breakpoint', () => {
-    const { container } = render(<ProfilePageSkeleton />);
+  it('gives the mentee watched-positions card the same 360px side column', () => {
+    render(
+      <ProfilePageUI
+        {...baseProps({ userData: buildUserData({ is_mentor: false }) })}
+      />
+    );
 
-    const mainContainer = container.querySelector('.container');
-    expect(mainContainer).toHaveClass('max-w-screen-lg', 'xl:max-w-screen-xl');
-    expect(mainContainer).not.toHaveClass('2xl:max-w-screen-xl');
+    const sideColumn = screen.getByTestId('profile-side-column');
+    expect(sideColumn).toContainElement(
+      screen.getByTestId('mentee-watched-positions-card')
+    );
+    expect(sideColumn.parentElement).toBe(
+      screen.getByTestId('profile-columns')
+    );
+  });
 
-    const columnsRow = mainContainer?.querySelector('.xl\\:flex-row');
-    expect(columnsRow).toBeInTheDocument();
-    expect(columnsRow).toHaveClass('xl:gap-12');
-    expect(mainContainer?.querySelector('.xl\\:w-3\\/5')).toBeInTheDocument();
-    expect(mainContainer?.querySelector('.xl\\:w-2\\/5')).toBeInTheDocument();
+  it('keeps ProfilePageSkeleton on the same container and columns as the loaded page, with summary bar and tabs placeholders', () => {
+    const { container: skeletonContainer } = render(<ProfilePageSkeleton />);
+    const skeletonPage = within(skeletonContainer).getByTestId(
+      'profile-page-container'
+    );
+    const skeletonColumns =
+      within(skeletonContainer).getByTestId('profile-columns');
+    const skeletonSide = within(skeletonContainer).getByTestId(
+      'profile-side-column'
+    );
+    expect(
+      within(skeletonContainer).getByTestId('profile-summary-skeleton')
+    ).toBeInTheDocument();
+    expect(
+      within(skeletonContainer).getByTestId('profile-tabs-skeleton')
+    ).toBeInTheDocument();
+
+    const { container: loadedContainer } = render(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({ is_mentor: true }),
+          isIdentityResolved: true,
+        })}
+      />
+    );
+    expect(skeletonPage.className).toBe(
+      within(loadedContainer).getByTestId('profile-page-container').className
+    );
+    expect(skeletonColumns.className).toBe(
+      within(loadedContainer).getByTestId('profile-columns').className
+    );
+    expect(skeletonSide.className).toBe(
+      within(loadedContainer).getByTestId('profile-side-column').className
+    );
+  });
+
+  it('renders summary bar and tabs placeholders while the profile itself is loading', () => {
+    render(
+      <ProfilePageUI {...baseProps({ userData: null, userLoading: true })} />
+    );
+
+    expect(screen.getByTestId('profile-summary-skeleton')).toBeInTheDocument();
+    expect(screen.getByTestId('profile-tabs-skeleton')).toBeInTheDocument();
+    expect(screen.getByTestId('profile-side-column')).toBeInTheDocument();
+  });
+});
+
+describe('ProfilePageUI - profile header (#1006)', () => {
+  it('renders the name as the only <h1> with 24px mobile / 28px desktop bold type', () => {
+    render(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({ is_mentor: true, about: 'bio' }),
+          isIdentityResolved: true,
+        })}
+      />
+    );
+
+    const headings = screen.getAllByRole('heading', { level: 1 });
+    expect(headings).toHaveLength(1);
+    expect(headings[0]).toHaveTextContent('Test Mentor');
+    expect(headings[0]).toHaveClass(
+      'text-2xl',
+      'leading-8',
+      'font-bold',
+      'lg:text-28',
+      'lg:leading-9'
+    );
+  });
+
+  it('sizes the avatar 88/96/112px with a 4px white ring and no shadow', () => {
+    render(<ProfilePageUI {...baseProps()} />);
+
+    const avatarFrame = screen.getByAltText('Avatar of Test Mentor')
+      .parentElement as HTMLElement;
+    expect(avatarFrame).toHaveClass(
+      'size-[88px]',
+      'md:size-24',
+      'lg:size-28',
+      'border-4',
+      'border-background-white',
+      'rounded-full'
+    );
+    expect(avatarFrame.className).not.toMatch(/shadow/);
+  });
+
+  it.each([
+    ['mentor', true],
+    ['mentee', false],
+  ])(
+    'places the %s owner 編輯個人資訊 pill in the header action slot next to the avatar',
+    (_label, isMentor) => {
+      render(
+        <ProfilePageUI
+          {...baseProps({
+            userData: buildUserData({ is_mentor: isMentor }),
+            isIdentityResolved: true,
+            canShowOwnerControls: true,
+          })}
+        />
+      );
+
+      const actions = screen.getByTestId('profile-header-actions');
+      const edit = within(actions).getByRole('button', {
+        name: '編輯個人資訊',
+      });
+      expect(edit).toHaveClass(
+        'h-11',
+        'rounded-full',
+        'px-3.5',
+        'text-text-secondary'
+      );
+      expect(actions).toHaveClass(
+        'col-start-2',
+        'row-start-1',
+        'justify-self-end'
+      );
+      expect(actions).toHaveClass('md:col-start-3');
+    }
+  );
+
+  it('stacks name and job title under the avatar on mobile and beside it from md', () => {
+    render(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({ is_mentor: true }),
+          isIdentityResolved: true,
+        })}
+      />
+    );
+
+    const identity = screen.getByRole('heading', { level: 1 })
+      .parentElement as HTMLElement;
+    expect(identity).toHaveClass(
+      'col-span-2',
+      'row-start-2',
+      'md:col-span-1',
+      'md:col-start-2',
+      'md:row-start-1',
+      'md:pt-[52px]'
+    );
+    expect(identity).not.toHaveClass('items-center');
   });
 });
 
@@ -707,9 +866,18 @@ describe('ProfilePageUI - multiline text whitespace preservation (#857)', () => 
       />
     );
 
-    const aboutHeading = screen.getByText('關於我');
-    const aboutParagraph = aboutHeading.nextElementSibling;
-    expect(aboutParagraph).toHaveClass('whitespace-pre-line', 'break-words');
+    const aboutHeading = screen.getByRole('heading', {
+      level: 2,
+      name: '關於我',
+    });
+    const aboutParagraph = screen.getByText(/第一段自我介紹/);
+    expect(aboutHeading.nextElementSibling).toContainElement(aboutParagraph);
+    expect(aboutParagraph).toHaveClass(
+      'whitespace-pre-line',
+      'break-words',
+      'text-text-secondary',
+      'leading-6'
+    );
     expect(aboutParagraph?.textContent).toBe(multilineAbout);
 
     const statementHeading = screen.getByText('給導生的話');
@@ -788,7 +956,8 @@ describe('ProfilePageUI - mentor summary bar and feedback tabs (#736)', () => {
     const hashtagEl = within(aboutPanel).getByTestId('mentor-industry-hashtag');
     const aboutBody = within(aboutPanel).getByText('關於導師的介紹文字');
 
-    expect(aboutHeading).toHaveClass('mb-3', 'text-xl', 'font-bold');
+    expect(aboutHeading.tagName).toBe('H2');
+    expect(aboutHeading).toHaveClass('mb-5', 'md:text-xl', 'font-bold');
     expect(hashtagEl).toHaveTextContent('#設計及創意相關業');
     expect(hashtagEl).toHaveClass(
       'text-brand-700',
@@ -797,7 +966,7 @@ describe('ProfilePageUI - mentor summary bar and feedback tabs (#736)', () => {
       'mb-3'
     );
     expect(aboutHeading.nextElementSibling).toBe(hashtagEl);
-    expect(hashtagEl.nextElementSibling).toBe(aboutBody);
+    expect(hashtagEl.nextElementSibling).toContainElement(aboutBody);
     expect(aboutPanel).not.toHaveTextContent('經驗');
     expect(within(aboutPanel).queryByText('產業')).not.toBeInTheDocument();
     expect(screen.getByText('可預約日期')).toBeInTheDocument();
@@ -805,7 +974,9 @@ describe('ProfilePageUI - mentor summary bar and feedback tabs (#736)', () => {
     const feedbackTab = screen.getByRole('tab', { name: /評價\s*12/ });
     await user.click(feedbackTab);
 
-    expect(screen.getByText('12 則會談評價')).toBeInTheDocument();
+    expect(screen.getByTestId('mentor-feedback-summary')).toHaveTextContent(
+      /^8\.5\s*\/ 10$/
+    );
     expect(
       screen.getByText('分享了很具體的建議，也幫助我釐清下一步的方向。')
     ).toBeInTheDocument();
@@ -1147,8 +1318,8 @@ describe('ProfilePageUI - mentor summary bar and feedback tabs (#736)', () => {
     const feedbackSection = screen.getByTestId('mentor-feedback-section');
     expect(within(feedbackSection).getByText('9.2')).toBeInTheDocument();
     expect(
-      within(feedbackSection).getByText('12 則會談評價')
-    ).toBeInTheDocument();
+      within(feedbackSection).queryByText('12 則會談評價')
+    ).not.toBeInTheDocument();
     expect(
       within(feedbackSection).getByText('目前暫無法顯示評價內容，請稍後再試。')
     ).toBeInTheDocument();
