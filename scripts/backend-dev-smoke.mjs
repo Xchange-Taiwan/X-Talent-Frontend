@@ -12,17 +12,22 @@
  *   node scripts/backend-dev-smoke.mjs --validate-sha   # validate BACKEND_SHA only
  *   node scripts/backend-dev-smoke.mjs                  # validate + smoke
  *
- * Env: BACKEND_SHA (untrusted payload), BFF_API_URL (optional override),
+ * Env: BACKEND_SHA (untrusted payload, --validate-sha only),
+ *      BFF_OPENAPI_URL (same setting the OpenAPI types check uses; the API
+ *      base is derived from it, see dev-bff-url.mjs),
  *      GITHUB_OUTPUT / GITHUB_STEP_SUMMARY (set by GitHub Actions).
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-export const DEFAULT_DEV_API_URL =
-  'https://8br2lpf3ll.execute-api.ap-northeast-1.amazonaws.com/dev/api';
+import {
+  apiBaseUrlFromOpenApiUrl,
+  DEFAULT_DEV_API_URL,
+} from './dev-bff-url.mjs';
 
-const BACKEND_REPO_URL = 'https://github.com/Xchange-Taiwan/X-Talent-Backend';
+export { DEFAULT_DEV_API_URL };
+
 const SHA_PATTERN = /^[0-9a-f]{7,40}$/;
 
 /**
@@ -41,6 +46,9 @@ export function normalizeBackendSha(value) {
   return trimmed;
 }
 
+const BASE_URL_ERROR =
+  'The dev BFF URL (derived from BFF_OPENAPI_URL) must be an absolute https:// URL.';
+
 export function normalizeApiBaseUrl(value) {
   const raw = String(value ?? '').trim();
   if (raw === '') return DEFAULT_DEV_API_URL;
@@ -48,10 +56,10 @@ export function normalizeApiBaseUrl(value) {
   try {
     url = new URL(raw);
   } catch {
-    throw new Error('BFF_API_URL must be an absolute https:// URL.');
+    throw new Error(BASE_URL_ERROR);
   }
   if (url.protocol !== 'https:') {
-    throw new Error('BFF_API_URL must be an absolute https:// URL.');
+    throw new Error(BASE_URL_ERROR);
   }
   return raw.replace(/\/+$/, '');
 }
@@ -170,15 +178,15 @@ export const markdownCell = (v) =>
     .replace(/[\\|`]/g, (ch) => `\\${ch}`);
 const cell = markdownCell;
 
-export function formatSmokeSummary({ backendSha, baseUrl, results }) {
+/**
+ * Smoke results only; the backend SHA is shown once, by the workflow's
+ * `summary` job, which owns the overall run summary.
+ */
+export function formatSmokeSummary({ baseUrl, results }) {
   const passed = results.filter((r) => r.ok).length;
-  const shaLine = backendSha
-    ? `[\`${backendSha}\`](${BACKEND_REPO_URL}/commit/${backendSha})`
-    : '_not provided (manual run)_';
   const lines = [
     '## Dev BFF read-only API smoke',
     '',
-    `- Backend SHA: ${shaLine}`,
     `- BFF API: \`${cell(baseUrl)}\``,
     `- Result: **${passed}/${results.length} passed**`,
     '',
@@ -195,23 +203,35 @@ export function formatSmokeSummary({ backendSha, baseUrl, results }) {
   return lines.join('\n');
 }
 
-function appendGithubFile(envKey, content) {
-  const file = process.env[envKey];
-  if (file) fs.appendFileSync(file, content);
-}
+/**
+ * CLI entry point. Returns the process exit code: 0 when the SHA is valid
+ * (--validate-sha) or every smoke check passed, 1 when any check failed.
+ * Throws on an invalid SHA or base URL (the CLI wrapper exits 1).
+ */
+export async function main({
+  argv = [],
+  env = process.env,
+  fetchImpl = fetch,
+  appendFile = fs.appendFileSync,
+  log = console.log,
+} = {}) {
+  const appendGithubFile = (envKey, content) => {
+    if (env[envKey]) appendFile(env[envKey], content);
+  };
 
-async function main(argv) {
-  const backendSha = normalizeBackendSha(process.env.BACKEND_SHA);
   if (argv.includes('--validate-sha')) {
-    console.log(`backend_sha: ${backendSha ?? '(not provided)'}`);
+    const backendSha = normalizeBackendSha(env.BACKEND_SHA);
+    log(`backend_sha: ${backendSha ?? '(not provided)'}`);
     appendGithubFile('GITHUB_OUTPUT', `backend_sha=${backendSha ?? ''}\n`);
     return 0;
   }
 
-  const baseUrl = normalizeApiBaseUrl(process.env.BFF_API_URL);
-  const results = await runSmokeChecks({ baseUrl });
+  const baseUrl = normalizeApiBaseUrl(
+    apiBaseUrlFromOpenApiUrl(env.BFF_OPENAPI_URL)
+  );
+  const results = await runSmokeChecks({ baseUrl, fetchImpl });
   for (const r of results) {
-    console.log(
+    log(
       `${r.ok ? 'PASS' : 'FAIL'} ${r.name} ${r.status ?? '-'} ${r.url}${
         r.ok ? '' : ` :: ${r.error}`
       }`
@@ -219,7 +239,7 @@ async function main(argv) {
   }
   appendGithubFile(
     'GITHUB_STEP_SUMMARY',
-    formatSmokeSummary({ backendSha, baseUrl, results })
+    formatSmokeSummary({ baseUrl, results })
   );
   return results.every((r) => r.ok) ? 0 : 1;
 }
@@ -229,7 +249,7 @@ const isMain =
   import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
 
 if (isMain) {
-  main(process.argv.slice(2))
+  main({ argv: process.argv.slice(2) })
     .then((code) => process.exit(code))
     .catch((err) => {
       console.error(`::error::${err?.message || err}`);

@@ -66,8 +66,9 @@ jobs:
 
       - name: Run read-only smoke
         env:
-          BACKEND_SHA: ${{ needs.validate-payload.outputs.backend_sha }}
-          BFF_API_URL: ${{ vars.BFF_API_URL }}
+          # Same setting as openapi-types-check.yml, so both checks hit the
+          # same dev BFF. Empty falls back to the default dev API URL.
+          BFF_OPENAPI_URL: ${{ secrets.BFF_OPENAPI_URL || vars.BFF_OPENAPI_URL }}
         run: node scripts/backend-dev-smoke.mjs
 
   summary:
