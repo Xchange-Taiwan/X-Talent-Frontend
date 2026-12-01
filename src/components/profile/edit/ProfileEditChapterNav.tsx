@@ -90,11 +90,13 @@ export function ProfileEditChapterNav({
       aria-label="編輯章節導覽"
       data-testid="profile-edit-chapter-nav"
       className={cn(
-        'border-background-border bg-background-white sticky top-[64px] z-10 w-full border-b py-2 lg:top-[168px] lg:w-44 lg:shrink-0 lg:border-b-0 lg:bg-transparent lg:py-0 xl:w-48',
+        // Mobile: horizontal strip pinned under the 70px site header.
+        // Desktop: 152px column pinned 30px below the site header (#1007).
+        'border-background-border bg-background-white sticky top-[calc(70px+var(--banner-height,0px))] z-10 w-full border-b py-3 lg:top-[100px] lg:w-[152px] lg:shrink-0 lg:border-b-0 lg:bg-transparent lg:py-0',
         className
       )}
     >
-      <ul className="flex gap-1.5 overflow-x-auto p-0.5 lg:flex-col lg:overflow-visible">
+      <ul className="flex gap-1 overflow-x-auto p-0.5 lg:flex-col lg:gap-1.5 lg:overflow-visible">
         {chapters.map((chapter) => {
           const isActive = activeId === chapter.id;
           return (
@@ -105,10 +107,10 @@ export function ProfileEditChapterNav({
                 onClick={() => handleSelect(chapter.id)}
                 className={cn(
                   FOCUS_RING_NO_OFFSET_CLASSES,
-                  'flex w-full cursor-pointer items-center px-3.5 py-2.5 text-left text-sm font-medium transition-colors',
+                  'text-13 flex min-h-12 w-full cursor-pointer items-center rounded-lg px-3 py-2.5 text-left whitespace-nowrap transition-colors lg:min-h-11 lg:px-3.5 lg:text-sm',
                   isActive
-                    ? 'border-brand-500 bg-brand-100/55 text-brand-700 rounded-l-sm rounded-r-xl border-l-[3px] font-semibold'
-                    : 'text-text-secondary hover:bg-background-bottom-secondary hover:text-text-primary rounded-xl'
+                    ? 'border-brand-500 bg-brand-50 text-brand-700 border-l-[3px] pl-3 font-semibold lg:pl-3'
+                    : 'text-text-secondary hover:bg-background-hover hover:text-text-primary font-normal'
                 )}
               >
                 {chapter.label}

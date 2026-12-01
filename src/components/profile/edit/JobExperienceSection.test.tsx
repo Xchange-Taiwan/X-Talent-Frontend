@@ -123,28 +123,88 @@ describe('JobExperienceSection', () => {
     });
   });
 
-  it.each(['job', 'company', 'job_period_start', 'job_period_end'])(
-    'prevents adding a new work experience when %s is incomplete',
-    (field) => {
-      const incomplete = [
-        createMockExperience({
-          job: field === 'job' ? '' : '工程師',
-          company: field === 'company' ? '' : '公司',
-          job_period_start: field === 'job_period_start' ? '' : '2020',
-          job_period_end: field === 'job_period_end' ? '' : '2022',
-          description: '',
-        }),
-      ];
-
-      render(<Harness defaultValue={incomplete} />);
+  it.each([true, false])(
+    'adds a second entry even while the first one is still empty (#1005, isMentor=%s)',
+    async (isMentor) => {
+      render(<Harness defaultValue={[]} isMentor={isMentor} />);
       const addButton = screen.getByRole('button', { name: '新增工作經驗' });
-      fireEvent.click(addButton);
 
-      // Verify that no new item was added
-      const jobFields = screen.getAllByLabelText('職稱');
-      expect(jobFields).toHaveLength(1);
+      fireEvent.click(addButton);
+      await waitFor(() => {
+        expect(screen.getAllByLabelText('職稱')).toHaveLength(1);
+      });
+
+      // The first card is still blank: the prototype adds 'entry 2' anyway.
+      fireEvent.click(addButton);
+      await waitFor(() => {
+        expect(screen.getAllByLabelText('職稱')).toHaveLength(2);
+      });
+      expect(screen.getByText('第 2 筆／共 2 筆')).toBeInTheDocument();
+      // Only the first entry starts as the displayed title.
+      const checkboxes = screen.getAllByRole('checkbox');
+      expect(checkboxes[0]).toBeChecked();
+      expect(checkboxes[1]).not.toBeChecked();
     }
   );
+
+  it('lays the card out with the Design Hub editor metrics (#1007) and an even field rhythm (#1005)', () => {
+    render(
+      <Harness defaultValue={[createMockExperience()]} isMentor={false} />
+    );
+
+    const card = screen.getByTestId('work-experience-card');
+    expect(card).toHaveClass(
+      'bg-background-white',
+      'border-background-border',
+      'shadow-experience-card'
+    );
+
+    // Every field sits in one grid with a single row gap, so the vertical
+    // spacing is the same between all fields at 390px.
+    const grid = screen.getByTestId('work-experience-fields');
+    expect(grid).toHaveClass('grid', 'gap-y-6');
+    for (const item of Array.from(grid.children)) {
+      expect(item.className).not.toMatch(/(^|\s)(md:)?mb-\d/);
+      // Flex gap, not space-y: Radix Select's hidden <select> is the last
+      // child, so space-y added 8px under every select.
+      expect(item).toHaveClass('gap-2');
+      expect(item).not.toHaveClass('space-y-2');
+    }
+
+    for (const name of [
+      '職稱',
+      '公司名稱',
+      '開始年份',
+      '結束年份',
+      '產業',
+      '地點',
+      '描述',
+    ]) {
+      expect(screen.getByText(name, { selector: 'label' })).toHaveClass(
+        'text-13',
+        'font-medium'
+      );
+    }
+    for (const control of [
+      screen.getByLabelText('職稱'),
+      screen.getByLabelText('公司名稱'),
+      screen.getByLabelText('開始年份'),
+      screen.getByLabelText('結束年份'),
+    ]) {
+      expect(control).toHaveClass('min-h-[44px]', 'rounded-lg');
+    }
+    expect(screen.getByLabelText('描述')).toHaveClass(
+      'rounded-lg',
+      'px-3.5',
+      'py-3',
+      'sm:min-h-40'
+    );
+
+    expect(screen.getByRole('checkbox')).toHaveClass('size-6');
+    expect(
+      screen.getByText('設為頁面顯示的職稱', { selector: 'label' })
+    ).toHaveClass('text-13', 'font-medium');
+  });
 
   it('checks chronological logical date ranges validation (starts after ends)', async () => {
     const invalidDates = [

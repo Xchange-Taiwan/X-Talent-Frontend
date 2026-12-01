@@ -37,6 +37,12 @@ const theme = {
     boxShadow: {
       card: shadows.card,
       'card-hover': shadows.cardHover,
+      // Profile editor (Design Hub mentee-edit, #1007)
+      'save-bar': shadows.saveBar,
+      'editor-avatar': shadows.editorAvatar,
+      'editor-avatar-camera': shadows.editorAvatarCamera,
+      'avatar-preview': shadows.avatarPreview,
+      'experience-card': shadows.experienceCard,
     },
     backgroundImage: {
       'auth-card': 'var(--bg-auth-card)',

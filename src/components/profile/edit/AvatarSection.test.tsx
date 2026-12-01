@@ -167,3 +167,83 @@ describe('AvatarSection Mentee avatar upload failure feedback (#981)', () => {
     }
   );
 });
+
+describe('AvatarSection compact layout (#1007, #1005)', () => {
+  beforeEach(() => {
+    vi.mocked(useSession).mockReturnValue({
+      data: {
+        user: { id: '42', name: 'Mentee User', avatar: '' },
+        expires: '2099-01-01',
+      },
+      status: 'authenticated',
+      update: vi.fn(),
+    });
+  });
+
+  it('draws the Mentee editor avatar with a 3px white ring and a 28px camera button', () => {
+    render(<MenteeHarness variant="compact" />);
+
+    const trigger = screen.getByRole('button', { name: '點擊編輯頭像' });
+    expect(trigger).toHaveClass(
+      'size-16',
+      'sm:size-[88px]',
+      'border-[3px]',
+      'border-background-white',
+      'shadow-editor-avatar'
+    );
+    expect(trigger).not.toHaveClass('border-background-border');
+
+    const camera = screen.getByRole('button', { name: '編輯頭像' });
+    expect(camera).toHaveClass('size-7', 'shadow-editor-avatar-camera');
+    expect(camera).not.toHaveClass('size-8');
+  });
+
+  it('keeps the Mentee avatar column at the avatar width when an error shows', () => {
+    let formMethods: ReturnType<typeof useForm<TestFormValues>> | undefined;
+    const { container } = render(
+      <MenteeHarness
+        variant="compact"
+        onReady={(m) => {
+          formMethods = m;
+        }}
+      />
+    );
+    act(() => {
+      formMethods?.setError('avatarFile', {
+        type: 'manual',
+        message: '頭像上傳失敗，請重新選擇。',
+      });
+    });
+
+    expect(container.querySelector('#avatarFile')).toHaveClass(
+      'w-[68px]',
+      'sm:w-[92px]'
+    );
+    expect(screen.getByRole('alert')).toHaveClass('w-max', 'max-w-[260px]');
+  });
+
+  it('pins the Mentor compact avatar column to the avatar width', () => {
+    function MentorHarness() {
+      const methods = useForm<TestFormValues>({
+        defaultValues: { avatar: '', avatarFile: undefined },
+      });
+      return (
+        <FormProvider {...methods}>
+          <AvatarSection
+            control={methods.control}
+            name="avatarFile"
+            isMentor
+            variant="compact"
+            id="avatarFile"
+          />
+        </FormProvider>
+      );
+    }
+    const { container } = render(<MentorHarness />);
+    expect(container.querySelector('#avatarFile')).toHaveClass(
+      'w-[68px]',
+      'sm:w-[92px]',
+      'shrink-0'
+    );
+  });
+});

@@ -10,6 +10,7 @@ import React from 'react';
 import { useForm } from 'react-hook-form';
 import { describe, expect, it, vi } from 'vitest';
 
+import { SectionLayoutProvider } from '@/components/form-layout/sectionLayout';
 import type { Category } from '@/components/ui/category-multi-select';
 import { Form } from '@/components/ui/form';
 import {
@@ -206,5 +207,35 @@ describe('MenteePreferenceSection (#1000: skills and topics not bound to positio
     ).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: '新增技能' })).toBeVisible();
     expect(screen.getByRole('button', { name: '新增主題' })).toBeVisible();
+  });
+});
+
+describe('MenteePreferenceSection editor layout (#1007)', () => {
+  it('uses the editor chip / count / label-column metrics on the profile editor', () => {
+    const { container } = render(<Harness />);
+
+    const chip = screen.getByText('前端工程師').closest('li');
+    expect(chip).toHaveClass('min-h-10', 'font-normal');
+    // Counts stay on all three pickers (pending Bonny), each on its own row.
+    for (const count of screen.getAllByText('已選 1 / 10')) {
+      expect(count).toHaveClass('text-right', 'text-text-secondary');
+    }
+
+    for (const id of ['want_skill', 'want_topic']) {
+      const row = container.querySelector(`#${id}`);
+      expect(row).toHaveClass('lg:gap-7');
+      expect(row?.firstElementChild).toHaveClass('lg:w-[164px]');
+      expect(row?.querySelector('p')).toHaveClass('font-semibold');
+    }
+  });
+
+  it('keeps the wizard picker look inside a multi-step page', () => {
+    render(
+      <SectionLayoutProvider value={{ stacked: true }}>
+        <Harness />
+      </SectionLayoutProvider>
+    );
+    const chip = screen.getByText('前端工程師').closest('li');
+    expect(chip).toHaveClass('min-h-[38px]', 'font-medium');
   });
 });

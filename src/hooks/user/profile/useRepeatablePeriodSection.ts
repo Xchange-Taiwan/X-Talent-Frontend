@@ -7,10 +7,15 @@ export type RepeatableArrayPath = 'work_experiences' | 'educations';
 
 export interface RepeatablePeriodConfig<K extends RepeatableArrayPath> {
   arrayName: K;
-  isIncompleteForAppend: (
+  /**
+   * Optional guard that blocks appending while the last entry is incomplete
+   * and shows `incompleteAlertMessage` instead. The profile sections no
+   * longer use it: like the prototype, 新增 always adds an entry (#1005).
+   */
+  isIncompleteForAppend?: (
     last: ProfileFormValues[K][number] | undefined
   ) => boolean;
-  incompleteAlertMessage: string;
+  incompleteAlertMessage?: string;
 }
 
 const CURRENT_YEAR = new Date().getFullYear();
@@ -48,7 +53,7 @@ export function useRepeatablePeriodSection<K extends RepeatableArrayPath>(
     const items = form.getValues(config.arrayName) ?? [];
     const last = items.at(-1);
 
-    if (items.length > 0 && config.isIncompleteForAppend(last)) {
+    if (items.length > 0 && config.isIncompleteForAppend?.(last)) {
       toast({
         variant: 'destructive',
         description: config.incompleteAlertMessage,

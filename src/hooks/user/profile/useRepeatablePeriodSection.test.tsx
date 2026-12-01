@@ -178,6 +178,44 @@ describe('useRepeatablePeriodSection', () => {
     expect(result.current.hookResult.fields).toHaveLength(1);
   });
 
+  it('appends even after an incomplete entry when no guard is configured (#1005)', () => {
+    const result = setupWorkHook(
+      {
+        work_experiences: [
+          {
+            id: 1,
+            job: '',
+            company: '',
+            job_period_start: '',
+            job_period_end: 'now',
+            industry: '',
+            job_location: 'TWN',
+            description: '',
+            is_primary: true,
+          },
+        ],
+      },
+      { isIncompleteForAppend: undefined, incompleteAlertMessage: undefined }
+    );
+
+    act(() => {
+      result.current.hookResult.tryAppend({
+        id: -1,
+        job: '',
+        company: '',
+        job_period_start: '',
+        job_period_end: 'now',
+        industry: '',
+        job_location: 'TWN',
+        description: '',
+        is_primary: false,
+      });
+    });
+
+    expect(toastMock).not.toHaveBeenCalled();
+    expect(result.current.hookResult.fields).toHaveLength(2);
+  });
+
   it('createPeriodChangeHandlers triggers end-field validation when end year is populated or changed', () => {
     const result = setupWorkHook({
       work_experiences: [

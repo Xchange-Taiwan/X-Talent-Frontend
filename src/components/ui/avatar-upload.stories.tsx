@@ -16,12 +16,18 @@ type Story = StoryObj<typeof AvatarUpload>;
 const AvatarUploadWrapper = (args: {
   avatarUrl?: string;
   compact?: boolean;
+  errorMessage?: string;
 }) => {
-  const { control } = useForm({
+  const { control, setError } = useForm({
     defaultValues: {
       avatar: null,
     },
   });
+  React.useEffect(() => {
+    if (args.errorMessage) {
+      setError('avatar', { type: 'manual', message: args.errorMessage });
+    }
+  }, [args.errorMessage, setError]);
   return (
     <AvatarUpload
       control={control}
@@ -53,4 +59,18 @@ export const CompactOptionA: Story = {
     avatarUrl: '/avatars/default_1.webp',
     compact: true,
   },
+};
+
+/** #1005: the error overflows to the right; the 88px column (and the title beside it) stays put. */
+export const CompactWithError: Story = {
+  render: () => (
+    <div className="flex items-center gap-6">
+      <AvatarUploadWrapper
+        avatarUrl="/avatars/default_1.webp"
+        compact
+        errorMessage="請上傳真人照片，預設頭像僅供預覽"
+      />
+      <p className="text-text-primary text-sm font-bold">真人頭像</p>
+    </div>
+  ),
 };

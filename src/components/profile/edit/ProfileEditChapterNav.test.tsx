@@ -28,6 +28,36 @@ describe('ProfileEditChapterNav (#959)', () => {
     }
   });
 
+  it('matches the Design Hub metrics: 152px column, 44px items, solid brand-50 active state (#1007)', () => {
+    render(<ProfileEditChapterNav isMentor={false} activeChapterId="about" />);
+
+    const nav = screen.getByTestId('profile-edit-chapter-nav');
+    expect(nav).toHaveClass('lg:w-[152px]');
+    expect(nav).not.toHaveClass('xl:w-48');
+    // The page header is no longer sticky, so the desktop nav sits just
+    // under the 70px site header.
+    expect(nav).toHaveClass('lg:top-[100px]');
+
+    const active = screen.getByRole('button', { name: '關於我' });
+    const inactive = screen.getByRole('button', { name: '基本資料' });
+    expect(active).toHaveAttribute('aria-current', 'location');
+
+    for (const item of [active, inactive]) {
+      // 390px horizontal nav: 48px / 13px; desktop: 44px / 14px, radius 8.
+      expect(item).toHaveClass(
+        'min-h-12',
+        'text-13',
+        'lg:min-h-11',
+        'lg:text-sm',
+        'rounded-lg'
+      );
+    }
+    expect(active).toHaveClass('bg-brand-50', 'pl-3', 'font-semibold');
+    expect(active).not.toHaveClass('bg-brand-100/55');
+    expect(inactive).toHaveClass('font-normal');
+    expect(inactive).not.toHaveClass('font-medium');
+  });
+
   it('renders Mentee chapter labels with 交流偏好', () => {
     render(<ProfileEditChapterNav isMentor={false} />);
 

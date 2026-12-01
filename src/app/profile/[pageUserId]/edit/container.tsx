@@ -2,11 +2,14 @@
 
 import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
 import { AvatarSection } from '@/components/profile/edit/AvatarSection';
 import { CategoryMultiSelectField } from '@/components/profile/edit/CategoryMultiSelectField';
-import { EditPageHeader } from '@/components/profile/edit/EditPageHeader';
+import {
+  EditPageHeader,
+  EditSaveBar,
+} from '@/components/profile/edit/EditPageHeader';
 import { FieldLengthCounter } from '@/components/profile/edit/FieldLengthCounter';
 import {
   ComboboxField,
@@ -22,6 +25,7 @@ import {
 import { MenteePreferenceSection } from '@/components/profile/edit/MenteePreferenceSection';
 import { ProfileEditChapterNav } from '@/components/profile/edit/ProfileEditChapterNav';
 import { Section } from '@/components/profile/edit/Section';
+import { useScrolledPast } from '@/components/profile/edit/useScrolledPast';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -53,6 +57,15 @@ const MentorOnboardingWizard = dynamic(
   },
   { ssr: false, loading: () => <PageLoading /> }
 );
+
+/**
+ * Chapter targets clear the fixed site header (70px) on desktop, plus the
+ * sticky horizontal chapter strip on mobile (#1007).
+ */
+const CHAPTER_SCROLL_MARGIN = 'scroll-mt-[150px] lg:scroll-mt-[100px]';
+
+const COVER_GRADIENT_CLASSES =
+  'bg-[linear-gradient(105deg,hsl(var(--color-auth-gradient-1)),hsl(var(--color-auth-gradient-2))_56%,hsl(var(--color-auth-gradient-3)))]';
 
 interface Props {
   pageUserId: string;
@@ -120,6 +133,11 @@ export default function EditProfileContainer({
     () => tagGroupsToCategories(tagCatalog.want_topic),
     [tagCatalog.want_topic]
   );
+
+  // #1007: the page header scrolls away; once it is out of view the bottom
+  // save bar slides in with the same 取消 / 儲存 handlers.
+  const [pageHeader, setPageHeader] = useState<HTMLElement | null>(null);
+  const isSaveBarVisible = useScrolledPast(pageHeader);
 
   if (isResolving) return <PageLoading />;
 
@@ -190,16 +208,23 @@ export default function EditProfileContainer({
   }
 
   return (
-    <div className="pb-24">
+    <div>
       <EditPageHeader
+        ref={setPageHeader}
         isSaving={isSaving}
         onBack={handleGoToPrev}
         isMentorOnboarding={isMentorOnboarding}
         isMentor={isMentorRole}
       />
 
-      <div className="mx-auto flex w-11/12 max-w-[1160px] flex-col gap-8 lg:flex-row lg:items-start lg:gap-12">
-        <ProfileEditChapterNav isMentor={isMentorRole} />
+      <div
+        data-testid="profile-edit-shell"
+        className="mx-auto flex max-w-[1160px] flex-col px-5 pb-10 sm:px-6 lg:flex-row lg:items-start lg:gap-12 lg:px-8 lg:pt-8 lg:pb-16"
+      >
+        <ProfileEditChapterNav
+          isMentor={isMentorRole}
+          className="mb-6 lg:mb-0"
+        />
 
         <div className="min-w-0 flex-1">
           <Form {...form}>
@@ -210,14 +235,19 @@ export default function EditProfileContainer({
               onSubmit={handleFormSubmit}
               className="space-y-8"
             >
-              <div id="basic-info" className="scroll-mt-28 space-y-6">
+              <div id="basic-info" className={CHAPTER_SCROLL_MARGIN}>
                 <div
                   aria-hidden="true"
-                  className="from-auth-gradient-1 via-auth-gradient-2/55 to-auth-gradient-3 h-20 w-full rounded-2xl bg-gradient-to-r sm:h-[72px]"
+                  data-testid="profile-edit-cover"
+                  className={`h-12 w-full rounded-xl sm:h-[72px] ${COVER_GRADIENT_CLASSES}`}
                 />
 
-                <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-6">
-                  <div className="flex flex-col items-start gap-1.5">
+                {/* Avatar beside the name at every width (64px / 88px). */}
+                <div
+                  data-testid="profile-edit-identity"
+                  className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4 pt-5 pb-7 sm:gap-7 sm:pt-6"
+                >
+                  <div className="flex flex-col items-start">
                     <AvatarSection
                       id="avatarFile"
                       variant="compact"
@@ -253,11 +283,12 @@ export default function EditProfileContainer({
                       maxLength={20}
                       autoComplete="name"
                       placeholder="請填入您的姓名"
+                      className="h-auto min-h-[48px] px-2.5 py-2.5 text-base font-medium tracking-[0.02em] sm:min-h-[52px] sm:px-3.5 sm:text-xl md:text-xl"
                     />
                   </Section>
                 </div>
 
-                <div className="grid grid-cols-1 gap-5 pt-1 sm:grid-cols-2 md:grid-cols-[1fr_1fr_1.2fr]">
+                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 sm:gap-5 md:grid-cols-[1fr_1fr_1.2fr]">
                   <Section
                     id="location"
                     variant="inline"
@@ -310,7 +341,7 @@ export default function EditProfileContainer({
               <Section
                 id="about"
                 variant="option-a"
-                className="scroll-mt-28"
+                className={CHAPTER_SCROLL_MARGIN}
                 title="關於我"
                 required={isMentorRole}
                 headerAction={
@@ -321,6 +352,7 @@ export default function EditProfileContainer({
                   control={form.control}
                   name="about"
                   rows={7}
+                  className="min-h-40 rounded-lg px-3.5 py-3"
                   placeholder={
                     isMentorRole
                       ? '介紹目前工作、能協助的問題與成為 Mentor 的原因。建議 150–300 字。'
@@ -332,7 +364,7 @@ export default function EditProfileContainer({
               {isMentorRole ? (
                 <div
                   id="mentor-expertise"
-                  className="border-background-border scroll-mt-28 space-y-8 border-t pt-8"
+                  className={`border-background-border space-y-8 border-t pt-8 ${CHAPTER_SCROLL_MARGIN}`}
                 >
                   <Section
                     id="have_topic"
@@ -371,7 +403,7 @@ export default function EditProfileContainer({
                   </Section>
                 </div>
               ) : (
-                <div id="mentee-preferences" className="scroll-mt-28">
+                <div id="mentee-preferences" className={CHAPTER_SCROLL_MARGIN}>
                   <MenteePreferenceSection
                     form={form}
                     wantPositionCategories={wantPositionCategories}
@@ -382,7 +414,7 @@ export default function EditProfileContainer({
                 </div>
               )}
 
-              <div id="work_experiences" className="scroll-mt-28">
+              <div id="work_experiences" className={CHAPTER_SCROLL_MARGIN}>
                 <LazyJobExperienceSection
                   industries={industries}
                   locations={locations}
@@ -391,17 +423,29 @@ export default function EditProfileContainer({
                 />
               </div>
 
-              <div id="educations" className="scroll-mt-28">
+              <div id="educations" className={CHAPTER_SCROLL_MARGIN}>
                 <LazyEducationSection form={form} isMentor={isMentorRole} />
               </div>
 
-              <div className="scroll-mt-28">
-                <LazyLinksSection id="links" form={form} />
-              </div>
+              <LazyLinksSection
+                id="links"
+                form={form}
+                className={CHAPTER_SCROLL_MARGIN}
+              />
             </form>
           </Form>
         </div>
       </div>
+
+      {/* Last child of the page: sticky to the viewport bottom while the
+          editor scrolls, then parked after the last field (#1007). */}
+      <EditSaveBar
+        visible={isSaveBarVisible}
+        isSaving={isSaving}
+        onBack={handleGoToPrev}
+        isMentorOnboarding={isMentorOnboarding}
+        isMentor={isMentorRole}
+      />
 
       {unsavedChangesDialog}
     </div>

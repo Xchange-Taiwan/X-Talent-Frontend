@@ -152,3 +152,12 @@ describe('LinksSection (#862)', () => {
     });
   });
 });
+
+describe('LinksSection editor labels (#1007)', () => {
+  it('uses 13px / 500 labels outside a multi-step page', () => {
+    render(<LinksSectionHarness isMentor={false} />);
+    const label = screen.getByText('LinkedIn', { selector: 'label' });
+    expect(label).toHaveClass('text-13', 'font-medium');
+    expect(label).not.toHaveClass('text-sm');
+  });
+});

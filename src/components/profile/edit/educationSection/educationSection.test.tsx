@@ -206,4 +206,68 @@ describe('EducationSection (#959)', () => {
       expect(screen.queryByLabelText('主修')).not.toBeInTheDocument();
     });
   });
+
+  it.each([true, false])(
+    'adds a second entry even while the first one is still empty (#1005, isMentor=%s)',
+    async (isMentor) => {
+      render(<EducationSectionHarness isMentor={isMentor} />);
+      const addButton = screen.getByRole('button', { name: '新增教育經歷' });
+
+      fireEvent.click(addButton);
+      await waitFor(() => {
+        expect(screen.getAllByLabelText('主修')).toHaveLength(1);
+      });
+      fireEvent.click(addButton);
+      await waitFor(() => {
+        expect(screen.getAllByLabelText('主修')).toHaveLength(2);
+      });
+      expect(screen.getByText('第 2 筆／共 2 筆')).toBeInTheDocument();
+    }
+  );
+
+  it('lays the card out with the Design Hub editor metrics and an even field rhythm (#1007, #1005)', () => {
+    render(
+      <EducationSectionHarness
+        isMentor={false}
+        initialItems={[
+          {
+            id: 1,
+            school: '國立臺灣大學',
+            subject: '資訊工程學系',
+            education_period_start: '2016',
+            education_period_end: '2020',
+          },
+        ]}
+      />
+    );
+
+    expect(screen.getByTestId('education-card')).toHaveClass(
+      'bg-background-white',
+      'border-background-border',
+      'shadow-experience-card'
+    );
+    const grid = screen.getByTestId('education-fields');
+    expect(grid).toHaveClass('grid', 'gap-y-6');
+    for (const item of Array.from(grid.children)) {
+      expect(item.className).not.toMatch(/(^|\s)(md:)?mb-\d/);
+      // Flex gap, not space-y: Radix Select's hidden <select> is the last
+      // child, so space-y added 8px under every select.
+      expect(item).toHaveClass('gap-2');
+      expect(item).not.toHaveClass('space-y-2');
+    }
+    for (const name of ['主修', '學校名稱', '開始年份', '結束年份']) {
+      expect(screen.getByText(name, { selector: 'label' })).toHaveClass(
+        'text-13',
+        'font-medium'
+      );
+    }
+    expect(screen.getByLabelText('主修')).toHaveClass(
+      'min-h-[44px]',
+      'rounded-lg'
+    );
+    expect(screen.getByLabelText('開始年份')).toHaveClass(
+      'min-h-[44px]',
+      'rounded-lg'
+    );
+  });
 });

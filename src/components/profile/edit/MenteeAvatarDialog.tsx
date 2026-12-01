@@ -61,6 +61,7 @@ export function MenteeAvatarDialog({
   const [cropOpen, setCropOpen] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
   const wasOpenRef = useRef(false);
+  const titleRef = useRef<HTMLHeadingElement | null>(null);
 
   useEffect(() => {
     if (open && !wasOpenRef.current) {
@@ -142,13 +143,25 @@ export function MenteeAvatarDialog({
           onOpenChange(nextOpen);
         }}
       >
-        <DialogContent className="animate-in fade-in-0 zoom-in-95 w-[calc(100%-32px)] max-w-lg gap-6 rounded-xl p-6 duration-200">
+        <DialogContent
+          className="animate-in fade-in-0 zoom-in-95 w-[calc(100%-32px)] max-w-[432px] gap-6 rounded-2xl p-6 duration-200 sm:rounded-2xl"
+          onOpenAutoFocus={(event) => {
+            // #1007: start on the title, not the avatar preview, so the
+            // preview's focus overlay doesn't cover the current avatar.
+            event.preventDefault();
+            titleRef.current?.focus();
+          }}
+        >
           <DialogHeader>
-            <DialogTitle className="text-xl leading-7 font-semibold">
+            <DialogTitle
+              ref={titleRef}
+              tabIndex={-1}
+              className="text-xl leading-7 font-bold focus:outline-none"
+            >
               編輯頭像
             </DialogTitle>
             <DialogDescription className="sr-only">
-              選擇預設頭像，或點擊目前頭像上傳照片。
+              選擇預設頭像或上傳照片
             </DialogDescription>
           </DialogHeader>
 
@@ -167,7 +180,7 @@ export function MenteeAvatarDialog({
                 aria-label="編輯個人頭像"
                 onClick={() => fileInputRef.current?.click()}
                 className={cn(
-                  'group border-brand-500/40 bg-avatar-background relative block size-[112px] cursor-pointer rounded-full border-2 p-[3px] shadow-md',
+                  'group border-background-white bg-avatar-preview-background shadow-avatar-preview relative block size-[112px] cursor-pointer rounded-full border-4',
                   FOCUS_RING_NO_OFFSET_CLASSES
                 )}
               >
@@ -182,7 +195,10 @@ export function MenteeAvatarDialog({
                     unoptimized={typeof previewSrc === 'string'}
                     className="size-full object-cover"
                   />
-                  <span className="bg-avatar-overlay text-background-white absolute inset-0 grid place-items-center opacity-0 transition-opacity duration-150 group-hover:opacity-75 group-focus-visible:opacity-75">
+                  <span
+                    data-testid="avatar-preview-overlay"
+                    className="bg-avatar-overlay text-background-white absolute inset-0 grid place-items-center opacity-0 transition-opacity duration-150 group-hover:opacity-75 group-focus-visible:opacity-75 motion-reduce:transition-none"
+                  >
                     <Camera className="size-7" aria-hidden="true" />
                   </span>
                 </span>
@@ -200,7 +216,7 @@ export function MenteeAvatarDialog({
             <div
               role="group"
               aria-label="預設頭像"
-              className="mx-auto grid grid-cols-3 justify-center gap-3 p-1 sm:grid-cols-6"
+              className="mx-auto grid grid-cols-[repeat(3,56px)] justify-center gap-4 p-1"
             >
               {PRESET_AVATAR_URLS.map((presetUrl, index) => {
                 const label = `預設頭像 ${index + 1}`;

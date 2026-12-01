@@ -34,8 +34,8 @@ export function ExperienceReorderHeader({
   };
 
   return (
-    <div className="border-background-border mb-5 flex items-center justify-between gap-3 border-b pb-3">
-      <span className="text-text-tertiary text-xs font-medium tabular-nums">
+    <div className="border-background-border mb-5 flex items-center justify-between gap-3 border-b pb-4">
+      <span className="text-text-secondary text-xs font-normal tabular-nums">
         第 {index + 1} 筆／共 {total} 筆
       </span>
 

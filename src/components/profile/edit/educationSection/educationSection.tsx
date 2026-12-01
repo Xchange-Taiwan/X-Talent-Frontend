@@ -5,6 +5,7 @@ import { Check, ChevronsUpDown } from 'lucide-react';
 import React, { useState } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 
+import { useSectionLayout } from '@/components/form-layout/sectionLayout';
 import { ConfirmDialog } from '@/components/profile/edit/ConfirmDialog';
 import { ExperienceReorderHeader } from '@/components/profile/edit/ExperienceReorderHeader';
 import { Button } from '@/components/ui/button';
@@ -37,14 +38,28 @@ import { hasExactMatch, searchSchools } from '@/lib/profile/searchSchools';
 import { cn } from '@/lib/utils';
 import type { ProfileFormValues } from '@/schemas/profileSchema';
 
-import { Section, SectionAddButton, SectionEmptyHint } from '../Section';
+import {
+  EDITOR_FIELD_LABEL_CLASSES,
+  EXPERIENCE_CARD_CLASSES,
+  EXPERIENCE_CARD_FIELDS_CLASSES,
+  EXPERIENCE_CARD_ITEM_CLASSES,
+  Section,
+  SectionAddButton,
+  SectionEmptyHint,
+} from '../Section';
 import { EDUCATION_SECTION_TITLE } from '../sectionTitles';
 import { taiwanSchools } from './schoolData';
 
+/** Card controls: 44px tall, 8px radius (#1007). */
+const CARD_CONTROL_CLASSES =
+  'min-h-[44px] rounded-lg focus-visible:ring-offset-0';
+
 export function SchoolComboboxField({
   field,
+  labelClassName,
 }: {
   field: { value: string; onChange: (value: string) => void };
+  labelClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -61,8 +76,8 @@ export function SchoolComboboxField({
   };
 
   return (
-    <FormItem className="grow">
-      <FormLabel>學校名稱</FormLabel>
+    <FormItem className={EXPERIENCE_CARD_ITEM_CLASSES}>
+      <FormLabel className={labelClassName}>學校名稱</FormLabel>
       <SearchableSelect
         open={open}
         onOpenChange={(next) => {
@@ -82,7 +97,10 @@ export function SchoolComboboxField({
               variant="outline"
               role="combobox"
               aria-expanded={open}
-              className="w-full justify-between font-normal focus-visible:ring-offset-0"
+              className={cn(
+                'w-full justify-between font-normal',
+                CARD_CONTROL_CLASSES
+              )}
             >
               <span className={cn(!field.value && 'text-text-tertiary')}>
                 {field.value || '請選擇學校'}
@@ -132,17 +150,15 @@ export const EducationSection = ({ form, isMentor }: Props) => {
     control,
     formState: { errors },
   } = form;
+  const { stacked } = useSectionLayout();
+  // The multi-step wizards keep their own label scale; the profile editor
+  // uses the Design Hub card label (13px / 500).
+  const labelClass = stacked ? undefined : EDITOR_FIELD_LABEL_CLASSES;
 
+  // #1005: like the prototype, 新增 always adds an entry, even while the
+  // previous one is still blank; save-time validation flags empty fields.
   const { fields, move, tryAppend, remove, createPeriodChangeHandlers } =
-    useRepeatablePeriodSection(form, {
-      arrayName: 'educations',
-      isIncompleteForAppend: (last) =>
-        !last?.subject ||
-        !last?.school ||
-        !last?.education_period_start ||
-        !last?.education_period_end,
-      incompleteAlertMessage: '請先完成上一筆教育資料再新增',
-    });
+    useRepeatablePeriodSection(form, { arrayName: 'educations' });
 
   const addEducation = () => {
     tryAppend({
@@ -173,25 +189,32 @@ export const EducationSection = ({ form, isMentor }: Props) => {
         const canRemove = !isMentor || fields.length > 1;
 
         return (
-          <div key={field.id} className="mb-4 rounded-xl border p-5">
+          <div
+            key={field.id}
+            data-testid="education-card"
+            className={EXPERIENCE_CARD_CLASSES}
+          >
             <ExperienceReorderHeader
               index={index}
               total={fields.length}
               itemLabel="教育經歷"
               onMove={move}
             />
-            <div className="mb-6 gap-6 md:flex">
+            <div
+              data-testid="education-fields"
+              className={EXPERIENCE_CARD_FIELDS_CLASSES}
+            >
               <FormField
                 control={control}
                 name={`educations.${index}.subject`}
                 render={({ field }) => (
-                  <FormItem className="mb-4 grow md:mb-0">
-                    <FormLabel>主修</FormLabel>
+                  <FormItem className={EXPERIENCE_CARD_ITEM_CLASSES}>
+                    <FormLabel className={labelClass}>主修</FormLabel>
                     <FormControl>
                       <Input
                         {...field}
                         placeholder="例如：資訊工程學系"
-                        className="focus-visible:ring-offset-0"
+                        className={CARD_CONTROL_CLASSES}
                       />
                     </FormControl>
                     <FormMessage />
@@ -201,23 +224,25 @@ export const EducationSection = ({ form, isMentor }: Props) => {
               <FormField
                 control={control}
                 name={`educations.${index}.school`}
-                render={({ field }) => <SchoolComboboxField field={field} />}
+                render={({ field }) => (
+                  <SchoolComboboxField
+                    field={field}
+                    labelClassName={labelClass}
+                  />
+                )}
               />
-            </div>
-
-            <div className="mb-6 grid grid-cols-1 gap-6 md:grid-cols-2">
               <FormField
                 control={control}
                 name={`educations.${index}.education_period_start`}
                 render={({ field }) => (
-                  <FormItem className="grow">
-                    <FormLabel>開始年份</FormLabel>
+                  <FormItem className={EXPERIENCE_CARD_ITEM_CLASSES}>
+                    <FormLabel className={labelClass}>開始年份</FormLabel>
                     <Select
                       onValueChange={handleStartYearChange(field.onChange)}
                       defaultValue={field.value}
                     >
                       <FormControl>
-                        <SelectTrigger className="focus-visible:ring-offset-0">
+                        <SelectTrigger className={CARD_CONTROL_CLASSES}>
                           <SelectValue placeholder="請選擇年份" />
                         </SelectTrigger>
                       </FormControl>
@@ -237,14 +262,14 @@ export const EducationSection = ({ form, isMentor }: Props) => {
                 control={control}
                 name={`educations.${index}.education_period_end`}
                 render={({ field }) => (
-                  <FormItem className="grow">
-                    <FormLabel>結束年份</FormLabel>
+                  <FormItem className={EXPERIENCE_CARD_ITEM_CLASSES}>
+                    <FormLabel className={labelClass}>結束年份</FormLabel>
                     <Select
                       onValueChange={handleEndYearChange(field.onChange)}
                       defaultValue={field.value}
                     >
                       <FormControl>
-                        <SelectTrigger className="focus-visible:ring-offset-0">
+                        <SelectTrigger className={CARD_CONTROL_CLASSES}>
                           <SelectValue placeholder="請選擇年份" />
                         </SelectTrigger>
                       </FormControl>
@@ -264,21 +289,23 @@ export const EducationSection = ({ form, isMentor }: Props) => {
             </div>
 
             {canRemove && (
-              <ConfirmDialog
-                title="要刪除這筆學歷嗎？"
-                description="您確定要移除這個區塊嗎？"
-                onConfirm={() => remove(index)}
-                trigger={
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    className="focus-visible:ring-offset-0"
-                  >
-                    <TrashIcon className="mr-2 size-5" />
-                    移除
-                  </Button>
-                }
-              />
+              <div className="mt-6">
+                <ConfirmDialog
+                  title="要刪除這筆學歷嗎？"
+                  description="您確定要移除這個區塊嗎？"
+                  onConfirm={() => remove(index)}
+                  trigger={
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      className="focus-visible:ring-offset-0"
+                    >
+                      <TrashIcon className="mr-2 size-5" />
+                      移除
+                    </Button>
+                  }
+                />
+              </div>
             )}
           </div>
         );

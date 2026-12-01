@@ -65,6 +65,24 @@ describe('Section layout context (#992)', () => {
     expect(header()).not.toHaveClass('mb-2');
   });
 
+  it('uses the Design Hub editor label column for option-a outside a multi-step page (#1007)', () => {
+    const { container } = render(
+      <Section id="about" variant="option-a" title="關於我">
+        <p>body</p>
+      </Section>
+    );
+    const row = container.querySelector('#about');
+    // 164px label column, 28px gap to the field.
+    expect(row).toHaveClass('lg:gap-7');
+    expect(row).not.toHaveClass('lg:gap-8');
+    const labelColumn = row?.firstElementChild;
+    expect(labelColumn).toHaveClass('lg:w-[164px]');
+    expect(labelColumn).not.toHaveClass('lg:w-48');
+    // Label 14px / 600.
+    expect(screen.getByText('關於我')).toHaveClass('text-sm', 'font-semibold');
+    expect(screen.getByText('關於我')).not.toHaveClass('font-bold');
+  });
+
   it('hides a stacked option-a title that repeats the step heading', () => {
     render(
       stacked(

@@ -74,6 +74,7 @@ vi.mock('@/hooks/user/tags/useTagCatalog', () => ({
 
 vi.mock('@/components/profile/edit/EditPageHeader', () => ({
   EditPageHeader: () => <div data-testid="edit-header" />,
+  EditSaveBar: () => null,
 }));
 vi.mock('@/components/profile/edit/AvatarSection', () => ({
   AvatarSection: ({ id }: { id?: string }) => (
@@ -89,7 +90,10 @@ vi.mock('@/components/profile/edit/Fields', () => ({
 vi.mock('@/components/profile/edit/CategoryMultiSelectField', () => ({
   CategoryMultiSelectField: () => <div />,
 }));
-vi.mock('@/components/profile/edit/Section', () => ({
+vi.mock('@/components/profile/edit/Section', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@/components/profile/edit/Section')
+  >()),
   Section: ({ id, children }: { id?: string; children: React.ReactNode }) => (
     <div id={id}>{children}</div>
   ),

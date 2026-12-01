@@ -18,7 +18,12 @@ import {
 } from '@/schemas/profileSchema';
 
 import { RequiredIndicator } from './RequiredIndicator';
-import { Section } from './Section';
+import {
+  EDITOR_LABEL_COLUMN_CLASSES,
+  EDITOR_LABEL_TEXT_CLASSES,
+  EDITOR_ROW_CLASSES,
+  Section,
+} from './Section';
 
 export interface MenteePreferenceSectionProps {
   form: UseFormReturn<ProfileFormValues>;
@@ -58,8 +63,12 @@ function MenteePreferenceSectionInner({
   const showPreferences = part !== 'positions';
   const rowClass = stacked
     ? 'flex flex-col gap-3 sm:gap-4'
-    : 'flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-8';
-  const labelColumnClass = stacked ? undefined : 'lg:w-48 lg:shrink-0';
+    : EDITOR_ROW_CLASSES;
+  const labelColumnClass = stacked ? undefined : EDITOR_LABEL_COLUMN_CLASSES;
+  const labelTextClass = stacked
+    ? 'text-text-primary text-sm font-bold'
+    : EDITOR_LABEL_TEXT_CLASSES;
+  const pickerVariant = stacked ? 'default' : 'editor';
   const requiredMark = (
     <RequiredIndicator
       show={required}
@@ -114,6 +123,7 @@ function MenteePreferenceSectionInner({
               maxSelected={MENTEE_MAX_WANT_POSITIONS}
               addLabel="新增職位"
               searchPlaceholder="搜尋職位"
+              variant={pickerVariant}
               countText={`已選 ${positions.length} / ${MENTEE_MAX_WANT_POSITIONS}`}
             />
             {positionError && (
@@ -132,7 +142,7 @@ function MenteePreferenceSectionInner({
         <div data-testid="mentee-preference-panel" className="space-y-6">
           <div id="want_skill" className={rowClass}>
             <div className={labelColumnClass}>
-              <p className="text-text-primary text-sm font-bold">
+              <p className={labelTextClass}>
                 {!stacked && requiredMark}
                 想加強的技能
                 {stacked && requiredMark}
@@ -148,6 +158,7 @@ function MenteePreferenceSectionInner({
                 maxSelected={MENTEE_MAX_WANT_TAGS}
                 addLabel="新增技能"
                 searchPlaceholder="搜尋技能"
+                variant={pickerVariant}
                 countText={`已選 ${skills.length} / ${MENTEE_MAX_WANT_TAGS}`}
               />
               {skillError && (
@@ -163,7 +174,7 @@ function MenteePreferenceSectionInner({
 
           <div id="want_topic" className={rowClass}>
             <div className={labelColumnClass}>
-              <p className="text-text-primary text-sm font-bold">
+              <p className={labelTextClass}>
                 {!stacked && requiredMark}
                 想了解的主題
                 {stacked && requiredMark}
@@ -179,6 +190,7 @@ function MenteePreferenceSectionInner({
                 maxSelected={MENTEE_MAX_WANT_TAGS}
                 addLabel="新增主題"
                 searchPlaceholder="搜尋主題"
+                variant={pickerVariant}
                 countText={`已選 ${topics.length} / ${MENTEE_MAX_WANT_TAGS}`}
               />
               {topicError && (

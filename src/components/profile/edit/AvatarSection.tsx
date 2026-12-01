@@ -42,7 +42,7 @@ function MenteeAvatarTriggerButton({
       onClick={onClick}
       className={cn(
         FOCUS_RING_NO_OFFSET_CLASSES,
-        'group border-background-border relative block size-16 shrink-0 cursor-pointer overflow-hidden rounded-full border-2 shadow-xs sm:size-[88px]'
+        'group border-background-white shadow-editor-avatar relative block size-16 shrink-0 cursor-pointer overflow-hidden rounded-full border-[3px] sm:size-[88px]'
       )}
     >
       <Image
@@ -60,6 +60,13 @@ function MenteeAvatarTriggerButton({
     </button>
   );
 }
+
+/**
+ * Compact avatar column: the avatar (64 / 88px) plus its 2px focus-ring
+ * gutter. Fixed so an error message below the avatar can't widen it and
+ * shift the fields beside it (#1005).
+ */
+const COMPACT_COLUMN_CLASSES = 'w-[68px] shrink-0 sm:w-[92px]';
 
 interface AvatarSectionProps<T extends FieldValues> {
   control: Control<T>;
@@ -116,7 +123,12 @@ export const AvatarSection = <T extends FieldValues>({
     <p
       role="alert"
       data-testid="mentee-avatar-error"
-      className="text-status-error-default text-sm font-medium"
+      className={cn(
+        'text-status-error-default text-sm font-medium',
+        // Compact: overflow to the right of the fixed-width avatar column
+        // instead of widening it (#1005).
+        variant === 'compact' && 'w-max max-w-[260px]'
+      )}
     >
       {menteeErrorMessage}
     </p>
@@ -152,7 +164,7 @@ export const AvatarSection = <T extends FieldValues>({
         {variant === 'compact' ? (
           <div
             id={id}
-            className="inline-flex shrink-0 flex-col items-start gap-2"
+            className={cn(COMPACT_COLUMN_CLASSES, 'flex flex-col gap-2')}
           >
             <div className="relative inline-block p-0.5">
               <MenteeAvatarTriggerButton
@@ -166,7 +178,7 @@ export const AvatarSection = <T extends FieldValues>({
                 onClick={openDialog}
                 className={cn(
                   FOCUS_RING_NO_OFFSET_CLASSES,
-                  'border-background-border bg-background-white text-text-secondary hover:text-text-primary absolute right-0.5 bottom-0.5 grid size-8 cursor-pointer place-items-center rounded-full border shadow-xs transition-colors'
+                  'border-background-border bg-background-white text-text-secondary hover:text-text-primary shadow-editor-avatar-camera absolute right-0.5 bottom-0.5 grid size-7 cursor-pointer place-items-center rounded-full border transition-colors'
                 )}
               >
                 <Camera className="size-4" aria-hidden="true" />
@@ -220,7 +232,7 @@ export const AvatarSection = <T extends FieldValues>({
 
   if (variant === 'compact') {
     return (
-      <div id={id} className="shrink-0 p-0.5">
+      <div id={id} className={cn(COMPACT_COLUMN_CLASSES, 'p-0.5')}>
         <AvatarUpload
           control={control}
           name={name}

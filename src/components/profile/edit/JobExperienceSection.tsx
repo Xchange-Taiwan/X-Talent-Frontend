@@ -4,6 +4,7 @@ import { TrashIcon } from '@radix-ui/react-icons';
 import React from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 
+import { useSectionLayout } from '@/components/form-layout/sectionLayout';
 import { ConfirmDialog } from '@/components/profile/edit/ConfirmDialog';
 import { ExperienceReorderHeader } from '@/components/profile/edit/ExperienceReorderHeader';
 import { SelectField } from '@/components/profile/edit/Fields';
@@ -29,10 +30,23 @@ import {
   useRepeatablePeriodSection,
   YEAR_OPTIONS,
 } from '@/hooks/user/profile/useRepeatablePeriodSection';
+import { cn } from '@/lib/utils';
 import type { ProfileFormValues } from '@/schemas/profileSchema';
 
-import { Section, SectionAddButton, SectionEmptyHint } from './Section';
+import {
+  EDITOR_FIELD_LABEL_CLASSES,
+  EXPERIENCE_CARD_CLASSES,
+  EXPERIENCE_CARD_FIELDS_CLASSES,
+  EXPERIENCE_CARD_ITEM_CLASSES,
+  Section,
+  SectionAddButton,
+  SectionEmptyHint,
+} from './Section';
 import { JOB_EXPERIENCE_SECTION_TITLE } from './sectionTitles';
+
+/** Card controls: 44px tall, 8px radius (#1007). */
+const CARD_CONTROL_CLASSES =
+  'min-h-[44px] rounded-lg focus-visible:ring-offset-0';
 
 interface Props {
   industries: {
@@ -59,17 +73,15 @@ export const JobExperienceSection = ({
     setValue,
     formState: { errors },
   } = form;
+  const { stacked } = useSectionLayout();
+  // The multi-step wizards keep their own label scale; the profile editor
+  // uses the Design Hub card label (13px / 500).
+  const labelClass = stacked ? undefined : EDITOR_FIELD_LABEL_CLASSES;
 
+  // #1005: like the prototype, 新增 always adds an entry, even while the
+  // previous one is still blank; save-time validation flags empty fields.
   const { fields, move, tryAppend, remove, createPeriodChangeHandlers } =
-    useRepeatablePeriodSection(form, {
-      arrayName: 'work_experiences',
-      isIncompleteForAppend: (last) =>
-        !last?.job ||
-        !last?.company ||
-        !last?.job_period_start ||
-        !last?.job_period_end,
-      incompleteAlertMessage: '請先完成上一筆工作經驗再新增',
-    });
+    useRepeatablePeriodSection(form, { arrayName: 'work_experiences' });
 
   const setPrimary = (targetIndex: number) => {
     const experiences = getValues('work_experiences') ?? [];
@@ -126,26 +138,33 @@ export const JobExperienceSection = ({
         const canRemove = !isMentor || fields.length > 1;
 
         return (
-          <div key={field.id} className="mb-4 rounded-xl border p-5">
+          <div
+            key={field.id}
+            data-testid="work-experience-card"
+            className={EXPERIENCE_CARD_CLASSES}
+          >
             <ExperienceReorderHeader
               index={index}
               total={fields.length}
               itemLabel="工作經驗"
               onMove={move}
             />
-            {/* Title & Company */}
-            <div className="mb-6 gap-6 md:flex">
+            <div
+              data-testid="work-experience-fields"
+              className={EXPERIENCE_CARD_FIELDS_CLASSES}
+            >
+              {/* Title & Company */}
               <FormField
                 control={control}
                 name={`work_experiences.${index}.job`}
                 render={({ field }) => (
-                  <FormItem className="mb-4 grow md:mb-0">
-                    <FormLabel>職稱</FormLabel>
+                  <FormItem className={EXPERIENCE_CARD_ITEM_CLASSES}>
+                    <FormLabel className={labelClass}>職稱</FormLabel>
                     <FormControl>
                       <Input
                         {...field}
                         placeholder="例如：前端工程師"
-                        className="focus-visible:ring-offset-0"
+                        className={CARD_CONTROL_CLASSES}
                       />
                     </FormControl>
                     <FormMessage />
@@ -156,35 +175,33 @@ export const JobExperienceSection = ({
                 control={control}
                 name={`work_experiences.${index}.company`}
                 render={({ field }) => (
-                  <FormItem className="grow">
-                    <FormLabel>公司名稱</FormLabel>
+                  <FormItem className={EXPERIENCE_CARD_ITEM_CLASSES}>
+                    <FormLabel className={labelClass}>公司名稱</FormLabel>
                     <FormControl>
                       <Input
                         {...field}
                         placeholder="例如：Startup Studio"
-                        className="focus-visible:ring-offset-0"
+                        className={CARD_CONTROL_CLASSES}
                       />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-            </div>
 
-            {/* Period */}
-            <div className="mb-6 grid grid-cols-1 gap-6 md:grid-cols-2">
+              {/* Period */}
               <FormField
                 control={control}
                 name={`work_experiences.${index}.job_period_start`}
                 render={({ field }) => (
-                  <FormItem className="grow">
-                    <FormLabel>開始年份</FormLabel>
+                  <FormItem className={EXPERIENCE_CARD_ITEM_CLASSES}>
+                    <FormLabel className={labelClass}>開始年份</FormLabel>
                     <Select
                       onValueChange={handleStartYearChange(field.onChange)}
                       defaultValue={field.value}
                     >
                       <FormControl>
-                        <SelectTrigger className="focus-visible:ring-offset-0">
+                        <SelectTrigger className={CARD_CONTROL_CLASSES}>
                           <SelectValue placeholder="請選擇年份" />
                         </SelectTrigger>
                       </FormControl>
@@ -204,14 +221,14 @@ export const JobExperienceSection = ({
                 control={control}
                 name={`work_experiences.${index}.job_period_end`}
                 render={({ field }) => (
-                  <FormItem className="grow">
-                    <FormLabel>結束年份</FormLabel>
+                  <FormItem className={EXPERIENCE_CARD_ITEM_CLASSES}>
+                    <FormLabel className={labelClass}>結束年份</FormLabel>
                     <Select
                       onValueChange={handleEndYearChange(field.onChange)}
                       defaultValue={field.value}
                     >
                       <FormControl>
-                        <SelectTrigger className="focus-visible:ring-offset-0">
+                        <SelectTrigger className={CARD_CONTROL_CLASSES}>
                           <SelectValue placeholder="至今" />
                         </SelectTrigger>
                       </FormControl>
@@ -228,12 +245,10 @@ export const JobExperienceSection = ({
                   </FormItem>
                 )}
               />
-            </div>
 
-            {/* Industry & Location */}
-            <div className="mb-6 gap-6 md:flex">
-              <div className="mb-4 grow basis-1/2 md:mb-0">
-                <FormLabel>產業</FormLabel>
+              {/* Industry & Location */}
+              <div className={EXPERIENCE_CARD_ITEM_CLASSES}>
+                <FormLabel className={labelClass}>產業</FormLabel>
                 <SelectField
                   form={form}
                   name={`work_experiences.${index}.industry`}
@@ -245,8 +260,8 @@ export const JobExperienceSection = ({
                 />
               </div>
 
-              <div className="grow basis-1/2">
-                <FormLabel>地點</FormLabel>
+              <div className={EXPERIENCE_CARD_ITEM_CLASSES}>
+                <FormLabel className={labelClass}>地點</FormLabel>
                 <SelectField
                   form={form}
                   name={`work_experiences.${index}.job_location`}
@@ -257,66 +272,83 @@ export const JobExperienceSection = ({
                   }))}
                 />
               </div>
+
+              {/* Description */}
+              <FormField
+                control={control}
+                name={`work_experiences.${index}.description`}
+                render={({ field }) => (
+                  <FormItem
+                    className={cn(
+                      EXPERIENCE_CARD_ITEM_CLASSES,
+                      'md:col-span-2'
+                    )}
+                  >
+                    <FormLabel className={labelClass}>描述</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        {...field}
+                        placeholder="例如：負責產品前端介面，與產品及設計團隊協作。"
+                        className={cn(
+                          'rounded-lg focus-visible:ring-offset-0',
+                          stacked ? 'h-24' : 'min-h-24 px-3.5 py-3 sm:min-h-40'
+                        )}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              {/* Primary toggle */}
+              <FormField
+                control={control}
+                name={`work_experiences.${index}.is_primary`}
+                render={({ field }) => (
+                  <FormItem className="flex items-center gap-2 space-y-0 md:col-span-2">
+                    <FormControl>
+                      <Checkbox
+                        checked={field.value ?? false}
+                        className="size-6 rounded-[4px] focus-visible:ring-offset-0"
+                        onCheckedChange={(checked) => {
+                          if (checked) setPrimary(index);
+                          else field.onChange(false);
+                        }}
+                      />
+                    </FormControl>
+                    <FormLabel
+                      className={cn(
+                        'cursor-pointer',
+                        stacked
+                          ? 'text-sm font-normal'
+                          : EDITOR_FIELD_LABEL_CLASSES
+                      )}
+                    >
+                      設為頁面顯示的職稱
+                    </FormLabel>
+                  </FormItem>
+                )}
+              />
             </div>
 
-            {/* Description */}
-            <FormField
-              control={control}
-              name={`work_experiences.${index}.description`}
-              render={({ field }) => (
-                <FormItem className="mb-6">
-                  <FormLabel>描述</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      {...field}
-                      placeholder="例如：負責產品前端介面，與產品及設計團隊協作。"
-                      className="h-24 focus-visible:ring-offset-0"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            {/* Primary toggle */}
-            <FormField
-              control={control}
-              name={`work_experiences.${index}.is_primary`}
-              render={({ field }) => (
-                <FormItem className="mb-6 flex items-center gap-2 space-y-0">
-                  <FormControl>
-                    <Checkbox
-                      checked={field.value ?? false}
-                      className="focus-visible:ring-offset-0"
-                      onCheckedChange={(checked) => {
-                        if (checked) setPrimary(index);
-                        else field.onChange(false);
-                      }}
-                    />
-                  </FormControl>
-                  <FormLabel className="cursor-pointer text-sm font-normal">
-                    設為頁面顯示的職稱
-                  </FormLabel>
-                </FormItem>
-              )}
-            />
-
             {canRemove && (
-              <ConfirmDialog
-                title="要刪除這段工作經驗嗎？"
-                description="您確定要移除這個區塊嗎？"
-                onConfirm={() => removeAndReassignPrimary(index)}
-                trigger={
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    className="focus-visible:ring-offset-0"
-                  >
-                    <TrashIcon className="mr-2 size-5" />
-                    移除
-                  </Button>
-                }
-              />
+              <div className="mt-6">
+                <ConfirmDialog
+                  title="要刪除這段工作經驗嗎？"
+                  description="您確定要移除這個區塊嗎？"
+                  onConfirm={() => removeAndReassignPrimary(index)}
+                  trigger={
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      className="focus-visible:ring-offset-0"
+                    >
+                      <TrashIcon className="mr-2 size-5" />
+                      移除
+                    </Button>
+                  }
+                />
+              </div>
             )}
           </div>
         );
