@@ -63,7 +63,11 @@ export const LinksSection = ({
             name={`links.${platform}`}
             render={({ field }) => (
               <FormItem
-                className={stacked ? 'space-y-3 sm:space-y-4' : 'space-y-2'}
+                className={
+                  stacked
+                    ? 'flex flex-col gap-3 space-y-0 sm:gap-4'
+                    : 'space-y-2'
+                }
               >
                 <FormLabel className="text-text-primary text-sm font-medium">
                   {label}
