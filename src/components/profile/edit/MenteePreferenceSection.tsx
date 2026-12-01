@@ -13,13 +13,12 @@ import type { Category } from '@/components/ui/category-multi-select';
 import { CompactCategoryPicker } from '@/components/ui/compact-category-picker';
 import {
   MENTEE_MAX_WANT_POSITIONS,
+  MENTEE_MAX_WANT_TAGS,
   type ProfileFormValues,
 } from '@/schemas/profileSchema';
 
 import { RequiredIndicator } from './RequiredIndicator';
 import { Section } from './Section';
-
-const MENTEE_MAX_WANT_TAGS = 10;
 
 export interface MenteePreferenceSectionProps {
   form: UseFormReturn<ProfileFormValues>;

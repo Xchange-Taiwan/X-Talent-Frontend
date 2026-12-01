@@ -208,6 +208,33 @@ describe('MenteeOnboardingWizard (#993)', () => {
     ).toBeInTheDocument();
   });
 
+  it('blocks 完成建立 with visible skill and topic errors, and clears the skill error once one is picked', async () => {
+    const onSubmit = vi.fn();
+    render(
+      <Harness
+        initialStepIndex={3}
+        values={{ ...completeValues, want_skill: [], want_topic: [] }}
+        onSubmit={onSubmit}
+      />
+    );
+    fireEvent.click(await screen.findByRole('button', { name: '完成建立' }));
+
+    const alerts = await screen.findAllByRole('alert');
+    expect(alerts.map((el) => el.textContent)).toEqual(
+      expect.arrayContaining(['請至少選擇一個技能', '請至少選擇一個主題'])
+    );
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: '新增技能' }));
+    fireEvent.click(screen.getByRole('button', { name: /軟體開發/ }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /前端工程師/ }));
+
+    await waitFor(() =>
+      expect(screen.queryByText('請至少選擇一個技能')).not.toBeInTheDocument()
+    );
+    expect(screen.getByText('請至少選擇一個主題')).toBeInTheDocument();
+  });
+
   it('lets the learner pick skills and topics even without a position (#1000)', async () => {
     render(
       <Harness

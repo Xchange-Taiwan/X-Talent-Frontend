@@ -154,6 +154,8 @@ export const ALLOWED_AVATAR_MIME_TYPES = [
 
 export const MAX_AVATAR_FILE_BYTES = 5 * 1024 * 1024;
 export const MENTEE_MAX_WANT_POSITIONS = 10;
+/** Max skills / topics a mentee can pick (each list). */
+export const MENTEE_MAX_WANT_TAGS = 10;
 
 export const onboardingRoleSchema = z.enum(['mentee', 'mentor']);
 export type OnboardingRole = z.infer<typeof onboardingRoleSchema>;
@@ -208,9 +210,15 @@ const baseProfileFormObjectSchema = z.object({
   onboarding: z.boolean().optional(),
   have_topic: z.array(z.string()).max(10, '最多選 10 個'),
   have_skill: z.array(z.string()).max(10, '最多選 10 個'),
-  want_position: z.array(z.string()).max(10, '最多選 10 個'),
-  want_skill: z.array(z.string()).max(10, '最多選 10 個'),
-  want_topic: z.array(z.string()).max(10, '最多選 10 個'),
+  want_position: z
+    .array(z.string())
+    .max(MENTEE_MAX_WANT_POSITIONS, `最多選 ${MENTEE_MAX_WANT_POSITIONS} 個`),
+  want_skill: z
+    .array(z.string())
+    .max(MENTEE_MAX_WANT_TAGS, `最多選 ${MENTEE_MAX_WANT_TAGS} 個`),
+  want_topic: z
+    .array(z.string())
+    .max(MENTEE_MAX_WANT_TAGS, `最多選 ${MENTEE_MAX_WANT_TAGS} 個`),
 });
 
 export interface CreateProfileFormSchemaOptions {

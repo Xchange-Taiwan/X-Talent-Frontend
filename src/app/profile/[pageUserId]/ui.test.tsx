@@ -338,6 +338,7 @@ describe('ProfilePageUI - mentee B-1 v2 display sections and mentor gating (#598
             ],
             want_position: [
               { subject_group: 'uiux', subject: '產品設計／UIUX' },
+              { subject_group: 'blank', subject: '  ' },
               { subject_group: 'fe', subject: '前端工程' },
             ],
             want_skill: [
@@ -374,6 +375,10 @@ describe('ProfilePageUI - mentee B-1 v2 display sections and mentor gating (#598
     expect(within(summaryGrid).getByText('地點')).toBeInTheDocument();
     expect(within(summaryGrid).getByText('探索方向')).toBeInTheDocument();
     expect(within(summaryGrid).getByText('個職位方向')).toBeInTheDocument();
+    // Blank-subject positions are not counted (#1000).
+    expect(
+      within(summaryGrid).getByText('個職位方向').parentElement
+    ).toHaveTextContent(/^2\s*個職位方向$/);
 
     expect(screen.getByTestId('mentee-industry-hashtag')).toHaveTextContent(
       '#設計及創意相關業'

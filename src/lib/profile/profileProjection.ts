@@ -80,6 +80,12 @@ export interface ProfilePageViewModel {
   mentorIndustryHashtag: string | null;
   menteeIndustryHashtag: string | null;
   menteeEmpty: boolean;
+  /**
+   * Positions the mentee wants to explore (blank subjects dropped). Skills and
+   * topics are not tied to them until the backend stores them per position
+   * (#964 / #1000).
+   */
+  menteePositions: TagDisplay[];
   menteeLatestRole: { jobTitle: string; company: string } | null;
   menteeExperienceDisplay: string | undefined;
 }
@@ -525,6 +531,9 @@ export function deriveProfilePageViewModel({
           effectiveLocation
         )
       : false,
+    menteePositions: isMentee
+      ? (userData?.want_position ?? []).filter((p) => p.subject?.trim())
+      : [],
     menteeLatestRole: isMentee ? resolveMenteeLatestRole(userData) : null,
     menteeExperienceDisplay: isMentee
       ? resolveMenteeExperienceSummary(userData)

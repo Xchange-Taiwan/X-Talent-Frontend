@@ -1,8 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import React from 'react';
 import { useForm } from 'react-hook-form';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { Category } from '@/components/ui/category-multi-select';
 import { Form } from '@/components/ui/form';
@@ -53,11 +59,15 @@ function Harness({
   initialSkills = ['react'],
   initialTopics = ['portfolio_guidance'],
   part,
+  onValid = () => undefined,
+  onInvalid = () => undefined,
 }: {
   initialPositions?: string[];
   initialSkills?: string[];
   initialTopics?: string[];
   part?: 'all' | 'positions' | 'preferences';
+  onValid?: () => void;
+  onInvalid?: () => void;
 }) {
   const form = useForm<ProfileFormInput, unknown, ProfileFormValues>({
     resolver: zodResolver(createProfileFormSchema(false)),
@@ -76,7 +86,7 @@ function Harness({
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(() => undefined)}>
+      <form onSubmit={form.handleSubmit(onValid, onInvalid)}>
         <MenteePreferenceSection
           form={form}
           wantPositionCategories={POS_CATEGORIES}
@@ -164,13 +174,22 @@ describe('MenteePreferenceSection (#1000: skills and topics not bound to positio
   });
 
   it('no longer requires a skill or topic just because a position is selected', async () => {
-    render(<Harness initialSkills={[]} initialTopics={[]} />);
+    const onValid = vi.fn();
+    const onInvalid = vi.fn();
+    render(
+      <Harness
+        initialSkills={[]}
+        initialTopics={[]}
+        onValid={onValid}
+        onInvalid={onInvalid}
+      />
+    );
 
     fireEvent.click(screen.getByRole('button', { name: '送出驗證' }));
 
-    // Give react-hook-form a tick to run the resolver.
-    await screen.findByTestId('flat-positions');
-    expect(screen.queryByText(/已選擇職位方向時/)).not.toBeInTheDocument();
+    await waitFor(() => expect(onValid).toHaveBeenCalledTimes(1));
+    expect(onInvalid).not.toHaveBeenCalled();
+    expect(screen.queryAllByRole('alert')).toHaveLength(0);
   });
 
   it('renders only the requested part for the multi-step onboarding', () => {

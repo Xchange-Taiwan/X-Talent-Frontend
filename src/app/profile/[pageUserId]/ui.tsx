@@ -220,6 +220,7 @@ export default function ProfilePageUI({
     mentorIndustryHashtag,
     menteeIndustryHashtag,
     menteeEmpty,
+    menteePositions,
     menteeLatestRole,
     menteeExperienceDisplay,
   } = viewModel;
@@ -241,13 +242,6 @@ export default function ProfilePageUI({
     userData && !userData.is_mentor
       ? resolveMenteeAvatarSrc(userData.avatar)
       : avatarSrc;
-
-  // Positions, skills and topics are independent lists until the backend
-  // stores skills/topics per position (#964 / #1000).
-  const menteePositions =
-    userData && !userData.is_mentor
-      ? (userData.want_position ?? []).filter((p) => p.subject?.trim())
-      : [];
 
   return (
     <div>
