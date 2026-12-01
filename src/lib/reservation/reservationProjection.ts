@@ -37,17 +37,21 @@ export interface CounterpartyResolvable {
   participantUserId: number | string;
 }
 
-export type ReservationInfoVOWithCancelledBy =
-  components['schemas']['ReservationInfoVO'] & {
-    cancelled_by?: 'MENTEE' | 'MENTOR' | 'SYSTEM' | null;
-  };
+export type ReservationInfoVOWithCancelledBy = Omit<
+  components['schemas']['ReservationInfoVO'],
+  'feedback'
+> & {
+  cancelled_by?: 'MENTEE' | 'MENTOR' | 'SYSTEM' | null;
+};
 
-export type ReservationInfoVOWithVersion =
-  components['schemas']['ReservationInfoVO'] & {
-    version?: number;
-    cancelled_by?: 'MENTEE' | 'MENTOR' | 'SYSTEM' | null;
-    feedback?: RawReservationFeedback | null;
-  };
+export type ReservationInfoVOWithVersion = Omit<
+  components['schemas']['ReservationInfoVO'],
+  'feedback'
+> & {
+  version?: number;
+  cancelled_by?: 'MENTEE' | 'MENTOR' | 'SYSTEM' | null;
+  feedback?: RawReservationFeedback | null;
+};
 
 export type PendingFeedbackCandidate =
   ReservationInfoVOWithVersion | RawPendingFeedbackItem;

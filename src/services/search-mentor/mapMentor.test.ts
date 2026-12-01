@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 
 import avatarImage from '@/assets/default-avatar.png';
+import type { components } from '@/types/api';
 import type { MentorType } from '@/types/mentor';
 
 import {
@@ -376,5 +377,26 @@ describe('mapMentorPage', () => {
         next_cursor: '',
       }).nextCursor
     ).toBeNull();
+  });
+});
+
+describe('BFF MentorStatsVO wire shape (#994)', () => {
+  it('keeps SearchMentorProfileVO assignable to RawMentor (compile-time guard)', () => {
+    expectTypeOf<
+      components['schemas']['SearchMentorProfileVO']
+    >().toExtend<RawMentor>();
+  });
+
+  it('reads the renamed total_rating_count from a spec-shaped stats payload', () => {
+    const stats: components['schemas']['MentorStatsVO'] = {
+      completed_meeting_count: 4,
+      total_rating_count: 3,
+      rating_average: 9.1,
+    };
+    expect(mapMentorStats(createRawMentor({ user_id: 606, stats }))).toEqual({
+      completed_meeting_count: 4,
+      rating_count: 3,
+      rating_average: 9.1,
+    });
   });
 });
