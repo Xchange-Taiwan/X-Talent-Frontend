@@ -7,13 +7,6 @@ import { cn } from '@/lib/utils';
 
 import { RequiredIndicator } from './RequiredIndicator';
 
-// Re-exported so existing imports from this module keep working.
-export {
-  type SectionLayoutOptions,
-  SectionLayoutProvider,
-  useSectionLayout,
-} from '@/components/form-layout/sectionLayout';
-
 /**
  * 「新增」 button of a repeatable section (work / education) inside a
  * multi-step page, where it is often the page's only action: a full-width

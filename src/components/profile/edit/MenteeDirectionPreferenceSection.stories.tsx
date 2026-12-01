@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs';
 import React, { useState } from 'react';
 
+import { SectionLayoutProvider } from '@/components/form-layout/sectionLayout';
 import type { Category } from '@/components/ui/category-multi-select';
 import type { ProfileFormContext } from '@/hooks/user/profile/useProfileEditorSession';
 import {
@@ -17,7 +18,6 @@ import {
   type MenteeDirectionPreferenceSectionProps,
 } from './MenteeDirectionPreferenceSection';
 import { ProfileStoryWrapper } from './ProfileStoryWrapper';
-import { SectionLayoutProvider } from './Section';
 
 const mockPositions: Category[] = [
   {

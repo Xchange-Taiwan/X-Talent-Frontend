@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { type UseFormReturn, useFormState, useWatch } from 'react-hook-form';
 
+import { useSectionLayout } from '@/components/form-layout/sectionLayout';
 import type { Category } from '@/components/ui/category-multi-select';
 import { CompactCategoryPicker } from '@/components/ui/compact-category-picker';
 import {
@@ -19,7 +20,7 @@ import {
 } from '@/schemas/profileSchema';
 
 import { RequiredIndicator } from './RequiredIndicator';
-import { Section, useSectionLayout } from './Section';
+import { Section } from './Section';
 
 export interface MenteeDirectionPreferenceSectionProps {
   form: UseFormReturn<ProfileFormValues>;

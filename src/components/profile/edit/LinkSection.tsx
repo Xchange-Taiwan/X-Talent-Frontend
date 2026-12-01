@@ -3,6 +3,7 @@
 import React from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 
+import { useSectionLayout } from '@/components/form-layout/sectionLayout';
 import {
   FormControl,
   FormField,
@@ -19,7 +20,7 @@ import { cn } from '@/lib/utils';
 import type { ProfileFormValues } from '@/schemas/profileSchema';
 
 import { platformLabelMap } from '../social-links/platformLabelMap';
-import { Section, useSectionLayout } from './Section';
+import { Section } from './Section';
 import { LINKS_SECTION_TITLE } from './sectionTitles';
 
 const SOCIAL_LINKS = SOCIAL_PLATFORM_KEYS.map((platform) => ({
