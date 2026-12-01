@@ -299,6 +299,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/mentors/{user_id}/feedback': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Mentor Feedback */
+    get: operations['list_mentor_feedback_api_v1_mentors__user_id__feedback_get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/users/{language}/countries': {
     parameters: {
       query?: never;
@@ -412,6 +429,42 @@ export interface paths {
     get?: never;
     /** Update Reservation Status */
     put: operations['update_reservation_status_api_v1_users__user_id__reservations__reservation_id__put'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/users/{user_id}/reservations/{reservation_id}/feedback': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Reservation Feedback */
+    get: operations['get_reservation_feedback_api_v1_users__user_id__reservations__reservation_id__feedback_get'];
+    /** Update Feedback */
+    put: operations['update_feedback_api_v1_users__user_id__reservations__reservation_id__feedback_put'];
+    /** Submit Feedback */
+    post: operations['submit_feedback_api_v1_users__user_id__reservations__reservation_id__feedback_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/users/{user_id}/reservations/pending-feedback': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Pending Feedback */
+    get: operations['list_pending_feedback_api_v1_users__user_id__reservations_pending_feedback_get'];
+    put?: never;
     post?: never;
     delete?: never;
     options?: never;
@@ -691,6 +744,20 @@ export interface components {
       /** Data */
       data?: null;
     };
+    /** ApiResponse[FeedbackSubmissionVO] */
+    ApiResponse_FeedbackSubmissionVO_: {
+      /**
+       * Code
+       * @default 0
+       */
+      code: string;
+      /**
+       * Msg
+       * @default ok
+       */
+      msg: string;
+      data?: components['schemas']['FeedbackSubmissionVO'] | null;
+    };
     /** ApiResponse_FileInfoListVO_ */
     ApiResponse_FileInfoListVO_: {
       /**
@@ -774,6 +841,20 @@ export interface components {
        */
       msg: string;
       data?: components['schemas']['MeetLinkVO'] | null;
+    };
+    /** ApiResponse[MentorFeedbackPageVO] */
+    ApiResponse_MentorFeedbackPageVO_: {
+      /**
+       * Code
+       * @default 0
+       */
+      code: string;
+      /**
+       * Msg
+       * @default ok
+       */
+      msg: string;
+      data?: components['schemas']['MentorFeedbackPageVO'] | null;
     };
     /** ApiResponse[MentorProfileVO] */
     ApiResponse_MentorProfileVO_: {
@@ -873,6 +954,34 @@ export interface components {
        */
       msg: string;
       data?: components['schemas']['ProfileVO'] | null;
+    };
+    /** ApiResponse[RatingVO] */
+    ApiResponse_RatingVO_: {
+      /**
+       * Code
+       * @default 0
+       */
+      code: string;
+      /**
+       * Msg
+       * @default ok
+       */
+      msg: string;
+      data?: components['schemas']['RatingVO'] | null;
+    };
+    /** ApiResponse[ReservationFeedbackDetailVO] */
+    ApiResponse_ReservationFeedbackDetailVO_: {
+      /**
+       * Code
+       * @default 0
+       */
+      code: string;
+      /**
+       * Msg
+       * @default ok
+       */
+      msg: string;
+      data?: components['schemas']['ReservationFeedbackDetailVO'] | null;
     };
     /** ApiResponse[ReservationInfoListVO] */
     ApiResponse_ReservationInfoListVO_: {
@@ -1033,6 +1142,21 @@ export interface components {
       /** Data */
       data?: number | null;
     };
+    /** ApiResponse[list[PendingFeedbackVO]] */
+    ApiResponse_list_PendingFeedbackVO__: {
+      /**
+       * Code
+       * @default 0
+       */
+      code: string;
+      /**
+       * Msg
+       * @default ok
+       */
+      msg: string;
+      /** Data */
+      data?: components['schemas']['PendingFeedbackVO'][];
+    };
     /** AuthVO */
     AuthVO: {
       /** Region */
@@ -1152,6 +1276,56 @@ export interface components {
        */
       order: number;
     };
+    /** FeedbackCounterpartVO */
+    FeedbackCounterpartVO: {
+      /** Name */
+      name: string;
+      /**
+       * Avatar
+       * @default
+       */
+      avatar: string;
+      /** Job Title */
+      job_title?: string | null;
+      /** Company */
+      company?: string | null;
+    };
+    /**
+     * FeedbackFormDTO
+     * @description The feedback form, submitted once per participant: the attendance answer, plus the
+     *     mentee's rating when it happened, or the reason (required) and note (optional) when
+     *     either participant says it did not happen. A mentor never sends a rating.
+     */
+    FeedbackFormDTO: {
+      /** Meeting Happened */
+      meeting_happened: boolean;
+      /** Not Happened Reason */
+      not_happened_reason?:
+        | (
+            | 'SCHEDULE_CONFLICT'
+            | 'COUNTERPART_ABSENT'
+            | 'MISSED_NOTIFICATION'
+            | 'TECHNICAL_ISSUE'
+            | 'OTHER'
+          )
+        | null;
+      /** Note */
+      note?: string | null;
+      feedback?: components['schemas']['RatingDTO'] | null;
+    };
+    /** FeedbackSubmissionVO */
+    FeedbackSubmissionVO: {
+      /** Reservation Id */
+      reservation_id: number;
+      /**
+       * Role
+       * @enum {string}
+       */
+      role: 'MENTEE' | 'MENTOR';
+      /** Meeting Happened */
+      meeting_happened: boolean;
+      feedback?: components['schemas']['RatingVO'] | null;
+    };
     /** FileInfoListVO */
     FileInfoListVO: {
       /** File Info Vo List */
@@ -1254,6 +1428,26 @@ export interface components {
     MeetLinkVO: {
       /** Meet Url */
       meet_url: string;
+    };
+    /** MentorFeedbackPageVO */
+    MentorFeedbackPageVO: {
+      /** Items */
+      items?: components['schemas']['PublicFeedbackVO'][];
+      /**
+       * Total Rating Count
+       * @default 0
+       */
+      total_rating_count: number;
+      /**
+       * Page
+       * @default 1
+       */
+      page: number;
+      /**
+       * Page Size
+       * @default 10
+       */
+      page_size: number;
     };
     /**
      * MentorProfileDTO
@@ -1401,6 +1595,7 @@ export interface components {
       have_skill?: string[] | null;
       /** Have Topic */
       have_topic?: string[] | null;
+      stats?: components['schemas']['MentorStatsVO'] | null;
     };
     /** MentorScheduleDTO */
     MentorScheduleDTO: {
@@ -1424,6 +1619,24 @@ export interface components {
       /** Timeslots */
       timeslots?: components['schemas']['TimeSlotDTO'][];
     };
+    /**
+     * MentorStatsVO
+     * @description Mentor rating summary: 已完成 N 場 1-on-1 ｜ ⭐ X.X / 10（N 則評價）.
+     */
+    MentorStatsVO: {
+      /**
+       * Completed Meeting Count
+       * @default 0
+       */
+      completed_meeting_count: number;
+      /**
+       * Total Rating Count
+       * @default 0
+       */
+      total_rating_count: number;
+      /** Rating Average */
+      rating_average?: number | null;
+    };
     /** NotificationListVO */
     NotificationListVO: {
       /** Notifications */
@@ -1445,6 +1658,24 @@ export interface components {
       created_at: number;
       /** Read At */
       read_at: number | null;
+    };
+    /**
+     * PendingFeedbackVO
+     * @description An ended meeting the caller has not answered yet.
+     */
+    PendingFeedbackVO: {
+      /** Reservation Id */
+      reservation_id: number;
+      /**
+       * Role
+       * @enum {string}
+       */
+      role: 'MENTEE' | 'MENTOR';
+      /** Dtstart */
+      dtstart: number;
+      /** Dtend */
+      dtend: number;
+      counterpart: components['schemas']['FeedbackCounterpartVO'];
     };
     /** PreviousReserveRef */
     PreviousReserveRef: {
@@ -1553,6 +1784,17 @@ export interface components {
        */
       language: string | null;
     };
+    /** PublicFeedbackVO */
+    PublicFeedbackVO: {
+      /** Author Name */
+      author_name: string;
+      /** Rating */
+      rating: number;
+      /** Content */
+      content: string;
+      /** Created At */
+      created_at: number;
+    };
     /** RUserInfoVO */
     RUserInfoVO: {
       /** User Id */
@@ -1581,6 +1823,26 @@ export interface components {
       role?: ('MENTOR' | 'MENTEE') | null;
       /** Status */
       status?: ('PENDING' | 'ACCEPT' | 'REJECT') | null;
+    };
+    /** RatingDTO */
+    RatingDTO: {
+      /** Rating */
+      rating: number;
+      /** Content */
+      content?: string | null;
+    };
+    /** RatingVO */
+    RatingVO: {
+      /** Rating */
+      rating: number;
+      /** Content */
+      content: string;
+      /** Created At */
+      created_at: number;
+      /** Updated At */
+      updated_at: number;
+      /** Is Public */
+      is_public: boolean;
     };
     /** ReservationDTO */
     ReservationDTO: {
@@ -1614,6 +1876,36 @@ export interface components {
       /** Messages */
       messages?: components['schemas']['ReservationMessageDTO'][] | null;
       previous_reserve?: components['schemas']['PreviousReserveRef'] | null;
+    };
+    /**
+     * ReservationFeedbackDetailVO
+     * @description One reservation's feedback block, read from a notification or email link.
+     */
+    ReservationFeedbackDetailVO: {
+      /** Reservation Id */
+      reservation_id: number;
+      /**
+       * Role
+       * @enum {string}
+       */
+      role: 'MENTEE' | 'MENTOR';
+      /** Dtstart */
+      dtstart: number;
+      /** Dtend */
+      dtend: number;
+      counterpart: components['schemas']['FeedbackCounterpartVO'];
+      feedback: components['schemas']['ReservationFeedbackVO'];
+    };
+    /**
+     * ReservationFeedbackVO
+     * @description The viewer's feedback block on a reservation card.
+     */
+    ReservationFeedbackVO: {
+      /** Meeting Happened */
+      meeting_happened?: boolean | null;
+      rating?: components['schemas']['ReservationRatingVO'] | null;
+      /** Next Step */
+      next_step?: 'ANSWER' | null;
     };
     /** ReservationInfoListVO */
     ReservationInfoListVO: {
@@ -1651,6 +1943,7 @@ export interface components {
       participant: components['schemas']['RUserInfoVO'];
       /** Cancelled By */
       cancelled_by?: ('MENTOR' | 'MENTEE' | 'SYSTEM') | null;
+      feedback?: components['schemas']['ReservationFeedbackVO'];
     };
     /** ReservationMessageDTO */
     ReservationMessageDTO: {
@@ -1667,6 +1960,24 @@ export interface components {
       content: string;
       /** Role */
       role?: ('MENTOR' | 'MENTEE') | null;
+    };
+    /** ReservationRatingVO */
+    ReservationRatingVO: {
+      /** Rating */
+      rating: number;
+      /** Content */
+      content: string;
+      /** Created At */
+      created_at: number;
+      /** Updated At */
+      updated_at: number;
+      /** Author Name */
+      author_name?: string | null;
+      /**
+       * Is Public
+       * @default true
+       */
+      is_public: boolean;
     };
     /** ReservationVO */
     ReservationVO: {
@@ -1798,6 +2109,7 @@ export interface components {
       updated_at: string | null;
       /** Views */
       views: number | null;
+      stats?: components['schemas']['MentorStatsVO'] | null;
     };
     /**
      * SeniorityLevel
@@ -2664,6 +2976,46 @@ export interface operations {
       };
     };
   };
+  list_mentor_feedback_api_v1_mentors__user_id__feedback_get: {
+    parameters: {
+      query?: {
+        page?: number;
+      };
+      header?: never;
+      path: {
+        user_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiResponse_MentorFeedbackPageVO_'];
+        };
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
   get_countries_api_v1_users__language__countries_get: {
     parameters: {
       query?: never;
@@ -2982,6 +3334,169 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['ApiResponse_ReservationVO_'];
+        };
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  get_reservation_feedback_api_v1_users__user_id__reservations__reservation_id__feedback_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user_id: number;
+        reservation_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiResponse_ReservationFeedbackDetailVO_'];
+        };
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  update_feedback_api_v1_users__user_id__reservations__reservation_id__feedback_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user_id: number;
+        reservation_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RatingDTO'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiResponse_RatingVO_'];
+        };
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  submit_feedback_api_v1_users__user_id__reservations__reservation_id__feedback_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user_id: number;
+        reservation_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['FeedbackFormDTO'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiResponse_FeedbackSubmissionVO_'];
+        };
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  list_pending_feedback_api_v1_users__user_id__reservations_pending_feedback_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiResponse_list_PendingFeedbackVO__'];
         };
       };
       /** @description Not found */
