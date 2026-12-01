@@ -1,0 +1,157 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import type { Meta, StoryObj } from '@storybook/nextjs';
+import { useForm } from 'react-hook-form';
+
+import {
+  createProfileFormSchema,
+  defaultValues,
+  type ProfileFormValues,
+} from '@/schemas/profileSchema';
+import type { Category } from '@/types/category';
+
+import { MentorOnboardingWizard } from './MentorOnboardingWizard';
+
+const meta: Meta<typeof MentorOnboardingWizard> = {
+  title: '業務模組元件/個人檔案(Profile)/MentorOnboardingWizard',
+  component: MentorOnboardingWizard,
+  tags: ['autodocs'],
+  parameters: { layout: 'fullscreen' },
+};
+
+export default meta;
+type Story = StoryObj<typeof MentorOnboardingWizard>;
+
+const industries = [
+  { subject: '軟體及網路相關業', subject_group: 'software' },
+  { subject: '設計及創意相關業', subject_group: 'design' },
+];
+const locations = [
+  { value: 'TWN', text: '臺灣' },
+  { value: 'CAN', text: '加拿大' },
+];
+const haveTopicCategories: Category[] = [
+  {
+    key: 'career',
+    label: '職涯發展',
+    options: [
+      { value: 'resume_review', label: '履歷健檢' },
+      { value: 'mock_interview', label: '模擬面試' },
+      { value: 'career_planning', label: '職涯規劃' },
+    ],
+  },
+];
+const haveSkillCategories: Category[] = [
+  {
+    key: 'frontend',
+    label: '前端',
+    options: [
+      { value: 'react', label: 'React' },
+      { value: 'typescript', label: 'TypeScript' },
+    ],
+  },
+];
+
+const filledValues: Partial<ProfileFormValues> = {
+  name: 'Jack',
+  avatar: 'https://i.pravatar.cc/240?img=12',
+  agreed_guidelines: true,
+  location: 'TWN',
+  years_of_experience: 'THREE_TO_FIVE_YEARS',
+  industry: 'software',
+  about: '目前在加拿大擔任軟體工程師，可以協助履歷與轉職規劃。',
+  have_topic: ['resume_review'],
+  have_skill: ['react'],
+  links: {
+    ...defaultValues.links,
+    linkedin: 'https://www.linkedin.com/in/jack',
+  },
+};
+
+function WizardStory({
+  initialStepIndex = 0,
+  values,
+  isSaving = false,
+}: {
+  initialStepIndex?: number;
+  values?: Partial<ProfileFormValues>;
+  isSaving?: boolean;
+}) {
+  const form = useForm<ProfileFormValues>({
+    resolver: zodResolver(createProfileFormSchema(true, true)),
+    defaultValues: { ...defaultValues, is_mentor: true, ...values },
+  });
+  return (
+    <div className="bg-background-bottom min-h-screen">
+      <MentorOnboardingWizard
+        form={form}
+        locationOptions={locations.map((l) => ({
+          value: l.value,
+          label: l.text,
+        }))}
+        locations={locations}
+        industries={industries}
+        haveTopicCategories={haveTopicCategories}
+        haveSkillCategories={haveSkillCategories}
+
+        isSaving={isSaving}
+        onAvatarFileChange={() => {}}
+        onSubmit={() => console.log('submit', form.getValues())}
+        onExit={() => console.log('exit')}
+        initialStepIndex={initialStepIndex}
+      />
+    </div>
+  );
+}
+
+export const Step1Identity: Story = {
+  name: '第 1 步：身分資料（姓名＋LinkedIn）',
+  render: () => <WizardStory />,
+};
+
+export const Step1ValidationErrors: Story = {
+  name: '第 1 步：未填就按下一步',
+  render: () => <WizardStory />,
+  play: async ({ canvasElement }) => {
+    const button = Array.from(canvasElement.querySelectorAll('button')).find(
+      (b) => b.textContent?.includes('下一步')
+    );
+    button?.click();
+  },
+};
+
+export const Step2Basic: Story = {
+  name: '第 2 步：基本資料（真人頭像、導師規範）',
+  render: () => (
+    <WizardStory
+      initialStepIndex={1}
+      values={{ name: 'Jack', avatar: 'default_1' }}
+    />
+  ),
+};
+
+export const Step3Expertise: Story = {
+  name: '第 3 步：服務與專長',
+  render: () => <WizardStory initialStepIndex={2} values={filledValues} />,
+};
+
+export const Step4Work: Story = {
+  name: '第 4 步：工作經驗',
+  render: () => <WizardStory initialStepIndex={3} values={filledValues} />,
+};
+
+export const Step5Education: Story = {
+  name: '第 5 步：教育經歷',
+  render: () => <WizardStory initialStepIndex={4} values={filledValues} />,
+};
+
+export const Step6Links: Story = {
+  name: '第 6 步：個人連結（不重複詢問 LinkedIn）',
+  render: () => <WizardStory initialStepIndex={5} values={filledValues} />,
+};
+
+export const Saving: Story = {
+  name: '完成建立：送出中',
+  render: () => (
+    <WizardStory initialStepIndex={5} values={filledValues} isSaving />
+  ),
+};

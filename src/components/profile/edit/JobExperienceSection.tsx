@@ -1,6 +1,6 @@
 'use client';
 
-import { PlusIcon, TrashIcon } from '@radix-ui/react-icons';
+import { TrashIcon } from '@radix-ui/react-icons';
 import React from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 
@@ -31,7 +31,8 @@ import {
 } from '@/hooks/user/profile/useRepeatablePeriodSection';
 import type { ProfileFormValues } from '@/schemas/profileSchema';
 
-import { Section } from './Section';
+import { Section, SectionAddButton, SectionEmptyHint } from './Section';
+import { JOB_EXPERIENCE_SECTION_TITLE } from './sectionTitles';
 
 interface Props {
   industries: {
@@ -108,7 +109,7 @@ export const JobExperienceSection = ({
 
   return (
     <Section
-      title="工作經驗"
+      title={JOB_EXPERIENCE_SECTION_TITLE}
       required={isMentor}
       optional={!isMentor}
       subtitle={
@@ -116,11 +117,9 @@ export const JobExperienceSection = ({
       }
       variant="option-a"
     >
-      {isMentor && fields.length === 0 && (
-        <p className="text-text-tertiary mb-4 text-sm">
-          請新增至少一項工作經歷
-        </p>
-      )}
+      <SectionEmptyHint show={isMentor && fields.length === 0}>
+        請新增至少一項工作經歷
+      </SectionEmptyHint>
       {fields.map((field, index) => {
         const { handleStartYearChange, handleEndYearChange } =
           createPeriodChangeHandlers(index);
@@ -323,15 +322,7 @@ export const JobExperienceSection = ({
         );
       })}
 
-      <Button
-        type="button"
-        variant="ghost"
-        className="text-brand-500 rounded-full px-4 py-3 focus-visible:ring-offset-0"
-        onClick={addJob}
-      >
-        <PlusIcon className="mr-2 size-5" />
-        新增工作經驗
-      </Button>
+      <SectionAddButton onClick={addJob}>新增工作經驗</SectionAddButton>
       {(errors.work_experiences?.message ??
         errors.work_experiences?.root?.message) && (
         <p className="text-status-error-default mt-2 text-sm font-medium">

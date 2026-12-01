@@ -466,8 +466,51 @@ it('enforces agreed_guidelines === true during mentor onboarding (D-1, #961)', (
     ...mentorRequiredFields,
     avatar: 'https://example.com/real-photo.jpg',
     agreed_guidelines: true,
+    links: { ...baseData.links, linkedin: 'https://www.linkedin.com/in/jack' },
   });
   expect(passed.success).toBe(true);
+});
+
+describe('createProfileFormSchema LinkedIn requirement for first-time mentor creation (#992)', () => {
+  const mentorOnboardingData = {
+    ...baseData,
+    ...mentorRequiredFields,
+    avatar: 'https://example.com/real-photo.jpg',
+    agreed_guidelines: true,
+  };
+
+  it('requires a LinkedIn profile URL during mentor onboarding', () => {
+    const blocked = createProfileFormSchema(true, true).safeParse({
+      ...mentorOnboardingData,
+      links: { ...baseData.links, linkedin: '  ' },
+    });
+    expect(blocked.success).toBe(false);
+    const issue = blocked.error?.issues.find(
+      (i) => i.path[0] === 'links' && i.path[1] === 'linkedin'
+    );
+    expect(issue?.message).toBe('請填寫 LinkedIn 個人頁連結');
+  });
+
+  it('still rejects a non-LinkedIn host during mentor onboarding', () => {
+    const blocked = createProfileFormSchema(true, true).safeParse({
+      ...mentorOnboardingData,
+      links: { ...baseData.links, linkedin: 'https://example.com/jack' },
+    });
+    expect(blocked.success).toBe(false);
+    expect(
+      blocked.error?.issues.some(
+        (i) => i.path[0] === 'links' && i.path[1] === 'linkedin'
+      )
+    ).toBe(true);
+  });
+
+  it('keeps LinkedIn optional when an existing mentor edits their profile', () => {
+    const result = createProfileFormSchema(true, false).safeParse({
+      ...mentorOnboardingData,
+      links: { ...baseData.links, linkedin: '' },
+    });
+    expect(result.success).toBe(true);
+  });
 });
 
 describe('createProfileFormSchema onboarding mode (#836 / #970 / #980)', () => {

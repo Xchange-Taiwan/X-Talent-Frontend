@@ -11,11 +11,16 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { SOCIAL_PLATFORM_KEYS } from '@/lib/profile/socialLinks';
+import {
+  SOCIAL_PLATFORM_KEYS,
+  type SocialPlatformKey,
+} from '@/lib/profile/socialLinks';
+import { cn } from '@/lib/utils';
 import type { ProfileFormValues } from '@/schemas/profileSchema';
 
 import { platformLabelMap } from '../social-links/platformLabelMap';
-import { Section } from './Section';
+import { Section, useSectionLayout } from './Section';
+import { LINKS_SECTION_TITLE } from './sectionTitles';
 
 const SOCIAL_LINKS = SOCIAL_PLATFORM_KEYS.map((platform) => ({
   platform,
@@ -27,19 +32,43 @@ const SOCIAL_LINKS = SOCIAL_PLATFORM_KEYS.map((platform) => ({
 interface Props {
   id?: string;
   form: UseFormReturn<ProfileFormValues>;
+  /**
+   * Platforms collected elsewhere in the same flow (e.g. LinkedIn on step 1
+   * of the first-time mentor wizard, #992) so they are not asked twice.
+   */
+  excludePlatforms?: readonly SocialPlatformKey[];
 }
 
-export const LinksSection = ({ id = 'links', form }: Props) => {
+export const LinksSection = ({
+  id = 'links',
+  form,
+  excludePlatforms,
+}: Props) => {
+  // Inside a multi-step page, follow #984 v25 spacing (12/16px label to
+  // field, 24px between fields); the profile editor keeps its layout.
+  const { stacked } = useSectionLayout();
+  const visibleLinks = excludePlatforms?.length
+    ? SOCIAL_LINKS.filter(
+        ({ platform }) => !excludePlatforms.includes(platform)
+      )
+    : SOCIAL_LINKS;
+
   return (
-    <Section id={id} title="個人連結" optional variant="option-a">
-      <div className="grid grid-cols-1 gap-5">
-        {SOCIAL_LINKS.map(({ platform, label, placeholder, icon }) => (
+    <Section id={id} title={LINKS_SECTION_TITLE} optional variant="option-a">
+      <div className={cn('grid grid-cols-1', stacked ? 'gap-6' : 'gap-5')}>
+        {visibleLinks.map(({ platform, label, placeholder, icon }) => (
           <FormField
             key={platform}
             control={form.control}
             name={`links.${platform}`}
             render={({ field }) => (
-              <FormItem className="space-y-2">
+              <FormItem
+                className={
+                  stacked
+                    ? 'flex flex-col gap-3 space-y-0 sm:gap-4'
+                    : 'space-y-2'
+                }
+              >
                 <FormLabel className="text-text-primary text-sm font-medium">
                   {label}
                 </FormLabel>

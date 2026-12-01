@@ -1,8 +1,85 @@
-import React from 'react';
+import { PlusIcon } from '@radix-ui/react-icons';
+import React, { createContext, useContext } from 'react';
 
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 import { RequiredIndicator } from './RequiredIndicator';
+
+/**
+ * Lets a narrow parent (e.g. one page of a multi-step form, #992) render the
+ * existing `option-a` sections stacked (label above field, no divider) and
+ * drop a section title that only repeats the parent's own heading. Pages that
+ * do not provide this context keep the original two-column layout.
+ */
+export interface SectionLayoutOptions {
+  stacked?: boolean;
+  hiddenTitles?: readonly string[];
+}
+
+const SectionLayoutContext = createContext<SectionLayoutOptions>({});
+
+export const SectionLayoutProvider = SectionLayoutContext.Provider;
+
+/** Lets custom section-like layouts follow the same stacked mode. */
+export function useSectionLayout(): SectionLayoutOptions {
+  return useContext(SectionLayoutContext);
+}
+
+/**
+ * 「新增」 button of a repeatable section (work / education) inside a
+ * multi-step page, where it is often the page's only action: a full-width
+ * dashed tile, as in the 11/30 prototype.
+ */
+export const STACKED_ADD_BUTTON_CLASSES =
+  'border-brand-300 bg-brand-50 text-brand-700 hover:bg-brand-100 h-[52px] w-full justify-center rounded-2xl border border-dashed font-medium focus-visible:ring-offset-0';
+
+const DEFAULT_ADD_BUTTON_CLASSES =
+  'text-brand-500 rounded-full px-4 py-3 focus-visible:ring-offset-0';
+
+/**
+ * 「新增…」 button of a repeatable section (work / education). It follows
+ * the section layout: a full-width dashed tile in a multi-step page, the
+ * original ghost button in the profile editor.
+ */
+export function SectionAddButton({
+  onClick,
+  children,
+}: {
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  const { stacked } = useContext(SectionLayoutContext);
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      className={
+        stacked ? STACKED_ADD_BUTTON_CLASSES : DEFAULT_ADD_BUTTON_CLASSES
+      }
+      onClick={onClick}
+    >
+      <PlusIcon className="mr-2 size-5" />
+      {children}
+    </Button>
+  );
+}
+
+/**
+ * 「請新增至少一項…」 hint for an empty required repeatable section. Hidden
+ * in a multi-step page, where the section subtitle already says it.
+ */
+export function SectionEmptyHint({
+  show,
+  children,
+}: {
+  show: boolean;
+  children: React.ReactNode;
+}) {
+  const { stacked } = useContext(SectionLayoutContext);
+  if (!show || stacked) return null;
+  return <p className="text-text-tertiary mb-4 text-sm">{children}</p>;
+}
 
 //--------------------------------------------------
 // 🧩 Section Wrapper (Two-column default & Card variant)
@@ -37,14 +114,13 @@ export const Section = ({
   dataTestId,
   className,
 }: SectionProps) => {
+  const layout = useContext(SectionLayoutContext);
   const renderTitleContent = () => (
     <>
       {requiredPosition === 'prefix' && <RequiredIndicator show={required} />}
       {title}
-      {requiredPosition === 'suffix' && required && (
-        <span className="text-status-error-default ml-1" aria-hidden="true">
-          *
-        </span>
+      {requiredPosition === 'suffix' && (
+        <RequiredIndicator show={required} position="suffix" />
       )}
       {!required && optional && (
         <span className="text-text-tertiary ml-2 text-xs font-normal">
@@ -61,14 +137,31 @@ export const Section = ({
         data-testid={dataTestId}
         className={cn('min-w-0', className)}
       >
-        <div className="mb-2 flex items-center justify-between gap-2">
+        {/*
+          Stacked (multi-step) layout follows #984 v25: 12px from label to
+          field on mobile, 16px on desktop. The default layout is unchanged.
+        */}
+        <div
+          className={cn(
+            'flex items-center justify-between gap-2',
+            !layout.stacked && 'mb-2',
+            layout.stacked && (subtitle ? 'mb-1' : 'mb-3 sm:mb-4')
+          )}
+        >
           <p className="text-text-primary text-sm font-bold">
             {renderTitleContent()}
           </p>
           {headerAction}
         </div>
         {subtitle && (
-          <p className="text-text-tertiary mb-2 text-xs">{subtitle}</p>
+          <p
+            className={cn(
+              'text-text-tertiary text-xs',
+              layout.stacked ? 'mb-3 sm:mb-4' : 'mb-2'
+            )}
+          >
+            {subtitle}
+          </p>
         )}
         {children}
       </div>
@@ -98,6 +191,47 @@ export const Section = ({
         </div>
         {children}
       </section>
+    );
+  }
+
+  if (variant === 'option-a' && layout.stacked) {
+    const hideTitle =
+      typeof title === 'string' &&
+      Boolean(layout.hiddenTitles?.includes(title));
+    const showHeader = !hideTitle || Boolean(subtitle);
+    return (
+      <div
+        id={id}
+        data-testid={dataTestId}
+        data-layout="stacked"
+        className={cn('flex flex-col gap-3 sm:gap-4', className)}
+      >
+        {showHeader && (
+          <div>
+            {!hideTitle && (
+              <p className="text-text-primary text-sm font-bold">
+                {renderTitleContent()}
+              </p>
+            )}
+            {subtitle && (
+              <p
+                className={cn(
+                  'text-text-tertiary text-xs leading-relaxed',
+                  !hideTitle && 'mt-1.5'
+                )}
+              >
+                {subtitle}
+              </p>
+            )}
+          </div>
+        )}
+        <div className="min-w-0">
+          {children}
+          {headerAction && (
+            <div className="mt-1.5 flex justify-end">{headerAction}</div>
+          )}
+        </div>
+      </div>
     );
   }
 
