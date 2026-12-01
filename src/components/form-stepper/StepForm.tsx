@@ -21,6 +21,12 @@ export interface StepFormController {
   handlePrev: () => void;
   isFinalizing: boolean;
   canGoBack: boolean;
+  /**
+   * True while the controller is about to focus and reveal an invalid field
+   * on the step it just jumped back to; the shell then leaves scroll/focus
+   * to the controller for that step change.
+   */
+  hasPendingFieldReveal?: () => boolean;
 }
 
 export interface StepFormProps<TValues extends FieldValues> {
@@ -52,8 +58,14 @@ export function StepForm<TValues extends FieldValues>({
   greeting,
   isSubmitting,
 }: StepFormProps<TValues>) {
-  const { stepper, handleNext, handlePrev, isFinalizing, canGoBack } =
-    controller;
+  const {
+    stepper,
+    handleNext,
+    handlePrev,
+    isFinalizing,
+    canGoBack,
+    hasPendingFieldReveal,
+  } = controller;
   const { currentIndex, currentStep } = stepper;
 
   const sectionLayout = useMemo(
@@ -82,6 +94,7 @@ export function StepForm<TValues extends FieldValues>({
           isSubmitting={isSubmitting}
           prevDisabled={isFinalizing}
           showPrev={canGoBack}
+          isStepChangeHandledByCaller={hasPendingFieldReveal}
         >
           <SectionLayoutProvider value={sectionLayout}>
             {children}

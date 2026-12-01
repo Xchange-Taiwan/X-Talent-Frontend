@@ -4,9 +4,8 @@ import { Loader2 } from 'lucide-react';
 import { type ReactNode, useEffect, useRef } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { revealBelowHeader } from '@/lib/ui/scrollBelowHeader';
 import { cn } from '@/lib/utils';
-
-import { revealBelowHeader } from './scrollBelowHeader';
 
 export interface StepFormShellStep {
   id: string;
@@ -29,6 +28,13 @@ export interface StepFormShellProps {
   prevDisabled?: boolean;
   /** Hide 上一步 (e.g. the first page of a flow with nothing to go back to). */
   showPrev?: boolean;
+  /**
+   * Asked on every step change. Return true when the caller moves focus and
+   * scrolls itself for this change (e.g. 完成建立 jumping back to an invalid
+   * field), so the shell skips its card reveal and title focus instead of
+   * racing the caller's scroll.
+   */
+  isStepChangeHandledByCaller?: () => boolean;
   className?: string;
 }
 
@@ -51,6 +57,7 @@ export function StepFormShell({
   isSubmitting = false,
   prevDisabled = false,
   showPrev = true,
+  isStepChangeHandledByCaller,
   className,
 }: StepFormShellProps) {
   const total = steps.length;
@@ -71,8 +78,10 @@ export function StepFormShell({
       isFirstRender.current = false;
       return;
     }
+    if (isStepChangeHandledByCaller?.()) return;
     revealBelowHeader(cardRef.current);
     headingRef.current?.focus({ preventScroll: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run per step change only
   }, [currentIndex]);
 
   return (

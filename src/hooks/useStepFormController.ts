@@ -3,36 +3,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FieldPath, FieldValues, UseFormReturn } from 'react-hook-form';
 
-import { revealBelowHeader } from '@/components/form-stepper/scrollBelowHeader';
+import { findFieldFocusTarget } from '@/lib/ui/focusTarget';
+import { revealBelowHeader } from '@/lib/ui/scrollBelowHeader';
 
 import { type StepDefinition, useStepForm } from './useStepForm';
-
-const FOCUSABLE_SELECTOR = [
-  'input:not([type="hidden"])',
-  'select',
-  'textarea',
-  'button',
-  '[tabindex]',
-]
-  .map(
-    (selector) =>
-      `${selector}:not([disabled]):not([tabindex="-1"]):not([aria-hidden="true"])`
-  )
-  .join(', ');
-
-/**
- * The control to focus inside a field wrapper: the one marked invalid
- * (e.g. a select trigger with aria-invalid="true"), else the first focusable
- * control. Radix Select's hidden native <select> is skipped (aria-hidden).
- */
-export function findFieldFocusTarget(wrapper: HTMLElement): HTMLElement | null {
-  if (wrapper.matches(FOCUSABLE_SELECTOR)) return wrapper;
-  return (
-    wrapper.querySelector<HTMLElement>(
-      `[aria-invalid="true"]:not([disabled]):not([aria-hidden="true"])`
-    ) ?? wrapper.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)
-  );
-}
 
 /** Default mapping from a form path to the DOM id of its wrapper. */
 export function fieldPathToDomId(field: string): string {
@@ -110,21 +84,40 @@ export function useStepFormController<TValues extends FieldValues>({
    * Focus the field's control without the browser's own scroll (which would
    * leave it under the fixed header), then scroll its wrapper (label
    * included) to just below header + banner + gap when it is not already
-   * fully visible.
+   * fully visible. `force` always scrolls (used after jumping back to
+   * another step, where the pre-jump viewport says nothing about the new
+   * page).
    */
-  const scrollToElement = (field: string) => {
+  const scrollToElement = (field: string, force = false) => {
     if (typeof document === 'undefined') return;
     const wrapper = document.getElementById(getFieldElementId(field));
     if (!wrapper) return;
     findFieldFocusTarget(wrapper)?.focus({ preventScroll: true });
-    revealBelowHeader(wrapper, { wholeElement: true });
+    revealBelowHeader(wrapper, { wholeElement: true, force });
   };
+
+  // Read by StepFormShell during the same commit as the step change (child
+  // effects run before this hook's effect clears the ref), so the shell skips
+  // its own card reveal + title focus and this field reveal wins (#1003).
+  const hasPendingFieldReveal = () => pendingScrollFieldRef.current !== null;
 
   useEffect(() => {
     const field = pendingScrollFieldRef.current;
     if (!field || typeof window === 'undefined') return undefined;
     pendingScrollFieldRef.current = null;
-    const frame = window.requestAnimationFrame(() => scrollToElement(field));
+    // The step's fields only just mounted. Their errors were set while they
+    // were not rendered, so react-hook-form's formState snapshot can lack
+    // them (no message, aria-invalid="false"). Re-emit each leaf error so the
+    // field renders its error before it is focused.
+    for (const name of steps[currentIndex]?.fields ?? []) {
+      const { error } = form.getFieldState(name);
+      if (error?.message) {
+        form.setError(name, { type: error.type, message: error.message });
+      }
+    }
+    const frame = window.requestAnimationFrame(() =>
+      scrollToElement(field, true)
+    );
     return () => window.cancelAnimationFrame(frame);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run per step change only
   }, [currentIndex]);
@@ -198,5 +191,6 @@ export function useStepFormController<TValues extends FieldValues>({
     isFinalizing,
     /** Whether 上一步 should be shown on the current step. */
     canGoBack: !isFirstStep || Boolean(onExit),
+    hasPendingFieldReveal,
   };
 }

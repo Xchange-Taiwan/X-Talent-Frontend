@@ -6,6 +6,10 @@
 @layer base {
   :root {
     color-scheme: light;
+    /* Fixed site header height (Header.tsx h-[70px]). Read by
+       src/lib/ui/scrollBelowHeader.ts to keep scrolled content clear of
+       the header (#1003). */
+    --header-height: 70px;
     --background: var(--color-background-white);
     --foreground: var(--color-text-primary);
 

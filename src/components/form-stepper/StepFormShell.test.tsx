@@ -378,6 +378,38 @@ describe('StepFormShell', () => {
       expect(scrollTo).not.toHaveBeenCalled();
     });
 
+    it('leaves scroll and focus to the caller when it owns this step change (jump back to an invalid field)', () => {
+      mockCardTop(-500);
+      const ownsScroll = vi.fn(() => true);
+      const { rerender } = render(
+        <StepFormShell
+          steps={steps}
+          currentIndex={2}
+          onPrev={vi.fn()}
+          onNext={vi.fn()}
+          isStepChangeHandledByCaller={ownsScroll}
+        >
+          <p>content</p>
+        </StepFormShell>
+      );
+      rerender(
+        <StepFormShell
+          steps={steps}
+          currentIndex={0}
+          onPrev={vi.fn()}
+          onNext={vi.fn()}
+          isStepChangeHandledByCaller={ownsScroll}
+        >
+          <p>content</p>
+        </StepFormShell>
+      );
+      expect(ownsScroll).toHaveBeenCalled();
+      expect(scrollTo).not.toHaveBeenCalled();
+      expect(
+        screen.getByRole('heading', { level: 2, name: '身分資料' })
+      ).not.toHaveFocus();
+    });
+
     it('moves focus to the new step title without letting the browser scroll', () => {
       mockCardTop(-500);
       const focusSpy = vi.spyOn(HTMLElement.prototype, 'focus');

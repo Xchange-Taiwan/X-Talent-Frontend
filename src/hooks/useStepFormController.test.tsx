@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
+import { StepForm } from '@/components/form-stepper/StepForm';
 import { SelectField, TextField } from '@/components/profile/edit/Fields';
 import { Form } from '@/components/ui/form';
 
@@ -134,5 +135,123 @@ describe('useStepFormController: failed 下一步 (#1005)', () => {
 
     await waitFor(() => expect(screen.getByRole('combobox')).toHaveFocus());
     expect(scrollTo).not.toHaveBeenCalled();
+  });
+});
+
+// The final 完成建立 validates every step and jumps back to the first one with
+// an error. StepFormShell (heading focus + card reveal on step change) and
+// the controller (field focus + reveal) must not race: the field wins.
+const JUMP_STEPS: readonly StepDefinition<Values>[] = [
+  { id: 'career', title: '職涯背景', fields: ['years'] },
+  { id: 'profile', title: '個人資料', fields: ['name'] },
+];
+
+function JumpBackHarness({ onSubmit }: { onSubmit: () => void }) {
+  const form = useForm<Values>({
+    resolver: zodResolver(schema),
+    defaultValues: { name: 'Jack', years: '' },
+  });
+  const controller = useStepFormController({
+    form,
+    steps: JUMP_STEPS,
+    initialIndex: 1,
+    isSaving: false,
+    onSubmit,
+  });
+  const { currentStep } = controller.stepper;
+  return (
+    <StepForm
+      form={form}
+      controller={controller}
+      steps={JUMP_STEPS}
+      isSubmitting={false}
+    >
+      {currentStep.id === 'career' ? (
+        <div id="years">
+          <SelectField
+            form={form}
+            name="years"
+            placeholder="請選擇年資"
+            options={[{ value: 'ONE', label: '1 年以下' }]}
+          />
+        </div>
+      ) : (
+        <div id="name">
+          <TextField control={form.control} name="name" />
+        </div>
+      )}
+    </StepForm>
+  );
+}
+
+describe('useStepFormController: 完成建立 jumps back to an invalid step (#1003, #1005)', () => {
+  let scrollTo: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    scrollTo = vi.fn();
+    window.scrollTo = scrollTo as unknown as typeof window.scrollTo;
+    Object.defineProperty(window, 'scrollY', {
+      configurable: true,
+      value: 1200,
+    });
+    Object.defineProperty(window, 'innerHeight', {
+      configurable: true,
+      value: 800,
+    });
+    document.documentElement.style.setProperty('--banner-height', '40px');
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    document.documentElement.style.removeProperty('--banner-height');
+  });
+
+  it('focuses the invalid field (not the step title) and the last scroll targets that field, even when it was visible in the old viewport', async () => {
+    // The card top sits under the header (would trigger the card reveal) and
+    // the field is "visible" in the pre-jump viewport (would be skipped by a
+    // plain visibility check).
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: Element) {
+        const top =
+          this.id === 'years'
+            ? 300
+            : (this as HTMLElement).dataset?.testid === 'step-form-card'
+              ? -400
+              : 0;
+        return {
+          top,
+          bottom: top + 60,
+          left: 0,
+          right: 0,
+          width: 0,
+          height: 60,
+          x: 0,
+          y: top,
+          toJSON: () => ({}),
+        } as DOMRect;
+      }
+    );
+    const onSubmit = vi.fn();
+    render(<JumpBackHarness onSubmit={onSubmit} />);
+
+    fireEvent.click(screen.getByRole('button', { name: '完成建立' }));
+
+    expect(
+      await screen.findByRole('heading', { level: 2, name: '職涯背景' })
+    ).toBeInTheDocument();
+    const trigger = screen.getByRole('combobox');
+    await waitFor(() => expect(trigger).toHaveFocus());
+    expect(trigger).toHaveAttribute('aria-invalid', 'true');
+    expect(
+      screen.getByRole('heading', { level: 2, name: '職涯背景' })
+    ).not.toHaveFocus();
+    expect(scrollTo).toHaveBeenLastCalledWith(
+      expect.objectContaining({ top: 1200 + 300 - (70 + 40 + 16) })
+    );
+    // The step change's card reveal is skipped: the controller owns the scroll.
+    expect(scrollTo).not.toHaveBeenCalledWith(
+      expect.objectContaining({ top: 1200 - 400 - (70 + 40 + 16) })
+    );
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 });

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   computeScrollTop,
-  FIXED_HEADER_HEIGHT_PX,
+  DEFAULT_HEADER_HEIGHT_PX,
   getFixedHeaderBottom,
   getScrollOffset,
   revealBelowHeader,
@@ -60,10 +60,11 @@ describe('scrollBelowHeader (#1003)', () => {
 
   afterEach(() => {
     document.documentElement.style.removeProperty('--banner-height');
+    document.documentElement.style.removeProperty('--header-height');
   });
 
   it('uses the 70px header plus a 16px gap when there is no banner', () => {
-    expect(FIXED_HEADER_HEIGHT_PX).toBe(70);
+    expect(DEFAULT_HEADER_HEIGHT_PX).toBe(70);
     expect(SCROLL_GAP_PX).toBe(16);
     expect(getFixedHeaderBottom()).toBe(70);
     expect(getScrollOffset()).toBe(86);
@@ -73,6 +74,13 @@ describe('scrollBelowHeader (#1003)', () => {
     document.documentElement.style.setProperty('--banner-height', '48px');
     expect(getFixedHeaderBottom()).toBe(118);
     expect(getScrollOffset()).toBe(134);
+  });
+
+  it('reads the header height from --header-height (falls back to 70px)', () => {
+    document.documentElement.style.setProperty('--header-height', '64px');
+    expect(getFixedHeaderBottom()).toBe(64);
+    document.documentElement.style.setProperty('--header-height', 'auto');
+    expect(getFixedHeaderBottom()).toBe(70);
   });
 
   it('treats a missing or invalid --banner-height as 0', () => {
@@ -130,6 +138,18 @@ describe('scrollBelowHeader (#1003)', () => {
       ).toBeNull();
     });
 
+    it('with force, scrolls even when the element is already visible', () => {
+      expect(
+        computeScrollTop({
+          ...base,
+          elementTop: 300,
+          elementBottom: 360,
+          viewportHeight: 800,
+          force: true,
+        })
+      ).toBe(1000 + 300 - 86);
+    });
+
     it('never returns a negative scroll position', () => {
       expect(
         computeScrollTop({
@@ -175,6 +195,14 @@ describe('scrollBelowHeader (#1003)', () => {
       expect(revealBelowHeader(el, { wholeElement: true })).toBe(true);
       expect(window.scrollTo).toHaveBeenCalledWith({
         top: 1000 + 750 - 86,
+        behavior: 'smooth',
+      });
+    });
+
+    it('force: scrolls a visible element to just below the header', () => {
+      expect(revealBelowHeader(elementAt(300), { force: true })).toBe(true);
+      expect(window.scrollTo).toHaveBeenCalledWith({
+        top: 1000 + 300 - 86,
         behavior: 'smooth',
       });
     });
