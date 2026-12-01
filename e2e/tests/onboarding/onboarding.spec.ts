@@ -323,6 +323,15 @@ test('complete the 4-step Mentee onboarding → saves default_1 avatar & two pos
   await expect(
     page.getByRole('button', { name: '開始尋找導師' })
   ).toBeVisible();
+  // #1004: the card opens on its back face and flips to the front after
+  // ~0.5s; wait for the intro to finish so a click can't land inside it.
+  await expect(
+    page.getByRole('button', { name: '顯示學員小卡背面' })
+  ).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByTestId('mentee-card-front')).toHaveAttribute(
+    'aria-hidden',
+    'false'
+  );
 
   await captureEvidence(page, 'mentee-onboarding-completed-card', {
     fullPage: true,

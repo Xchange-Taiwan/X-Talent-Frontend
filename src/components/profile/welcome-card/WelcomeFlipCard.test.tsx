@@ -50,6 +50,38 @@ function mockReducedMotion(reduce: boolean) {
     }) as unknown as MediaQueryList;
 }
 
+/**
+ * matchMedia whose reduced-motion answer can change at runtime and notifies
+ * `change` listeners, like a user toggling the OS setting mid-session.
+ */
+function mockSwitchableReducedMotion() {
+  let reduce = false;
+  const listeners = new Set<() => void>();
+  window.matchMedia = (query: string) =>
+    ({
+      get matches() {
+        return reduce && query.includes('prefers-reduced-motion: reduce');
+      },
+      media: query,
+      onchange: null,
+      addEventListener: (_type: string, listener: () => void) =>
+        listeners.add(listener),
+      removeEventListener: (_type: string, listener: () => void) =>
+        listeners.delete(listener),
+      addListener() {},
+      removeListener() {},
+      dispatchEvent: () => false,
+    }) as unknown as MediaQueryList;
+  return {
+    setReduce(next: boolean) {
+      reduce = next;
+      act(() => {
+        listeners.forEach((listener) => listener());
+      });
+    },
+  };
+}
+
 function renderCard(
   props: Partial<React.ComponentProps<typeof WelcomeFlipCard>> = {}
 ) {
@@ -231,6 +263,92 @@ describe('WelcomeFlipCard motion (#1004)', () => {
       'aria-hidden',
       'false'
     );
+  });
+
+  it('reverses when clicked again mid-flip and still settles back to 2D', () => {
+    mockReducedMotion(false);
+    renderCard({ playIntro: false });
+    const flip = screen.getByTestId('mentor-welcome-flip-card');
+    const rotator = screen.getByTestId('mentor-card-rotator');
+
+    fireEvent.click(flip);
+    expect(flip).toHaveAttribute('aria-pressed', 'true');
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    expect(rotator.className).toContain('[transform-style:preserve-3d]');
+
+    fireEvent.click(flip);
+    expect(flip).toHaveAttribute('aria-pressed', 'false');
+    // Still turning (now back towards the front) inside the 3D context.
+    expect(rotator.className).toContain('[transform-style:preserve-3d]');
+    expect(rotator.className).toContain(
+      '[transform:rotateY(0deg)_rotate(-1.5deg)_translateY(0px)]'
+    );
+
+    act(() => {
+      vi.advanceTimersByTime(WELCOME_CARD_FLIP_DURATION_MS + 100);
+    });
+    expect(rotator.className).not.toContain('preserve-3d');
+    expect(screen.getByTestId('mentor-card-front')).toHaveAttribute(
+      'aria-hidden',
+      'false'
+    );
+  });
+
+  it('ignores transitionend bubbling up from a child (e.g. 編輯資料 hover)', () => {
+    mockReducedMotion(false);
+    renderCard({ playIntro: false, onEditProfile: vi.fn() });
+    const flip = screen.getByTestId('mentor-welcome-flip-card');
+    const rotator = screen.getByTestId('mentor-card-rotator');
+    const edit = screen.getByRole('button', { name: '編輯資料' });
+
+    fireEvent.click(flip);
+    expect(rotator.className).toContain('[transform-style:preserve-3d]');
+
+    fireEvent.transitionEnd(edit, { propertyName: 'background-color' });
+    expect(rotator.className).toContain('[transform-style:preserve-3d]');
+
+    fireEvent.transitionEnd(rotator, { propertyName: 'transform' });
+    expect(rotator.className).not.toContain('preserve-3d');
+  });
+
+  it('jumps to the front and cancels the intro when reduced motion is switched on mid-intro', () => {
+    const media = mockSwitchableReducedMotion();
+    renderCard();
+    const flip = screen.getByTestId('mentor-welcome-flip-card');
+    const rotator = screen.getByTestId('mentor-card-rotator');
+    expect(flip).toHaveAttribute('aria-pressed', 'true');
+
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+    media.setReduce(true);
+    expect(flip).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByTestId('mentor-card-front')).toHaveAttribute(
+      'aria-hidden',
+      'false'
+    );
+    expect(rotator.className).not.toContain('preserve-3d');
+
+    act(() => {
+      vi.advanceTimersByTime(3000);
+    });
+    expect(flip).toHaveAttribute('aria-pressed', 'false');
+    expect(rotator.className).not.toContain('preserve-3d');
+  });
+
+  it('drops out of a running 3D flip when reduced motion is switched on', () => {
+    const media = mockSwitchableReducedMotion();
+    renderCard({ playIntro: false });
+    const flip = screen.getByTestId('mentor-welcome-flip-card');
+    const rotator = screen.getByTestId('mentor-card-rotator');
+
+    fireEvent.click(flip);
+    expect(rotator.className).toContain('[transform-style:preserve-3d]');
+    media.setReduce(true);
+    expect(rotator.className).not.toContain('preserve-3d');
+    expect(flip).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('starts on the back face without an intro when defaultFlipped', () => {

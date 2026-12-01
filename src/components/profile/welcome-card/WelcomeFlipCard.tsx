@@ -2,27 +2,24 @@
 
 import { RotateCcw } from 'lucide-react';
 import Image, { type StaticImageData } from 'next/image';
-import React, {
-  type ReactNode,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
+import React, { type ReactNode } from 'react';
 
 import LogoImgUrl from '@/assets/logo.svg';
-import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { FOCUS_RING_NO_OFFSET_CLASSES } from '@/lib/ui/focusRing';
 import { cn } from '@/lib/utils';
 
+import {
+  useWelcomeFlipCardMotion,
+  type WelcomeFlipCardPhase,
+} from './useWelcomeFlipCardMotion';
+
+export {
+  WELCOME_CARD_FLIP_DURATION_MS,
+  WELCOME_CARD_INTRO_DELAY_MS,
+  type WelcomeFlipCardPhase,
+} from './useWelcomeFlipCardMotion';
+
 export type WelcomeFlipCardVariant = 'mentor' | 'mentee';
-
-/** How long the back face shows before the intro flips to the front. */
-export const WELCOME_CARD_INTRO_DELAY_MS = 500;
-/** Flip animation length (D-2 design: 0.95s). */
-export const WELCOME_CARD_FLIP_DURATION_MS = 950;
-
-const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
 /**
  * Tag chip shared by both cards (mentor skills, mentee interests):
@@ -68,16 +65,6 @@ const VARIANT_CONFIG: Readonly<
     nameClassName: '[overflow-wrap:anywhere]',
   },
 };
-
-/**
- * Flip lifecycle. The card only lives in a 3D rendering context while it
- * turns (`prepare` → `flipping`); at `rest` it is a plain 2D rotation so the
- * tilted text is rasterised crisply (#1004, option B).
- * - `prepare`: 3D start pose, no transition (committed for one style flush)
- * - `flipping`: 3D end pose with the 0.95s transition
- * - `settle`: back to the 2D pose, transition off for one style flush
- */
-export type WelcomeFlipCardPhase = 'rest' | 'prepare' | 'flipping' | 'settle';
 
 const FLIP_EASING = 'ease-[cubic-bezier(0.2,0.72,0.16,1)]';
 
@@ -189,77 +176,14 @@ export function WelcomeFlipCard({
 }: WelcomeFlipCardProps) {
   const config = VARIANT_CONFIG[variant];
   const maskAttr = config.maskPersonalData ? 'true' : undefined;
-  const prefersReducedMotion = useMediaQuery(REDUCED_MOTION_QUERY);
-
-  const [introPending, setIntroPending] = useState<boolean>(
-    () => playIntro && !defaultFlipped && !prefersReducedMotion
-  );
-  const [isFlipped, setIsFlipped] = useState<boolean>(
-    () => defaultFlipped || introPending
-  );
-  const [phase, setPhase] = useState<WelcomeFlipCardPhase>('rest');
-  const pendingFlipRef = useRef<boolean>(isFlipped);
-  const rotatorRef = useRef<HTMLDivElement>(null);
-
-  const startFlip = (next: boolean) => {
-    if (prefersReducedMotion) {
-      setPhase('rest');
-      setIsFlipped(next);
-      return;
-    }
-    if (phase === 'flipping') {
-      // Reverse mid-flight; the transition continues from the current pose.
-      setIsFlipped(next);
-      return;
-    }
-    pendingFlipRef.current = next;
-    setPhase('prepare');
-  };
-
-  const startFlipRef = useRef(startFlip);
-  useEffect(() => {
-    startFlipRef.current = startFlip;
-  });
-
-  // Intro: back face for ~0.5s, then flip to the front.
-  useEffect(() => {
-    if (!introPending) return;
-    if (prefersReducedMotion) {
-      // Hydrated before the media query resolved: go straight to the front.
-      setIntroPending(false);
-      setIsFlipped(false);
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      setIntroPending(false);
-      startFlipRef.current(false);
-    }, WELCOME_CARD_INTRO_DELAY_MS);
-    return () => window.clearTimeout(timer);
-  }, [introPending, prefersReducedMotion]);
-
-  // Each 3D/2D swap is committed for one style flush with transitions off,
-  // so the flip interpolates rotateY() function by function (not a matrix)
-  // and the hand-back to 2D happens between visually identical poses.
-  useLayoutEffect(() => {
-    if (phase !== 'prepare' && phase !== 'settle') return;
-    void rotatorRef.current?.getBoundingClientRect();
-    if (phase === 'prepare') {
-      setIsFlipped(pendingFlipRef.current);
-      setPhase('flipping');
-    } else {
-      setPhase('rest');
-    }
-  }, [phase]);
-
-  // Fallback when transitionend never fires (background tab, interrupted).
-  useEffect(() => {
-    if (phase !== 'flipping') return;
-    const timer = window.setTimeout(
-      () => setPhase('settle'),
-      WELCOME_CARD_FLIP_DURATION_MS + 50
-    );
-    return () => window.clearTimeout(timer);
-  }, [phase, isFlipped]);
+  const {
+    isFlipped,
+    phase,
+    introPending,
+    rotatorRef,
+    toggle,
+    onRotatorTransitionEnd,
+  } = useWelcomeFlipCardMotion({ defaultFlipped, playIntro });
 
   const motion = getWelcomeFlipCardMotionClasses({
     phase,
@@ -278,10 +202,7 @@ export function WelcomeFlipCard({
           data-testid={`${variant}-welcome-flip-card`}
           aria-pressed={isFlipped}
           aria-label={`顯示${config.roleLabel}小卡背面`}
-          onClick={() => {
-            setIntroPending(false);
-            startFlip(!isFlipped);
-          }}
+          onClick={toggle}
           className={cn(
             // Ring hugs the card edge (no offset), so the dark back face never
             // shows a white gap between card and ring; forced-colors mode drops
@@ -293,11 +214,7 @@ export function WelcomeFlipCard({
         <div
           ref={rotatorRef}
           data-testid={`${variant}-card-rotator`}
-          onTransitionEnd={(event) => {
-            if (event.target === event.currentTarget && phase === 'flipping') {
-              setPhase('settle');
-            }
-          }}
+          onTransitionEnd={onRotatorTransitionEnd}
           className={cn(
             'pointer-events-none relative z-10 w-full rounded-3xl text-left',
             motion.rotator

@@ -282,6 +282,70 @@ async function expectRingHugsCard(flip: Locator): Promise<void> {
   expect(visibleLayers[0]).not.toMatch(/rgb\(255, 255, 255\)/);
 }
 
+interface CardPose {
+  transformStyle: string;
+  /** `2d:<deg>` for a plain 2D matrix, otherwise the raw computed value. */
+  pose: string;
+}
+
+/** Computed pose of the welcome card's rotating layer (#1004). */
+async function readCardPose(layer: Locator): Promise<CardPose> {
+  return layer.evaluate((node) => {
+    const style = getComputedStyle(node);
+    const match = /^matrix\(([^)]+)\)$/.exec(style.transform);
+    if (!match) {
+      return { transformStyle: style.transformStyle, pose: style.transform };
+    }
+    const [a, b, c, d, tx, ty] = match[1].split(',').map(Number);
+    const isIdentity =
+      a === 1 && b === 0 && c === 0 && d === 1 && tx === 0 && ty === 0;
+    const degrees = Math.round(((Math.atan2(b, a) * 180) / Math.PI) * 10) / 10;
+    return {
+      transformStyle: style.transformStyle,
+      pose: isIdentity ? 'none' : `2d:${degrees}`,
+    };
+  });
+}
+
+/**
+ * #1004 blur fix (option B): once a flip has finished, the card rests on a
+ * plain 2D rotation (a `matrix(`, never `matrix3d(`) in a flat context.
+ */
+async function expectCardAtRest(layer: Locator, pose: string): Promise<void> {
+  await expect
+    .poll(() => readCardPose(layer), { timeout: 5_000 })
+    .toEqual({ transformStyle: 'flat', pose });
+}
+
+/** Records every aria-pressed value the welcome card goes through. */
+async function recordFlipStates(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const seen: string[] = [];
+    (
+      window as unknown as { __welcomeCardPressed: string[] }
+    ).__welcomeCardPressed = seen;
+    new MutationObserver(() => {
+      const value = document
+        .querySelector('[data-testid$="-welcome-flip-card"]')
+        ?.getAttribute('aria-pressed');
+      if (value && seen[seen.length - 1] !== value) seen.push(value);
+    }).observe(document, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['aria-pressed'],
+    });
+  });
+}
+
+async function readFlipStates(page: Page): Promise<string[]> {
+  return page.evaluate(
+    () =>
+      (window as unknown as { __welcomeCardPressed?: string[] })
+        .__welcomeCardPressed ?? []
+  );
+}
+
 async function mockDropdowns(page: Page): Promise<void> {
   await mockApiRoute(page, /\/v1\/users\/zh_TW\/tags\/catalog/, {
     body: MOCK_TAG_CATALOG,
@@ -608,6 +672,7 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
       }
     );
 
+    await recordFlipStates(page);
     await page.goto('/profile/card');
 
     await expect(
@@ -615,6 +680,13 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
     ).toBeVisible({
       timeout: 15_000,
     });
+    // #1004 intro: the card opens on its back face, flips to the front after
+    // ~0.5s and then rests on a plain 2D -1.5deg tilt.
+    const turningLayer = page.getByTestId('mentee-card-rotator');
+    await expect
+      .poll(() => readFlipStates(page), { timeout: 5_000 })
+      .toEqual(['true', 'false']);
+    await expectCardAtRest(turningLayer, '2d:-1.5');
     await expect(page.getByText('接下來，找一位導師聊聊吧。')).toBeVisible();
     await expect(
       page.getByRole('heading', { name: 'Test Mentee' })
@@ -661,18 +733,23 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
       forcedColors: 'none',
       reducedMotion: 'no-preference',
     });
-    // A mouse flip must not leave the card straightened: the resting tilt
-    // returns once the pointer leaves (only keyboard focus straightens it).
-    const turningLayer = front.locator('..');
+    // A mouse flip must not leave the card straightened: once the flip has
+    // finished and the pointer leaves, it rests on the 2D tilt again (only
+    // keyboard focus straightens it).
     await flip.click();
-    await flip.click();
+    await expect(flip).toHaveAttribute('aria-pressed', 'true');
+    // Move off the card so the hover lift doesn't straighten it.
     await page.mouse.move(0, 0);
-    await expect(turningLayer).toHaveCSS('rotate', '-1deg');
+    await expectCardAtRest(turningLayer, '2d:-1.5');
+    await flip.click();
+    await expect(flip).toHaveAttribute('aria-pressed', 'false');
+    await page.mouse.move(0, 0);
+    await expectCardAtRest(turningLayer, '2d:-1.5');
 
     await page.keyboard.press('Tab');
     await page.keyboard.press('Shift+Tab');
     await expect(flip).toBeFocused();
-    await expect(turningLayer).toHaveCSS('rotate', '0deg');
+    await expectCardAtRest(turningLayer, 'none');
     await expectRingHugsCard(flip);
     const focusFrame = flip.locator('../..');
     await focusFrame.evaluate((node) =>
@@ -714,6 +791,24 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
     await flip.press('Enter');
     await expect(flip).toHaveAttribute('aria-pressed', 'false');
     await expect(front).toBeVisible();
+
+    // #1004: with reduced motion the card opens straight on its front face:
+    // no intro flip, no tilt, no 3D context. (The synthetic user's SSR fetch
+    // returns null here, so the card mounts client-side with the real media
+    // query and never reports the back face.)
+    await page.emulateMedia({ forcedColors: 'none', reducedMotion: 'reduce' });
+    await page.reload();
+    await expect(
+      page.getByRole('heading', { name: '學員資料建立完成' })
+    ).toBeVisible({ timeout: 15_000 });
+    await expect(flip).toHaveAttribute('aria-pressed', 'false');
+    expect(await readFlipStates(page)).toEqual(['false']);
+    await expect(turningLayer).toHaveCSS('transform', 'none');
+    await expect(turningLayer).toHaveCSS('transform-style', 'flat');
+    await page.waitForTimeout(1_500);
+    expect(await readFlipStates(page)).toEqual(['false']);
+    await expect(turningLayer).toHaveCSS('transform', 'none');
+
     await page.emulateMedia({
       forcedColors: 'none',
       reducedMotion: 'no-preference',

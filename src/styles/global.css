@@ -50,6 +50,19 @@
       hsl(var(--color-mentor-hero-gradient-3)) 42%,
       hsl(var(--color-mentor-hero-gradient-4)) 100%
     );
+    /* Welcome flip card cover and back face (D-2, #1004). */
+    --bg-welcome-card-cover: linear-gradient(
+      120deg,
+      hsl(var(--color-welcome-card-cover-start)) 0%,
+      hsl(var(--color-welcome-card-cover-mid)) 58%,
+      hsl(var(--color-welcome-card-cover-end)) 100%
+    );
+    --bg-welcome-card-back: linear-gradient(
+      150deg,
+      hsl(var(--color-welcome-card-back-start)) 0%,
+      hsl(var(--color-welcome-card-back-mid)) 66%,
+      hsl(var(--color-welcome-card-back-end)) 100%
+    );
   }
 }
 

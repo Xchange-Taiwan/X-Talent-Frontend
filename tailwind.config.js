@@ -49,10 +49,8 @@ const theme = {
       'auth-card': 'var(--bg-auth-card)',
       'mentor-hero': 'var(--bg-mentor-hero)',
       // Welcome flip card (#1004): cover and back-face gradients.
-      'welcome-card-cover':
-        'linear-gradient(120deg, hsl(var(--color-welcome-card-cover-start)), hsl(var(--color-welcome-card-cover-mid)) 58%, hsl(var(--color-welcome-card-cover-end)))',
-      'welcome-card-back':
-        'linear-gradient(150deg, hsl(var(--color-welcome-card-back-start)), hsl(var(--color-welcome-card-back-mid)) 66%, hsl(var(--color-welcome-card-back-end)))',
+      'welcome-card-cover': 'var(--bg-welcome-card-cover)',
+      'welcome-card-back': 'var(--bg-welcome-card-back)',
     },
     keyframes: {
       'accordion-down': {
