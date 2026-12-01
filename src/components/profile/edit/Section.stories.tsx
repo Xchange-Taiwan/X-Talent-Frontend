@@ -2,7 +2,12 @@ import type { Meta, StoryObj } from '@storybook/nextjs';
 import React from 'react';
 
 import { RequiredIndicator } from './RequiredIndicator';
-import { Section, SectionLayoutProvider } from './Section';
+import {
+  Section,
+  SectionAddButton,
+  SectionEmptyHint,
+  SectionLayoutProvider,
+} from './Section';
 
 const meta: Meta<typeof Section> = {
   title: '業務模組元件/個人檔案(Profile)/Edit/Section',
@@ -154,5 +159,25 @@ export const RequiredIndicatorSuffix: Story = {
       真人頭像
       <RequiredIndicator position="suffix" />
     </p>
+  ),
+};
+
+export const AddButtonAndEmptyHint: Story = {
+  name: '新增鈕與空狀態提示：單頁 vs 多步驟（#992）',
+  render: () => (
+    <div className="grid max-w-[720px] gap-10">
+      <div className="space-y-2">
+        <p className="text-text-tertiary text-xs">個人資料編輯頁（預設）</p>
+        <SectionEmptyHint show>請新增至少一項工作經歷</SectionEmptyHint>
+        <SectionAddButton onClick={() => {}}>新增工作經驗</SectionAddButton>
+      </div>
+      <div className="space-y-2">
+        <p className="text-text-tertiary text-xs">多步驟精靈內（stacked）</p>
+        <SectionLayoutProvider value={{ stacked: true }}>
+          <SectionEmptyHint show>請新增至少一項工作經歷</SectionEmptyHint>
+          <SectionAddButton onClick={() => {}}>新增工作經驗</SectionAddButton>
+        </SectionLayoutProvider>
+      </div>
+    </div>
   ),
 };

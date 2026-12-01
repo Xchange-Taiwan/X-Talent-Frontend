@@ -97,6 +97,10 @@ vi.mock('@/components/profile/edit/Section', () => ({
     <>{children}</>
   ),
   useSectionLayout: () => ({}),
+  SectionAddButton: ({ children }: { children: React.ReactNode }) => (
+    <button type="button">{children}</button>
+  ),
+  SectionEmptyHint: () => null,
   STACKED_ADD_BUTTON_CLASSES: '',
 }));
 vi.mock('@/components/profile/edit/LinkSection', () => ({

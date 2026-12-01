@@ -347,7 +347,7 @@ export function MentorOnboardingWizard({
 
       {currentStep.id === 'links' && (
         <>
-          <p className="text-text-tertiary text-sm">
+          <p className="text-text-tertiary text-xs leading-relaxed">
             以下皆為選填，會顯示在你的導師頁。
           </p>
           <LazyLinksSection

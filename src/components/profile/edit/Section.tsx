@@ -1,5 +1,7 @@
+import { PlusIcon } from '@radix-ui/react-icons';
 import React, { createContext, useContext } from 'react';
 
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 import { RequiredIndicator } from './RequiredIndicator';
@@ -31,6 +33,53 @@ export function useSectionLayout(): SectionLayoutOptions {
  */
 export const STACKED_ADD_BUTTON_CLASSES =
   'border-brand-300 bg-brand-50 text-brand-700 hover:bg-brand-100 h-[52px] w-full justify-center rounded-2xl border border-dashed font-medium focus-visible:ring-offset-0';
+
+const DEFAULT_ADD_BUTTON_CLASSES =
+  'text-brand-500 rounded-full px-4 py-3 focus-visible:ring-offset-0';
+
+/**
+ * 「新增…」 button of a repeatable section (work / education). It follows
+ * the section layout: a full-width dashed tile in a multi-step page, the
+ * original ghost button in the profile editor.
+ */
+export function SectionAddButton({
+  onClick,
+  children,
+}: {
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  const { stacked } = useContext(SectionLayoutContext);
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      className={
+        stacked ? STACKED_ADD_BUTTON_CLASSES : DEFAULT_ADD_BUTTON_CLASSES
+      }
+      onClick={onClick}
+    >
+      <PlusIcon className="mr-2 size-5" />
+      {children}
+    </Button>
+  );
+}
+
+/**
+ * 「請新增至少一項…」 hint for an empty required repeatable section. Hidden
+ * in a multi-step page, where the section subtitle already says it.
+ */
+export function SectionEmptyHint({
+  show,
+  children,
+}: {
+  show: boolean;
+  children: React.ReactNode;
+}) {
+  const { stacked } = useContext(SectionLayoutContext);
+  if (!show || stacked) return null;
+  return <p className="text-text-tertiary mb-4 text-sm">{children}</p>;
+}
 
 //--------------------------------------------------
 // 🧩 Section Wrapper (Two-column default & Card variant)

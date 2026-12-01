@@ -117,7 +117,7 @@ export function StepFormShell({
           </p>
         )}
         {greeting && (
-          <p className="text-text-secondary mb-2 text-base font-medium">
+          <p className="text-brand-700 mb-2 text-base font-medium">
             {greeting}
           </p>
         )}

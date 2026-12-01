@@ -37,11 +37,7 @@ import { hasExactMatch, searchSchools } from '@/lib/profile/searchSchools';
 import { cn } from '@/lib/utils';
 import type { ProfileFormValues } from '@/schemas/profileSchema';
 
-import {
-  Section,
-  STACKED_ADD_BUTTON_CLASSES,
-  useSectionLayout,
-} from '../Section';
+import { Section, SectionAddButton, SectionEmptyHint } from '../Section';
 import { EDUCATION_SECTION_TITLE } from '../sectionTitles';
 import { taiwanSchools } from './schoolData';
 
@@ -132,7 +128,6 @@ interface Props {
 }
 
 export const EducationSection = ({ form, isMentor }: Props) => {
-  const { stacked } = useSectionLayout();
   const {
     control,
     formState: { errors },
@@ -169,11 +164,9 @@ export const EducationSection = ({ form, isMentor }: Props) => {
       }
       variant="option-a"
     >
-      {isMentor && fields.length === 0 && !stacked && (
-        <p className="text-text-tertiary mb-4 text-sm">
-          請新增至少一項教育經歷
-        </p>
-      )}
+      <SectionEmptyHint show={isMentor && fields.length === 0}>
+        請新增至少一項教育經歷
+      </SectionEmptyHint>
       {fields.map((field, index) => {
         const { handleStartYearChange, handleEndYearChange } =
           createPeriodChangeHandlers(index);
@@ -291,19 +284,7 @@ export const EducationSection = ({ form, isMentor }: Props) => {
         );
       })}
 
-      <Button
-        type="button"
-        variant="ghost"
-        className={
-          stacked
-            ? STACKED_ADD_BUTTON_CLASSES
-            : 'text-brand-500 rounded-full px-4 py-3 focus-visible:ring-offset-0'
-        }
-        onClick={addEducation}
-      >
-        <PlusIcon className="mr-2 size-5" />
-        新增教育經歷
-      </Button>
+      <SectionAddButton onClick={addEducation}>新增教育經歷</SectionAddButton>
       {(errors.educations?.message ?? errors.educations?.root?.message) && (
         <p className="text-status-error-default mt-2 text-sm font-medium">
           {errors.educations?.message ?? errors.educations?.root?.message}
