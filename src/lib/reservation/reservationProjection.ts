@@ -17,6 +17,7 @@ import type {
   RawPendingFeedbackItem,
   RawPendingFeedbackResponse,
   RawReservationFeedback,
+  ReservationFeedback,
 } from '@/types/reservationFeedback';
 
 export { formatExperience };
@@ -51,17 +52,16 @@ export type ReservationInfoVOWithVersion = ReservationInfoVOWithCancelledBy & {
 
 /**
  * The viewer already answered: no next step and an attendance answer on file.
- * Reads the mapped feedback so the wire normalisation (omitted or unexpected
- * values become `null`) lives only in `mapReservationFeedbackDto`.
+ * Takes mapped feedback, so wire normalisation (omitted or unexpected values
+ * become `null`) lives only in `mapReservationFeedbackDto`.
  */
-function isAnsweredRawFeedback(
-  feedback: RawReservationFeedback | null | undefined
+function isAnsweredFeedback(
+  feedback: ReservationFeedback | undefined
 ): boolean {
-  const mapped = mapReservationFeedbackDto(feedback);
   return (
-    mapped !== undefined &&
-    mapped.nextStep === null &&
-    mapped.meetingHappened !== null
+    feedback !== undefined &&
+    feedback.nextStep === null &&
+    feedback.meetingHappened !== null
   );
 }
 
@@ -886,7 +886,7 @@ export function mapPendingFeedbackCandidate(
     if (!mapped.id || mapped.cancelledBy) {
       return null;
     }
-    if (isAnsweredRawFeedback(candidate.feedback)) {
+    if (isAnsweredFeedback(mapped.feedback)) {
       return null;
     }
     const formattedDateTime =
@@ -923,7 +923,7 @@ export function mapPendingFeedbackCandidate(
   if (candidate.cancelled_by) {
     return null;
   }
-  if (isAnsweredRawFeedback(candidate.feedback)) {
+  if (isAnsweredFeedback(mapReservationFeedbackDto(candidate.feedback))) {
     return null;
   }
 
