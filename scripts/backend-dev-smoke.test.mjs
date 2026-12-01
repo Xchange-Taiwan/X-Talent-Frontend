@@ -395,6 +395,19 @@ describe('backend-dev-deployed workflow guards', () => {
     expect(noCreds.length).toBe(checkouts.length);
   });
 
+  it('cancels whole runs per ref, with the same scope as the called OpenAPI job', () => {
+    // The called workflow groups by `${{ github.workflow }}-<ref>` with
+    // cancel-in-progress, which ignores the event type. If the outer group
+    // split by event, a manual run and a dispatch would cancel only each
+    // other's OpenAPI job and report a false failure.
+    expect(receiver).toMatch(
+      /^concurrency:\n {2}group: backend-dev-deployed-\$\{\{ github\.ref \}\}\n {2}cancel-in-progress: true$/m
+    );
+    expect(openapi).toMatch(
+      /^ {2}group: \$\{\{ github\.workflow \}\}-\$\{\{ github\.event\.pull_request\.number \|\| github\.ref \}\}$/m
+    );
+  });
+
   it('points the smoke at the same BFF setting as the OpenAPI check', () => {
     const setting = '${{ secrets.BFF_OPENAPI_URL || vars.BFF_OPENAPI_URL }}';
     expect(receiver).toContain(`BFF_OPENAPI_URL: ${setting}`);

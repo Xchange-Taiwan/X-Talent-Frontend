@@ -13,11 +13,13 @@ on:
         required: false
         default: ''
 
-# A newer backend deploy supersedes checks still running for an older one.
-# The group must differ from the called OpenAPI workflow's
-# `${{ github.workflow }}-${{ github.ref }}` group to avoid a self-deadlock.
+# A newer run (backend dispatch or manual) supersedes one still running, as a
+# whole. The group is per ref only, matching the called OpenAPI workflow's
+# `${{ github.workflow }}-${{ github.ref }}` group, so a manual run and a
+# dispatch never cancel just each other's OpenAPI job. It must still differ
+# from that inner group's value to avoid a self-deadlock.
 concurrency:
-  group: backend-dev-deployed-${{ github.event_name }}-${{ github.ref }}
+  group: backend-dev-deployed-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
