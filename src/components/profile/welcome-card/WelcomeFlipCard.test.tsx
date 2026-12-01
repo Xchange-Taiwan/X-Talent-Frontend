@@ -1,0 +1,308 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import React from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('next/image', () => ({
+  default: ({ src, alt }: { src: string | { src: string }; alt: string }) => (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={typeof src === 'string' ? src : src.src} alt={alt} />
+  ),
+}));
+
+import {
+  getWelcomeFlipCardMotionClasses,
+  WELCOME_CARD_FLIP_DURATION_MS,
+  WELCOME_CARD_INTRO_DELAY_MS,
+  WelcomeFlipCard,
+  type WelcomeFlipCardPhase,
+} from './WelcomeFlipCard';
+
+/** Class fragments that put the card into a 3D rendering context. */
+const THREE_D_FRAGMENTS = [
+  'preserve-3d',
+  'backface-visibility',
+  'perspective',
+  'rotateY',
+] as const;
+
+function allClasses(phase: WelcomeFlipCardPhase, isFlipped: boolean) {
+  const c = getWelcomeFlipCardMotionClasses({ phase, isFlipped });
+  return [c.stage, c.rotator, c.front, c.back].join(' ');
+}
+
+const originalMatchMedia = window.matchMedia;
+
+function restoreMatchMedia() {
+  window.matchMedia = originalMatchMedia;
+}
+
+function mockReducedMotion(reduce: boolean) {
+  window.matchMedia = (query: string) =>
+    ({
+      matches: reduce && query.includes('prefers-reduced-motion: reduce'),
+      media: query,
+      onchange: null,
+      addEventListener() {},
+      removeEventListener() {},
+      addListener() {},
+      removeListener() {},
+      dispatchEvent: () => false,
+    }) as unknown as MediaQueryList;
+}
+
+function renderCard(
+  props: Partial<React.ComponentProps<typeof WelcomeFlipCard>> = {}
+) {
+  return render(
+    <WelcomeFlipCard
+      variant="mentor"
+      name="Zahra Mirzakhani"
+      avatarSrc="/avatar.png"
+      jobTitle="Senior UX Designer"
+      company="CreativeUX"
+      {...props}
+    />
+  );
+}
+
+describe('getWelcomeFlipCardMotionClasses (#1004 blur fix, option B)', () => {
+  it.each([false, true])(
+    'keeps the resting card free of any 3D context (flipped=%s) so text stays crisp',
+    (isFlipped) => {
+      for (const phase of ['rest', 'settle'] as const) {
+        const classes = allClasses(phase, isFlipped);
+        for (const fragment of THREE_D_FRAGMENTS) {
+          expect(classes).not.toContain(fragment);
+        }
+      }
+    }
+  );
+
+  it('uses a plain 2D -1.5deg tilt at rest on both faces, lifts 3px on hover and drops tilt for reduced motion', () => {
+    for (const isFlipped of [false, true]) {
+      const { rotator } = getWelcomeFlipCardMotionClasses({
+        phase: 'rest',
+        isFlipped,
+      });
+      expect(rotator).toContain(
+        'motion-safe:[transform:rotate(-1.5deg)_translateY(0px)]'
+      );
+      expect(rotator).toContain(
+        'motion-safe:group-hover:[transform:rotate(0deg)_translateY(-3px)]'
+      );
+      expect(rotator).toContain('motion-reduce:[transform:none]');
+    }
+  });
+
+  it.each(['prepare', 'flipping'] as const)(
+    'enables 3D only while the flip runs (%s)',
+    (phase) => {
+      const front = getWelcomeFlipCardMotionClasses({
+        phase,
+        isFlipped: false,
+      });
+      expect(front.stage).toContain('[perspective:1400px]');
+      expect(front.rotator).toContain('[transform-style:preserve-3d]');
+      expect(front.rotator).toContain(
+        '[transform:rotateY(0deg)_rotate(-1.5deg)_translateY(0px)]'
+      );
+      expect(front.front).toContain('[backface-visibility:hidden]');
+      expect(front.back).toContain('[backface-visibility:hidden]');
+      expect(front.back).toContain('[transform:rotateY(180deg)]');
+
+      const back = getWelcomeFlipCardMotionClasses({ phase, isFlipped: true });
+      expect(back.rotator).toContain(
+        '[transform:rotateY(180deg)_rotate(1.5deg)_translateY(0px)]'
+      );
+    }
+  );
+
+  it('animates the flip over 0.95s only in the flipping phase', () => {
+    expect(WELCOME_CARD_FLIP_DURATION_MS).toBe(950);
+    expect(
+      getWelcomeFlipCardMotionClasses({ phase: 'flipping', isFlipped: true })
+        .rotator
+    ).toContain('duration-[950ms]');
+    for (const phase of ['prepare', 'settle'] as const) {
+      expect(
+        getWelcomeFlipCardMotionClasses({ phase, isFlipped: true }).rotator
+      ).toContain('transition-none');
+    }
+  });
+
+  it('hides the inactive face with visibility at rest instead of a backface rotation', () => {
+    const front = getWelcomeFlipCardMotionClasses({
+      phase: 'rest',
+      isFlipped: false,
+    });
+    expect(front.back).toContain('invisible');
+    expect(front.front).not.toContain('invisible');
+    const back = getWelcomeFlipCardMotionClasses({
+      phase: 'rest',
+      isFlipped: true,
+    });
+    expect(back.front).toContain('invisible');
+    expect(back.back).not.toContain('invisible');
+  });
+});
+
+describe('WelcomeFlipCard motion (#1004)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    restoreMatchMedia();
+  });
+
+  it('shows the back face first, then flips to the front after ~0.5s and returns to 2D', () => {
+    mockReducedMotion(false);
+    renderCard();
+
+    const flip = screen.getByTestId('mentor-welcome-flip-card');
+    const rotator = screen.getByTestId('mentor-card-rotator');
+    expect(WELCOME_CARD_INTRO_DELAY_MS).toBe(500);
+    expect(flip).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('mentor-card-back')).toHaveAttribute(
+      'aria-hidden',
+      'false'
+    );
+    expect(rotator.className).not.toContain('preserve-3d');
+
+    act(() => {
+      vi.advanceTimersByTime(WELCOME_CARD_INTRO_DELAY_MS);
+    });
+    expect(flip).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByTestId('mentor-card-front')).toHaveAttribute(
+      'aria-hidden',
+      'false'
+    );
+    // 3D is on only while the flip animates.
+    expect(rotator.className).toContain('[transform-style:preserve-3d]');
+
+    act(() => {
+      vi.advanceTimersByTime(WELCOME_CARD_FLIP_DURATION_MS + 100);
+    });
+    expect(rotator.className).not.toContain('preserve-3d');
+    expect(rotator.className).toContain(
+      'motion-safe:[transform:rotate(-1.5deg)_translateY(0px)]'
+    );
+  });
+
+  it('returns to 2D as soon as the flip transition ends', () => {
+    mockReducedMotion(false);
+    renderCard({ playIntro: false });
+    const flip = screen.getByTestId('mentor-welcome-flip-card');
+    const rotator = screen.getByTestId('mentor-card-rotator');
+
+    fireEvent.click(flip);
+    expect(flip).toHaveAttribute('aria-pressed', 'true');
+    expect(rotator.className).toContain('[transform-style:preserve-3d]');
+
+    fireEvent.transitionEnd(rotator, { propertyName: 'transform' });
+    expect(rotator.className).not.toContain('preserve-3d');
+    expect(flip).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('skips the intro, the tilt and the 3D flip when the user prefers reduced motion, but still flips by keyboard', () => {
+    mockReducedMotion(true);
+    renderCard();
+
+    const flip = screen.getByTestId('mentor-welcome-flip-card');
+    const rotator = screen.getByTestId('mentor-card-rotator');
+    expect(flip).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByTestId('mentor-card-front')).toHaveAttribute(
+      'aria-hidden',
+      'false'
+    );
+
+    act(() => {
+      vi.advanceTimersByTime(3000);
+    });
+    expect(flip).toHaveAttribute('aria-pressed', 'false');
+
+    // Native <button>: Enter/Space dispatch click.
+    flip.focus();
+    fireEvent.click(flip);
+    expect(flip).toHaveAttribute('aria-pressed', 'true');
+    expect(rotator.className).not.toContain('preserve-3d');
+    expect(screen.getByTestId('mentor-card-back')).toHaveAttribute(
+      'aria-hidden',
+      'false'
+    );
+  });
+
+  it('starts on the back face without an intro when defaultFlipped', () => {
+    mockReducedMotion(false);
+    renderCard({ defaultFlipped: true });
+    act(() => {
+      vi.advanceTimersByTime(3000);
+    });
+    expect(screen.getByTestId('mentor-welcome-flip-card')).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+  });
+
+  it('keeps the front visible under reduced motion while the intro is pending (pre-hydration guard)', () => {
+    const c = getWelcomeFlipCardMotionClasses({
+      phase: 'rest',
+      isFlipped: true,
+      introPending: true,
+    });
+    expect(c.front).toContain('motion-reduce:visible');
+    expect(c.back).toContain('motion-reduce:invisible');
+  });
+});
+
+describe('WelcomeFlipCard content (#1004)', () => {
+  it('splits the role into a job title line and a muted "at company" line', () => {
+    renderCard({ playIntro: false });
+    const title = screen.getByText('Senior UX Designer');
+    const company = screen.getByText('at CreativeUX');
+    expect(title).not.toBe(company);
+    expect(title.className).toContain('text-sm');
+    expect(title.className).toContain('text-text-secondary');
+    expect(company.className).toContain('text-xs');
+    expect(company.className).toContain('text-text-tertiary');
+  });
+
+  it('shows the mentor welcome copy on the mentor back face', () => {
+    renderCard({ playIntro: false });
+    const back = screen.getByTestId('mentor-card-back');
+    expect(back).toHaveTextContent('WELCOME TO X-TALENT');
+    expect(back).toHaveTextContent('很高興，有你一起。');
+    expect(back).toHaveTextContent('讓經驗成為連結，陪伴下一段成長。');
+    expect(back).toHaveTextContent('X-Talent Mentor');
+    expect(back).not.toHaveTextContent('歡迎成為');
+  });
+
+  it('shows the single 「歡迎成為 / X-Talent 學員」 headline on the mentee back face', () => {
+    renderCard({ variant: 'mentee', playIntro: false });
+    const back = screen.getByTestId('mentee-card-back');
+    expect(back).toHaveTextContent('歡迎成為X-Talent 學員');
+    expect(back).toHaveTextContent('X-Talent Mentee');
+    expect(back).not.toHaveTextContent('WELCOME TO X-TALENT');
+    expect(back).not.toHaveTextContent('很高興');
+  });
+
+  it('adds the decorative flip hint on the mentee card only', () => {
+    const { unmount } = renderCard({ variant: 'mentee', playIntro: false });
+    const hint = screen.getByTestId('mentee-card-flip-hint');
+    expect(hint).toHaveAttribute('aria-hidden', 'true');
+    unmount();
+    renderCard({ variant: 'mentor', playIntro: false });
+    expect(
+      screen.queryByTestId('mentor-card-flip-hint')
+    ).not.toBeInTheDocument();
+  });
+
+  it('renders 編輯資料 as a full-width 40px button (48px on small screens)', () => {
+    renderCard({ playIntro: false, onEditProfile: vi.fn() });
+    const edit = screen.getByRole('button', { name: '編輯資料' });
+    expect(edit.className).toContain('w-full');
+    expect(edit.className).toContain('h-10');
+    expect(edit.className).toContain('max-[700px]:h-12');
+  });
+});

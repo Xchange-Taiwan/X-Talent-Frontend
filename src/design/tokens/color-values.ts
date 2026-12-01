@@ -136,6 +136,109 @@ const mentorHeroGradientTokens = {
   },
 } as const satisfies Record<string, ColorTokenDefinition>;
 
+/**
+ * Welcome flip card and profile completion page (D-2 #961 / #972, #1004).
+ * Values come from the Design Hub `mentor-welcome` screen and Bonny's 11/30
+ * mentee prototype; the card back intentionally differs from `brand-800/900`.
+ */
+const welcomeCardTokens = {
+  'welcome-card-cover-start': {
+    hsl: '148.6 60% 93.1%',
+    hex: '#E3F8ED',
+    tailwindPath: ['welcome-card', 'cover-start'],
+  },
+  'welcome-card-cover-mid': {
+    hsl: '187.5 57.1% 86.3%',
+    hex: '#C8EBF0',
+    tailwindPath: ['welcome-card', 'cover-mid'],
+  },
+  'welcome-card-cover-end': {
+    hsl: '250 54.5% 91.4%',
+    hex: '#E1DDF5',
+    tailwindPath: ['welcome-card', 'cover-end'],
+  },
+  'welcome-card-back-start': {
+    hsl: '187 54.5% 21.6%',
+    hex: '#194E55',
+    tailwindPath: ['welcome-card', 'back-start'],
+  },
+  'welcome-card-back-mid': {
+    hsl: '191.8 58.6% 17.1%',
+    hex: '#123B45',
+    tailwindPath: ['welcome-card', 'back-mid'],
+  },
+  'welcome-card-back-end': {
+    hsl: '192.6 54.4% 15.5%',
+    hex: '#12343D',
+    tailwindPath: ['welcome-card', 'back-end'],
+  },
+  'welcome-card-back-eyebrow': {
+    hsl: '157.5 45.5% 82.7%',
+    hex: '#BFE7D8',
+    tailwindPath: ['welcome-card', 'back-eyebrow'],
+  },
+  'welcome-card-back-text': {
+    hsl: '183 27.8% 85.9%',
+    hex: '#D1E4E5',
+    tailwindPath: ['welcome-card', 'back-text'],
+  },
+  'welcome-card-orbit': {
+    hsl: '121.9 38.3% 84.1%',
+    hex: '#C7E6C8',
+    tailwindPath: ['welcome-card', 'orbit'],
+  },
+  'welcome-card-ink': {
+    hsl: '183.1 53.4% 28.6%',
+    hex: '#226C70',
+    tailwindPath: ['welcome-card', 'ink'],
+  },
+  'welcome-card-tag-text': {
+    hsl: '175.1 51.4% 28.2%',
+    hex: '#236D67',
+    tailwindPath: ['welcome-card', 'tag-text'],
+  },
+  'welcome-card-tag-bg': {
+    hsl: '168 41.7% 95.3%',
+    hex: '#EEF8F6',
+    tailwindPath: ['welcome-card', 'tag-bg'],
+  },
+  'welcome-card-divider': {
+    hsl: '160 9.1% 93.5%',
+    hex: '#EDF0EF',
+    tailwindPath: ['welcome-card', 'divider'],
+  },
+  'welcome-card-about': {
+    hsl: '202.9 9% 45.7%',
+    hex: '#6A777F',
+    tailwindPath: ['welcome-card', 'about'],
+  },
+  'welcome-card-service': {
+    hsl: '181.1 69.5% 29.6%',
+    hex: '#177E80',
+    tailwindPath: ['welcome-card', 'service'],
+  },
+  'completion-check-bg': {
+    hsl: '165 53.3% 94.1%',
+    hex: '#E8F8F4',
+    tailwindPath: ['completion', 'check-bg'],
+  },
+  'completion-check-icon': {
+    hsl: '172.3 67.8% 29.2%',
+    hex: '#187D70',
+    tailwindPath: ['completion', 'check-icon'],
+  },
+  'completion-task-icon-bg': {
+    hsl: '200 14.3% 95.9%',
+    hex: '#F3F5F6',
+    tailwindPath: ['completion', 'task-icon-bg'],
+  },
+  'completion-task-icon': {
+    hsl: '216 10.1% 38.8%',
+    hex: '#59616D',
+    tailwindPath: ['completion', 'task-icon'],
+  },
+} as const satisfies Record<string, ColorTokenDefinition>;
+
 const legacyLandingTokens = {
   navy: { hsl: '219 59% 22%', hex: '#172E59' },
   'logo-blue': {
@@ -168,6 +271,10 @@ export const colorTokenGroups: readonly ColorTokenGroup[] = [
     tokens: mentorHeroGradientTokens,
   },
   {
+    comment: 'Welcome flip card and profile completion tokens',
+    tokens: welcomeCardTokens,
+  },
+  {
     comment: 'Legacy / Landing page specific colors',
     tokens: legacyLandingTokens,
   },
@@ -177,6 +284,7 @@ export const colorTokens = {
   ...colorSystemTokens,
   ...authGradientTokens,
   ...mentorHeroGradientTokens,
+  ...welcomeCardTokens,
   ...legacyLandingTokens,
 } as const;
 

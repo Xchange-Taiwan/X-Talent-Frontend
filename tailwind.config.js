@@ -26,6 +26,9 @@ const theme = {
       14: ['14px', { lineHeight: '1.4' }],
       18: ['18px', { lineHeight: '1.4' }],
       28: ['28px', { lineHeight: '1' }],
+      // Welcome flip card (#1004): MENTOR badge 10px, name 22px.
+      10: ['10px', { lineHeight: '1' }],
+      22: ['22px', { lineHeight: '1.4' }],
       32: ['32px', { lineHeight: '1.25' }],
       36: ['36px', { lineHeight: '1.25' }],
     },
@@ -37,10 +40,19 @@ const theme = {
     boxShadow: {
       card: shadows.card,
       'card-hover': shadows.cardHover,
+      'welcome-card': shadows.welcomeCard,
+      'welcome-card-portrait': shadows.welcomeCardPortrait,
+      'welcome-card-cover-rings': shadows.welcomeCardCoverRings,
+      'welcome-card-orbit': shadows.welcomeCardOrbit,
     },
     backgroundImage: {
       'auth-card': 'var(--bg-auth-card)',
       'mentor-hero': 'var(--bg-mentor-hero)',
+      // Welcome flip card (#1004): cover and back-face gradients.
+      'welcome-card-cover':
+        'linear-gradient(120deg, hsl(var(--color-welcome-card-cover-start)), hsl(var(--color-welcome-card-cover-mid)) 58%, hsl(var(--color-welcome-card-cover-end)))',
+      'welcome-card-back':
+        'linear-gradient(150deg, hsl(var(--color-welcome-card-back-start)), hsl(var(--color-welcome-card-back-mid)) 66%, hsl(var(--color-welcome-card-back-end)))',
     },
     keyframes: {
       'accordion-down': {

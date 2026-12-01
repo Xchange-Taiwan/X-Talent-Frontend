@@ -9,6 +9,14 @@ const meta: Meta<typeof MentorWelcomeFlipCard> = {
   title: '業務模組元件/個人檔案(Profile)/MentorWelcomeFlipCard',
   component: MentorWelcomeFlipCard,
   tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component:
+          'D-2 導師小卡（#961 / #1004）。卡片固定 320 寬（含 focus ring 留白共 336），最小高 490。平常是 2D 傾斜 -1.5°，只有翻面那 0.95 秒啟用 3D；系統開啟「減少動態」時不傾斜、不播開場。',
+      },
+    },
+  },
 };
 
 export default meta;
@@ -22,7 +30,7 @@ const sampleMentor: UserType = {
   company: 'CreativeUX Design Studio',
   is_mentor: true,
   about:
-    '目前在 CreativeUX Design Studio 擔任 Senior UX Designer，累積超過七年的數位產品設計經驗。喜歡從使用者研究出發，將複雜問題轉化為清楚、實用的產品體驗。',
+    '你好，我是 Zahra，目前在 CreativeUX Design Studio 擔任 Senior UX Designer，累積超過七年的數位產品設計經驗。喜歡從使用者研究出發，將複雜問題轉化為清楚、實用的產品體驗。',
   location: '臺灣',
   years_of_experience: '5~10 年',
   want_position: [],
@@ -40,10 +48,13 @@ const sampleMentor: UserType = {
   ],
 };
 
+/** Static front face, as on the completion page once the intro has played. */
 export const FrontFace: Story = {
   args: {
     userData: sampleMentor,
     defaultFlipped: false,
+    playIntro: false,
+    onEditProfile: () => {},
   },
 };
 
@@ -51,5 +62,22 @@ export const BackFace: Story = {
   args: {
     userData: sampleMentor,
     defaultFlipped: true,
+    onEditProfile: () => {},
+  },
+};
+
+/** Production behaviour: back face for ~0.5s, then a 0.95s flip to the front. */
+export const WithIntro: Story = {
+  args: {
+    userData: sampleMentor,
+    onEditProfile: () => {},
+  },
+};
+
+/** Without an edit handler the footer falls back to the flip hint text. */
+export const WithoutEditAction: Story = {
+  args: {
+    userData: sampleMentor,
+    playIntro: false,
   },
 };

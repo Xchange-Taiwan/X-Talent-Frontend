@@ -35,7 +35,7 @@ describe('MentorWelcomeFlipCard (#961)', () => {
 
   it('renders front face without L1 badge and flips to welcome back face on click and keyboard Enter/Space without double-toggling', async () => {
     const user = userEvent.setup();
-    render(<MentorWelcomeFlipCard userData={mentorData} />);
+    render(<MentorWelcomeFlipCard userData={mentorData} playIntro={false} />);
 
     const frontFace = screen.getByTestId('mentor-card-front');
     const backFace = screen.getByTestId('mentor-card-back');
@@ -44,12 +44,13 @@ describe('MentorWelcomeFlipCard (#961)', () => {
     expect(screen.getByText('MENTOR')).toBeInTheDocument();
     expect(screen.queryByText('L1')).not.toBeInTheDocument();
     expect(screen.getByText('Zahra Mirzakhani')).toBeInTheDocument();
-    expect(
-      screen.getByText('Senior UX Designer at CreativeUX')
-    ).toBeInTheDocument();
+    expect(screen.getByText('Senior UX Designer')).toBeInTheDocument();
+    expect(screen.getByText('at CreativeUX')).toBeInTheDocument();
     expect(screen.getByText('作品集檢視 · 職涯規劃')).toBeInTheDocument();
     expect(screen.getByText('UX Research')).toBeInTheDocument();
-    expect(screen.getByText('臺灣 · 5–10 年經驗')).toBeInTheDocument();
+    expect(screen.getByTestId('mentor-card-meta')).toHaveTextContent(
+      '臺灣·5–10 年經驗'
+    );
 
     const flipSurface = screen.getByTestId('mentor-welcome-flip-card');
     await user.click(flipSurface);
@@ -78,6 +79,7 @@ describe('MentorWelcomeFlipCard (#961)', () => {
       <MentorWelcomeFlipCard
         userData={mentorData}
         onEditProfile={onEditProfile}
+        playIntro={false}
       />
     );
 
@@ -97,5 +99,62 @@ describe('MentorWelcomeFlipCard (#961)', () => {
     expect(frontFace).toHaveAttribute('aria-hidden', 'true');
     expect(editBtn).toBeDisabled();
     expect(editBtn).toHaveAttribute('tabIndex', '-1');
+  });
+});
+
+describe('MentorWelcomeFlipCard layout decisions (#1004)', () => {
+  const mentor = fromPartial<UserType>({
+    user_id: 102,
+    name: 'Zahra Mirzakhani',
+    avatar: '',
+    job_title: 'Senior UX Designer',
+    company: 'CreativeUX',
+    about: '樂意陪你梳理作品集與職涯下一步。',
+    location: '臺灣',
+    years_of_experience: '5~10 年',
+    is_mentor: true,
+    have_topic: [{ subject_group: 'portfolio', subject: '作品集檢視' }],
+    have_skill: [{ subject_group: 'ux', subject: 'UX Research' }],
+  });
+
+  it('centres the 關於我 text (Jack 12/01) with the 12px/20px muted style, 2-line clamp', () => {
+    render(<MentorWelcomeFlipCard userData={mentor} playIntro={false} />);
+    const about = screen.getByText('樂意陪你梳理作品集與職涯下一步。');
+    expect(about.className).toContain('text-center');
+    expect(about.className).not.toContain('text-left');
+    expect(about.className).toContain('text-welcome-card-about');
+    expect(about.className).toContain('leading-5');
+    expect(about.className).toContain('line-clamp-2');
+  });
+
+  it('renders the location/years separator as its own element and the services line in 11px teal', () => {
+    render(<MentorWelcomeFlipCard userData={mentor} playIntro={false} />);
+    const meta = screen.getByTestId('mentor-card-meta');
+    const dot = Array.from(meta.querySelectorAll('span')).find(
+      (el) => el.textContent === '·'
+    );
+    expect(dot).toBeDefined();
+    expect(dot).toHaveAttribute('aria-hidden', 'true');
+    expect(meta.className).toContain('gap-1.5');
+    expect(meta.className).not.toContain('font-medium');
+
+    const services = screen.getByText('作品集檢視');
+    expect(services.className).toContain('text-11');
+    expect(services.className).toContain('text-welcome-card-service');
+  });
+
+  it('uses the shared design tag style for skills', () => {
+    render(<MentorWelcomeFlipCard userData={mentor} playIntro={false} />);
+    const tag = screen.getByText('UX Research');
+    expect(tag.className).toContain('bg-welcome-card-tag-bg');
+    expect(tag.className).toContain('text-welcome-card-tag-text');
+    expect(tag.className).toContain('tracking-[0.6px]');
+  });
+
+  it('does not show the mentee-only flip hint on the mentor card (pending Bonny)', () => {
+    render(<MentorWelcomeFlipCard userData={mentor} playIntro={false} />);
+    expect(
+      screen.queryByTestId('mentor-card-flip-hint')
+    ).not.toBeInTheDocument();
   });
 });

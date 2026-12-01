@@ -2,4 +2,15 @@ module.exports = {
   card: '0 2px 12px rgba(0, 0, 0, 0.04)',
   cardHover:
     '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
+  // Welcome flip card faces (D-2 #961 / #972, #1004): teal-tinted, three layers.
+  welcomeCard:
+    '0 2px 4px rgba(23, 58, 65, 0.063), 0 14px 28px -12px rgba(24, 59, 63, 0.22), 0 30px 54px -26px rgba(24, 59, 63, 0.208)',
+  // Welcome card avatar ring and flip-hint chip.
+  welcomeCardPortrait: '0 3px 6px rgba(23, 58, 65, 0.063)',
+  // Concentric rings around the welcome card cover circle.
+  welcomeCardCoverRings:
+    '0 0 0 20px rgba(255, 255, 255, 0.125), 0 0 0 40px rgba(255, 255, 255, 0.094)',
+  // Soft rings around the welcome card back-face orbit (#C7E6C8).
+  welcomeCardOrbit:
+    '0 0 0 24px rgba(199, 230, 200, 0.04), 0 0 0 48px rgba(199, 230, 200, 0.035), 0 0 0 72px rgba(199, 230, 200, 0.027)',
 };

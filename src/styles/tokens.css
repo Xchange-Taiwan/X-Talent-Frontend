@@ -67,6 +67,26 @@
   --color-mentor-hero-gradient-2: 300 100% 98%; /* #FFF6FF */
   --color-mentor-hero-gradient-3: 273 53% 97%; /* #F7F2FB */
   --color-mentor-hero-gradient-4: 180 100% 95%; /* #E4FFFF */
+  /* Welcome flip card and profile completion tokens */
+  --color-welcome-card-cover-start: 148.6 60% 93.1%; /* #E3F8ED */
+  --color-welcome-card-cover-mid: 187.5 57.1% 86.3%; /* #C8EBF0 */
+  --color-welcome-card-cover-end: 250 54.5% 91.4%; /* #E1DDF5 */
+  --color-welcome-card-back-start: 187 54.5% 21.6%; /* #194E55 */
+  --color-welcome-card-back-mid: 191.8 58.6% 17.1%; /* #123B45 */
+  --color-welcome-card-back-end: 192.6 54.4% 15.5%; /* #12343D */
+  --color-welcome-card-back-eyebrow: 157.5 45.5% 82.7%; /* #BFE7D8 */
+  --color-welcome-card-back-text: 183 27.8% 85.9%; /* #D1E4E5 */
+  --color-welcome-card-orbit: 121.9 38.3% 84.1%; /* #C7E6C8 */
+  --color-welcome-card-ink: 183.1 53.4% 28.6%; /* #226C70 */
+  --color-welcome-card-tag-text: 175.1 51.4% 28.2%; /* #236D67 */
+  --color-welcome-card-tag-bg: 168 41.7% 95.3%; /* #EEF8F6 */
+  --color-welcome-card-divider: 160 9.1% 93.5%; /* #EDF0EF */
+  --color-welcome-card-about: 202.9 9% 45.7%; /* #6A777F */
+  --color-welcome-card-service: 181.1 69.5% 29.6%; /* #177E80 */
+  --color-completion-check-bg: 165 53.3% 94.1%; /* #E8F8F4 */
+  --color-completion-check-icon: 172.3 67.8% 29.2%; /* #187D70 */
+  --color-completion-task-icon-bg: 200 14.3% 95.9%; /* #F3F5F6 */
+  --color-completion-task-icon: 216 10.1% 38.8%; /* #59616D */
   /* Legacy / Landing page specific colors */
   --color-navy: 219 59% 22%; /* #172E59 */
   --color-logo-blue: 200 100% 18%; /* #003C5A */

@@ -37,7 +37,7 @@ describe('Design Tokens Configuration', () => {
   describe('Canonical color registry and builders', () => {
     it('exports matching raw HSL and HEX maps for every canonical color token', () => {
       const tokenKeys = Object.keys(colorTokens);
-      expect(tokenKeys.length).toBe(69);
+      expect(tokenKeys.length).toBe(88);
       expect(Object.keys(rawColors)).toEqual(tokenKeys);
       expect(Object.keys(hexColors)).toEqual(tokenKeys);
 
@@ -242,6 +242,31 @@ describe('Design Tokens Configuration', () => {
   describe('Shadow values', () => {
     it('should have the shadow-card token defined in shadow.ts', () => {
       expect(shadows.card).toBe('0 2px 12px rgba(0, 0, 0, 0.04)');
+    });
+
+    it('defines the teal three-layer welcome card shadow from the D-2 design (#1004)', () => {
+      expect(shadows.welcomeCard).toBe(
+        '0 2px 4px rgba(23, 58, 65, 0.063), 0 14px 28px -12px rgba(24, 59, 63, 0.22), 0 30px 54px -26px rgba(24, 59, 63, 0.208)'
+      );
+      expect(shadows.welcomeCardPortrait).toBe(
+        '0 3px 6px rgba(23, 58, 65, 0.063)'
+      );
+    });
+  });
+
+  describe('Welcome card tokens (#1004)', () => {
+    it('adds the card back gradient as new tokens without touching brand-800/900', () => {
+      expect(hexColors['welcome-card-back-start']).toBe('#194E55');
+      expect(hexColors['welcome-card-back-mid']).toBe('#123B45');
+      expect(hexColors['welcome-card-back-end']).toBe('#12343D');
+      expect(hexColors['brand-800']).toBe('#125151');
+      expect(hexColors['brand-900']).toBe('#092929');
+      expect(getScaleValue(colors, ['welcome-card', 'back-start'])).toBe(
+        'hsl(var(--color-welcome-card-back-start) / <alpha-value>)'
+      );
+      expect(getScaleValue(colors, ['completion', 'task-icon-bg'])).toBe(
+        'hsl(var(--color-completion-task-icon-bg) / <alpha-value>)'
+      );
     });
   });
 

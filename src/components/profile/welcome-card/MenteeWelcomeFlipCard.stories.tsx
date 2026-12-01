@@ -8,6 +8,14 @@ const meta: Meta<typeof MenteeWelcomeFlipCard> = {
   title: '業務模組元件/個人檔案(Profile)/MenteeWelcomeFlipCard',
   component: MenteeWelcomeFlipCard,
   tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component:
+          '學員小卡（#972 / #1004）。背面是「歡迎成為 / X-Talent 學員」，封面右下有翻面提示。三類興趣各最多 3 個，其餘以 +N 表示；內容多時卡片會長高（最小 490，待 Bonny 確認）。',
+      },
+    },
+  },
 };
 
 export default meta;
@@ -49,12 +57,20 @@ const mentee: UserType = {
   have_topic: [],
 };
 
-export const FrontFace: Story = { args: { userData: mentee } };
+export const FrontFace: Story = {
+  args: { userData: mentee, playIntro: false },
+};
+
 export const BackFace: Story = {
   args: { userData: mentee, defaultFlipped: true },
 };
+
+/** Production behaviour: back face for ~0.5s, then a 0.95s flip to the front. */
+export const WithIntro: Story = { args: { userData: mentee } };
+
 export const WithoutExperienceOrInterests: Story = {
   args: {
+    playIntro: false,
     userData: {
       ...mentee,
       avatar: '',
@@ -71,6 +87,7 @@ export const WithoutExperienceOrInterests: Story = {
 export const ManyInterests: Story = {
   name: '每類最多顯示 3 個，其餘以 +N 表示',
   args: {
+    playIntro: false,
     userData: {
       ...mentee,
       want_position: [
@@ -95,14 +112,8 @@ export const ManyInterests: Story = {
 };
 
 export const LongName: Story = {
-  decorators: [
-    (Story) => (
-      <div style={{ maxWidth: 280 }}>
-        <Story />
-      </div>
-    ),
-  ],
   args: {
+    playIntro: false,
     userData: { ...mentee, name: '陳大明亞歷山大安東尼Christopher' },
   },
 };
