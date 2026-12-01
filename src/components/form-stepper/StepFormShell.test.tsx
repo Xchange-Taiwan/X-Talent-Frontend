@@ -378,38 +378,39 @@ describe('StepFormShell', () => {
       expect(scrollTo).not.toHaveBeenCalled();
     });
 
-    it('leaves scroll and focus to the caller when it owns this step change (jump back to an invalid field)', () => {
+    it('leaves scroll and focus to the caller when skipStepReveal is set for this step change (jump back to an invalid field)', () => {
       mockCardTop(-500);
-      const ownsScroll = vi.fn(() => true);
-      const { rerender } = render(
+      const shell = (index: number, skip: boolean) => (
         <StepFormShell
           steps={steps}
-          currentIndex={2}
+          currentIndex={index}
           onPrev={vi.fn()}
           onNext={vi.fn()}
-          isStepChangeHandledByCaller={ownsScroll}
+          skipStepReveal={skip}
         >
           <p>content</p>
         </StepFormShell>
       );
-      rerender(
-        <StepFormShell
-          steps={steps}
-          currentIndex={0}
-          onPrev={vi.fn()}
-          onNext={vi.fn()}
-          isStepChangeHandledByCaller={ownsScroll}
-        >
-          <p>content</p>
-        </StepFormShell>
-      );
-      expect(ownsScroll).toHaveBeenCalled();
+      const { rerender } = render(shell(2, false));
+      rerender(shell(0, true));
       expect(scrollTo).not.toHaveBeenCalled();
       expect(
         screen.getByRole('heading', { level: 2, name: '身分資料' })
       ).not.toHaveFocus();
+      // Clearing the flag later (same step) does not trigger a late reveal.
+      rerender(shell(0, false));
+      expect(scrollTo).not.toHaveBeenCalled();
+      // The next ordinary step change reveals the card again.
+      rerender(shell(1, false));
+      expect(scrollTo).toHaveBeenCalledTimes(1);
     });
 
+    it('marks the animated step content so reveals can measure its settled position', () => {
+      render(renderAt(1));
+      expect(screen.getByTestId('step-form-page')).toHaveAttribute(
+        'data-step-content'
+      );
+    });
     it('moves focus to the new step title without letting the browser scroll', () => {
       mockCardTop(-500);
       const focusSpy = vi.spyOn(HTMLElement.prototype, 'focus');

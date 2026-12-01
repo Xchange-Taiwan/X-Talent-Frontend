@@ -29,12 +29,12 @@ export interface StepFormShellProps {
   /** Hide 上一步 (e.g. the first page of a flow with nothing to go back to). */
   showPrev?: boolean;
   /**
-   * Asked on every step change. Return true when the caller moves focus and
-   * scrolls itself for this change (e.g. 完成建立 jumping back to an invalid
-   * field), so the shell skips its card reveal and title focus instead of
-   * racing the caller's scroll.
+   * Set (in the same render as the step change) when the caller moves focus
+   * and scrolls itself for this step change, e.g. 完成建立 jumping back to an
+   * invalid field. The shell then skips its card reveal and title focus
+   * instead of racing the caller's scroll. Only read when the step changes.
    */
-  isStepChangeHandledByCaller?: () => boolean;
+  skipStepReveal?: boolean;
   className?: string;
 }
 
@@ -57,7 +57,7 @@ export function StepFormShell({
   isSubmitting = false,
   prevDisabled = false,
   showPrev = true,
-  isStepChangeHandledByCaller,
+  skipStepReveal = false,
   className,
 }: StepFormShellProps) {
   const total = steps.length;
@@ -78,7 +78,7 @@ export function StepFormShell({
       isFirstRender.current = false;
       return;
     }
-    if (isStepChangeHandledByCaller?.()) return;
+    if (skipStepReveal) return;
     revealBelowHeader(cardRef.current);
     headingRef.current?.focus({ preventScroll: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run per step change only
@@ -141,6 +141,7 @@ export function StepFormShell({
         <div
           key={current?.id}
           data-testid="step-form-page"
+          data-step-content
           className="motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-safe:duration-300"
         >
           <h2

@@ -161,6 +161,25 @@ export const Step4Preferences: Story = {
   render: () => <WizardStory initialStepIndex={3} values={filled} />,
 };
 
+/**
+ * 第 4 步按「完成建立」時，第 2 步的地區是空的：跳回「職涯背景」，地區下拉顯示錯誤、取得焦點，
+ * 並捲到導覽列下方（導覽列 + 公告橫幅 + 16px，#1003 / #1005）。
+ */
+export const JumpBackToInvalidStep: Story = {
+  name: '完成建立：跳回有錯誤的步驟（#1003）',
+  render: () => (
+    <WizardStory initialStepIndex={3} values={{ ...filled, location: '' }} />
+  ),
+  play: async ({ canvasElement }) => {
+    // Wait out the double-click guard after the first render.
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    const button = Array.from(canvasElement.querySelectorAll('button')).find(
+      (b) => b.textContent?.includes('完成建立')
+    );
+    button?.click();
+  },
+};
+
 export const Submitting: Story = {
   name: '完成建立：送出中',
   render: () => (

@@ -1,17 +1,18 @@
 /**
  * Scrolling helpers that keep an element clear of the fixed site header
- * (#1003). The header is ixed top-[var(--banner-height)] h-[70px]
- * (src/components/layout/Header/Header.tsx), and the announcement banner
- * publishes its live height as --banner-height on <html>, so the visible
- * area starts at header height + banner height.
+ * (#1003). The header is `fixed top-[var(--banner-height)]` with height
+ * `var(--header-height)` (`src/components/layout/Header/Header.tsx`), and
+ * the announcement banner publishes its live height as `--banner-height` on
+ * <html>, so the visible area starts at header height + banner height.
  *
- * The header height is read from the --header-height CSS variable
- * (defined on :root in src/styles/global.css), falling back to
- * DEFAULT_HEADER_HEIGHT_PX. Header.tsx / layout.tsx / toast.tsx still use
- * the literal 70px classes; switching them to the variable is a follow-up.
+ * `--header-height` is defined on :root in `src/styles/global.css` and is
+ * the single source for the header, the page offset (layout.tsx) and the
+ * toast offset (toast.tsx); DEFAULT_HEADER_HEIGHT_PX is only the fallback.
  */
 
-/** Fallback for --header-height (h-[70px] in Header.tsx). */
+import { prefersReducedMotion } from './reducedMotion';
+
+/** Fallback for `--header-height` (70px, see global.css). */
 export const DEFAULT_HEADER_HEIGHT_PX = 70;
 
 /** Breathing room between the header bottom and the revealed element. */
@@ -89,10 +90,49 @@ export function computeScrollTop({
   return Math.max(0, scrollY + elementTop - offset);
 }
 
-export function prefersReducedMotion(): boolean {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function')
-    return false;
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** translateY in px of a CSS transform value (computed or inline). */
+function parseTranslateY(transform: string): number {
+  const value = transform.trim();
+  if (!value || value === 'none') return 0;
+  const args = (fn: string) => {
+    const match = value.match(new RegExp(`^${fn}\\(([^)]*)\\)$`));
+    return match
+      ? match[1].split(',').map((part) => Number.parseFloat(part))
+      : null;
+  };
+  const m3d = args('matrix3d');
+  if (m3d && m3d.length === 16) return m3d[13] || 0;
+  const m = args('matrix');
+  if (m && m.length === 6) return m[5] || 0;
+  const ty = args('translateY');
+  if (ty) return ty[0] || 0;
+  const t = args('translate') ?? args('translate3d');
+  if (t) return t[1] || 0;
+  return 0;
+}
+
+/**
+ * Sum of the vertical translations on the element and its ancestors, e.g.
+ * the step content's slide-in-from-bottom enter animation (+8px at its
+ * start). Subtracting it from `getBoundingClientRect()` gives the position
+ * the element settles at once the animation ends, so a reveal measured
+ * mid-animation still lands exactly below the header.
+ */
+export function getAncestorTranslateY(element: Element): number {
+  if (
+    typeof window === 'undefined' ||
+    typeof window.getComputedStyle !== 'function'
+  )
+    return 0;
+  let total = 0;
+  for (
+    let node: Element | null = element;
+    node && node !== document.documentElement;
+    node = node.parentElement
+  ) {
+    total += parseTranslateY(window.getComputedStyle(node).transform ?? '');
+  }
+  return total;
 }
 
 /**
@@ -110,9 +150,10 @@ export function revealBelowHeader(
 ): boolean {
   if (!element || typeof window === 'undefined') return false;
   const rect = element.getBoundingClientRect();
+  const translateY = getAncestorTranslateY(element);
   const top = computeScrollTop({
-    elementTop: rect.top,
-    elementBottom: wholeElement ? rect.bottom : undefined,
+    elementTop: rect.top - translateY,
+    elementBottom: wholeElement ? rect.bottom - translateY : undefined,
     force,
     scrollY: window.scrollY,
     viewportHeight: window.innerHeight,

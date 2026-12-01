@@ -8,6 +8,30 @@ import { revealBelowHeader } from '@/lib/ui/scrollBelowHeader';
 
 import { type StepDefinition, useStepForm } from './useStepForm';
 
+/**
+ * Every leaf error under a react-hook-form error node, with its full path:
+ * a flat field error, the children of a nested object (`links.linkedin`) or
+ * the items of an array of objects (`work_experiences.0.job`, plus an
+ * array-level `root` error). `ref` / `types` are react-hook-form internals.
+ */
+export function collectLeafErrors(
+  error: unknown,
+  path: string
+): Array<{ path: string; type: string; message: string }> {
+  if (!error || typeof error !== 'object') return [];
+  const node = error as Record<string, unknown>;
+  if (typeof node.message === 'string' && node.message) {
+    return [
+      { path, type: String(node.type ?? 'manual'), message: node.message },
+    ];
+  }
+  return Object.entries(node).flatMap(([key, child]) =>
+    key === 'ref' || key === 'types'
+      ? []
+      : collectLeafErrors(child, `${path}.${key}`)
+  );
+}
+
 /** Default mapping from a form path to the DOM id of its wrapper. */
 export function fieldPathToDomId(field: string): string {
   return field.replace(/\./g, '-');
@@ -73,8 +97,16 @@ export function useStepFormController<TValues extends FieldValues>({
     onStepViewedRef.current?.({ stepIndex: currentIndex });
   }, [currentIndex]);
 
-  // A field to scroll to once its step has mounted (after jumping back).
-  const pendingScrollFieldRef = useRef<string | null>(null);
+  // A field to focus and reveal once its step has mounted (after 完成建立
+  // jumps back). Kept in state and set together with the step change, so
+  // the same render that shows the new step also tells StepFormShell (via
+  // `skipStepReveal`) to leave scroll and focus to this controller.
+  const [pendingReveal, setPendingReveal] = useState<{
+    stepIndex: number;
+    field: string;
+  } | null>(null);
+  const skipStepReveal =
+    pendingReveal !== null && pendingReveal.stepIndex === currentIndex;
   const isSubmittingRef = useRef(false);
   // True from the final full validation until the save settles, so 上一步
   // cannot move pages underneath an in-flight submit.
@@ -96,50 +128,60 @@ export function useStepFormController<TValues extends FieldValues>({
     revealBelowHeader(wrapper, { wholeElement: true, force });
   };
 
-  // Read by StepFormShell during the same commit as the step change (child
-  // effects run before this hook's effect clears the ref), so the shell skips
-  // its own card reveal + title focus and this field reveal wins (#1003).
-  const hasPendingFieldReveal = () => pendingScrollFieldRef.current !== null;
-
   useEffect(() => {
-    const field = pendingScrollFieldRef.current;
-    if (!field || typeof window === 'undefined') return undefined;
-    pendingScrollFieldRef.current = null;
+    if (!pendingReveal || typeof window === 'undefined') return undefined;
+    // The user left that step before the reveal ran: drop it.
+    if (pendingReveal.stepIndex !== currentIndex) {
+      setPendingReveal(null);
+      return undefined;
+    }
+    const { field } = pendingReveal;
     // The step's fields only just mounted. Their errors were set while they
     // were not rendered, so react-hook-form's formState snapshot can lack
-    // them (no message, aria-invalid="false"). Re-emit each leaf error so the
-    // field renders its error before it is focused.
+    // them (no message, aria-invalid="false"). Re-emit every leaf error
+    // (nested objects and array items included) so the fields render their
+    // errors before one is focused.
     for (const name of steps[currentIndex]?.fields ?? []) {
-      const { error } = form.getFieldState(name);
-      if (error?.message) {
-        form.setError(name, { type: error.type, message: error.message });
+      for (const leaf of collectLeafErrors(
+        form.getFieldState(name).error,
+        name
+      )) {
+        form.setError(leaf.path as FieldPath<TValues>, {
+          type: leaf.type,
+          message: leaf.message,
+        });
       }
     }
-    const frame = window.requestAnimationFrame(() =>
-      scrollToElement(field, true)
-    );
+    const frame = window.requestAnimationFrame(() => {
+      scrollToElement(field, true);
+      setPendingReveal(null);
+    });
     return () => window.cancelAnimationFrame(frame);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- run per step change only
-  }, [currentIndex]);
-
-  const reportStepErrors = (stepIndex: number, track = true) => {
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run per step change / new pending reveal only
+  }, [currentIndex, pendingReveal]);
+  /**
+   * Tracks the failed step and returns its first invalid field. On the
+   * current step it also focuses/reveals that field (after a frame, once
+   * aria-invalid has rendered); for another step the caller jumps there and
+   * schedules the reveal.
+   */
+  const reportStepErrors = (
+    stepIndex: number,
+    track = true
+  ): string | undefined => {
     const step = steps[stepIndex];
-    if (!step) return;
+    if (!step) return undefined;
     const invalidKeys = step.fields.filter(
       (field) => form.getFieldState(field).invalid
     );
     if (track) onStepInvalid?.({ stepIndex, invalidKeys });
     const first = invalidKeys[0];
-    if (!first) return;
-    if (stepIndex === currentIndex) {
+    if (first && stepIndex === currentIndex && typeof window !== 'undefined') {
       // Wait a frame so the error state (aria-invalid) has rendered and the
       // invalid control inside the wrapper can be found.
-      if (typeof window !== 'undefined') {
-        window.requestAnimationFrame(() => scrollToElement(first));
-      }
-    } else {
-      pendingScrollFieldRef.current = first;
+      window.requestAnimationFrame(() => scrollToElement(first));
     }
+    return first;
   };
 
   /** Sends the user to the first step that holds an error. */
@@ -147,8 +189,11 @@ export function useStepFormController<TValues extends FieldValues>({
     const invalidIndex = stepper.findFirstInvalidStepIndex();
     if (invalidIndex < 0) return false;
     stepper.markStepAttempted(invalidIndex);
-    reportStepErrors(invalidIndex, track);
-    if (invalidIndex !== currentIndex) stepper.goTo(invalidIndex);
+    const first = reportStepErrors(invalidIndex, track);
+    if (invalidIndex !== currentIndex) {
+      stepper.goTo(invalidIndex);
+      if (first) setPendingReveal({ stepIndex: invalidIndex, field: first });
+    }
     return true;
   };
 
@@ -191,6 +236,7 @@ export function useStepFormController<TValues extends FieldValues>({
     isFinalizing,
     /** Whether 上一步 should be shown on the current step. */
     canGoBack: !isFirstStep || Boolean(onExit),
-    hasPendingFieldReveal,
+    /** Lets StepFormShell skip its own reveal for a controller-owned jump. */
+    skipStepReveal,
   };
 }

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   computeScrollTop,
   DEFAULT_HEADER_HEIGHT_PX,
+  getAncestorTranslateY,
   getFixedHeaderBottom,
   getScrollOffset,
   revealBelowHeader,
@@ -205,6 +206,38 @@ describe('scrollBelowHeader (#1003)', () => {
         top: 1000 + 300 - 86,
         behavior: 'smooth',
       });
+    });
+
+    it('measures the layout position, ignoring an in-flight translate on an ancestor (step enter animation)', () => {
+      // The step content still has the 8px slide-in transform, so the field
+      // renders at 308 but will settle at 300.
+      const content = document.createElement('div');
+      content.setAttribute('data-step-content', '');
+      content.style.transform = 'matrix(1, 0, 0, 1, 0, 8)';
+      const field = elementAt(308);
+      content.appendChild(field);
+      document.body.appendChild(content);
+      expect(getAncestorTranslateY(field)).toBe(8);
+      revealBelowHeader(field, { force: true });
+      expect(window.scrollTo).toHaveBeenCalledWith({
+        top: 1000 + 300 - 86,
+        behavior: 'smooth',
+      });
+      content.remove();
+    });
+
+    it('reads translateY from matrix3d and translate() transforms too', () => {
+      const outer = document.createElement('div');
+      outer.style.transform =
+        'matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 5, 0, 1)';
+      const inner = document.createElement('div');
+      inner.style.transform = 'translateY(3px)';
+      const leaf = document.createElement('div');
+      inner.appendChild(leaf);
+      outer.appendChild(inner);
+      document.body.appendChild(outer);
+      expect(getAncestorTranslateY(leaf)).toBe(8);
+      outer.remove();
     });
 
     it('ignores a missing element', () => {

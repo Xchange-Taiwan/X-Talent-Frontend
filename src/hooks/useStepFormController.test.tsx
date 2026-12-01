@@ -254,4 +254,177 @@ describe('useStepFormController: 完成建立 jumps back to an invalid step (#10
     );
     expect(onSubmit).not.toHaveBeenCalled();
   });
+
+  it('lands the field exactly header + banner + 16px down even while the step content still has its slide-in transform', async () => {
+    // Mid-animation the content is translated +8px, so the field renders at
+    // 308 but settles at 300; the reveal must use the settled position.
+    mockRectsById({ years: 308 });
+    mockStepContentTransform('matrix(1, 0, 0, 1, 0, 8)');
+    render(<JumpBackHarness onSubmit={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole('button', { name: '完成建立' }));
+
+    await waitFor(() => expect(screen.getByRole('combobox')).toHaveFocus());
+    expect(scrollTo).toHaveBeenLastCalledWith(
+      expect.objectContaining({ top: 1200 + 300 - (70 + 40 + 16) })
+    );
+  });
+});
+
+function mockRectsById(tops: Record<string, number>) {
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
+    function (this: Element) {
+      const top = tops[this.id] ?? 0;
+      return {
+        top,
+        bottom: top + 60,
+        left: 0,
+        right: 0,
+        width: 0,
+        height: 60,
+        x: 0,
+        y: top,
+        toJSON: () => ({}),
+      } as DOMRect;
+    }
+  );
+}
+
+function mockStepContentTransform(transform: string) {
+  const realGetComputedStyle = window.getComputedStyle.bind(window);
+  vi.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudo) => {
+    const style = realGetComputedStyle(element, pseudo);
+    if (!(element as Element).hasAttribute?.('data-step-content')) return style;
+    return new Proxy(style, {
+      get(target, key) {
+        if (key === 'transform') return transform;
+        const value = Reflect.get(target, key) as unknown;
+        return typeof value === 'function' ? value.bind(target) : value;
+      },
+    });
+  });
+}
+
+// Steps whose `fields` list a parent path: a nested object (links.linkedin)
+// and an array of objects (work_experiences[0].job). The jump-back must show
+// the child error, mark the child input invalid and focus it.
+const nestedSchema = z.object({
+  links: z.object({
+    linkedin: z.string().url('請輸入有效的 LinkedIn 網址'),
+  }),
+  work_experiences: z.array(z.object({ job: z.string().min(1, '請輸入職稱') })),
+});
+type NestedValues = z.infer<typeof nestedSchema>;
+
+const NESTED_STEPS: readonly StepDefinition<NestedValues>[] = [
+  { id: 'links', title: '個人連結', fields: ['links'] },
+  { id: 'work', title: '工作經驗', fields: ['work_experiences'] },
+  { id: 'done', title: '確認', fields: [] },
+];
+
+function NestedHarness({ defaults }: { defaults: NestedValues }) {
+  const form = useForm<NestedValues>({
+    resolver: zodResolver(nestedSchema),
+    defaultValues: defaults,
+  });
+  const controller = useStepFormController({
+    form,
+    steps: NESTED_STEPS,
+    initialIndex: 2,
+    isSaving: false,
+    onSubmit: vi.fn(),
+  });
+  const { currentStep } = controller.stepper;
+  return (
+    <StepForm
+      form={form}
+      controller={controller}
+      steps={NESTED_STEPS}
+      isSubmitting={false}
+    >
+      {currentStep.id === 'links' && (
+        <div id="links">
+          <TextField control={form.control} name="links.linkedin" />
+        </div>
+      )}
+      {currentStep.id === 'work' && (
+        <div id="work_experiences">
+          <TextField control={form.control} name="work_experiences.0.job" />
+        </div>
+      )}
+      {currentStep.id === 'done' && <p>ready</p>}
+    </StepForm>
+  );
+}
+
+describe('useStepFormController: jump back to nested / array fields (#1005)', () => {
+  let scrollTo: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    scrollTo = vi.fn();
+    window.scrollTo = scrollTo as unknown as typeof window.scrollTo;
+    Object.defineProperty(window, 'scrollY', {
+      configurable: true,
+      value: 1200,
+    });
+    Object.defineProperty(window, 'innerHeight', {
+      configurable: true,
+      value: 800,
+    });
+    document.documentElement.style.setProperty('--banner-height', '40px');
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    document.documentElement.style.removeProperty('--banner-height');
+  });
+
+  it('nested object (links.linkedin): shows the child error, marks and focuses the child input, scrolls to the wrapper', async () => {
+    mockRectsById({ links: 250 });
+    render(
+      <NestedHarness
+        defaults={{
+          links: { linkedin: 'not-a-url' },
+          work_experiences: [{ job: '工程師' }],
+        }}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: '完成建立' }));
+
+    expect(
+      await screen.findByText('請輸入有效的 LinkedIn 網址')
+    ).toBeInTheDocument();
+    const input = screen.getByRole('textbox');
+    await waitFor(() => expect(input).toHaveFocus());
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(scrollTo).toHaveBeenLastCalledWith(
+      expect.objectContaining({ top: 1200 + 250 - (70 + 40 + 16) })
+    );
+  });
+
+  it('array of objects (work_experiences[0].job): shows the child error, marks and focuses the child input, scrolls to the wrapper', async () => {
+    mockRectsById({ work_experiences: 420 });
+    render(
+      <NestedHarness
+        defaults={{
+          links: { linkedin: 'https://www.linkedin.com/in/jack' },
+          work_experiences: [{ job: '' }],
+        }}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: '完成建立' }));
+
+    expect(
+      await screen.findByRole('heading', { level: 2, name: '工作經驗' })
+    ).toBeInTheDocument();
+    expect(await screen.findByText('請輸入職稱')).toBeInTheDocument();
+    const input = screen.getByRole('textbox');
+    await waitFor(() => expect(input).toHaveFocus());
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(scrollTo).toHaveBeenLastCalledWith(
+      expect.objectContaining({ top: 1200 + 420 - (70 + 40 + 16) })
+    );
+  });
 });

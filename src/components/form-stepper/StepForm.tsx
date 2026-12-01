@@ -22,11 +22,11 @@ export interface StepFormController {
   isFinalizing: boolean;
   canGoBack: boolean;
   /**
-   * True while the controller is about to focus and reveal an invalid field
-   * on the step it just jumped back to; the shell then leaves scroll/focus
-   * to the controller for that step change.
+   * True in the render where the controller jumped back to a step and will
+   * focus and reveal an invalid field there itself; the shell then skips
+   * its own card reveal and title focus for that step change.
    */
-  hasPendingFieldReveal?: () => boolean;
+  skipStepReveal?: boolean;
 }
 
 export interface StepFormProps<TValues extends FieldValues> {
@@ -64,7 +64,7 @@ export function StepForm<TValues extends FieldValues>({
     handlePrev,
     isFinalizing,
     canGoBack,
-    hasPendingFieldReveal,
+    skipStepReveal,
   } = controller;
   const { currentIndex, currentStep } = stepper;
 
@@ -94,7 +94,7 @@ export function StepForm<TValues extends FieldValues>({
           isSubmitting={isSubmitting}
           prevDisabled={isFinalizing}
           showPrev={canGoBack}
-          isStepChangeHandledByCaller={hasPendingFieldReveal}
+          skipStepReveal={skipStepReveal}
         >
           <SectionLayoutProvider value={sectionLayout}>
             {children}
