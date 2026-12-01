@@ -51,16 +51,17 @@ export type ReservationInfoVOWithVersion = ReservationInfoVOWithCancelledBy & {
 
 /**
  * The viewer already answered: no next step and an attendance answer on file.
- * Omitted fields (all optional in the BFF spec) count as `null`, the same way
- * `mapReservationFeedbackDto` reads them.
+ * Reads the mapped feedback so the wire normalisation (omitted or unexpected
+ * values become `null`) lives only in `mapReservationFeedbackDto`.
  */
 function isAnsweredRawFeedback(
   feedback: RawReservationFeedback | null | undefined
 ): boolean {
-  if (!feedback) return false;
+  const mapped = mapReservationFeedbackDto(feedback);
   return (
-    (feedback.next_step ?? null) === null &&
-    (feedback.meeting_happened ?? null) !== null
+    mapped !== undefined &&
+    mapped.nextStep === null &&
+    mapped.meetingHappened !== null
   );
 }
 
