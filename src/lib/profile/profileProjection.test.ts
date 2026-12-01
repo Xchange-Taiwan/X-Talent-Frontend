@@ -13,13 +13,19 @@ import {
   DEFAULT_MENTEE_AVATAR_URL,
   deriveProfilePageViewModel,
   isMenteeProfileEmpty,
+  MENTEE_INTEREST_TAG_LIMIT,
   normalizePersonalLinks,
   projectUserProfile,
   resolveMenteeAvatarSrc,
+  resolveMenteeCompleteRole,
   resolveMenteeExperienceSummary,
+  resolveMenteeInterestGroups,
   resolveMenteeLatestRole,
   resolveProfileIndustryHashtag,
 } from './profileProjection';
+
+const tags = (...subjects: string[]) =>
+  subjects.map((subject, i) => ({ subject_group: `g${i}`, subject }));
 
 function buildBaseDto(
   overrides: Partial<MentorProfileVO> = {}
@@ -700,6 +706,104 @@ describe('profileProjection (#945)', () => {
         jobTitle: 'Product Designer',
         company: 'XChange',
       });
+    });
+  });
+});
+
+describe('Mentee welcome card projections (#972)', () => {
+  describe('resolveMenteeInterestGroups', () => {
+    it('returns position, skill and topic groups in onboarding order, capped with a hidden count', () => {
+      const groups = resolveMenteeInterestGroups({
+        want_position: tags(
+          '前端工程師',
+          '後端工程師',
+          '測試工程師',
+          '產品經理'
+        ),
+        want_skill: tags('React', ' ', 'TypeScript'),
+        want_topic: tags('履歷健檢'),
+      });
+
+      expect(MENTEE_INTEREST_TAG_LIMIT).toBe(3);
+      expect(groups.map((g) => [g.title, g.hiddenCount])).toEqual([
+        ['有興趣多了解的職位方向', 1],
+        ['想多了解、加強的技能', 0],
+        ['想多了解的主題', 0],
+      ]);
+      expect(groups[0].shown.map((t) => t.subject)).toEqual([
+        '前端工程師',
+        '後端工程師',
+        '測試工程師',
+      ]);
+      // blank subjects never take a slot or count as hidden
+      expect(groups[1].shown.map((t) => t.subject)).toEqual([
+        'React',
+        'TypeScript',
+      ]);
+    });
+
+    it('omits empty, blank-only or missing groups and honours a custom limit', () => {
+      expect(
+        resolveMenteeInterestGroups(
+          fromPartial<UserType>({
+            want_position: [],
+            want_skill: tags('  '),
+          })
+        )
+      ).toEqual([]);
+
+      const [skills] = resolveMenteeInterestGroups(
+        { want_position: [], want_skill: tags('A', 'B', 'C'), want_topic: [] },
+        1
+      );
+      expect(skills.key).toBe('want_skill');
+      expect(skills.shown).toHaveLength(1);
+      expect(skills.hiddenCount).toBe(2);
+    });
+  });
+
+  describe('resolveMenteeCompleteRole', () => {
+    const entry = {
+      job: 'Frontend Engineer',
+      company: 'XChange',
+      job_period_start: '2022',
+      job_period_end: 'now',
+      industry: '',
+      job_location: '',
+      description: '',
+      is_primary: true,
+    };
+
+    it('uses the latest entry that has both a job title and a company', () => {
+      expect(
+        resolveMenteeCompleteRole(
+          {
+            workExperiences: [
+              {
+                ...entry,
+                job: 'Designer',
+                company: ' ',
+                job_period_start: '2025',
+              },
+              { ...entry, job_period_end: '2024' },
+            ],
+          },
+          2026
+        )
+      ).toEqual({ jobTitle: 'Frontend Engineer', company: 'XChange' });
+    });
+
+    it('returns null when no entry has both fields', () => {
+      expect(resolveMenteeCompleteRole({ workExperiences: [] })).toBeNull();
+      expect(
+        resolveMenteeCompleteRole({
+          workExperiences: [
+            { ...entry, company: '' },
+            { ...entry, job: '' },
+          ],
+        })
+      ).toBeNull();
+      expect(resolveMenteeCompleteRole(undefined)).toBeNull();
     });
   });
 });

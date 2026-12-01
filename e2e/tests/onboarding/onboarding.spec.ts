@@ -296,12 +296,13 @@ test('complete the 4-step Mentee onboarding → saves default_1 avatar & single 
   await clickWizardNext(page, '完成建立');
 
   await expect(page).toHaveURL('/profile/card', { timeout: 35_000 });
-  await expect(page.getByText('恭喜你完成個人頁面的建立！')).toBeVisible({
+  await expect(
+    page.getByRole('heading', { name: '學員資料建立完成' })
+  ).toBeVisible({
     timeout: 15_000,
   });
-  await expect(page.getByRole('button', { name: '成為導師' })).toBeVisible();
   await expect(
-    page.getByRole('button', { name: '開始探索 X-Talent' })
+    page.getByRole('button', { name: '開始尋找導師' })
   ).toBeVisible();
 
   await captureEvidence(page, 'mentee-onboarding-completed-card', {
@@ -311,6 +312,20 @@ test('complete the 4-step Mentee onboarding → saves default_1 avatar & single 
   await captureEvidence(page, 'mentee-onboarding-completed-card-mobile', {
     fullPage: true,
   });
+  await page.getByRole('button', { name: '顯示學員小卡背面' }).click();
+  await expect(page.getByTestId('mentee-card-back')).toHaveAttribute(
+    'aria-hidden',
+    'false'
+  );
+  await expect(page.getByText('X-Talent Mentee')).toBeVisible();
+  await captureEvidence(page, 'mentee-onboarding-completed-card-back-mobile', {
+    fullPage: true,
+  });
+  await page.getByRole('button', { name: '顯示學員小卡背面' }).click();
+  await expect(page.getByTestId('mentee-card-front')).toHaveAttribute(
+    'aria-hidden',
+    'false'
+  );
   await page.setViewportSize({ width: 1280, height: 720 });
 
   expect(
