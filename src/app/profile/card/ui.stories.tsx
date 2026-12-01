@@ -22,6 +22,18 @@ const mockMenteeUserData: UserType = {
   avatar: 'https://api.dicebear.com/7.x/adventurer/svg?seed=alex',
   job_title: 'Junior Web Developer',
   company: 'Startup Studio',
+  workExperiences: [
+    {
+      job: 'Junior Web Developer',
+      company: 'Startup Studio',
+      job_period_start: '2022',
+      job_period_end: 'now',
+      industry: '',
+      job_location: '',
+      description: '',
+      is_primary: true,
+    },
+  ],
   is_mentor: false,
   want_position: [
     { subject_group: 'want-fe', subject: '前端工程師' },
@@ -78,7 +90,6 @@ export const MenteeCompletedView: Story = {
   args: {
     userData: mockMenteeUserData,
     isMentor: false,
-    onBecomeMentor: () => {},
     onGoToMentorPool: () => {},
     onBackToProfile: () => {},
   },
@@ -92,11 +103,11 @@ export const FreshMenteePresetAvatarCompletedView: Story = {
       avatar: 'default_1',
       job_title: '',
       company: '',
+      workExperiences: [],
       want_position: [{ subject_group: 'want-fe', subject: '前端工程師' }],
       personalLinks: [],
     },
     isMentor: false,
-    onBecomeMentor: () => {},
     onGoToMentorPool: () => {},
     onBackToProfile: () => {},
   },
@@ -106,7 +117,6 @@ export const MentorCompletedView: Story = {
   args: {
     userData: mockMentorUserData,
     isMentor: true,
-    onBecomeMentor: () => {},
     onGoToMentorPool: () => {},
     onBackToProfile: () => {},
     onSetupSchedule: () => {},
