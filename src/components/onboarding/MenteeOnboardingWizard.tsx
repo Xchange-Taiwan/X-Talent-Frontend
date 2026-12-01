@@ -1,6 +1,6 @@
 'use client';
 
-import { type RefObject, useEffect, useMemo, useRef } from 'react';
+import { type RefObject, useMemo } from 'react';
 import { type UseFormReturn, useWatch } from 'react-hook-form';
 
 import { StepForm, useNameGreeting } from '@/components/form-stepper/StepForm';
@@ -15,7 +15,7 @@ import { MenteeDirectionPreferenceSection } from '@/components/profile/edit/Ment
 import { Section } from '@/components/profile/edit/Section';
 import { totalWorkSpanOptions } from '@/constant/seniority';
 import { useStepFormController } from '@/hooks/useStepFormController';
-import { trackEvent, trackFormValidationFailed } from '@/lib/analytics';
+import { trackFormValidationFailed } from '@/lib/analytics';
 import type { MenteeDirectionMap } from '@/lib/profile/menteeDirectionPreference';
 import type { ProfileFormValues } from '@/schemas/profileSchema';
 import type { Category } from '@/types/category';
@@ -40,6 +40,8 @@ export interface MenteeOnboardingWizardProps {
   isSubmitting: boolean;
   /** The page's existing submit handler; called once on the last step. */
   onSubmit: () => Promise<void>;
+  /** Funnel analytics: called with the 1-based step each time a page shows. */
+  onStepViewed?: (step: number) => void;
   /** Storybook / tests only. */
   initialStepIndex?: number;
 }
@@ -64,6 +66,7 @@ export function MenteeOnboardingWizard({
   onSelectPresetAvatar,
   isSubmitting,
   onSubmit,
+  onStepViewed,
   initialStepIndex = 0,
 }: MenteeOnboardingWizardProps) {
   const controller = useStepFormController({
@@ -72,6 +75,7 @@ export function MenteeOnboardingWizard({
     initialIndex: initialStepIndex,
     isSaving: isSubmitting,
     onSubmit,
+    onStepViewed: ({ stepIndex }) => onStepViewed?.(stepIndex + 1),
     onStepInvalid: ({ stepIndex, invalidKeys }) =>
       trackFormValidationFailed({
         feature: 'onboarding',
@@ -80,20 +84,7 @@ export function MenteeOnboardingWizard({
         step: stepIndex + 1,
       }),
   });
-  const { currentStep, currentIndex } = controller.stepper;
-
-  // Step 1 is reported by useOnboardingForm on mount; report each later step
-  // once (not again on 上一步 / jump back) so the funnel shows drop-off.
-  const reportedStepsRef = useRef(new Set<number>([0]));
-  useEffect(() => {
-    if (reportedStepsRef.current.has(currentIndex)) return;
-    reportedStepsRef.current.add(currentIndex);
-    trackEvent({
-      name: 'onboarding_step_viewed',
-      feature: 'onboarding',
-      metadata: { step: currentIndex + 1, role: 'mentee' },
-    });
-  }, [currentIndex]);
+  const { currentStep } = controller.stepper;
 
   const watchedName = useWatch({ control: form.control, name: 'name' });
   const greeting = useNameGreeting(form.control, 'name');

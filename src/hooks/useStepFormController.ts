@@ -27,6 +27,11 @@ export interface UseStepFormControllerOptions<TValues extends FieldValues> {
   onExit?: () => void;
   /** Called when leaving a step fails validation (for analytics). */
   onStepInvalid?: (info: StepInvalidInfo<TValues>) => void;
+  /**
+   * Called whenever a step is shown, including the first one (for funnel
+   * analytics). De-duplication is up to the receiver.
+   */
+  onStepViewed?: (info: { stepIndex: number }) => void;
   /** Maps a form path to the id of the element to scroll to. */
   getFieldElementId?: (field: string) => string;
 }
@@ -51,10 +56,17 @@ export function useStepFormController<TValues extends FieldValues>({
   onSubmit,
   onExit,
   onStepInvalid,
+  onStepViewed,
   getFieldElementId = fieldPathToDomId,
 }: UseStepFormControllerOptions<TValues>) {
   const stepper = useStepForm({ form, steps, initialIndex });
   const { currentIndex, isFirstStep, isLastStep } = stepper;
+
+  const onStepViewedRef = useRef(onStepViewed);
+  onStepViewedRef.current = onStepViewed;
+  useEffect(() => {
+    onStepViewedRef.current?.({ stepIndex: currentIndex });
+  }, [currentIndex]);
 
   // A field to scroll to once its step has mounted (after jumping back).
   const pendingScrollFieldRef = useRef<string | null>(null);

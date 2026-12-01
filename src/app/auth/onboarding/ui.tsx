@@ -187,6 +187,8 @@ export interface OnboardingUIProps {
   onSelectPresetAvatar: (presetUrlOrCode: string) => void;
   isSubmitting: boolean;
   onSubmit: () => Promise<void>;
+  /** Funnel analytics for the wizard pages (1-based). */
+  onStepViewed?: (step: number) => void;
 }
 
 export default function OnboardingUI({
@@ -208,6 +210,7 @@ export default function OnboardingUI({
   onSelectPresetAvatar,
   isSubmitting,
   onSubmit,
+  onStepViewed,
 }: OnboardingUIProps) {
   const showRoleSelector = enableDualTrackRoleSelect ?? isDualTrackV2Enabled();
   const effectiveRole: OnboardingRole = showRoleSelector ? role : 'mentee';
@@ -265,6 +268,7 @@ export default function OnboardingUI({
           onSelectPresetAvatar={onSelectPresetAvatar}
           isSubmitting={isSubmitting}
           onSubmit={onSubmit}
+          onStepViewed={onStepViewed}
         />
       </div>
     );

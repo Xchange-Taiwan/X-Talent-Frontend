@@ -26,6 +26,7 @@ export default function OnboardingContainer({ initialTagCatalog }: Props) {
     handleAvatarFileChange,
     handleSelectPresetAvatar,
     submitOnboarding,
+    trackStepViewed,
   } = useOnboardingForm({ industries: tagCatalog.industry });
 
   return (
@@ -47,6 +48,7 @@ export default function OnboardingContainer({ initialTagCatalog }: Props) {
       onSelectPresetAvatar={handleSelectPresetAvatar}
       isSubmitting={isSubmitting}
       onSubmit={submitOnboarding}
+      onStepViewed={trackStepViewed}
     />
   );
 }

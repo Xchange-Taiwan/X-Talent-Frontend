@@ -9,7 +9,7 @@ import {
   useWatch,
 } from 'react-hook-form';
 
-import { SectionLayoutProvider } from '@/components/profile/edit/Section';
+import { SectionLayoutProvider } from '@/components/form-layout/sectionLayout';
 import { Form } from '@/components/ui/form';
 
 import { StepFormShell, type StepFormShellStep } from './StepFormShell';

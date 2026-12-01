@@ -66,6 +66,7 @@ interface HarnessProps {
   directionMap?: MenteeDirectionMap;
   initialStepIndex?: number;
   onSubmit?: (form: UseFormReturn<ProfileFormValues>) => unknown;
+  onStepViewed?: (step: number) => void;
 }
 
 function Harness({
@@ -73,6 +74,7 @@ function Harness({
   directionMap: initialDirectionMap = {},
   initialStepIndex,
   onSubmit = vi.fn(),
+  onStepViewed,
 }: HarnessProps) {
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(onboardingFormSchema),
@@ -97,6 +99,7 @@ function Harness({
         await onSubmit(form);
       }}
       initialStepIndex={initialStepIndex}
+      onStepViewed={onStepViewed}
     />
   );
 }
@@ -125,7 +128,8 @@ describe('MenteeOnboardingWizard (#993)', () => {
   });
 
   it('blocks 下一步 until a name is entered, then greets the member on 職涯背景', async () => {
-    render(<Harness />);
+    const onStepViewed = vi.fn();
+    render(<Harness onStepViewed={onStepViewed} />);
     fireEvent.click(await screen.findByRole('button', { name: '下一步' }));
     expect(await screen.findByText('請輸入姓名')).toBeInTheDocument();
     expect(trackFormValidationFailed).toHaveBeenCalledWith(
@@ -146,12 +150,7 @@ describe('MenteeOnboardingWizard (#993)', () => {
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
     expect(await heading('職涯背景')).toBeInTheDocument();
     expect(screen.getByText('Hi 陳大明')).toBeInTheDocument();
-    expect(trackEvent).toHaveBeenCalledWith(
-      expect.objectContaining({
-        name: 'onboarding_step_viewed',
-        metadata: { step: 2, role: 'mentee' },
-      })
-    );
+    expect(onStepViewed).toHaveBeenLastCalledWith(2);
   });
 
   it('keeps the current required rules on 職涯背景 (地區 and 工作年資)', async () => {
@@ -290,22 +289,24 @@ describe('MenteeOnboardingWizard (#993)', () => {
     expect(await heading('個人資料')).toBeInTheDocument();
   });
 
-  it('reports each step view once, not again after 上一步', async () => {
-    render(<Harness initialStepIndex={0} values={completeValues} />);
+  it('reports every page view (1-based) to onStepViewed; de-duplication lives in useOnboardingForm', async () => {
+    const onStepViewed = vi.fn();
+    render(
+      <Harness
+        initialStepIndex={0}
+        values={completeValues}
+        onStepViewed={onStepViewed}
+      />
+    );
     fireEvent.click(await screen.findByRole('button', { name: '下一步' }));
     expect(await heading('職涯背景')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '上一步' }));
     expect(await heading('個人資料')).toBeInTheDocument();
-    await new Promise((resolve) => setTimeout(resolve, 400));
-    fireEvent.click(screen.getByRole('button', { name: '下一步' }));
-    expect(await heading('職涯背景')).toBeInTheDocument();
 
-    const stepViews = vi
-      .mocked(trackEvent)
-      .mock.calls.filter(([event]) => event.name === 'onboarding_step_viewed');
-    expect(stepViews).toHaveLength(1);
+    expect(onStepViewed.mock.calls.map(([step]) => step)).toEqual([1, 2, 1]);
+    // The wizard no longer sends analytics itself.
+    expect(trackEvent).not.toHaveBeenCalled();
   });
-
   it('does not render an empty greeting for a whitespace-only name', async () => {
     const { container } = render(
       <Harness initialStepIndex={1} values={{ name: '   ' }} />

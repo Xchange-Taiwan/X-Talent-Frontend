@@ -63,6 +63,12 @@ export interface UseOnboardingFormResult {
   handleAvatarFileChange: (file: File) => void;
   handleSelectPresetAvatar: (presetUrlOrCode: string) => void;
   submitOnboarding: () => Promise<void>;
+  /**
+   * Reports `onboarding_step_viewed` for a 1-based step, once per role and
+   * step. The single page reports step 1 on mount; the multi-step wizard
+   * (#993) reports each page it shows.
+   */
+  trackStepViewed: (step: number) => void;
 }
 
 export function useOnboardingForm({
@@ -266,13 +272,24 @@ export function useOnboardingForm({
     status,
   ]);
 
+  const reportedStepViewsRef = useRef(new Set<string>());
+  const trackStepViewed = useCallback(
+    (step: number) => {
+      const key = `${watchedRole}:${step}`;
+      if (reportedStepViewsRef.current.has(key)) return;
+      reportedStepViewsRef.current.add(key);
+      trackEvent({
+        name: 'onboarding_step_viewed',
+        feature: 'onboarding',
+        metadata: { step, role: watchedRole },
+      });
+    },
+    [watchedRole]
+  );
+
   useEffect(() => {
-    trackEvent({
-      name: 'onboarding_step_viewed',
-      feature: 'onboarding',
-      metadata: { step: 1, role: watchedRole },
-    });
-  }, [watchedRole]);
+    trackStepViewed(1);
+  }, [trackStepViewed]);
 
   const watchedAvatarFile = form.watch('avatarFile');
   useEffect(() => {
@@ -470,5 +487,6 @@ export function useOnboardingForm({
     handleAvatarFileChange,
     handleSelectPresetAvatar,
     submitOnboarding,
+    trackStepViewed,
   };
 }
