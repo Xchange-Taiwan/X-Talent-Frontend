@@ -435,7 +435,7 @@ describe('useProfileEditorSession (#787 / #905)', () => {
     ).not.toContain('Initial Name');
   });
 
-  it('skips background S3 upload for invalid avatar files, selects preset avatar, and prompts on unsaved Mentee direction map changes (#959)', async () => {
+  it('skips background S3 upload for invalid avatar files, selects preset avatar, and saves several positions with unbound skills/topics (#959 / #1000)', async () => {
     mockUpdateAvatar.mockResolvedValue('https://cdn.example.com/ok.jpg');
     mockUseUserProfileDto.mockReturnValue({
       userDto: {
@@ -460,21 +460,12 @@ describe('useProfileEditorSession (#787 / #905)', () => {
       return sessionState;
     });
 
-    // 1. Before saving, changing only directionMap (form.isDirty === false) opens unsaved prompt on leave
+    // 1. Nothing edited yet: leaving does not prompt (no hidden browser-only state, #1000)
     expect(result.current.form.formState.isDirty).toBe(false);
-    act(() => {
-      result.current.setDirectionMap({
-        uiux: { skills: [], topics: [] },
-        fe: { skills: ['ux_research'], topics: [] },
-      });
-    });
     act(() => {
       result.current.handleGoToPrev();
     });
-    expect(result.current.isPromptOpen).toBe(true);
-    act(() => {
-      result.current.cancelLeave();
-    });
+    expect(result.current.isPromptOpen).toBe(false);
 
     // 2. Invalid MIME type must not trigger updateAvatar S3 upload
     const badFile = new File(['bad'], 'malicious.svg', {
@@ -499,23 +490,7 @@ describe('useProfileEditorSession (#787 / #905)', () => {
     expect(result.current.form.getValues('avatar')).toBe('default_3');
     expect(result.current.form.getValues('avatarFile')).toBeUndefined();
 
-    // 4. Legacy 2-position want_position is preserved on hydration without silent truncation,
-    // and blocked on submit until user reduces to 1 position
-    await act(async () => {
-      await result.current.handleFormSubmit();
-    });
-    expect(mockCommitProfileMutation).not.toHaveBeenCalled();
-    expect(result.current.form.formState.errors.want_position?.message).toBe(
-      '目前僅開放選擇 1 個職位方向'
-    );
-
-    act(() => {
-      result.current.form.setValue('want_position', ['fe'], {
-        shouldDirty: true,
-        shouldValidate: true,
-      });
-    });
-
+    // 4. Two positions are allowed again and save as they are (#1000).
     // Submit form -> verify commitProfileMutation receives preset code 'default_3' (not S3 URL)
     await act(async () => {
       await result.current.handleFormSubmit();
@@ -525,7 +500,9 @@ describe('useProfileEditorSession (#787 / #905)', () => {
         values: expect.objectContaining({
           avatar: 'default_3',
           avatarFile: undefined,
-          want_position: ['fe'],
+          want_position: ['uiux', 'fe'],
+          want_skill: ['ux_research'],
+          want_topic: [],
         }),
       }),
       expect.anything(),

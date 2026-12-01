@@ -27,10 +27,6 @@ import {
 import { getPendingFavoriteProfilePath } from '@/lib/favorites';
 import { isDualTrackV2Enabled } from '@/lib/featureFlags';
 import {
-  type MenteeDirectionMap,
-  writeStoredMenteeDirectionMap,
-} from '@/lib/profile/menteeDirectionPreference';
-import {
   commitProfileMutation,
   type ProfileSavePort,
 } from '@/lib/profile/saveProfile';
@@ -58,8 +54,6 @@ export interface UseOnboardingFormResult {
   setRole: (next: OnboardingRole) => void;
   form: OnboardingFormContext;
   formRef: React.RefObject<HTMLFormElement>;
-  directionMap: MenteeDirectionMap;
-  setDirectionMap: (next: MenteeDirectionMap) => void;
   handleAvatarFileChange: (file: File) => void;
   handleSelectPresetAvatar: (presetUrlOrCode: string) => void;
   submitOnboarding: () => Promise<void>;
@@ -78,7 +72,6 @@ export function useOnboardingForm({
   const router = useRouter();
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [directionMap, setDirectionMap] = useState<MenteeDirectionMap>({});
   const { data: session, status, update: updateSession } = useSession();
   const latestSessionRef = useRef(session);
   latestSessionRef.current = session;
@@ -455,10 +448,6 @@ export function useOnboardingForm({
         },
         savePort
       );
-
-      if (resolvedPageUserId) {
-        writeStoredMenteeDirectionMap(resolvedPageUserId, directionMap);
-      }
     } catch (err) {
       if (isAvatarUploadFailure(err)) {
         reportAvatarUploadFailure(form, scrollToField);
@@ -474,7 +463,7 @@ export function useOnboardingForm({
       isSubmittingRef.current = false;
       setIsSubmitting(false);
     }
-  }, [directionMap, form, industries, onError, savePort, scrollToField, toast]);
+  }, [form, industries, onError, savePort, scrollToField, toast]);
 
   return {
     isSubmitting,
@@ -482,8 +471,6 @@ export function useOnboardingForm({
     setRole,
     form,
     formRef,
-    directionMap,
-    setDirectionMap,
     handleAvatarFileChange,
     handleSelectPresetAvatar,
     submitOnboarding,

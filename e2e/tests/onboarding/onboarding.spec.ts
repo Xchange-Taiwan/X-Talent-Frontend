@@ -104,6 +104,12 @@ const MOCK_TAG_CATALOG = {
                 subject_group: 'frontend_engineer',
                 subject: '前端工程師',
               },
+              {
+                tag_id: 4,
+                language: 'zh_TW',
+                subject_group: 'backend_engineer',
+                subject: '後端工程師',
+              },
             ],
           },
         ],
@@ -230,7 +236,7 @@ test('個人資料 step with empty name → 下一步 shows inline validation er
   await expectWizardStep(page, '個人資料');
 });
 
-test('complete the 4-step Mentee onboarding → saves default_1 avatar & single position and redirects to /profile/card completion screen (#973, #993)', async ({
+test('complete the 4-step Mentee onboarding → saves default_1 avatar & two positions and redirects to /profile/card completion screen (#973, #993)', async ({
   page,
 }) => {
   await gotoOnboarding(page);
@@ -277,16 +283,29 @@ test('complete the 4-step Mentee onboarding → saves default_1 avatar & single 
   await page.getByRole('option', { name: '1 年以下' }).click();
   await clickWizardNext(page);
 
-  // Step 3: 探索職位 — 1 interested position via CompactCategoryPicker
+  // Step 3: 探索職位 — several positions allowed again (#1000)
   await expectWizardStep(page, '探索職位');
   await clickWizardNext(page);
   await expect(page.getByText('請至少選擇一個職位')).toBeVisible();
-  await pickFirstCategoryOption(page, '新增職位');
-  await expect(page.getByText('已選 1 / 1', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '新增職位' }).click();
+  const positionPopover = page.locator('[data-radix-popper-content-wrapper]');
+  await positionPopover
+    .locator('.max-h-80 button[type="button"]')
+    .first()
+    .click();
+  await positionPopover.getByRole('checkbox', { name: /前端工程師/ }).click();
+  await positionPopover.getByRole('checkbox', { name: /後端工程師/ }).click();
+  await page.keyboard.press('Escape');
+  await expect(
+    page
+      .getByTestId('mentee-section-preferences')
+      .getByText('已選 2 / 10', { exact: true })
+  ).toBeVisible();
   await clickWizardNext(page);
 
-  // Step 4: 交流偏好 — 1 skill and 1 topic for the chosen direction
+  // Step 4: 交流偏好 — skills and topics are not tied to a position (#1000)
   await expectWizardStep(page, '交流偏好');
+  await expect(page.getByRole('tablist')).toHaveCount(0);
   await pickFirstCategoryOption(page, '新增技能');
   await pickFirstCategoryOption(page, '新增主題');
 
@@ -328,10 +347,20 @@ test('complete the 4-step Mentee onboarding → saves default_1 avatar & single 
   );
   await page.setViewportSize({ width: 1280, height: 720 });
 
+  expect(capturedOnboardingPut?.['want_position']).toEqual([
+    'frontend_engineer',
+    'backend_engineer',
+  ]);
+  expect(capturedOnboardingPut?.['want_skill']).toEqual(['react']);
+  expect(capturedOnboardingPut?.['want_topic']).toEqual(['resume']);
+  // No per-position mapping is kept in the browser any more (#1000).
   expect(
-    Array.isArray(capturedOnboardingPut?.['want_position']) &&
-      (capturedOnboardingPut?.['want_position'] as unknown[]).length === 1
-  ).toBe(true);
+    await page.evaluate(() =>
+      Object.keys(window.localStorage).filter((key) =>
+        key.startsWith('xtalent:mentee-direction-map')
+      )
+    )
+  ).toEqual([]);
 });
 
 test('hides dual-track role selector by default and shows the Mentee-only 4-step wizard (#970, #993)', async ({

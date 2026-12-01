@@ -306,15 +306,10 @@ describe('ProfilePageUI - calendar status-dot gating (#603)', () => {
 });
 
 describe('ProfilePageUI - mentee B-1 v2 display sections and mentor gating (#598 / #960)', () => {
-  it('displays B-1 summary bar, #industry hashtag, per-direction preference tabs, and right-column watched positions card on a mentee profile', async () => {
-    const user = userEvent.setup();
+  it('displays B-1 summary bar, #industry hashtag, flat skill/topic lists, and the watched positions card on a mentee profile (#1000)', () => {
     render(
       <ProfilePageUI
         {...baseProps({
-          storedDirectionMap: {
-            uiux: { skills: ['ux_research'], topics: ['portfolio'] },
-            fe: { skills: ['react'], topics: ['career'] },
-          },
           userData: buildUserData({
             user_id: 123,
             is_mentor: false,
@@ -343,6 +338,7 @@ describe('ProfilePageUI - mentee B-1 v2 display sections and mentor gating (#598
             ],
             want_position: [
               { subject_group: 'uiux', subject: '產品設計／UIUX' },
+              { subject_group: 'blank', subject: '  ' },
               { subject_group: 'fe', subject: '前端工程' },
             ],
             want_skill: [
@@ -379,6 +375,10 @@ describe('ProfilePageUI - mentee B-1 v2 display sections and mentor gating (#598
     expect(within(summaryGrid).getByText('地點')).toBeInTheDocument();
     expect(within(summaryGrid).getByText('探索方向')).toBeInTheDocument();
     expect(within(summaryGrid).getByText('個職位方向')).toBeInTheDocument();
+    // Blank-subject positions are not counted (#1000).
+    expect(
+      within(summaryGrid).getByText('個職位方向').parentElement
+    ).toHaveTextContent(/^2\s*個職位方向$/);
 
     expect(screen.getByTestId('mentee-industry-hashtag')).toHaveTextContent(
       '#設計及創意相關業'
@@ -386,28 +386,24 @@ describe('ProfilePageUI - mentee B-1 v2 display sections and mentor gating (#598
     expect(screen.getByText('交流偏好')).toBeInTheDocument();
     expect(screen.getByText('想加強的技能')).toBeInTheDocument();
     expect(screen.getByText('想了解的主題')).toBeInTheDocument();
-    expect(screen.getByText('UX Research')).toBeInTheDocument();
-    expect(screen.queryByText('React')).not.toBeInTheDocument();
+    // Skills and topics are not tied to positions (#1000): all show at once.
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    for (const tag of ['UX Research', 'React', '作品集檢視', '職涯規劃']) {
+      expect(screen.getByText(tag)).toBeInTheDocument();
+    }
 
     const watchedCard = screen.getByTestId('mentee-watched-positions-card');
     expect(within(watchedCard).getByText('關注的職位')).toBeInTheDocument();
     expect(
-      within(watchedCard).getAllByText('1 項技能 · 1 個主題')
-    ).toHaveLength(2);
-
-    // Switch direction via right-column watched positions card button (#960)
-    const feWatchBtn = within(watchedCard).getByRole('button', {
-      name: /前端工程/,
-    });
-    await user.click(feWatchBtn);
-    expect(feWatchBtn).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByText('React')).toBeInTheDocument();
-    expect(screen.getByText('職涯規劃')).toBeInTheDocument();
+      within(watchedCard)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent)
+    ).toEqual(['產品設計／UIUX', '前端工程']);
+    expect(within(watchedCard).queryByRole('button')).not.toBeInTheDocument();
+    expect(within(watchedCard).queryByText(/項技能/)).not.toBeInTheDocument();
   });
 
-  it('preserves legacy skills/topics when want_position is empty, shows empty-direction message, and resets stored map across user_id changes (#960)', async () => {
-    const user = userEvent.setup();
-
+  it('shows skills/topics with or without positions and never splits them per position (#960 / #1000)', () => {
     // 1. Legacy Mentee: want_position=[] with non-empty want_skill / want_topic
     const { rerender } = render(
       <ProfilePageUI
@@ -435,14 +431,10 @@ describe('ProfilePageUI - mentee B-1 v2 display sections and mentor gating (#598
       )
     ).toBeInTheDocument();
 
-    // 2. Mentee with two positions where second direction has 0 skills/topics
+    // 2. Mentee with two positions: still one flat list of skills, no tabs
     rerender(
       <ProfilePageUI
         {...baseProps({
-          storedDirectionMap: {
-            uiux: { skills: ['figma'], topics: [] },
-            pm: { skills: [], topics: [] },
-          },
           userData: buildUserData({
             user_id: 302,
             is_mentor: false,
@@ -457,11 +449,19 @@ describe('ProfilePageUI - mentee B-1 v2 display sections and mentor gating (#598
       />
     );
 
-    await user.click(screen.getByRole('tab', { name: /產品經理/ }));
-    expect(screen.getByText('尚未設定此方向的技能與主題')).toBeInTheDocument();
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    expect(screen.getByText('Figma')).toBeInTheDocument();
+    expect(
+      screen.queryByText('尚未設定此方向的技能與主題')
+    ).not.toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('mentee-watched-positions-card'))
+        .getAllByRole('listitem')
+        .map((li) => li.textContent)
+    ).toEqual(['產品設計', '產品經理']);
   });
 
-  it('loads stored direction map from window.localStorage in production mode and resets cleanly across user_id changes (#960)', () => {
+  it('ignores a stale per-position map left in window.localStorage, so every viewer sees the same backend data (#1000)', () => {
     window.localStorage.setItem(
       'xtalent:mentee-direction-map:v1:701',
       JSON.stringify({
@@ -490,9 +490,10 @@ describe('ProfilePageUI - mentee B-1 v2 display sections and mentor gating (#598
       );
 
       expect(screen.queryByText(/Engineer/)).not.toBeInTheDocument();
+      expect(screen.getByText('React')).toBeInTheDocument();
       expect(
-        screen.getByText('尚未設定此方向的技能與主題')
-      ).toBeInTheDocument();
+        screen.queryByText('尚未設定此方向的技能與主題')
+      ).not.toBeInTheDocument();
 
       rerender(
         <ProfilePageUI

@@ -6,7 +6,7 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
-import React, { useState } from 'react';
+import React from 'react';
 import { useForm, type UseFormReturn } from 'react-hook-form';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -34,7 +34,6 @@ vi.mock('@/components/profile/edit/Fields', async (importOriginal) => {
 });
 
 import { trackEvent, trackFormValidationFailed } from '@/lib/analytics';
-import type { MenteeDirectionMap } from '@/lib/profile/menteeDirectionPreference';
 import {
   onboardingDefaultValues,
   onboardingFormSchema,
@@ -66,29 +65,23 @@ const completeValues: Partial<ProfileFormValues> = {
 
 interface HarnessProps {
   values?: Partial<ProfileFormValues>;
-  directionMap?: MenteeDirectionMap;
   initialStepIndex?: number;
   onSubmit?: (form: UseFormReturn<ProfileFormValues>) => unknown;
   onStepViewed?: (step: number) => void;
-  onDirectionMapChange?: (map: MenteeDirectionMap) => void;
   formRef?: { current: UseFormReturn<ProfileFormValues> | null };
 }
 
 function Harness({
   values,
-  directionMap: initialDirectionMap = {},
   initialStepIndex,
   onSubmit = vi.fn(),
   onStepViewed,
-  onDirectionMapChange,
   formRef,
 }: HarnessProps) {
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(onboardingFormSchema),
     defaultValues: { ...onboardingDefaultValues, name: '', ...values },
   });
-  const [directionMap, setDirectionMap] =
-    useState<MenteeDirectionMap>(initialDirectionMap);
   if (formRef) formRef.current = form;
   return (
     <MenteeOnboardingWizard
@@ -98,11 +91,6 @@ function Harness({
       wantPositionCategories={POSITIONS}
       wantSkillCategories={POSITIONS}
       wantTopicCategories={POSITIONS}
-      directionMap={directionMap}
-      onDirectionMapChange={(map) => {
-        onDirectionMapChange?.(map);
-        setDirectionMap(map);
-      }}
       onAvatarFileChange={vi.fn()}
       onSelectPresetAvatar={vi.fn()}
       isSubmitting={false}
@@ -208,16 +196,10 @@ describe('MenteeOnboardingWizard (#993)', () => {
     expect(await screen.findByText('請至少選擇一個職位')).toBeInTheDocument();
   });
 
-  it('shows the selected direction with its skills and topics on 交流偏好', async () => {
-    render(
-      <Harness
-        initialStepIndex={3}
-        values={completeValues}
-        directionMap={{ fe: { skills: ['react'], topics: ['resume'] } }}
-      />
-    );
+  it('shows skills and topics on 交流偏好 without per-position tabs (#1000)', async () => {
+    render(<Harness initialStepIndex={3} values={completeValues} />);
     expect(await heading('交流偏好')).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: '前端工程師' })).toBeInTheDocument();
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
     expect(screen.getByText('想加強的技能')).toBeInTheDocument();
     expect(screen.getByText('想了解的主題')).toBeInTheDocument();
     expect(screen.queryByText('有興趣多了解的職位')).not.toBeInTheDocument();
@@ -226,7 +208,34 @@ describe('MenteeOnboardingWizard (#993)', () => {
     ).toBeInTheDocument();
   });
 
-  it('points back to the previous step when no direction is chosen yet', async () => {
+  it('blocks 完成建立 with visible skill and topic errors, and clears the skill error once one is picked', async () => {
+    const onSubmit = vi.fn();
+    render(
+      <Harness
+        initialStepIndex={3}
+        values={{ ...completeValues, want_skill: [], want_topic: [] }}
+        onSubmit={onSubmit}
+      />
+    );
+    fireEvent.click(await screen.findByRole('button', { name: '完成建立' }));
+
+    const alerts = await screen.findAllByRole('alert');
+    expect(alerts.map((el) => el.textContent)).toEqual(
+      expect.arrayContaining(['請至少選擇一個技能', '請至少選擇一個主題'])
+    );
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: '新增技能' }));
+    fireEvent.click(screen.getByRole('button', { name: /軟體開發/ }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /前端工程師/ }));
+
+    await waitFor(() =>
+      expect(screen.queryByText('請至少選擇一個技能')).not.toBeInTheDocument()
+    );
+    expect(screen.getByText('請至少選擇一個主題')).toBeInTheDocument();
+  });
+
+  it('lets the learner pick skills and topics even without a position (#1000)', async () => {
     render(
       <Harness
         initialStepIndex={3}
@@ -239,11 +248,9 @@ describe('MenteeOnboardingWizard (#993)', () => {
       />
     );
     expect(await heading('交流偏好')).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        '請先回到上一步選擇 1 個職位方向，再挑選想加強的技能與主題。'
-      )
-    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '新增技能' })).toBeVisible();
+    expect(screen.getByRole('button', { name: '新增主題' })).toBeVisible();
+    expect(screen.queryByText(/請先回到上一步/)).not.toBeInTheDocument();
   });
 
   it('submits through the existing handler once when every step is valid', async () => {
@@ -252,7 +259,6 @@ describe('MenteeOnboardingWizard (#993)', () => {
       <Harness
         initialStepIndex={3}
         values={completeValues}
-        directionMap={{ fe: { skills: ['react'], topics: ['resume'] } }}
         onSubmit={onSubmit}
       />
     );
@@ -266,7 +272,6 @@ describe('MenteeOnboardingWizard (#993)', () => {
       <Harness
         initialStepIndex={3}
         values={{ ...completeValues, location: '' }}
-        directionMap={{ fe: { skills: ['react'], topics: ['resume'] } }}
         onSubmit={onSubmit}
       />
     );
@@ -291,7 +296,6 @@ describe('MenteeOnboardingWizard (#993)', () => {
       <Harness
         initialStepIndex={3}
         values={completeValues}
-        directionMap={{ fe: { skills: ['react'], topics: ['resume'] } }}
         onSubmit={onSubmit}
       />
     );
@@ -326,8 +330,7 @@ describe('MenteeOnboardingWizard (#993)', () => {
     expect(container.textContent).not.toContain('Hi');
   });
 
-  it('clears the old direction skills and topics when the position is changed on 探索職位 (cross-step)', async () => {
-    const onDirectionMapChange = vi.fn();
+  it('allows several positions and keeps skills/topics when positions change across steps (#1000)', async () => {
     const formRef: { current: UseFormReturn<ProfileFormValues> | null } = {
       current: null,
     };
@@ -339,31 +342,26 @@ describe('MenteeOnboardingWizard (#993)', () => {
           want_skill: ['fe'],
           want_topic: ['fe'],
         }}
-        directionMap={{ fe: { skills: ['fe'], topics: ['fe'] } }}
-        onDirectionMapChange={onDirectionMapChange}
         formRef={formRef}
       />
     );
     expect(await heading('交流偏好')).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: '前端工程師' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: '上一步' }));
     expect(await heading('探索職位')).toBeInTheDocument();
 
-    // Swap 前端工程師 for 後端工程師 in the position picker.
+    // Add 後端工程師 next to 前端工程師, then drop 前端工程師.
     fireEvent.click(screen.getByRole('button', { name: '新增職位' }));
     fireEvent.click(screen.getByRole('button', { name: /軟體開發/ }));
-    fireEvent.click(screen.getByRole('checkbox', { name: /前端工程師/ }));
     fireEvent.click(screen.getByRole('checkbox', { name: /後端工程師/ }));
-
     await waitFor(() =>
-      expect(onDirectionMapChange).toHaveBeenLastCalledWith(
-        expect.not.objectContaining({ fe: expect.anything() })
-      )
+      expect(formRef.current?.getValues('want_position')).toEqual(['fe', 'be'])
     );
+    fireEvent.click(screen.getByRole('checkbox', { name: /前端工程師/ }));
+
     expect(formRef.current?.getValues('want_position')).toEqual(['be']);
-    expect(formRef.current?.getValues('want_skill')).toEqual([]);
-    expect(formRef.current?.getValues('want_topic')).toEqual([]);
+    expect(formRef.current?.getValues('want_skill')).toEqual(['fe']);
+    expect(formRef.current?.getValues('want_topic')).toEqual(['fe']);
 
     fireEvent.keyDown(document.activeElement ?? document.body, {
       key: 'Escape',
@@ -371,10 +369,7 @@ describe('MenteeOnboardingWizard (#993)', () => {
     await new Promise((resolve) => setTimeout(resolve, 400));
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
     expect(await heading('交流偏好')).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: '後端工程師' })).toBeInTheDocument();
-    expect(
-      screen.queryByRole('tab', { name: '前端工程師' })
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
   });
   it('上一步 keeps what was entered', async () => {
     render(<Harness initialStepIndex={1} values={{ name: '陳大明' }} />);

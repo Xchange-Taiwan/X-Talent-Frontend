@@ -49,7 +49,6 @@ import {
 } from './avatarUploadFailure';
 import { useBackgroundAvatarUpload } from './useBackgroundAvatarUpload';
 import { useFormErrorScroll } from './useFormErrorScroll';
-import { useMenteeDirectionPreference } from './useMenteeDirectionPreference';
 
 export type ProfileFormContext = UseFormReturn<ProfileFormValues>;
 
@@ -252,16 +251,6 @@ export function useProfileEditorSession({
     [avatarUpload, form]
   );
 
-  const {
-    directionMap,
-    setDirectionMap,
-    isDirectionMapDirty,
-    persistDirectionMap,
-  } = useMenteeDirectionPreference(
-    pageUserId,
-    isMentorRole ? null : effectiveUserDto
-  );
-
   const savePort = useMemo<ProfileSavePort>(
     () => ({
       updateSession,
@@ -322,9 +311,6 @@ export function useProfileEditorSession({
       if (saved) {
         hasAvatarEditedRef.current = false;
         setHasAvatarEdited(false);
-        if (!isMentorRole) {
-          persistDirectionMap();
-        }
       }
       return saved;
     },
@@ -332,9 +318,7 @@ export function useProfileEditorSession({
       effectiveUserDto,
       industryCatalog,
       isMentorOnboarding,
-      isMentorRole,
       pageUserId,
-      persistDirectionMap,
       run,
       savePort,
       session,
@@ -370,10 +354,7 @@ export function useProfileEditorSession({
     [form, onSubmit, handleFormInvalid]
   );
 
-  const hasUnsavedChanges =
-    form.formState.isDirty ||
-    hasAvatarEdited ||
-    (!isMentorRole && isDirectionMapDirty);
+  const hasUnsavedChanges = form.formState.isDirty || hasAvatarEdited;
   const unsaved = useUnsavedChangesPrompt(hasUnsavedChanges && !isSaving);
 
   const handleGoToPrev = useCallback(() => {
@@ -393,8 +374,6 @@ export function useProfileEditorSession({
     isError,
     isHydrating,
     isSaving,
-    directionMap,
-    setDirectionMap,
     handleAvatarFileChange,
     handleSelectPresetAvatar,
     handleFormSubmit,

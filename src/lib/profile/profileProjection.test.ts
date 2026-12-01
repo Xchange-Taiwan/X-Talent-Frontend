@@ -351,6 +351,33 @@ describe('profileProjection (#945)', () => {
       });
     }
 
+    it('lists the mentee positions without blank subjects and none for mentors (#1000)', () => {
+      const base = {
+        userLoading: false,
+        isIdentityResolved: true,
+        canShowOwnerControls: false,
+      };
+      const want_position = [
+        { subject_group: 'fe', subject: '前端工程師' },
+        { subject_group: 'blank', subject: '  ' },
+        { subject_group: 'pm', subject: '產品經理' },
+      ];
+      const mentee = deriveProfilePageViewModel({
+        ...base,
+        userData: buildUser({ is_mentor: false, want_position }),
+      });
+      expect(mentee.menteePositions.map((p) => p.subject)).toEqual([
+        '前端工程師',
+        '產品經理',
+      ]);
+
+      const mentor = deriveProfilePageViewModel({
+        ...base,
+        userData: buildUser({ is_mentor: true, want_position }),
+      });
+      expect(mentor.menteePositions).toEqual([]);
+    });
+
     it('derives owner controls, Become Mentor CTA, and mentor bookmark strictly from canShowOwnerControls without re-comparing loginUserId', () => {
       // Mentor owner
       const mentorOwner = deriveProfilePageViewModel({

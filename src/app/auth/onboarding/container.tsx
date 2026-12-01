@@ -21,8 +21,6 @@ export default function OnboardingContainer({ initialTagCatalog }: Props) {
     setRole,
     form,
     formRef,
-    directionMap,
-    setDirectionMap,
     handleAvatarFileChange,
     handleSelectPresetAvatar,
     submitOnboarding,
@@ -42,8 +40,6 @@ export default function OnboardingContainer({ initialTagCatalog }: Props) {
       wantPositionGroups={tagCatalog.want_position}
       wantSkillGroups={tagCatalog.want_skill}
       wantTopicGroups={tagCatalog.want_topic}
-      directionMap={directionMap}
-      onDirectionMapChange={setDirectionMap}
       onAvatarFileChange={handleAvatarFileChange}
       onSelectPresetAvatar={handleSelectPresetAvatar}
       isSubmitting={isSubmitting}

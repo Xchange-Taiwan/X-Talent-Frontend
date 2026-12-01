@@ -10,16 +10,12 @@ import { PersonalLinksGrid } from '@/components/profile/social-links/PersonalLin
 import type { ResolvedDisplaySocialLink } from '@/components/profile/social-links/platformLabelMap';
 import { ProfileBadgeSection } from '@/components/profile/view/ProfileBadgeSection';
 import type { UserType } from '@/hooks/user/user-data/useUserData';
-import type { MenteeDirectionReadGroup } from '@/lib/profile/menteeDirectionPreference';
 import { cn } from '@/lib/utils';
 
 export interface MenteeProfileContentProps {
   userData: UserType;
   isEmpty: boolean;
   industryHashtag: string | null;
-  directionGroups: ReadonlyArray<MenteeDirectionReadGroup>;
-  activeDirection: string | null;
-  onSelectDirection: (directionKey: string) => void;
   personalLinks: ReadonlyArray<ResolvedDisplaySocialLink>;
 }
 
@@ -27,9 +23,6 @@ export function MenteeProfileContent({
   userData,
   isEmpty,
   industryHashtag,
-  directionGroups,
-  activeDirection,
-  onSelectDirection,
   personalLinks,
 }: MenteeProfileContentProps) {
   if (isEmpty) {
@@ -49,16 +42,11 @@ export function MenteeProfileContent({
   }
 
   const hasAboutSection = Boolean(userData.about?.trim() || industryHashtag);
-  const hasDirectionGroups = directionGroups.length > 0;
-  const hasLegacyPreferences =
-    !hasDirectionGroups &&
-    Boolean(userData.want_skill?.length || userData.want_topic?.length);
-  const hasPreferencesSection = hasDirectionGroups || hasLegacyPreferences;
-
-  const resolvedActiveGroup =
-    directionGroups.find((g) => g.key === activeDirection) ??
-    directionGroups[0] ??
-    null;
+  // Skills and topics are independent of positions until the backend stores
+  // them per position (#964 / #1000), so they are shown as two flat lists.
+  const hasPreferencesSection = Boolean(
+    userData.want_skill?.length || userData.want_topic?.length
+  );
 
   const hasWork = Boolean(userData.workExperiences?.length);
   const hasEducation = Boolean(userData.educations?.length);
@@ -107,83 +95,20 @@ export function MenteeProfileContent({
         <section className={nextSpacing()}>
           <h2 className="mb-4 text-xl font-bold">交流偏好</h2>
 
-          {hasDirectionGroups && resolvedActiveGroup ? (
-            <div>
-              <div
-                role="tablist"
-                aria-label="交流偏好職位方向"
-                className="border-background-border mb-5 flex flex-wrap items-center gap-6 border-b"
-              >
-                {directionGroups.map((group) => {
-                  const selected = group.key === resolvedActiveGroup.key;
-                  return (
-                    <button
-                      key={group.key}
-                      type="button"
-                      role="tab"
-                      aria-selected={selected}
-                      onClick={() => onSelectDirection(group.key)}
-                      className={cn(
-                        'focus-visible:ring-brand-500 -mb-px inline-flex items-baseline gap-1.5 border-b-2 px-1 pt-1 pb-2.5 text-sm transition-colors focus-visible:rounded-xs focus-visible:ring-2 focus-visible:outline-none',
-                        selected
-                          ? 'border-brand-700 text-brand-700 font-semibold'
-                          : 'text-text-secondary hover:text-text-primary border-transparent font-medium'
-                      )}
-                    >
-                      <span>{group.label}</span>
-                      <span
-                        className={cn(
-                          'text-xs tabular-nums',
-                          selected ? 'text-brand-700' : 'text-text-tertiary'
-                        )}
-                      >
-                        {group.totalCount}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div role="tabpanel" className="flex flex-col gap-6">
-                {resolvedActiveGroup.skills.length === 0 &&
-                resolvedActiveGroup.topics.length === 0 ? (
-                  <p className="text-text-tertiary text-sm">
-                    尚未設定此方向的技能與主題
-                  </p>
-                ) : (
-                  <>
-                    <ProfileBadgeSection
-                      title="想加強的技能"
-                      items={resolvedActiveGroup.skills}
-                      tone="brand"
-                      subheading
-                    />
-                    <ProfileBadgeSection
-                      title="想了解的主題"
-                      items={resolvedActiveGroup.topics}
-                      tone="subtle"
-                      subheading
-                    />
-                  </>
-                )}
-              </div>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-6">
-              <ProfileBadgeSection
-                title="想加強的技能"
-                items={userData.want_skill}
-                tone="brand"
-                subheading
-              />
-              <ProfileBadgeSection
-                title="想了解的主題"
-                items={userData.want_topic}
-                tone="subtle"
-                subheading
-              />
-            </div>
-          )}
+          <div className="flex flex-col gap-6">
+            <ProfileBadgeSection
+              title="想加強的技能"
+              items={userData.want_skill}
+              tone="brand"
+              subheading
+            />
+            <ProfileBadgeSection
+              title="想了解的主題"
+              items={userData.want_topic}
+              tone="subtle"
+              subheading
+            />
+          </div>
         </section>
       )}
 

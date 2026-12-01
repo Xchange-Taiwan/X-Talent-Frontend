@@ -19,7 +19,7 @@ import {
   LazyJobExperienceSection,
   LazyLinksSection,
 } from '@/components/profile/edit/lazySections';
-import { MenteeDirectionPreferenceSection } from '@/components/profile/edit/MenteeDirectionPreferenceSection';
+import { MenteePreferenceSection } from '@/components/profile/edit/MenteePreferenceSection';
 import { ProfileEditChapterNav } from '@/components/profile/edit/ProfileEditChapterNav';
 import { Section } from '@/components/profile/edit/Section';
 import { Button } from '@/components/ui/button';
@@ -86,8 +86,6 @@ export default function EditProfileContainer({
     isError,
     isHydrating,
     isSaving,
-    directionMap,
-    setDirectionMap,
     handleAvatarFileChange,
     handleSelectPresetAvatar,
     handleFormSubmit,
@@ -374,13 +372,11 @@ export default function EditProfileContainer({
                 </div>
               ) : (
                 <div id="mentee-preferences" className="scroll-mt-28">
-                  <MenteeDirectionPreferenceSection
+                  <MenteePreferenceSection
                     form={form}
                     wantPositionCategories={wantPositionCategories}
                     wantSkillCategories={wantSkillCategories}
                     wantTopicCategories={wantTopicCategories}
-                    directionMap={directionMap}
-                    onDirectionMapChange={setDirectionMap}
                     required={!isDualTrackV2Enabled()}
                   />
                 </div>

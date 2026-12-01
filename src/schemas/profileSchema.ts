@@ -153,7 +153,9 @@ export const ALLOWED_AVATAR_MIME_TYPES = [
 ] as const;
 
 export const MAX_AVATAR_FILE_BYTES = 5 * 1024 * 1024;
-export const MENTEE_MAX_WANT_POSITIONS = 1;
+export const MENTEE_MAX_WANT_POSITIONS = 10;
+/** Max skills / topics a mentee can pick (each list). */
+export const MENTEE_MAX_WANT_TAGS = 10;
 
 export const onboardingRoleSchema = z.enum(['mentee', 'mentor']);
 export type OnboardingRole = z.infer<typeof onboardingRoleSchema>;
@@ -208,9 +210,15 @@ const baseProfileFormObjectSchema = z.object({
   onboarding: z.boolean().optional(),
   have_topic: z.array(z.string()).max(10, '最多選 10 個'),
   have_skill: z.array(z.string()).max(10, '最多選 10 個'),
-  want_position: z.array(z.string()).max(10, '最多選 10 個'),
-  want_skill: z.array(z.string()).max(10, '最多選 10 個'),
-  want_topic: z.array(z.string()).max(10, '最多選 10 個'),
+  want_position: z
+    .array(z.string())
+    .max(MENTEE_MAX_WANT_POSITIONS, `最多選 ${MENTEE_MAX_WANT_POSITIONS} 個`),
+  want_skill: z
+    .array(z.string())
+    .max(MENTEE_MAX_WANT_TAGS, `最多選 ${MENTEE_MAX_WANT_TAGS} 個`),
+  want_topic: z
+    .array(z.string())
+    .max(MENTEE_MAX_WANT_TAGS, `最多選 ${MENTEE_MAX_WANT_TAGS} 個`),
 });
 
 export interface CreateProfileFormSchemaOptions {
@@ -371,12 +379,6 @@ export const createProfileFormSchema = (
         path: ['want_position'],
         message: '請至少選擇一個職位',
       });
-    } else if (data.want_position.length > MENTEE_MAX_WANT_POSITIONS) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['want_position'],
-        message: '目前僅開放選擇 1 個職位方向',
-      });
     }
 
     if (isOnboardingMode) {
@@ -394,20 +396,9 @@ export const createProfileFormSchema = (
           message: '請至少選擇一個主題',
         });
       }
-      return;
     }
-
-    if (
-      data.want_position.length > 0 &&
-      data.want_skill.length === 0 &&
-      data.want_topic.length === 0
-    ) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['want_skill'],
-        message: '已選擇職位方向時，請至少選擇一項想加強的技能或想了解的主題',
-      });
-    }
+    // Skills and topics are independent of positions until the backend can
+    // store them per position (#964); no cross-field rule here (#1000).
   });
 };
 

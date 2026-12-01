@@ -29,12 +29,10 @@ import {
 import { ProfileBadgeSection } from '@/components/profile/view/ProfileBadgeSection';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useMenteeProfileView } from '@/hooks/profile/useMenteeProfileView';
 import type { MentorFeedbackState } from '@/hooks/user/feedback/useMentorFeedback';
 import { UserType } from '@/hooks/user/user-data/useUserData';
 import { normalizeMentorFromProfile } from '@/lib/mentor/mentorCardModel';
 import { BookingCalendarReader } from '@/lib/profile/bookingAvailability';
-import type { StoredMenteeDirectionMap } from '@/lib/profile/menteeDirectionPreference';
 import {
   deriveProfilePageViewModel,
   resolveMenteeAvatarSrc,
@@ -155,7 +153,6 @@ interface Props {
   editorDialog?: React.ReactNode;
   showBookmark?: boolean;
   feedbackEnabled?: boolean;
-  storedDirectionMap?: StoredMenteeDirectionMap | null;
 }
 
 export default function ProfilePageUI({
@@ -174,7 +171,6 @@ export default function ProfilePageUI({
   editorDialog,
   showBookmark,
   feedbackEnabled: feedbackEnabledProp,
-  storedDirectionMap,
 }: Props) {
   const { selectedDate, setSelectedDate, getDayBookingStatus } = schedule;
 
@@ -224,6 +220,7 @@ export default function ProfilePageUI({
     mentorIndustryHashtag,
     menteeIndustryHashtag,
     menteeEmpty,
+    menteePositions,
     menteeLatestRole,
     menteeExperienceDisplay,
   } = viewModel;
@@ -245,15 +242,6 @@ export default function ProfilePageUI({
     userData && !userData.is_mentor
       ? resolveMenteeAvatarSrc(userData.avatar)
       : avatarSrc;
-
-  const {
-    menteeDirectionGroups,
-    activeMenteeDirection,
-    setActiveMenteeDirection,
-  } = useMenteeProfileView({
-    userData,
-    storedDirectionMap,
-  });
 
   return (
     <div>
@@ -369,7 +357,7 @@ export default function ProfilePageUI({
               <MenteeSummaryBar
                 yearsOfExperience={menteeExperienceDisplay}
                 location={locationLabel}
-                directionCount={menteeDirectionGroups.length}
+                directionCount={menteePositions.length}
               />
             ) : null}
           </>
@@ -480,9 +468,6 @@ export default function ProfilePageUI({
                   userData={userData}
                   isEmpty={menteeEmpty}
                   industryHashtag={menteeIndustryHashtag}
-                  directionGroups={menteeDirectionGroups}
-                  activeDirection={activeMenteeDirection}
-                  onSelectDirection={setActiveMenteeDirection}
                   personalLinks={safePersonalLinks}
                 />
               )
@@ -550,11 +535,7 @@ export default function ProfilePageUI({
             </div>
           ) : !userLoading && userData && !userData.is_mentor ? (
             <div className="w-full xl:w-2/5">
-              <MenteeWatchedPositionsCard
-                groups={menteeDirectionGroups}
-                activeDirection={activeMenteeDirection}
-                onSelectDirection={setActiveMenteeDirection}
-              />
+              <MenteeWatchedPositionsCard positions={menteePositions} />
             </div>
           ) : null}
         </div>
