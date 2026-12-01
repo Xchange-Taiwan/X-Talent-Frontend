@@ -37,8 +37,14 @@ const mentee: UserType = {
     { subject_group: 'fs', subject: '全端工程師' },
     { subject_group: 'be', subject: '後端工程師' },
   ],
-  want_skill: [],
-  want_topic: [],
+  want_skill: [
+    { subject_group: 'react', subject: 'React' },
+    { subject_group: 'ts', subject: 'TypeScript' },
+  ],
+  want_topic: [
+    { subject_group: 'resume', subject: '履歷健檢' },
+    { subject_group: 'interview', subject: '模擬面試' },
+  ],
   have_skill: [],
   have_topic: [],
 };
@@ -56,6 +62,34 @@ export const WithoutExperienceOrInterests: Story = {
       company: '',
       workExperiences: [],
       want_position: [],
+      want_skill: [],
+      want_topic: [],
+    },
+  },
+};
+
+export const ManyInterests: Story = {
+  name: '每類最多顯示 3 個，其餘以 +N 表示',
+  args: {
+    userData: {
+      ...mentee,
+      want_position: [
+        ...mentee.want_position!,
+        { subject_group: 'pm', subject: '產品經理' },
+      ],
+      want_skill: [
+        { subject_group: 'react', subject: 'React' },
+        { subject_group: 'ts', subject: 'TypeScript' },
+        { subject_group: 'next', subject: 'Next.js' },
+        { subject_group: 'test', subject: '軟體測試' },
+        { subject_group: 'perf', subject: '效能優化' },
+      ],
+      want_topic: [
+        { subject_group: 'resume', subject: '履歷健檢' },
+        { subject_group: 'interview', subject: '模擬面試' },
+        { subject_group: 'career', subject: '職涯規劃' },
+        { subject_group: 'switch', subject: '轉職經驗分享' },
+      ],
     },
   },
 };

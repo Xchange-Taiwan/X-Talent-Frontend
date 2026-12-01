@@ -2,7 +2,7 @@
 
 import { MapPin, RotateCcw } from 'lucide-react';
 import Image from 'next/image';
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 
 import DefaultAvatarImgUrl from '@/assets/default-avatar.png';
 import LogoImgUrl from '@/assets/logo.svg';
@@ -30,6 +30,30 @@ const LEGACY_SPAN_MAP: Readonly<Record<string, string>> = {
   OVER_TEN_YEARS: TotalWorkSpanEnum.OVER_TEN_YEAR,
 };
 
+/**
+ * Interests a learner picked during onboarding (#836), shown on the mentee
+ * completion card like the original completion card did (#972). Each group
+ * shows its first few tags so the card stays a card; the rest are counted.
+ */
+const MENTEE_INTEREST_TAG_LIMIT = 3;
+const MENTEE_INTEREST_GROUPS = [
+  { key: 'want_position', title: '有興趣多了解的職位方向' },
+  { key: 'want_skill', title: '想多了解、加強的技能' },
+  { key: 'want_topic', title: '想多了解的主題' },
+] as const;
+
+function resolveMenteeInterestGroups(userData: UserType) {
+  return MENTEE_INTEREST_GROUPS.map(({ key, title }) => {
+    const items = (userData[key] ?? []).filter((item) => item.subject?.trim());
+    return {
+      key,
+      title,
+      shown: items.slice(0, MENTEE_INTEREST_TAG_LIMIT),
+      hiddenCount: Math.max(0, items.length - MENTEE_INTEREST_TAG_LIMIT),
+    };
+  }).filter((group) => group.shown.length > 0);
+}
+
 export function MentorWelcomeFlipCard(props: MentorWelcomeFlipCardProps) {
   return <WelcomeFlipCard {...props} variant="mentor" />;
 }
@@ -48,13 +72,12 @@ function WelcomeFlipCard({
   className,
 }: MentorWelcomeFlipCardProps & { variant: 'mentor' | 'mentee' }) {
   const [isFlipped, setIsFlipped] = useState<boolean>(defaultFlipped);
+  const interestIdBase = useId();
 
   const isMentee = variant === 'mentee';
   const roleLabel = isMentee ? '學員' : '導師';
-  const interestPositions = isMentee
-    ? (userData.want_position ?? [])
-        .filter((item) => item.subject?.trim())
-        .slice(0, 3)
+  const menteeInterestGroups = isMentee
+    ? resolveMenteeInterestGroups(userData)
     : [];
   const avatarSrc =
     resolveAvatarDisplayUrl(userData.avatar, isMentee) || DefaultAvatarImgUrl;
@@ -175,21 +198,45 @@ function WelcomeFlipCard({
                   </p>
                 )}
 
-                {interestPositions.length > 0 && (
-                  <div className="mt-5">
-                    <p className="text-text-secondary text-xs font-semibold">
-                      有興趣多了解的職位方向
-                    </p>
-                    <div className="mt-2 flex flex-wrap justify-center gap-2">
-                      {interestPositions.map((position, index) => (
-                        <span
-                          key={`${position.subject_group}-${index}`}
-                          className="bg-brand-50 text-brand-700 inline-flex max-w-full items-center rounded-full px-3 py-1 text-xs font-medium [overflow-wrap:anywhere]"
+                {menteeInterestGroups.length > 0 && (
+                  <div className="mt-5 space-y-4">
+                    {menteeInterestGroups.map((group) => {
+                      const titleId = `${interestIdBase}-${group.key}`;
+                      return (
+                        <div
+                          key={group.key}
+                          role="group"
+                          aria-labelledby={titleId}
                         >
-                          {position.subject}
-                        </span>
-                      ))}
-                    </div>
+                          <p
+                            id={titleId}
+                            className="text-text-secondary text-xs font-semibold"
+                          >
+                            {group.title}
+                          </p>
+                          <div className="mt-2 flex flex-wrap justify-center gap-2">
+                            {group.shown.map((item, index) => (
+                              <span
+                                key={`${item.subject_group}-${index}`}
+                                className="bg-brand-50 text-brand-700 inline-flex max-w-full items-center rounded-full px-3 py-1 text-xs font-medium [overflow-wrap:anywhere]"
+                              >
+                                {item.subject}
+                              </span>
+                            ))}
+                            {group.hiddenCount > 0 && (
+                              <span className="border-background-border text-text-secondary inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium">
+                                <span aria-hidden="true">
+                                  +{group.hiddenCount}
+                                </span>
+                                <span className="sr-only">
+                                  還有 {group.hiddenCount} 項
+                                </span>
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
 

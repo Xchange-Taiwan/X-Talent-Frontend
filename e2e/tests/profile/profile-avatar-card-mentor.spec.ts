@@ -606,6 +606,19 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
     await expect(page.getByTestId('mentee-card-front')).not.toContainText(
       'Frontend Engineer'
     );
+    // #972: like the original completion card, all three onboarding
+    // interest groups are shown, resolved through the tag catalog.
+    for (const [group, tag] of [
+      ['有興趣多了解的職位方向', '測試職位'],
+      ['想多了解、加強的技能', '測試技能'],
+      ['想多了解的主題', '測試主題'],
+    ]) {
+      await expect(
+        page
+          .getByTestId('mentee-card-front')
+          .getByRole('group', { name: group })
+      ).toContainText(tag);
+    }
 
     const flip = page.getByRole('button', { name: '顯示學員小卡背面' });
     const front = page.getByTestId('mentee-card-front');

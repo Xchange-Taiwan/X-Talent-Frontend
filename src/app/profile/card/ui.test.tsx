@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { fromPartial } from '@total-typescript/shoehorn';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -37,12 +37,25 @@ const mockUserData = fromPartial<UserType>({
     { subject_group: 'qa', subject: '測試工程師' },
     { subject_group: 'pm', subject: '產品經理' },
   ],
-  want_skill: [],
-  want_topic: [],
+  want_skill: [
+    { subject_group: 'react', subject: 'React' },
+    { subject_group: 'ts', subject: 'TypeScript' },
+    { subject_group: 'blank', subject: ' ' },
+    { subject_group: 'testing', subject: '軟體測試' },
+    { subject_group: 'perf', subject: '效能優化' },
+  ],
+  want_topic: [
+    { subject_group: 'resume', subject: '履歷健檢' },
+    { subject_group: 'interview', subject: '模擬面試' },
+  ],
   have_skill: [],
   have_topic: [],
   is_mentor: false,
 });
+
+function interestGroup(title: string) {
+  return screen.getByRole('group', { name: title });
+}
 
 function renderCompletion(userData: UserType = mockUserData) {
   const onGoToMentorPool = vi.fn();
@@ -73,10 +86,12 @@ describe('ProfileCardUI', () => {
       screen.getByRole('img', { name: 'Avatar of Alice Chen' })
     ).toHaveAttribute('src', '/avatars/default_3.webp');
     expect(screen.getByText(/Frontend Engineer\s+at XChange/)).toBeVisible();
+    const positions = interestGroup('有興趣多了解的職位方向');
     for (const role of ['前端工程師', '後端工程師', '測試工程師']) {
-      expect(screen.getByText(role)).toBeVisible();
+      expect(within(positions).getByText(role)).toBeVisible();
     }
     expect(screen.queryByText('產品經理')).not.toBeInTheDocument();
+    expect(within(positions).getByText('+1')).toBeVisible();
 
     const flip = screen.getByRole('button', { name: '顯示學員小卡背面' });
     expect(flip).toHaveAttribute('aria-pressed', 'false');
@@ -100,6 +115,24 @@ describe('ProfileCardUI', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('shows the skills and topics the learner picked, like the original completion card (#972)', () => {
+    renderCompletion();
+
+    const skills = interestGroup('想多了解、加強的技能');
+    for (const skill of ['React', 'TypeScript', '軟體測試']) {
+      expect(within(skills).getByText(skill)).toBeVisible();
+    }
+    expect(within(skills).queryByText('效能優化')).not.toBeInTheDocument();
+    expect(within(skills).getByText('+1')).toBeVisible();
+    expect(within(skills).getByText(/還有 1 項/)).toBeInTheDocument();
+
+    const topics = interestGroup('想多了解的主題');
+    for (const topic of ['履歷健檢', '模擬面試']) {
+      expect(within(topics).getByText(topic)).toBeVisible();
+    }
+    expect(within(topics).queryByText(/^\+\d+$/)).not.toBeInTheDocument();
+  });
+
   it('shows the latest complete work entry when a newer one has no company', () => {
     const older = mockUserData.workExperiences![0];
     renderCompletion({
@@ -119,13 +152,18 @@ describe('ProfileCardUI', () => {
       avatar: '',
       workExperiences: [],
       want_position: [],
+      want_skill: [{ subject_group: 'blank', subject: '  ' }],
+      want_topic: [],
     });
     expect(
       screen.getByRole('img', { name: 'Avatar of Alice Chen' })
     ).toHaveAttribute('src', '/avatars/default_1.webp');
     expect(
-      screen.queryByText(/Legacy Title|Legacy Company|有興趣多了解的職位方向/)
+      screen.queryByText(
+        /Legacy Title|Legacy Company|有興趣多了解的職位方向|想多了解、加強的技能|想多了解的主題/
+      )
     ).not.toBeInTheDocument();
+    expect(screen.queryByRole('group')).not.toBeInTheDocument();
   });
 
   it('keeps the D-2 mentor completion card and actions unchanged (#961)', () => {
