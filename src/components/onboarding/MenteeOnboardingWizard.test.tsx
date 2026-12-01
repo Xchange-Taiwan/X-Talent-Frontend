@@ -48,7 +48,10 @@ const POSITIONS: Category[] = [
   {
     key: 'software',
     label: '軟體開發',
-    options: [{ value: 'fe', label: '前端工程師' }],
+    options: [
+      { value: 'fe', label: '前端工程師' },
+      { value: 'be', label: '後端工程師' },
+    ],
   },
 ];
 
@@ -67,6 +70,8 @@ interface HarnessProps {
   initialStepIndex?: number;
   onSubmit?: (form: UseFormReturn<ProfileFormValues>) => unknown;
   onStepViewed?: (step: number) => void;
+  onDirectionMapChange?: (map: MenteeDirectionMap) => void;
+  formRef?: { current: UseFormReturn<ProfileFormValues> | null };
 }
 
 function Harness({
@@ -75,6 +80,8 @@ function Harness({
   initialStepIndex,
   onSubmit = vi.fn(),
   onStepViewed,
+  onDirectionMapChange,
+  formRef,
 }: HarnessProps) {
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(onboardingFormSchema),
@@ -82,6 +89,7 @@ function Harness({
   });
   const [directionMap, setDirectionMap] =
     useState<MenteeDirectionMap>(initialDirectionMap);
+  if (formRef) formRef.current = form;
   return (
     <MenteeOnboardingWizard
       form={form}
@@ -91,7 +99,10 @@ function Harness({
       wantSkillCategories={POSITIONS}
       wantTopicCategories={POSITIONS}
       directionMap={directionMap}
-      onDirectionMapChange={setDirectionMap}
+      onDirectionMapChange={(map) => {
+        onDirectionMapChange?.(map);
+        setDirectionMap(map);
+      }}
       onAvatarFileChange={vi.fn()}
       onSelectPresetAvatar={vi.fn()}
       isSubmitting={false}
@@ -315,6 +326,56 @@ describe('MenteeOnboardingWizard (#993)', () => {
     expect(container.textContent).not.toContain('Hi');
   });
 
+  it('clears the old direction skills and topics when the position is changed on 探索職位 (cross-step)', async () => {
+    const onDirectionMapChange = vi.fn();
+    const formRef: { current: UseFormReturn<ProfileFormValues> | null } = {
+      current: null,
+    };
+    render(
+      <Harness
+        initialStepIndex={3}
+        values={{
+          ...completeValues,
+          want_skill: ['fe'],
+          want_topic: ['fe'],
+        }}
+        directionMap={{ fe: { skills: ['fe'], topics: ['fe'] } }}
+        onDirectionMapChange={onDirectionMapChange}
+        formRef={formRef}
+      />
+    );
+    expect(await heading('交流偏好')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: '前端工程師' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '上一步' }));
+    expect(await heading('探索職位')).toBeInTheDocument();
+
+    // Swap 前端工程師 for 後端工程師 in the position picker.
+    fireEvent.click(screen.getByRole('button', { name: '新增職位' }));
+    fireEvent.click(screen.getByRole('button', { name: /軟體開發/ }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /前端工程師/ }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /後端工程師/ }));
+
+    await waitFor(() =>
+      expect(onDirectionMapChange).toHaveBeenLastCalledWith(
+        expect.not.objectContaining({ fe: expect.anything() })
+      )
+    );
+    expect(formRef.current?.getValues('want_position')).toEqual(['be']);
+    expect(formRef.current?.getValues('want_skill')).toEqual([]);
+    expect(formRef.current?.getValues('want_topic')).toEqual([]);
+
+    fireEvent.keyDown(document.activeElement ?? document.body, {
+      key: 'Escape',
+    });
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    fireEvent.click(screen.getByRole('button', { name: '下一步' }));
+    expect(await heading('交流偏好')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: '後端工程師' })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('tab', { name: '前端工程師' })
+    ).not.toBeInTheDocument();
+  });
   it('上一步 keeps what was entered', async () => {
     render(<Harness initialStepIndex={1} values={{ name: '陳大明' }} />);
     expect(await heading('職涯背景')).toBeInTheDocument();

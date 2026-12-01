@@ -164,8 +164,8 @@ describe('OnboardingUI single-page dual-role (#836 A-4 & #970 release gate)', ()
   });
 
   it('clears skills and topics associated with a position direction when that position is unchecked', () => {
-    // Single-page layout (dual-track switch on); the wizard covers the same
-    // picker on its 探索職位 step.
+    // Single-page layout (dual-track switch on). The wizard's cross-step
+    // version is covered in MenteeOnboardingWizard.test.tsx.
     vi.stubEnv('NEXT_PUBLIC_ENABLE_DUAL_TRACK_V2', 'true');
     render(
       <Harness
