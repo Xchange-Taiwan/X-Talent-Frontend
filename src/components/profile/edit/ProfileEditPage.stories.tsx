@@ -160,6 +160,10 @@ function ProfileEditPage({
                 wantPositionCategories={positionCategories}
                 wantSkillCategories={skillCategories}
                 wantTopicCategories={topicCategories}
+                // Same as edit/container.tsx (dual-track v2 off): positions
+                // get a red *, skills and topics can stay empty (#1009 Q12).
+                required
+                requirePreferences={false}
               />
             </div>
 

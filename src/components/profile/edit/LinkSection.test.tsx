@@ -104,7 +104,8 @@ describe('LinksSection (#862)', () => {
         '個人網站',
       ]);
 
-      expect(screen.getByText('選填')).toBeInTheDocument();
+      // The editor marks only required fields; no 選填 badge (#1009 Q12).
+      expect(screen.queryByText('選填')).not.toBeInTheDocument();
       const linkedinInput = screen.getByLabelText('LinkedIn');
       expect(linkedinInput).toHaveAttribute(
         'placeholder',

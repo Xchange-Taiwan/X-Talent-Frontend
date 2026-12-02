@@ -199,7 +199,8 @@ describe('EducationSection (#959)', () => {
         isMentor={false}
       />
     );
-    expect(screen.getByText('選填')).toBeInTheDocument();
+    // The editor marks only required fields; no 選填 badge (#1009 Q12).
+    expect(screen.queryByText('選填')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '移除' }));
     fireEvent.click(screen.getByRole('button', { name: '確認' }));
     await waitFor(() => {

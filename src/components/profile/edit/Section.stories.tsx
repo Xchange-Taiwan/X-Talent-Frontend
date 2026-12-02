@@ -64,7 +64,7 @@ export const CardVariant: Story = {
 };
 
 export const OptionAOptional: Story = {
-  name: '方案 A 選填區塊樣式 (variant="option-a", optional)',
+  name: '方案 A 非必填區塊：編輯頁不標「選填」(variant="option-a", optional, #1009 Q12)',
   args: {
     title: '個人連結',
     optional: true,
@@ -72,8 +72,26 @@ export const OptionAOptional: Story = {
   },
   render: (args) => (
     <Section {...args}>
-      <p className="text-text-secondary text-sm">個人連結輸入列區域</p>
+      <p className="text-text-secondary text-sm">
+        個人資料編輯頁只在必填欄位標紅色 <code>*</code>，非必填不加「選填」。
+      </p>
     </Section>
+  ),
+};
+
+export const OptionAOptionalStacked: Story = {
+  name: '方案 A 選填區塊：多步驟頁保留「選填」(stacked, optional)',
+  args: {
+    title: '個人連結',
+    optional: true,
+    variant: 'option-a',
+  },
+  render: (args) => (
+    <SectionLayoutProvider value={{ stacked: true }}>
+      <Section {...args}>
+        <p className="text-text-secondary text-sm">個人連結輸入列區域</p>
+      </Section>
+    </SectionLayoutProvider>
   ),
 };
 

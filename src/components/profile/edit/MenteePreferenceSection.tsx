@@ -30,7 +30,14 @@ export interface MenteePreferenceSectionProps {
   wantPositionCategories: Category[];
   wantSkillCategories: Category[];
   wantTopicCategories: Category[];
+  /** Positions are required: red * on 有興趣多了解的職位. */
   required?: boolean;
+  /**
+   * Skills and topics are required (red * on both). Defaults to `required`;
+   * the profile editor passes `false`, since only the onboarding schema
+   * requires them and only required fields get a * (#1009 Q12).
+   */
+  requirePreferences?: boolean;
   /**
    * Render only part of the section, so a multi-step form can put the
    * position picker and the skill/topic pickers on separate pages (#993).
@@ -56,6 +63,7 @@ function MenteePreferenceSectionInner({
   wantSkillCategories,
   wantTopicCategories,
   required = false,
+  requirePreferences = required,
   part = 'all',
 }: MenteePreferenceSectionProps) {
   const { stacked } = useSectionLayout();
@@ -71,7 +79,7 @@ function MenteePreferenceSectionInner({
   const pickerVariant = stacked ? 'default' : 'editor';
   const requiredMark = (
     <RequiredIndicator
-      show={required}
+      show={requirePreferences}
       position={stacked ? 'suffix' : 'prefix'}
     />
   );

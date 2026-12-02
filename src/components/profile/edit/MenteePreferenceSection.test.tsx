@@ -16,6 +16,8 @@ import { Form } from '@/components/ui/form';
 import {
   createProfileFormSchema,
   defaultValues,
+  MENTEE_MAX_WANT_POSITIONS,
+  MENTEE_MAX_WANT_TAGS,
   type ProfileFormInput,
   type ProfileFormValues,
 } from '@/schemas/profileSchema';
@@ -60,6 +62,8 @@ function Harness({
   initialSkills = ['react'],
   initialTopics = ['portfolio_guidance'],
   part,
+  required,
+  requirePreferences,
   onValid = () => undefined,
   onInvalid = () => undefined,
 }: {
@@ -67,6 +71,8 @@ function Harness({
   initialSkills?: string[];
   initialTopics?: string[];
   part?: 'all' | 'positions' | 'preferences';
+  required?: boolean;
+  requirePreferences?: boolean;
   onValid?: () => void;
   onInvalid?: () => void;
 }) {
@@ -94,6 +100,8 @@ function Harness({
           wantSkillCategories={SKILL_CATEGORIES}
           wantTopicCategories={TOPIC_CATEGORIES}
           part={part}
+          required={required}
+          requirePreferences={requirePreferences}
         />
         <output data-testid="flat-positions">{watchedPos.join(',')}</output>
         <output data-testid="flat-skills">{watchedSkill.join(',')}</output>
@@ -226,6 +234,85 @@ describe('MenteePreferenceSection editor layout (#1007)', () => {
       expect(row).toHaveClass('lg:gap-7');
       expect(row?.firstElementChild).toHaveClass('lg:w-[164px]');
       expect(row?.querySelector('p')).toHaveClass('font-semibold');
+    }
+  });
+
+  it('shows 「已選 N / 10」 right-aligned under each of 職位 / 技能 / 主題, counted separately (#1009 Q11)', () => {
+    const { container } = render(
+      <Harness
+        initialPositions={['frontend_engineer', 'backend_engineer']}
+        initialSkills={['react']}
+        initialTopics={[]}
+      />
+    );
+
+    const fieldCount = (root: Element, text: string) => {
+      const count = within(root as HTMLElement).getByText(text);
+      // Under the field: the last line of the picker, right-aligned.
+      expect(count).toHaveClass('text-right', 'text-text-secondary');
+      expect(
+        count.compareDocumentPosition(
+          within(root as HTMLElement)
+            .getAllByRole('button')
+            .at(-1)!
+        )
+      ).toBe(Node.DOCUMENT_POSITION_PRECEDING);
+      return count;
+    };
+
+    fieldCount(positionsSection(), `已選 2 / ${MENTEE_MAX_WANT_POSITIONS}`);
+    fieldCount(
+      container.querySelector('#want_skill')!,
+      `已選 1 / ${MENTEE_MAX_WANT_TAGS}`
+    );
+    fieldCount(
+      container.querySelector('#want_topic')!,
+      `已選 0 / ${MENTEE_MAX_WANT_TAGS}`
+    );
+
+    // Picking a skill moves only the skill count.
+    pick('新增技能', /軟體開發/, 'Go');
+    expect(
+      within(container.querySelector<HTMLElement>('#want_skill')!).getByText(
+        '已選 2 / 10'
+      )
+    ).toBeInTheDocument();
+    expect(
+      within(container.querySelector<HTMLElement>('#want_topic')!).getByText(
+        '已選 0 / 10'
+      )
+    ).toBeInTheDocument();
+    expect(
+      within(positionsSection()).getByText('已選 2 / 10')
+    ).toBeInTheDocument();
+  });
+
+  it('marks only the required lists with a red * in the profile editor (#1009 Q12)', () => {
+    const { container } = render(
+      <Harness required requirePreferences={false} />
+    );
+    const star = (root: Element | null) =>
+      root?.querySelector('.text-status-error-default');
+
+    // Positions are required on the editor (until dual-track v2).
+    expect(star(positionsSection())).toHaveTextContent('*');
+    // Skills and topics can be left empty, so no *.
+    expect(star(container.querySelector('#want_skill'))).toBeNull();
+    expect(star(container.querySelector('#want_topic'))).toBeNull();
+  });
+
+  it('keeps the * on skills and topics where they are required (wizard)', () => {
+    const { container } = render(
+      <SectionLayoutProvider value={{ stacked: true }}>
+        <Harness required />
+      </SectionLayoutProvider>
+    );
+    for (const id of ['want_skill', 'want_topic']) {
+      expect(
+        container
+          .querySelector(`#${id}`)
+          ?.querySelector('.text-status-error-default')
+      ).toHaveTextContent('*');
     }
   });
 

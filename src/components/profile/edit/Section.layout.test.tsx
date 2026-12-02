@@ -105,6 +105,36 @@ describe('Section layout context (#992)', () => {
     expect(screen.getByText('地區')).not.toHaveClass('font-bold');
   });
 
+  it('marks only required fields in the profile editor: no 選填 badge, red * on required (#1009 Q12)', () => {
+    render(
+      <>
+        <Section id="educations" variant="option-a" title="教育經歷" optional>
+          <p>body</p>
+        </Section>
+        <Section id="about" variant="option-a" title="關於我" required>
+          <p>body</p>
+        </Section>
+      </>
+    );
+    expect(screen.queryByText('選填')).not.toBeInTheDocument();
+    expect(screen.getByText('教育經歷').textContent).toBe('教育經歷');
+    const requiredTitle = screen.getByText('關於我');
+    const star = requiredTitle.querySelector('[aria-hidden="true"]');
+    expect(star).toHaveTextContent('*');
+    expect(star).toHaveClass('text-status-error-default');
+  });
+
+  it('keeps the 選填 badge in a multi-step page (wizards follow their own prototypes)', () => {
+    render(
+      stacked(
+        <Section variant="option-a" title="個人連結" optional>
+          <p>body</p>
+        </Section>
+      )
+    );
+    expect(screen.getByText('選填')).toBeInTheDocument();
+  });
+
   it('hides a stacked option-a title that repeats the step heading', () => {
     render(
       stacked(

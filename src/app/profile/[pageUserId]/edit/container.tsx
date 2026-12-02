@@ -263,6 +263,8 @@ export default function EditProfileContainer({
                   wantSkillCategories={wantSkillCategories}
                   wantTopicCategories={wantTopicCategories}
                   required={!isDualTrackV2Enabled()}
+                  // Skills and topics can be left empty here (#1009 Q12).
+                  requirePreferences={false}
                 />
               </div>
             )}

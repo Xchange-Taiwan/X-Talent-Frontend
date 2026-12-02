@@ -93,6 +93,19 @@ describe('JobExperienceSection', () => {
     expect(screen.getByText('工作經驗')).toBeInTheDocument();
   });
 
+  it('shows the mentee title as plain 「工作經驗」: no 選填 badge, no red * (#1009 Q12)', () => {
+    render(<Harness isMentor={false} />);
+    const title = screen.getByText('工作經驗');
+    expect(title.textContent).toBe('工作經驗');
+    expect(screen.queryByText('選填')).not.toBeInTheDocument();
+  });
+
+  it('keeps the red * on the mentor title, where work experience is required', () => {
+    render(<Harness isMentor />);
+    const title = screen.getByText('工作經驗');
+    expect(title.querySelector('[aria-hidden="true"]')).toHaveTextContent('*');
+  });
+
   it('renders existing work experiences correctly', () => {
     const existing = [
       createMockExperience({

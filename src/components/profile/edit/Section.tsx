@@ -76,6 +76,11 @@ interface SectionProps {
   children: React.ReactNode;
   id?: string;
   required?: boolean;
+  /**
+   * Shows a 「選填」 badge, in multi-step pages only. The profile editor
+   * marks only required fields (red *) and leaves the rest unmarked
+   * (#1009 Q12).
+   */
   optional?: boolean;
   requiredPosition?: 'prefix' | 'suffix';
   noBorderTop?: boolean;
@@ -114,7 +119,7 @@ export const Section = ({
       {requiredPosition === 'suffix' && (
         <RequiredIndicator show={required} position="suffix" />
       )}
-      {!required && optional && (
+      {!required && optional && layout.stacked && (
         <span className="text-text-tertiary ml-2 text-xs font-normal">
           選填
         </span>
