@@ -44,7 +44,7 @@ describe('ProfileBadgeSection', () => {
 
     const brandChip = screen.getByText('履歷健檢');
     expect(brandChip).toHaveClass(
-      'h-10',
+      'min-h-10',
       'px-[18px]',
       'py-2.5',
       'font-normal',

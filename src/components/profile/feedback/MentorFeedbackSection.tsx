@@ -12,10 +12,7 @@ import {
   getAuthorInitial,
   toNonNegativeInt,
 } from '@/lib/mentor/mentorStats';
-import {
-  FOCUS_RING_CLASSES,
-  FOCUS_RING_NO_OFFSET_CLASSES,
-} from '@/lib/ui/focusRing';
+import { FOCUS_RING_NO_OFFSET_CLASSES } from '@/lib/ui/focusRing';
 import { cn } from '@/lib/utils';
 import {
   DEFAULT_FEEDBACK_PAGE_SIZE,
@@ -424,7 +421,7 @@ export function MentorFeedbackSection({
                     onClick={() => handlePageChange(token)}
                     className={cn(
                       'inline-flex size-8 items-center justify-center rounded-md border text-sm tabular-nums transition-colors disabled:pointer-events-none disabled:opacity-50',
-                      FOCUS_RING_CLASSES,
+                      FOCUS_RING_NO_OFFSET_CLASSES,
                       token === resolvedPage
                         ? 'bg-selected-surface border-selected-border text-brand-700 font-medium'
                         : 'border-background-border bg-background-white text-text-secondary hover:bg-background-hover'

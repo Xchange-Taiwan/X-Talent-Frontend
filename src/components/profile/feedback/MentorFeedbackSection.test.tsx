@@ -182,8 +182,10 @@ describe('MentorFeedbackSection (#736 / #934)', () => {
       'size-8',
       'bg-selected-surface',
       'text-brand-700',
-      'border-selected-border'
+      'border-selected-border',
+      'focus-visible:ring-offset-0'
     );
+    expect(current).not.toHaveClass('focus-visible:ring-offset-2');
     const other = within(nav).getByRole('button', { name: '第 2 頁' });
     expect(other).not.toHaveAttribute('aria-current');
     expect(other).toHaveClass('size-8', 'text-text-secondary');

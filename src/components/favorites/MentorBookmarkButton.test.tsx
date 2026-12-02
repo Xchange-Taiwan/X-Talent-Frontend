@@ -192,8 +192,11 @@ describe('MentorBookmarkButton', () => {
       'size-10',
       'rounded-full',
       'border-profile-action-border',
-      'bg-background-white'
+      'bg-background-white',
+      // Single focus ring: no white offset between the 1px border and the ring.
+      'focus-visible:ring-offset-0'
     );
+    expect(button).not.toHaveClass('focus-visible:ring-offset-2');
     expect(button).not.toHaveClass('bg-selected-surface');
 
     await user.click(button);

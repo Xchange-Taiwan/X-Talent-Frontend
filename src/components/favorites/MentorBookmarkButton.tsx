@@ -13,7 +13,10 @@ import {
   useFavoriteMentor,
 } from '@/hooks/favorites';
 import { isFavoritesEnabled } from '@/lib/featureFlags';
-import { FOCUS_RING_CLASSES } from '@/lib/ui/focusRing';
+import {
+  FOCUS_RING_CLASSES,
+  FOCUS_RING_NO_OFFSET_CLASSES,
+} from '@/lib/ui/focusRing';
 import { cn } from '@/lib/utils';
 import type { MentorType } from '@/types/mentor';
 
@@ -116,7 +119,11 @@ export function MentorBookmarkButton({
                   ? 'bg-selected-surface border-selected-border'
                   : 'border-profile-action-border bg-background-white hover:bg-selected-surface hover:border-selected-border'
               ),
-          FOCUS_RING_CLASSES,
+          // Header action: single ring (no white offset) so the 1px border
+          // and the ring don't read as two outlines; overlay keeps the offset.
+          variant === 'overlay'
+            ? FOCUS_RING_CLASSES
+            : FOCUS_RING_NO_OFFSET_CLASSES,
           className
         )}
       >
