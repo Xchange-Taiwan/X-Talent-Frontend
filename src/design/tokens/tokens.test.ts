@@ -37,7 +37,7 @@ describe('Design Tokens Configuration', () => {
   describe('Canonical color registry and builders', () => {
     it('exports matching raw HSL and HEX maps for every canonical color token', () => {
       const tokenKeys = Object.keys(colorTokens);
-      expect(tokenKeys.length).toBe(77);
+      expect(tokenKeys.length).toBe(78);
       expect(Object.keys(rawColors)).toEqual(tokenKeys);
       expect(Object.keys(hexColors)).toEqual(tokenKeys);
 

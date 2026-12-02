@@ -35,7 +35,6 @@ function Interactive({
       <StepFormShell
         steps={steps}
         currentIndex={index}
-        eyebrow="建立導師資料"
         greeting={index > 0 ? 'Hi Jack' : undefined}
         isSubmitting={isSubmitting}
         onPrev={() => setIndex((i) => Math.max(0, i - 1))}
@@ -79,6 +78,39 @@ export const Mobile390: Story = {
   ),
 };
 
+/**
+ * 內容很長時按下一步／上一步：畫面捲回卡片上緣（含進度條），停在固定導覽列
+ * 下方 16px；卡片上緣本來就看得到時不捲動（#1003）。上方的條模擬網站的
+ * 固定導覽列，高度與頁面上方留白都用 `--header-height`（和 Header.tsx、
+ * layout.tsx 同一個來源）。
+ */
+export const LongContentBelowFixedHeader: Story = {
+  name: '長內容換頁：卡片上緣不被導覽列蓋住（#1003）',
+  render: () => <LongContent />,
+};
+
+function LongContent() {
+  const [index, setIndex] = useState(1);
+  return (
+    <div className="bg-background-bottom min-h-screen pt-[var(--header-height)]">
+      <div className="bg-light border-background-border fixed inset-x-0 top-0 z-50 flex h-[var(--header-height)] items-center border-b px-5 text-sm">
+        固定導覽列（--header-height）
+      </div>
+      <StepFormShell
+        steps={steps}
+        currentIndex={index}
+        greeting="Hi Jack"
+        onPrev={() => setIndex((i) => Math.max(0, i - 1))}
+        onNext={() => setIndex((i) => Math.min(steps.length - 1, i + 1))}
+      >
+        <div className="border-background-border text-text-tertiary flex h-[1400px] items-end justify-center rounded-xl border border-dashed p-8 text-sm">
+          第 {index + 1} 步的長內容（捲到最下面按下一步）
+        </div>
+      </StepFormShell>
+    </div>
+  );
+}
+
 export const WithoutPrev: Story = {
   name: '第 1 步不顯示上一步（註冊新手引導）',
   render: () => (
@@ -86,7 +118,6 @@ export const WithoutPrev: Story = {
       <StepFormShell
         steps={steps.slice(0, 4)}
         currentIndex={0}
-        eyebrow="歡迎加入 X-Talent"
         showPrev={false}
         onPrev={() => {}}
         onNext={() => {}}

@@ -4,6 +4,8 @@ const { buildTailwindColors } = require('./src/design/tokens/color-values.ts');
 const shadows = require('./src/design/tokens/shadow.ts');
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const fonts = require('./src/design/tokens/font.ts');
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const { fontSizes } = require('./src/design/tokens/font-size.ts');
 
 const content = ['./src/**/*.{js,jsx,ts,tsx}'];
 
@@ -20,16 +22,7 @@ const theme = {
     fontFamily: {
       'open-sans': fonts.openSans,
     },
-    fontSize: {
-      11: ['11px', { lineHeight: '1' }],
-      13: ['13px', { lineHeight: '1' }],
-      14: ['14px', { lineHeight: '1.4' }],
-      18: ['18px', { lineHeight: '1.4' }],
-      22: ['22px', { lineHeight: '28px' }],
-      28: ['28px', { lineHeight: '1' }],
-      32: ['32px', { lineHeight: '1.25' }],
-      36: ['36px', { lineHeight: '1.25' }],
-    },
+    fontSize: fontSizes,
     borderRadius: {
       lg: 'var(--radius)',
       md: 'calc(var(--radius) - 2px)',
@@ -38,11 +31,18 @@ const theme = {
     boxShadow: {
       card: shadows.card,
       'card-hover': shadows.cardHover,
+      // Profile editor (Design Hub mentee-edit, #1007)
+      'save-bar': shadows.saveBar,
+      'editor-avatar': shadows.editorAvatar,
+      'editor-avatar-camera': shadows.editorAvatarCamera,
+      'avatar-preview': shadows.avatarPreview,
+      'experience-card': shadows.experienceCard,
     },
     backgroundImage: {
       'auth-card': 'var(--bg-auth-card)',
       'mentor-hero': 'var(--bg-mentor-hero)',
       'profile-cover': 'var(--bg-profile-cover)',
+      'profile-edit-cover': 'var(--bg-profile-edit-cover)',
     },
     keyframes: {
       'accordion-down': {

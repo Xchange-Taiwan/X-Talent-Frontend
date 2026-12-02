@@ -127,7 +127,7 @@ export function ShareProfileDialog({
           </DialogDescription>
 
           <div className="relative mb-8 flex items-center justify-center">
-            <DialogTitle className="text-36 text-text-primary px-8 text-center leading-none font-semibold tracking-normal">
+            <DialogTitle className="text-text-primary px-8 text-center text-lg leading-none font-semibold tracking-normal">
               分享個人頁面
             </DialogTitle>
 

@@ -31,6 +31,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { INVALID_BORDER_CLASSES } from '@/lib/ui/invalidStyles';
 import { cn } from '@/lib/utils';
 
 //--------------------------------------------------
@@ -139,6 +140,14 @@ export interface SelectFieldProps<T extends FieldValues> {
 }
 
 /**
+ * Layout of SelectField's item. A flex gap instead of FormItem's `space-y`:
+ * Radix Select appends a visually hidden native <select> after the trigger,
+ * so `space-y` left an 8px margin under the trigger and made every select
+ * 8px taller than the other fields (#1005, #1007).
+ */
+export const SELECT_FIELD_ITEM_CLASSES = 'flex flex-col gap-2 space-y-0';
+
+/**
  * A generic select dropdown field.
  */
 export const SelectField = <T extends FieldValues>({
@@ -151,7 +160,7 @@ export const SelectField = <T extends FieldValues>({
     control={form.control}
     name={name}
     render={({ field }) => (
-      <FormItem>
+      <FormItem className={SELECT_FIELD_ITEM_CLASSES}>
         <Select
           onValueChange={field.onChange}
           value={typeof field.value === 'string' ? field.value : ''}
@@ -237,7 +246,12 @@ export const ComboboxField = <T extends FieldValues>({
                     variant="outline"
                     role="combobox"
                     aria-expanded={open}
-                    className="hover:bg-background-white hover:text-text-primary min-h-[44px] w-full justify-between rounded-lg px-3 py-2 text-base font-normal focus-visible:ring-offset-0 disabled:cursor-not-allowed md:text-sm"
+                    className={cn(
+                      'hover:bg-background-white hover:text-text-primary min-h-[44px] w-full justify-between rounded-lg px-3 py-2 text-base font-normal focus-visible:ring-offset-0 disabled:cursor-not-allowed md:text-sm',
+                      // A Button, not SelectTrigger, so it needs the shared
+                      // invalid border itself (#1005).
+                      INVALID_BORDER_CLASSES
+                    )}
                   >
                     <span className={cn(!selected && 'text-text-tertiary')}>
                       {selected ? selected.label : placeholder}

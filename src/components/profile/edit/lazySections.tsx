@@ -2,6 +2,8 @@
 
 import dynamic from 'next/dynamic';
 
+import type { ProfileEditExperienceSections } from './ProfileEditChapters';
+
 /**
  * Client-only, lazily loaded profile sections shared by the profile editor
  * and the first-time mentor wizard (#992), so both use the same loading
@@ -35,3 +37,10 @@ export const LazyLinksSection = dynamic(
   },
   { ssr: false, loading: () => <SectionSkeleton height="h-32" /> }
 );
+
+/** The lazy sections, injected into the profile editor chapters. */
+export const PROFILE_EDIT_LAZY_SECTIONS: ProfileEditExperienceSections = {
+  JobExperienceSection: LazyJobExperienceSection,
+  EducationSection: LazyEducationSection,
+  LinksSection: LazyLinksSection,
+};

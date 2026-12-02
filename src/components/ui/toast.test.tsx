@@ -93,7 +93,7 @@ describe('Toast', () => {
     const viewport = screen.getByTestId('toast-viewport');
     expect(viewport.className).toContain('fixed');
     expect(viewport.className).toContain(
-      'top-[calc(70px_+_var(--banner-height,0px))]'
+      'top-[calc(var(--header-height)_+_var(--banner-height,0px))]'
     );
     expect(viewport.className).not.toContain('sm:bottom-0');
   });

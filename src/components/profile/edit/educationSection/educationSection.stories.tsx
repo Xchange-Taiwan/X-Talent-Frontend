@@ -146,6 +146,28 @@ export const InvalidPeriod: Story = {
   ),
 };
 
+export const MissingRequiredFields: Story = {
+  name: '必填未填錯誤狀態（學校下拉紅框，#1005）',
+  args: {
+    isMentor: true,
+  },
+  render: (args) => (
+    <SectionWithForm
+      isMentor={args.isMentor}
+      triggerOnMount
+      initialEducations={[
+        {
+          id: 1,
+          subject: '',
+          school: '',
+          education_period_start: '',
+          education_period_end: '',
+        },
+      ]}
+    />
+  ),
+};
+
 export const StackedEmptyInWizard: Story = {
   name: '多步驟精靈內：尚無教育經歷（全寬虛線新增鈕，#992）',
   render: () => (

@@ -91,7 +91,10 @@ export function useStepForm<TValues extends FieldValues>({
     // `trigger([])` would validate the whole form, so a step without fields
     // is treated as valid on its own.
     if (fields.length === 0) return true;
-    const isValid = await form.trigger([...fields], { shouldFocus: true });
+    // No `shouldFocus`: the browser's focus scroll would leave the field
+    // under the fixed header. useStepFormController focuses the first
+    // invalid field itself and scrolls it below the header (#1005).
+    const isValid = await form.trigger([...fields]);
     if (!isValid) markStepAttempted(currentIndex);
     return isValid;
   }, [currentIndex, form, markStepAttempted, steps]);

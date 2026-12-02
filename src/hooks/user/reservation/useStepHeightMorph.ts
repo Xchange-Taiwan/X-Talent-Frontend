@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 
-import { isReducedMotionPreferred } from './useFeedbackQueueMotion';
+import { prefersReducedMotion } from '@/lib/ui/reducedMotion';
 
 const STEP_HEIGHT_MORPH_MS = 340;
 
@@ -37,7 +37,7 @@ export function useStepHeightMorph(stepKey: string) {
       !el ||
       prevHeight === null ||
       typeof el.animate !== 'function' ||
-      isReducedMotionPreferred()
+      prefersReducedMotion()
     ) {
       return;
     }

@@ -5,6 +5,7 @@ import { Check, ChevronDown, ChevronUp } from 'lucide-react';
 import * as React from 'react';
 
 import { FOCUS_RING_CLASSES } from '@/lib/ui/focusRing';
+import { INVALID_BORDER_CLASSES } from '@/lib/ui/invalidStyles';
 import { cn } from '@/lib/utils';
 
 /**
@@ -34,6 +35,7 @@ const SelectTrigger = React.forwardRef<
     className={cn(
       'border-background-border bg-background-white ring-offset-background-white placeholder:text-text-tertiary flex h-10 w-full items-center justify-between rounded-md border px-3 py-2 text-base disabled:cursor-not-allowed disabled:opacity-50 md:text-sm [&>span]:line-clamp-1',
       FOCUS_RING_CLASSES,
+      INVALID_BORDER_CLASSES,
       className
     )}
     {...props}

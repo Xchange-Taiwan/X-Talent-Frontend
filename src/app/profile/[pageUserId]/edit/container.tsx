@@ -4,24 +4,17 @@ import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import { useMemo } from 'react';
 
-import { AvatarSection } from '@/components/profile/edit/AvatarSection';
-import { CategoryMultiSelectField } from '@/components/profile/edit/CategoryMultiSelectField';
-import { EditPageHeader } from '@/components/profile/edit/EditPageHeader';
-import { FieldLengthCounter } from '@/components/profile/edit/FieldLengthCounter';
+import { EDIT_PROFILE_FORM_ID } from '@/components/profile/edit/editorLayout';
+import { PROFILE_EDIT_LAZY_SECTIONS } from '@/components/profile/edit/lazySections';
 import {
-  ComboboxField,
-  SelectField,
-  TextareaField,
-  TextField,
-} from '@/components/profile/edit/Fields';
+  ProfileEditAboutSection,
+  ProfileEditBasicInfo,
+} from '@/components/profile/edit/ProfileEditBasicInfo';
 import {
-  LazyEducationSection,
-  LazyJobExperienceSection,
-  LazyLinksSection,
-} from '@/components/profile/edit/lazySections';
-import { MenteePreferenceSection } from '@/components/profile/edit/MenteePreferenceSection';
-import { ProfileEditChapterNav } from '@/components/profile/edit/ProfileEditChapterNav';
-import { Section } from '@/components/profile/edit/Section';
+  ProfileEditMenteeChapters,
+  ProfileEditMentorChapters,
+} from '@/components/profile/edit/ProfileEditChapters';
+import { ProfileEditLayout } from '@/components/profile/edit/ProfileEditLayout';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -33,12 +26,10 @@ import {
 } from '@/components/ui/dialog';
 import { Form } from '@/components/ui/form';
 import { PageLoading } from '@/components/ui/loading-spinner';
-import { totalWorkSpanOptions } from '@/constant/seniority';
 import { useProfileAuth } from '@/hooks/user/auth/useProfileAuth';
 import useLocations from '@/hooks/user/country/useLocations';
 import { useProfileEditorSession } from '@/hooks/user/profile/useProfileEditorSession';
 import useTagCatalog from '@/hooks/user/tags/useTagCatalog';
-import { isDualTrackV2Enabled } from '@/lib/featureFlags';
 import { tagGroupsToCategories } from '@/lib/profile/categoryGrouping';
 import { MENTOR_ONBOARDING_KEY } from '@/lib/routes';
 import type { TagCatalogsByBucket } from '@/types/tagCatalog';
@@ -190,220 +181,57 @@ export default function EditProfileContainer({
   }
 
   return (
-    <div className="pb-24">
-      <EditPageHeader
+    <>
+      <ProfileEditLayout
+        isMentor={isMentorRole}
         isSaving={isSaving}
         onBack={handleGoToPrev}
-        isMentorOnboarding={isMentorOnboarding}
-        isMentor={isMentorRole}
-      />
+      >
+        <Form {...form}>
+          <form
+            ref={formRef}
+            id={EDIT_PROFILE_FORM_ID}
+            data-clarity-mask="true"
+            onSubmit={handleFormSubmit}
+            className="space-y-8"
+          >
+            <ProfileEditBasicInfo
+              form={form}
+              isMentor={isMentorRole}
+              userName={userDto?.name ?? undefined}
+              locationOptions={locationOptions}
+              industries={industries}
+              onAvatarFileChange={handleAvatarFileChange}
+              onSelectPresetAvatar={handleSelectPresetAvatar}
+            />
 
-      <div className="mx-auto flex w-11/12 max-w-[1160px] flex-col gap-8 lg:flex-row lg:items-start lg:gap-12">
-        <ProfileEditChapterNav isMentor={isMentorRole} />
+            <ProfileEditAboutSection form={form} isMentor={isMentorRole} />
 
-        <div className="min-w-0 flex-1">
-          <Form {...form}>
-            <form
-              ref={formRef}
-              id="edit-profile-form"
-              data-clarity-mask="true"
-              onSubmit={handleFormSubmit}
-              className="space-y-8"
-            >
-              <div id="basic-info" className="scroll-mt-28 space-y-6">
-                <div
-                  aria-hidden="true"
-                  className="from-auth-gradient-1 via-auth-gradient-2/55 to-auth-gradient-3 h-20 w-full rounded-2xl bg-gradient-to-r sm:h-[72px]"
-                />
-
-                <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-6">
-                  <div className="flex flex-col items-start gap-1.5">
-                    <AvatarSection
-                      id="avatarFile"
-                      variant="compact"
-                      control={form.control}
-                      name="avatarFile"
-                      isMentor={isMentorRole}
-                      userName={userDto?.name ?? undefined}
-                      onFileChange={handleAvatarFileChange}
-                      onSelectPresetAvatar={
-                        isMentorRole ? undefined : handleSelectPresetAvatar
-                      }
-                    />
-                  </div>
-
-                  <Section
-                    id="name"
-                    variant="inline"
-                    className="flex-1"
-                    title="姓名"
-                    required
-                    requiredPosition="suffix"
-                    headerAction={
-                      <FieldLengthCounter
-                        control={form.control}
-                        name="name"
-                        max={20}
-                      />
-                    }
-                  >
-                    <TextField
-                      control={form.control}
-                      name="name"
-                      maxLength={20}
-                      autoComplete="name"
-                      placeholder="請填入您的姓名"
-                    />
-                  </Section>
-                </div>
-
-                <div className="grid grid-cols-1 gap-5 pt-1 sm:grid-cols-2 md:grid-cols-[1fr_1fr_1.2fr]">
-                  <Section
-                    id="location"
-                    variant="inline"
-                    title="地區"
-                    required={isMentorRole}
-                  >
-                    <ComboboxField
-                      form={form}
-                      name="location"
-                      placeholder="選擇地區"
-                      searchPlaceholder="搜尋地區"
-                      options={locationOptions}
-                    />
-                  </Section>
-
-                  <Section
-                    id="years_of_experience"
-                    variant="inline"
-                    title="經驗"
-                    required={isMentorRole}
-                  >
-                    <SelectField
-                      form={form}
-                      name="years_of_experience"
-                      placeholder="選擇工作年資"
-                      options={totalWorkSpanOptions}
-                    />
-                  </Section>
-
-                  <Section
-                    id="industry"
-                    variant="inline"
-                    className="sm:col-span-2 md:col-span-1"
-                    title="產業"
-                    required={isMentorRole}
-                  >
-                    <SelectField
-                      form={form}
-                      name="industry"
-                      placeholder="選擇產業"
-                      options={industries.map((i) => ({
-                        value: i.subject_group,
-                        label: i.subject,
-                      }))}
-                    />
-                  </Section>
-                </div>
-              </div>
-
-              <Section
-                id="about"
-                variant="option-a"
-                className="scroll-mt-28"
-                title="關於我"
-                required={isMentorRole}
-                headerAction={
-                  <FieldLengthCounter control={form.control} name="about" />
-                }
-              >
-                <TextareaField
-                  control={form.control}
-                  name="about"
-                  rows={7}
-                  placeholder={
-                    isMentorRole
-                      ? '介紹目前工作、能協助的問題與成為 Mentor 的原因。建議 150–300 字。'
-                      : '介紹自己、目前的方向與希望交流的內容…'
-                  }
-                />
-              </Section>
-
-              {isMentorRole ? (
-                <div
-                  id="mentor-expertise"
-                  className="border-background-border scroll-mt-28 space-y-8 border-t pt-8"
-                >
-                  <Section
-                    id="have_topic"
-                    variant="option-a"
-                    noBorderTop
-                    title="我能提供的服務"
-                    required
-                    subtitle="選擇最有把握協助的項目。建議選擇 2–4 項。"
-                  >
-                    <CategoryMultiSelectField
-                      form={form}
-                      name="have_topic"
-                      categories={haveTopicCategories}
-                      maxSelected={10}
-                      addLabel="新增服務"
-                      searchPlaceholder="搜尋服務"
-                    />
-                  </Section>
-
-                  <Section
-                    id="have_skill"
-                    variant="option-a"
-                    noBorderTop
-                    title="專業能力"
-                    required
-                    subtitle="加入學員可能搜尋的技能。建議選擇 3–8 項。"
-                  >
-                    <CategoryMultiSelectField
-                      form={form}
-                      name="have_skill"
-                      categories={haveSkillCategories}
-                      maxSelected={10}
-                      addLabel="新增技能"
-                      searchPlaceholder="搜尋專業能力"
-                    />
-                  </Section>
-                </div>
-              ) : (
-                <div id="mentee-preferences" className="scroll-mt-28">
-                  <MenteePreferenceSection
-                    form={form}
-                    wantPositionCategories={wantPositionCategories}
-                    wantSkillCategories={wantSkillCategories}
-                    wantTopicCategories={wantTopicCategories}
-                    required={!isDualTrackV2Enabled()}
-                  />
-                </div>
-              )}
-
-              <div id="work_experiences" className="scroll-mt-28">
-                <LazyJobExperienceSection
-                  industries={industries}
-                  locations={locations}
-                  form={form}
-                  isMentor={isMentorRole}
-                />
-              </div>
-
-              <div id="educations" className="scroll-mt-28">
-                <LazyEducationSection form={form} isMentor={isMentorRole} />
-              </div>
-
-              <div className="scroll-mt-28">
-                <LazyLinksSection id="links" form={form} />
-              </div>
-            </form>
-          </Form>
-        </div>
-      </div>
+            {isMentorRole ? (
+              <ProfileEditMentorChapters
+                form={form}
+                industries={industries}
+                locations={locations}
+                haveTopicCategories={haveTopicCategories}
+                haveSkillCategories={haveSkillCategories}
+                sections={PROFILE_EDIT_LAZY_SECTIONS}
+              />
+            ) : (
+              <ProfileEditMenteeChapters
+                form={form}
+                industries={industries}
+                locations={locations}
+                wantPositionCategories={wantPositionCategories}
+                wantSkillCategories={wantSkillCategories}
+                wantTopicCategories={wantTopicCategories}
+                sections={PROFILE_EDIT_LAZY_SECTIONS}
+              />
+            )}
+          </form>
+        </Form>
+      </ProfileEditLayout>
 
       {unsavedChangesDialog}
-    </div>
+    </>
   );
 }

@@ -1,8 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { useForm } from 'react-hook-form';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { useToast } from '@/components/ui/use-toast';
 import {
   defaultValues,
   type ProfileFormInput,
@@ -10,40 +9,12 @@ import {
 } from '@/schemas/profileSchema';
 
 import {
-  type RepeatablePeriodConfig,
   useRepeatablePeriodSection,
   YEAR_OPTIONS,
 } from './useRepeatablePeriodSection';
 
-const toastMock = vi.fn();
-
-vi.mock('@/components/ui/use-toast', () => ({
-  useToast: () => ({
-    toast: toastMock,
-  }),
-}));
-
 describe('useRepeatablePeriodSection', () => {
-  beforeEach(() => {
-    toastMock.mockClear();
-  });
-
-  const setupWorkHook = (
-    initialValues: Partial<ProfileFormValues> = {},
-    config: Partial<RepeatablePeriodConfig<'work_experiences'>> = {}
-  ) => {
-    const defaultConfig: RepeatablePeriodConfig<'work_experiences'> = {
-      arrayName: 'work_experiences',
-      isIncompleteForAppend: (last) =>
-        !last?.job ||
-        !last?.company ||
-        !last?.job_period_start ||
-        !last?.job_period_end,
-      incompleteAlertMessage: 'Please complete the last job',
-    };
-
-    const finalConfig = { ...defaultConfig, ...config };
-
+  const setupWorkHook = (initialValues: Partial<ProfileFormValues> = {}) => {
     const { result } = renderHook(() => {
       const form = useForm<ProfileFormInput, unknown, ProfileFormValues>({
         defaultValues: {
@@ -51,7 +22,9 @@ describe('useRepeatablePeriodSection', () => {
           ...initialValues,
         },
       });
-      const hookResult = useRepeatablePeriodSection(form, finalConfig);
+      const hookResult = useRepeatablePeriodSection(form, {
+        arrayName: 'work_experiences',
+      });
       return { hookResult, form };
     });
 
@@ -71,7 +44,7 @@ describe('useRepeatablePeriodSection', () => {
     expect(result.current.hookResult.fields).toHaveLength(0);
 
     act(() => {
-      result.current.hookResult.tryAppend({
+      result.current.hookResult.append({
         id: -1,
         job: '',
         company: '',
@@ -84,7 +57,6 @@ describe('useRepeatablePeriodSection', () => {
       });
     });
 
-    expect(toastMock).not.toHaveBeenCalled();
     expect(result.current.hookResult.fields).toHaveLength(1);
   });
 
@@ -108,7 +80,7 @@ describe('useRepeatablePeriodSection', () => {
     expect(result.current.hookResult.fields).toHaveLength(1);
 
     act(() => {
-      result.current.hookResult.tryAppend({
+      result.current.hookResult.append({
         id: -1,
         job: 'Lead Engineer',
         company: 'Acme',
@@ -139,17 +111,16 @@ describe('useRepeatablePeriodSection', () => {
     );
   });
 
-  it('triggers destructive toast on tryAppend if the last entry is incomplete', () => {
-    const { toast } = useToast();
+  it('always appends, even while the last entry is still blank (#1005)', () => {
     const result = setupWorkHook({
       work_experiences: [
         {
           id: 1,
           job: '',
           company: '',
-          job_period_start: '2020',
-          job_period_end: '2021',
-          industry: 'Tech',
+          job_period_start: '',
+          job_period_end: 'now',
+          industry: '',
           job_location: 'TWN',
           description: '',
           is_primary: true,
@@ -158,7 +129,7 @@ describe('useRepeatablePeriodSection', () => {
     });
 
     act(() => {
-      result.current.hookResult.tryAppend({
+      result.current.hookResult.append({
         id: -1,
         job: '',
         company: '',
@@ -171,11 +142,7 @@ describe('useRepeatablePeriodSection', () => {
       });
     });
 
-    expect(toast).toHaveBeenCalledWith({
-      variant: 'destructive',
-      description: 'Please complete the last job',
-    });
-    expect(result.current.hookResult.fields).toHaveLength(1);
+    expect(result.current.hookResult.fields).toHaveLength(2);
   });
 
   it('createPeriodChangeHandlers triggers end-field validation when end year is populated or changed', () => {
@@ -251,8 +218,6 @@ describe('useRepeatablePeriodSection', () => {
       });
       const hookResult = useRepeatablePeriodSection(form, {
         arrayName: 'educations',
-        isIncompleteForAppend: (last) => !last?.school,
-        incompleteAlertMessage: 'Incomplete education',
       });
       return { hookResult, form };
     });

@@ -119,3 +119,60 @@ export const WIZARD_TAG_CATALOG = {
     },
   },
 };
+
+// ─── Scroll checks for the stepper (#1003) ───────────────────────────────────
+
+/** Card top and progress bar top minus the fixed header's bottom edge. */
+export async function measureStepCard(page: Page) {
+  return page.evaluate(() => {
+    const header = document.querySelector('header');
+    const progress = document.querySelector('[role="progressbar"]');
+    const card =
+      document.querySelector('[data-testid="step-form-card"]') ??
+      progress?.parentElement;
+    const headerBottom = header?.getBoundingClientRect().bottom ?? 0;
+    return {
+      headerBottom,
+      cardGap: (card?.getBoundingClientRect().top ?? -9999) - headerBottom,
+      progressGap:
+        (progress?.getBoundingClientRect().top ?? -9999) - headerBottom,
+      progressBottom: progress?.getBoundingClientRect().bottom ?? 9999,
+      viewportHeight: window.innerHeight,
+      bannerHeight: parseFloat(
+        document.documentElement.style.getPropertyValue('--banner-height') ||
+          '0'
+      ),
+    };
+  });
+}
+
+/** Waits for the (smooth) scroll to settle with the card top below the header. */
+export async function expectCardTopBelowHeader(page: Page, step: string) {
+  await expectWizardStep(page, step);
+  await expect
+    .poll(async () => (await measureStepCard(page)).cardGap, { timeout: 5_000 })
+    .toBeGreaterThanOrEqual(0);
+  // Let any remaining smooth scroll finish, then check the final position.
+  await page.waitForTimeout(600);
+  const m = await measureStepCard(page);
+  expect(m.cardGap).toBeGreaterThanOrEqual(0);
+  expect(m.progressGap).toBeGreaterThan(0);
+  expect(m.progressBottom).toBeLessThan(m.viewportHeight);
+  // Keyboard / screen-reader users land on the new step title.
+  await expect(
+    page.getByRole('heading', { level: 2, name: step })
+  ).toBeFocused();
+  return m;
+}
+
+export async function scrollToBottom(page: Page) {
+  await page.evaluate(() =>
+    window.scrollTo({ top: document.documentElement.scrollHeight })
+  );
+}
+
+/** Presses 上一步 after the same settle window as clickWizardNext. */
+export async function clickWizardPrev(page: Page): Promise<void> {
+  await page.waitForTimeout(450);
+  await page.getByRole('button', { name: '上一步', exact: true }).click();
+}

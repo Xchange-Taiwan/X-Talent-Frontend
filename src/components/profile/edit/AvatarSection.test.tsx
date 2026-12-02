@@ -1,18 +1,35 @@
-import { act, render, screen } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { useSession } from 'next-auth/react';
 import React from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { AvatarSection } from './AvatarSection';
+import { AvatarFieldError, AvatarSection } from './AvatarSection';
 
 vi.mock('next-auth/react', () => ({
   useSession: vi.fn(),
 }));
 
 vi.mock('@/components/ui/avatar-upload', () => ({
-  default: ({ avatarUrl }: { avatarUrl: string }) => (
-    <div data-testid="avatar-upload-url">{avatarUrl}</div>
+  default: ({
+    avatarUrl,
+    showError,
+  }: {
+    avatarUrl: string;
+    showError?: boolean;
+  }) => (
+    <div
+      data-testid="avatar-upload-url"
+      data-show-error={String(showError ?? true)}
+    >
+      {avatarUrl}
+    </div>
   ),
 }));
 
@@ -164,6 +181,249 @@ describe('AvatarSection Mentee avatar upload failure feedback (#981)', () => {
         formMethods?.clearErrors('avatarFile');
       });
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    }
+  );
+});
+
+describe('AvatarSection compact layout (#1007, #1005)', () => {
+  beforeEach(() => {
+    vi.mocked(useSession).mockReturnValue({
+      data: {
+        user: { id: '42', name: 'Mentee User', avatar: '' },
+        expires: '2099-01-01',
+      },
+      status: 'authenticated',
+      update: vi.fn(),
+    });
+  });
+
+  it('draws the Mentee editor avatar with a 3px white ring and a 28px camera button', () => {
+    render(<MenteeHarness variant="compact" />);
+
+    const trigger = screen.getByRole('button', { name: '點擊編輯頭像' });
+    expect(trigger).toHaveClass(
+      'size-16',
+      'sm:size-[88px]',
+      'border-[3px]',
+      'border-background-white',
+      'shadow-editor-avatar'
+    );
+    expect(trigger).not.toHaveClass('border-background-border');
+
+    const camera = screen.getByRole('button', { name: '編輯頭像' });
+    expect(camera).toHaveClass('size-7', 'shadow-editor-avatar-camera');
+    expect(camera).not.toHaveClass('size-8');
+  });
+
+  it('keeps the Mentee avatar column at the avatar width when an error shows', () => {
+    let formMethods: ReturnType<typeof useForm<TestFormValues>> | undefined;
+    const { container } = render(
+      <MenteeHarness
+        variant="compact"
+        onReady={(m) => {
+          formMethods = m;
+        }}
+      />
+    );
+    act(() => {
+      formMethods?.setError('avatarFile', {
+        type: 'manual',
+        message: '頭像上傳失敗，請重新選擇。',
+      });
+    });
+
+    expect(container.querySelector('#avatarFile')).toHaveClass(
+      'w-16',
+      'sm:w-[88px]'
+    );
+    expect(screen.getByRole('alert')).toHaveClass('w-max', 'max-w-[260px]');
+  });
+
+  it('pins the Mentor compact avatar column to the avatar width', () => {
+    function MentorHarness() {
+      const methods = useForm<TestFormValues>({
+        defaultValues: { avatar: '', avatarFile: undefined },
+      });
+      return (
+        <FormProvider {...methods}>
+          <AvatarSection
+            control={methods.control}
+            name="avatarFile"
+            isMentor
+            variant="compact"
+            id="avatarFile"
+          />
+        </FormProvider>
+      );
+    }
+    const { container } = render(<MentorHarness />);
+    // The 2px focus-ring gutter is cancelled by a negative margin, so the
+    // column still occupies exactly 64 / 88px in the layout.
+    expect(container.querySelector('#avatarFile')).toHaveClass(
+      'w-[68px]',
+      'sm:w-[92px]',
+      'shrink-0',
+      'p-0.5',
+      '-m-0.5'
+    );
+  });
+});
+
+describe('AvatarSection edit-page error row (#1007 review)', () => {
+  beforeEach(() => {
+    vi.mocked(useSession).mockReturnValue({
+      data: {
+        user: { id: '42', name: 'Mentee User', avatar: '' },
+        expires: '2099-01-01',
+      },
+      status: 'authenticated',
+      update: vi.fn(),
+    });
+  });
+
+  function EditPageHarness({
+    isMentor = false,
+    onReady,
+  }: {
+    isMentor?: boolean;
+    onReady?: (methods: ReturnType<typeof useForm<TestFormValues>>) => void;
+  }) {
+    const methods = useForm<TestFormValues>({
+      defaultValues: { avatar: '', avatarFile: undefined },
+    });
+    React.useEffect(() => {
+      onReady?.(methods);
+    }, [methods, onReady]);
+    return (
+      <FormProvider {...methods}>
+        <div data-testid="identity-grid">
+          <AvatarSection
+            control={methods.control}
+            name="avatarFile"
+            isMentor={isMentor}
+            onSelectPresetAvatar={isMentor ? undefined : vi.fn()}
+            variant="compact"
+            id="avatarFile"
+            inlineError={false}
+          />
+          <AvatarFieldError
+            control={methods.control}
+            name="avatarFile"
+            className="col-span-full"
+          />
+        </div>
+      </FormProvider>
+    );
+  }
+
+  it('renders the Mentee error once, as a full-width row outside the avatar column', () => {
+    let formMethods: ReturnType<typeof useForm<TestFormValues>> | undefined;
+    const { container } = render(
+      <EditPageHarness
+        onReady={(m) => {
+          formMethods = m;
+        }}
+      />
+    );
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    act(() => {
+      formMethods?.setError('avatarFile', {
+        type: 'manual',
+        message: '頭像上傳失敗，請重新選擇。',
+      });
+    });
+
+    const alerts = screen.getAllByRole('alert');
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]).toHaveAttribute('data-testid', 'mentee-avatar-error');
+    expect(alerts[0]).toHaveClass('col-span-full');
+    expect(alerts[0]).not.toHaveClass('w-max');
+    expect(container.querySelector('#avatarFile')).not.toContainElement(
+      alerts[0]
+    );
+  });
+
+  it('asks AvatarUpload not to render its own error for the Mentor compact avatar', () => {
+    render(<EditPageHarness isMentor />);
+    expect(screen.getByTestId('avatar-upload-url')).toHaveAttribute(
+      'data-show-error',
+      'false'
+    );
+  });
+
+  it('keeps the inline (overflowing) error by default, as the mentor wizard step 2 uses', () => {
+    let formMethods: ReturnType<typeof useForm<TestFormValues>> | undefined;
+    const { container } = render(
+      <MenteeHarness
+        variant="compact"
+        onReady={(m) => {
+          formMethods = m;
+        }}
+      />
+    );
+    act(() => {
+      formMethods?.setError('avatarFile', { type: 'manual', message: '錯誤' });
+    });
+    expect(container.querySelector('#avatarFile')).toContainElement(
+      screen.getByRole('alert')
+    );
+  });
+});
+
+describe('AvatarSection mentee dialog focus (#1007 QA)', () => {
+  beforeEach(() => {
+    vi.mocked(useSession).mockReturnValue({
+      data: null,
+      status: 'unauthenticated',
+      update: vi.fn(),
+    });
+  });
+
+  function MenteeHarness({ variant }: { variant: 'default' | 'compact' }) {
+    const methods = useForm<TestFormValues>({
+      defaultValues: { avatar: '', avatarFile: undefined },
+    });
+    return (
+      <FormProvider {...methods}>
+        <AvatarSection
+          control={methods.control}
+          name="avatarFile"
+          variant={variant}
+          onSelectPresetAvatar={vi.fn()}
+        />
+      </FormProvider>
+    );
+  }
+
+  it.each([
+    ['Escape', 'default'],
+    ['取消', 'default'],
+    ['儲存頭像', 'default'],
+    ['Escape', 'compact'],
+  ] as const)(
+    'returns focus to 「編輯頭像」 after closing with %s (%s)',
+    async (how, variant) => {
+      render(<MenteeHarness variant={variant} />);
+      const opener = screen.getByRole('button', { name: '編輯頭像' });
+      opener.focus();
+      fireEvent.click(opener);
+      const dialog = await screen.findByRole('dialog');
+
+      if (how === 'Escape') {
+        fireEvent.keyDown(dialog, { key: 'Escape' });
+      } else {
+        fireEvent.click(screen.getByRole('button', { name: how }));
+      }
+
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      });
+      await waitFor(() => {
+        expect(document.activeElement).toBe(
+          screen.getByRole('button', { name: '編輯頭像' })
+        );
+      });
     }
   );
 });

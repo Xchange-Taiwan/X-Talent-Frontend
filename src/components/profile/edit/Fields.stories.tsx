@@ -189,6 +189,26 @@ export const SelectFieldEmpty: StoryObj<typeof SelectField> = {
   ),
 };
 
+/** 驗證失敗時下拉外框變成錯誤紅 #EE3911（aria-invalid=true，#1005）。 */
+export const SelectFieldValidationError: StoryObj<typeof SelectField> = {
+  name: 'SelectField / 驗證失敗（紅框）',
+  render: () => (
+    <GenericFieldWrapper
+      name="location"
+      triggerError={true}
+      errorMessage="請選擇地區"
+      renderField={(form) => (
+        <SelectField
+          form={form}
+          name="location"
+          placeholder="請選擇地區"
+          options={locationOptions}
+        />
+      )}
+    />
+  ),
+};
+
 // 4. ComboboxField Stories
 // A larger option set than SelectField's demo — this is the pattern used for
 // fields where SelectField would otherwise eagerly mount hundreds of hidden
@@ -230,6 +250,27 @@ export const ComboboxFieldEmpty: StoryObj<typeof ComboboxField> = {
   render: () => (
     <GenericFieldWrapper
       name="location"
+      renderField={(form) => (
+        <ComboboxField
+          form={form}
+          name="location"
+          placeholder="請選擇地區"
+          searchPlaceholder="搜尋地區"
+          options={countryOptions}
+        />
+      )}
+    />
+  ),
+};
+
+/** 驗證失敗時下拉外框變成錯誤紅 #EE3911（aria-invalid=true，#1005）。 */
+export const ComboboxFieldValidationError: StoryObj<typeof ComboboxField> = {
+  name: 'ComboboxField / 驗證失敗（紅框）',
+  render: () => (
+    <GenericFieldWrapper
+      name="location"
+      triggerError={true}
+      errorMessage="請選擇地區"
       renderField={(form) => (
         <ComboboxField
           form={form}

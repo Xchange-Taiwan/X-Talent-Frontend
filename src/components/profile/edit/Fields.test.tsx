@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Form } from '@/components/ui/form';
 
-import { ComboboxField } from './Fields';
+import { ComboboxField, SelectField } from './Fields';
 
 interface FormValues {
   location: string;
@@ -187,5 +187,112 @@ describe('ComboboxField on mobile', () => {
     await waitFor(() => {
       expect(screen.getByTestId('touched')).toHaveTextContent('true');
     });
+  });
+});
+
+describe('invalid select / combobox triggers (#1005)', () => {
+  interface InvalidValues {
+    location: string;
+    years: string;
+  }
+
+  function InvalidHarness({ invalid }: { invalid: boolean }) {
+    const form = useForm<InvalidValues>({
+      defaultValues: { location: '', years: '' },
+    });
+    React.useEffect(() => {
+      if (invalid) {
+        form.setError('location', { type: 'manual', message: '地區為必填' });
+        form.setError('years', { type: 'manual', message: '年資為必填' });
+      }
+    }, [form, invalid]);
+    return (
+      <Form {...form}>
+        <form>
+          <ComboboxField
+            form={form}
+            name="location"
+            placeholder="請選擇地區"
+            options={manyOptions}
+          />
+          <SelectField
+            form={form}
+            name="years"
+            placeholder="請選擇年資"
+            options={[{ value: 'ONE', label: '1 年以下' }]}
+          />
+        </form>
+      </Form>
+    );
+  }
+
+  const INVALID_BORDER = 'aria-[invalid=true]:border-status-error-default';
+
+  it('gives both triggers the error border style, applied only while aria-invalid is true', async () => {
+    const { rerender } = render(<InvalidHarness invalid={false} />);
+    const [combobox, select] = screen.getAllByRole('combobox');
+    expect(combobox).toHaveClass(INVALID_BORDER);
+    expect(select).toHaveClass(INVALID_BORDER);
+    expect(combobox).toHaveAttribute('aria-invalid', 'false');
+    expect(select).toHaveAttribute('aria-invalid', 'false');
+
+    rerender(<InvalidHarness invalid />);
+    await waitFor(() => {
+      expect(screen.getAllByRole('combobox')[0]).toHaveAttribute(
+        'aria-invalid',
+        'true'
+      );
+    });
+    expect(screen.getAllByRole('combobox')[1]).toHaveAttribute(
+      'aria-invalid',
+      'true'
+    );
+    expect(screen.getByText('地區為必填')).toBeInTheDocument();
+    expect(screen.getByText('年資為必填')).toBeInTheDocument();
+  });
+});
+
+describe('SelectField spacing (#1007)', () => {
+  function SpacingHarness({ error }: { error?: string }) {
+    const form = useForm<{ years: string }>({
+      defaultValues: { years: '' },
+    });
+    React.useEffect(() => {
+      if (error) form.setError('years', { type: 'manual', message: error });
+    }, [error, form]);
+    return (
+      <Form {...form}>
+        <form>
+          <SelectField
+            form={form}
+            name="years"
+            placeholder="請選擇年資"
+            options={[{ value: 'ONE', label: '1 年以下' }]}
+          />
+        </form>
+      </Form>
+    );
+  }
+
+  it('lays its item out with a flex gap, not space-y: Radix Select appends a hidden native <select>, so space-y left an 8px margin under the trigger', () => {
+    render(<SpacingHarness />);
+    const trigger = screen.getByRole('combobox');
+    const item = trigger.closest('[data-form-item]') as HTMLElement;
+    expect(item).toHaveClass('flex', 'flex-col', 'gap-2', 'space-y-0');
+    expect(item.className).not.toMatch(/(^|\s)space-y-2(\s|$)/);
+    // The hidden native <select> still follows the trigger in the item.
+    const nativeSelect = item.querySelector('select');
+    expect(nativeSelect).not.toBeNull();
+    expect(nativeSelect).toHaveAttribute('aria-hidden', 'true');
+    expect(nativeSelect!.style.position).toBe('absolute');
+    expect(nativeSelect!.className).toBe('');
+  });
+
+  it('keeps the error message in the same flex column, under the trigger', async () => {
+    render(<SpacingHarness error="年資為必填" />);
+    const message = await screen.findByText('年資為必填');
+    const item = screen.getByRole('combobox').closest('[data-form-item]');
+    expect(message.parentElement).toBe(item);
+    expect(message).not.toHaveClass('mt-2');
   });
 });

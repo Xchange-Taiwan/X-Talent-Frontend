@@ -175,3 +175,125 @@ describe('MenteeAvatarDialog (#828)', () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });
+
+describe('MenteeAvatarDialog Design Hub parity (#1007)', () => {
+  const renderOpen = () =>
+    render(
+      <MenteeAvatarDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        currentAvatarUrl=""
+        onSavePreset={vi.fn()}
+        onSaveCustomFile={vi.fn()}
+      />
+    );
+
+  it('moves initial focus to the dialog title, not the avatar preview, so the dark overlay stays hidden', async () => {
+    renderOpen();
+    const title = screen.getByRole('heading', { name: '編輯頭像' });
+    await waitFor(() => expect(document.activeElement).toBe(title));
+    expect(title).toHaveAttribute('tabindex', '-1');
+    expect(document.activeElement).not.toBe(
+      screen.getByRole('button', { name: '編輯個人頭像' })
+    );
+  });
+
+  it('shows the camera overlay only on hover or keyboard focus of the preview', () => {
+    renderOpen();
+    const preview = screen.getByRole('button', { name: '編輯個人頭像' });
+    const overlay = preview.querySelector(
+      '[data-testid="avatar-preview-overlay"]'
+    );
+    expect(overlay).toHaveClass(
+      'opacity-0',
+      'group-hover:opacity-75',
+      'group-focus-visible:opacity-75'
+    );
+  });
+
+  it('uses the Design Hub sizes: 432px / 16px radius dialog, 20px / 700 title, 3x2 presets', () => {
+    renderOpen();
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveClass('max-w-[432px]', 'rounded-2xl');
+    expect(dialog).not.toHaveClass('max-w-lg');
+    expect(screen.getByRole('heading', { name: '編輯頭像' })).toHaveClass(
+      'text-xl',
+      'font-bold'
+    );
+    expect(screen.getByText('選擇預設頭像或上傳照片')).toHaveClass('sr-only');
+
+    const presets = screen.getByRole('group', { name: '預設頭像' });
+    expect(presets).toHaveClass('grid-cols-[repeat(3,56px)]', 'gap-4');
+    expect(presets).not.toHaveClass('sm:grid-cols-6');
+    for (const button of Array.from(presets.querySelectorAll('button'))) {
+      expect(button).toHaveClass('size-14');
+    }
+
+    const preview = screen.getByRole('button', { name: '編輯個人頭像' });
+    expect(preview).toHaveClass(
+      'size-[88px]',
+      'sm:size-[112px]',
+      'border-4',
+      'border-background-white',
+      'bg-avatar-preview-background',
+      'shadow-avatar-preview'
+    );
+    expect(preview).not.toHaveClass('border-brand-500/40');
+  });
+});
+
+describe('MenteeAvatarDialog vertical rhythm (#1007 review)', () => {
+  it('uses the design spacing: 16px between header / body / footer, 24px inside the body', () => {
+    render(
+      <MenteeAvatarDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        currentAvatarUrl=""
+        onSavePreset={vi.fn()}
+        onSaveCustomFile={vi.fn()}
+      />
+    );
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveClass('gap-4');
+    expect(dialog).not.toHaveClass('gap-6');
+
+    // The sr-only description no longer adds the header's space-y gap.
+    const title = screen.getByRole('heading', { name: '編輯頭像' });
+    const description = screen.getByText('選擇預設頭像或上傳照片');
+    expect(title.parentElement).not.toContainElement(description);
+
+    const presets = screen.getByRole('group', { name: '預設頭像' });
+    // The 4px ring gutter is cancelled so it doesn't add to the gaps.
+    expect(presets).toHaveClass('p-1', '-m-1');
+    expect(presets.parentElement).toHaveClass('grid', 'gap-6', 'pt-2');
+    // Footer sits 24px under the presets, as in the design.
+    expect(
+      screen.getByRole('button', { name: '儲存頭像' }).parentElement
+    ).toHaveClass('pt-2');
+  });
+});
+
+describe('MenteeAvatarDialog at 390 (#1007 review)', () => {
+  it('uses 44px touch targets on mobile and keeps the 1280 sizes from sm', () => {
+    render(
+      <MenteeAvatarDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        currentAvatarUrl=""
+        onSavePreset={vi.fn()}
+        onSaveCustomFile={vi.fn()}
+      />
+    );
+    for (const name of ['取消', '儲存頭像']) {
+      expect(screen.getByRole('button', { name })).toHaveClass(
+        'h-11',
+        'sm:h-10'
+      );
+    }
+    // Design: a 16x44 close button, vertically centred on the 28px title
+    // (both centres 38px below the dialog top); 16x16 from sm as before.
+    const close = screen.getByRole('button', { name: '關閉' });
+    expect(close).toHaveClass('top-4', 'right-4', 'h-11', 'w-4', 'sm:h-4');
+    expect(screen.getAllByRole('button', { name: '關閉' })).toHaveLength(1);
+  });
+});

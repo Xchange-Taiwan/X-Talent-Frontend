@@ -1,6 +1,7 @@
 import { expect, type Page, type Route, test } from '@playwright/test';
 
 import { captureEvidence } from '../../helpers/evidence';
+import { clickEditSave } from '../../helpers/profileEdit';
 import { mockApiRoute } from '../../helpers/route';
 import { seedMockAuthSession } from '../../helpers/session';
 
@@ -515,7 +516,7 @@ test('Mentee 編輯頁顯示 7 個順序正確的個人連結欄位，阻擋非 
   // 填入非 github.com 網址時，顯示格式錯誤提示且不可送出儲存
   const githubInput = linksSection.locator('input[name="links.github"]');
   await githubInput.fill('https://gitlab.com/xiaoming');
-  await page.getByRole('button', { name: '儲存' }).click();
+  await clickEditSave(page);
 
   const errorMessage = linksSection.getByText(
     '請輸入有效的 GitHub HTTPS 網址（允許網域：github.com）'
@@ -533,7 +534,7 @@ test('Mentee 編輯頁顯示 7 個順序正確的個人連結欄位，阻擋非 
   await page.locator('input[name="links.website"]').scrollIntoViewIfNeeded();
   await captureEvidence(page, 'profile-edit-links-github-filled');
 
-  await page.getByRole('button', { name: '儲存' }).click();
+  await clickEditSave(page);
 
   await expect(page).toHaveURL(viewUrl, { timeout: 30_000 });
   expect(putCount).toBe(1);
@@ -653,7 +654,7 @@ test('Mentor 編輯頁與導師個人頁均顯示 7 個平台個人連結（含 
   await expect(githubInput).toBeVisible();
 
   await githubInput.fill('https://github.com/mentor-lin');
-  await page.getByRole('button', { name: '儲存' }).click();
+  await clickEditSave(page);
 
   await expect(page).toHaveURL(viewUrl, { timeout: 30_000 });
 

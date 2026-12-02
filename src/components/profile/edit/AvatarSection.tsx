@@ -3,7 +3,7 @@
 import { Camera } from 'lucide-react';
 import Image from 'next/image';
 import { useSession } from 'next-auth/react';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Control,
   FieldValues,
@@ -33,7 +33,7 @@ function MenteeAvatarTriggerButton({
 }: {
   src: string;
   userName?: string;
-  onClick: () => void;
+  onClick: (event: React.MouseEvent<HTMLElement>) => void;
 }) {
   return (
     <button
@@ -42,7 +42,7 @@ function MenteeAvatarTriggerButton({
       onClick={onClick}
       className={cn(
         FOCUS_RING_NO_OFFSET_CLASSES,
-        'group border-background-border relative block size-16 shrink-0 cursor-pointer overflow-hidden rounded-full border-2 shadow-xs sm:size-[88px]'
+        'group border-background-white shadow-editor-avatar relative block size-16 shrink-0 cursor-pointer overflow-hidden rounded-full border-[3px] sm:size-[88px]'
       )}
     >
       <Image
@@ -61,6 +61,58 @@ function MenteeAvatarTriggerButton({
   );
 }
 
+/**
+ * Compact avatar column: exactly the avatar size (64 / 88px), so an error
+ * message below the avatar can't widen it and shift the fields beside it
+ * (#1005). The 2px focus-ring gutter inside uses `p-0.5 -m-0.5` so it does
+ * not move the avatar either.
+ */
+const COMPACT_COLUMN_CLASSES = 'w-16 shrink-0 sm:w-[88px]';
+const MENTOR_COMPACT_COLUMN_CLASSES =
+  '-m-0.5 w-[68px] shrink-0 p-0.5 sm:w-[92px]';
+
+function readFieldErrorMessage(
+  errors: Record<string, { message?: unknown } | undefined>,
+  name: string
+): string | undefined {
+  const message = errors[name]?.message;
+  return typeof message === 'string' && message.length > 0
+    ? message
+    : undefined;
+}
+
+/**
+ * The avatar field error (#981 upload failures, Mentor real-photo rule) as a
+ * standalone alert. The profile editor renders it as its own full-width row
+ * under the avatar + name row (with `inlineError={false}` on AvatarSection),
+ * so it never overlaps the name input at 390px (#1007).
+ */
+export function AvatarFieldError<T extends FieldValues>({
+  control,
+  name,
+  className,
+}: {
+  control: Control<T>;
+  name: Path<T>;
+  className?: string;
+}) {
+  const { errors } = useFormState({ control, name });
+  const message = readFieldErrorMessage(
+    errors as Record<string, { message?: unknown } | undefined>,
+    String(name)
+  );
+  if (!message) return null;
+  return (
+    <p
+      role="alert"
+      data-testid="mentee-avatar-error"
+      className={cn('text-status-error-default text-sm font-medium', className)}
+    >
+      {message}
+    </p>
+  );
+}
+
 interface AvatarSectionProps<T extends FieldValues> {
   control: Control<T>;
   name: Path<T>;
@@ -71,6 +123,11 @@ interface AvatarSectionProps<T extends FieldValues> {
   isMentor?: boolean;
   variant?: 'default' | 'card' | 'compact';
   id?: string;
+  /**
+   * Render the field error next to the avatar (default). Pass `false` when
+   * the page renders `AvatarFieldError` itself, as the profile editor does.
+   */
+  inlineError?: boolean;
 }
 
 export const AvatarSection = <T extends FieldValues>({
@@ -83,9 +140,12 @@ export const AvatarSection = <T extends FieldValues>({
   isMentor,
   variant = 'default',
   id,
+  inlineError = true,
 }: AvatarSectionProps<T>) => {
   const { data: session } = useSession();
   const [presetDialogOpen, setPresetDialogOpen] = useState(false);
+  // The button that opened the mentee dialog; focus returns to it on close.
+  const dialogOpenerRef = useRef<HTMLElement | null>(null);
 
   const resolvedAvatarField = avatarUrlField ?? ('avatar' as Path<T>);
   const watchedAvatar = useWatch({
@@ -104,22 +164,14 @@ export const AvatarSection = <T extends FieldValues>({
   // (see avatarUploadFailure.ts). The Mentor branch renders it through
   // AvatarUpload; the Mentee branch must render it here, otherwise the
   // failure is silent now that the generic toast is suppressed.
-  const { errors } = useFormState({ control, name });
-  const fieldErrorMessage = (
-    errors as Record<string, { message?: unknown } | undefined>
-  )[String(name)]?.message;
-  const menteeErrorMessage =
-    typeof fieldErrorMessage === 'string' && fieldErrorMessage.length > 0
-      ? fieldErrorMessage
-      : undefined;
-  const menteeError = menteeErrorMessage ? (
-    <p
-      role="alert"
-      data-testid="mentee-avatar-error"
-      className="text-status-error-default text-sm font-medium"
-    >
-      {menteeErrorMessage}
-    </p>
+  const menteeError = inlineError ? (
+    <AvatarFieldError
+      control={control}
+      name={name}
+      // Compact: overflow to the right of the fixed-width avatar column
+      // instead of widening it (#1005, mentor wizard step 2).
+      className={variant === 'compact' ? 'w-max max-w-[260px]' : undefined}
+    />
   ) : null;
 
   const isAvatarDirty = Boolean(
@@ -145,16 +197,21 @@ export const AvatarSection = <T extends FieldValues>({
     (avatarUrl || resolveAvatarDisplayUrl(undefined, !isMentor));
 
   if (!isMentor && onSelectPresetAvatar) {
-    const openDialog = () => setPresetDialogOpen(true);
+    const openDialog = (event: React.MouseEvent<HTMLElement>) => {
+      // currentTarget, not document.activeElement: Safari does not focus a
+      // clicked button, and the dialog is opened without a DialogTrigger.
+      dialogOpenerRef.current = event.currentTarget;
+      setPresetDialogOpen(true);
+    };
 
     return (
       <>
         {variant === 'compact' ? (
           <div
             id={id}
-            className="inline-flex shrink-0 flex-col items-start gap-2"
+            className={cn(COMPACT_COLUMN_CLASSES, 'flex flex-col gap-2')}
           >
-            <div className="relative inline-block p-0.5">
+            <div className="relative -m-0.5 inline-block p-0.5">
               <MenteeAvatarTriggerButton
                 src={effectiveDisplayUrl}
                 userName={userName}
@@ -166,7 +223,7 @@ export const AvatarSection = <T extends FieldValues>({
                 onClick={openDialog}
                 className={cn(
                   FOCUS_RING_NO_OFFSET_CLASSES,
-                  'border-background-border bg-background-white text-text-secondary hover:text-text-primary absolute right-0.5 bottom-0.5 grid size-8 cursor-pointer place-items-center rounded-full border shadow-xs transition-colors'
+                  'border-background-border bg-background-white text-text-secondary hover:text-text-primary shadow-editor-avatar-camera absolute right-0.5 bottom-0.5 grid size-7 cursor-pointer place-items-center rounded-full border transition-colors'
                 )}
               >
                 <Camera className="size-4" aria-hidden="true" />
@@ -176,7 +233,7 @@ export const AvatarSection = <T extends FieldValues>({
           </div>
         ) : (
           <Section id={id} title="個人頭像" required={false} variant={variant}>
-            <div className="flex items-center gap-4 p-0.5">
+            <div className="-m-0.5 flex items-center gap-4 p-0.5">
               <MenteeAvatarTriggerButton
                 src={effectiveDisplayUrl}
                 userName={userName}
@@ -204,6 +261,7 @@ export const AvatarSection = <T extends FieldValues>({
         <MenteeAvatarDialog
           open={presetDialogOpen}
           onOpenChange={setPresetDialogOpen}
+          returnFocusRef={dialogOpenerRef}
           currentAvatarUrl={avatarUrl}
           currentAvatarFile={currentFile}
           userName={userName}
@@ -220,7 +278,7 @@ export const AvatarSection = <T extends FieldValues>({
 
   if (variant === 'compact') {
     return (
-      <div id={id} className="shrink-0 p-0.5">
+      <div id={id} className={MENTOR_COMPACT_COLUMN_CLASSES}>
         <AvatarUpload
           control={control}
           name={name}
@@ -230,6 +288,7 @@ export const AvatarSection = <T extends FieldValues>({
           }
           onFileChange={onFileChange}
           compact
+          showError={inlineError}
         />
       </div>
     );
