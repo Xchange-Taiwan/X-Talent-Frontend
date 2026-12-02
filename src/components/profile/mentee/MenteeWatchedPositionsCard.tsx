@@ -23,7 +23,7 @@ export function MenteeWatchedPositionsCard({
       aria-label="關注的職位"
       data-testid="mentee-watched-positions-card"
       className={cn(
-        'border-background-border bg-background-white w-full rounded-2xl border p-6',
+        'border-background-border bg-background-white w-full rounded-2xl border p-5 lg:p-6',
         className
       )}
     >

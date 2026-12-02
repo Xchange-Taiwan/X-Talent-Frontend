@@ -15,7 +15,15 @@ describe('MenteeWatchedPositionsCard (#1006)', () => {
     );
 
     const card = screen.getByTestId('mentee-watched-positions-card');
-    expect(card).toHaveClass('w-full', 'rounded-2xl', 'border', 'p-6');
+    // Design Hub: 20px padding below 1024px, 24px on desktop.
+    expect(card).toHaveClass(
+      'w-full',
+      'rounded-2xl',
+      'border',
+      'p-5',
+      'lg:p-6'
+    );
+    expect(card).not.toHaveClass('p-6');
     expect(card.className).not.toMatch(/shadow/);
     expect(card.className).not.toMatch(/max-w-/);
 
