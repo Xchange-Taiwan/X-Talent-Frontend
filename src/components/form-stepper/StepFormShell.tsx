@@ -177,11 +177,13 @@ export function StepFormShell({
             variant="default"
             className={cn(
               // Onboarding primary action (#1005, Jack 12/01): brand-700 fill,
-              // white 14px/400 text, brand-800 hover. The focus ring keeps a
-              // 2px white offset so it stays visible against the same-colour
-              // fill. While saving it stays at full opacity so the white
+              // white 14px/400 text, brand-800 hover. Keyboard focus is one
+              // 2px ring-ring (brand-500) ring straight outside the button, with
+              // no white offset band (a double ring fails the visual gate);
+              // the lighter teal stands out against the dark fill. While
+              // saving it stays at full opacity so the white
               // 「儲存中...」 label remains readable.
-              'bg-brand-700 text-text-white hover:bg-brand-800 focus-visible:ring-brand-700 h-11 flex-1 rounded-2xl px-6 text-sm font-normal whitespace-nowrap disabled:opacity-100 sm:min-w-[200px] sm:flex-none',
+              'bg-brand-700 text-text-white hover:bg-brand-800 h-11 flex-1 rounded-2xl px-6 text-sm font-normal whitespace-nowrap focus-visible:ring-offset-0 disabled:opacity-100 sm:min-w-[200px] sm:flex-none',
               // Alone in the row: full width on mobile, right-aligned from sm up.
               !showPrev && 'sm:ml-auto'
             )}

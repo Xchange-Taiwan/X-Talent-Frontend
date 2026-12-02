@@ -60,3 +60,24 @@ export const Disabled: Story = {
     </div>
   ),
 };
+
+// 3. Invalid Select (aria-invalid="true", e.g. set by FormControl on error)
+/** 驗證失敗時外框變成錯誤紅 #EE3911（hover 也維持紅色），所有 SelectTrigger 共用（#1005）。 */
+export const Invalid: Story = {
+  render: (args) => (
+    <div className="w-[180px] space-y-2">
+      <Select {...args}>
+        <SelectTrigger aria-invalid="true">
+          <SelectValue placeholder="請選擇年份" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="2024">2024</SelectItem>
+          <SelectItem value="2023">2023</SelectItem>
+        </SelectContent>
+      </Select>
+      <p className="text-status-error-default text-sm font-medium">
+        請選擇開始年份
+      </p>
+    </div>
+  ),
+};

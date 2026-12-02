@@ -31,19 +31,12 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { INVALID_BORDER_CLASSES } from '@/lib/ui/invalidStyles';
 import { cn } from '@/lib/utils';
 
 //--------------------------------------------------
 // 📦 Reusable Field Components
 //--------------------------------------------------
-
-/**
- * Select / combobox triggers get FormControl's aria-invalid but had no
- * visual change, so a failed 下一步 looked like nothing happened. Show the
- * error colour on the border while invalid (#1005).
- */
-export const INVALID_TRIGGER_CLASSES =
-  'aria-[invalid=true]:border-status-error-default';
 
 export interface TextFieldProps<
   TFieldValues extends FieldValues = FieldValues,
@@ -166,12 +159,7 @@ export const SelectField = <T extends FieldValues>({
           defaultValue={typeof field.value === 'string' ? field.value : ''}
         >
           <FormControl>
-            <SelectTrigger
-              className={cn(
-                'min-h-[44px] rounded-lg focus-visible:ring-offset-0',
-                INVALID_TRIGGER_CLASSES
-              )}
-            >
+            <SelectTrigger className="min-h-[44px] rounded-lg focus-visible:ring-offset-0">
               <SelectValue placeholder={placeholder} />
             </SelectTrigger>
           </FormControl>
@@ -252,7 +240,9 @@ export const ComboboxField = <T extends FieldValues>({
                     aria-expanded={open}
                     className={cn(
                       'hover:bg-background-white hover:text-text-primary min-h-[44px] w-full justify-between rounded-lg px-3 py-2 text-base font-normal focus-visible:ring-offset-0 disabled:cursor-not-allowed md:text-sm',
-                      INVALID_TRIGGER_CLASSES
+                      // A Button, not SelectTrigger, so it needs the shared
+                      // invalid border itself (#1005).
+                      INVALID_BORDER_CLASSES
                     )}
                   >
                     <span className={cn(!selected && 'text-text-tertiary')}>

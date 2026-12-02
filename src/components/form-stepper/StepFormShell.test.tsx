@@ -271,6 +271,15 @@ describe('StepFormShell', () => {
       'font-normal'
     );
     expect(next).not.toHaveClass('bg-brand-500', 'text-text-primary');
+    // Keyboard focus: one 2px ring straight outside the button, no white
+    // offset band (a double ring fails the visual gate).
+    expect(next).toHaveClass(
+      'focus-visible:ring-2',
+      'focus-visible:ring-ring',
+      'focus-visible:ring-offset-0'
+    );
+    expect(next).not.toHaveClass('focus-visible:ring-offset-2');
+    expect(next).not.toHaveClass('focus-visible:ring-brand-700');
     // Same treatment for 完成建立 on the last step.
   });
 
