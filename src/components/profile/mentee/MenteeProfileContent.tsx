@@ -11,7 +11,7 @@ import type { ResolvedDisplaySocialLink } from '@/components/profile/social-link
 import { ProfileAboutText } from '@/components/profile/view/ProfileAboutText';
 import { ProfileBadgeSection } from '@/components/profile/view/ProfileBadgeSection';
 import {
-  PROFILE_SECTION_DIVIDER_CLASS_NAME,
+  createProfileSectionDividers,
   PROFILE_SECTION_HEADING_CLASS_NAME,
 } from '@/components/profile/view/profileSectionStyles';
 import type { UserType } from '@/hooks/user/user-data/useUserData';
@@ -56,12 +56,7 @@ export function MenteeProfileContent({
   const hasWork = Boolean(userData.workExperiences?.length);
   const hasEducation = Boolean(userData.educations?.length);
 
-  let renderedBefore = false;
-  const nextSpacing = () => {
-    const cls = renderedBefore ? PROFILE_SECTION_DIVIDER_CLASS_NAME : undefined;
-    renderedBefore = true;
-    return cls;
-  };
+  const nextSpacing = createProfileSectionDividers();
 
   return (
     <div>

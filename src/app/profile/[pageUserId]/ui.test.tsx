@@ -1738,3 +1738,260 @@ describe('ProfilePageUI feature flags disabled behavior (#913)', () => {
     expect(onMonthChange).toHaveBeenCalledWith(nextMonth);
   });
 });
+
+describe('ProfilePageUI - divider lines between profile blocks (#1009 Q8)', () => {
+  const blockOf = (name: string) =>
+    screen.getByRole('heading', { level: 2, name }).parentElement;
+
+  const workExperience = {
+    job: 'Senior Engineer',
+    company: 'XChange',
+    job_period_start: '2022',
+    job_period_end: '2025',
+    job_location: 'TWN',
+    industry: 'TECH',
+    is_primary: true,
+    description: '',
+  };
+  const education = {
+    school: '國立臺灣大學',
+    subject: '資訊工程學系',
+    education_period_start: '2014',
+    education_period_end: '2018',
+  };
+
+  it('puts a 1px background-border divider (36/32px, 28/28px on mobile) above every mentor block except the first', () => {
+    render(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({
+            is_mentor: true,
+            about: '你好',
+            have_topic: [{ subject_group: 'cv', subject: '履歷健檢' }],
+            have_skill: [{ subject_group: 'figma', subject: 'Figma' }],
+            workExperiences: [workExperience],
+            educations: [education],
+          }),
+          isIdentityResolved: true,
+        })}
+      />
+    );
+
+    expect(blockOf('關於我')).not.toHaveClass('border-t');
+    for (const name of ['服務與專長', '工作經驗', '教育經歷', '個人連結']) {
+      expect(blockOf(name)).toHaveClass(
+        'border-background-border',
+        'border-t',
+        'mt-7',
+        'pt-7',
+        'md:mt-9',
+        'md:pt-8'
+      );
+    }
+  });
+
+  it('leaves no dangling divider above 服務與專長 when the mentor has no 關於我 block', () => {
+    render(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({
+            is_mentor: true,
+            about: '',
+            industry: '',
+            industries: [],
+            have_topic: [{ subject_group: 'cv', subject: '履歷健檢' }],
+            workExperiences: [workExperience],
+          }),
+          isIdentityResolved: true,
+        })}
+      />
+    );
+
+    expect(screen.queryByText('關於我')).not.toBeInTheDocument();
+    expect(blockOf('服務與專長')).not.toHaveClass('border-t');
+    expect(blockOf('工作經驗')).toHaveClass('border-t');
+    expect(blockOf('個人連結')).toHaveClass('border-t');
+  });
+
+  it('leaves no dangling divider above 工作經驗 or 個人連結 when every earlier mentor block is hidden', () => {
+    const { rerender } = render(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({
+            is_mentor: true,
+            about: '',
+            workExperiences: [workExperience],
+          }),
+          isIdentityResolved: true,
+        })}
+      />
+    );
+
+    expect(blockOf('工作經驗')).not.toHaveClass('border-t');
+    expect(blockOf('個人連結')).toHaveClass('border-t');
+
+    rerender(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({ is_mentor: true, about: '' }),
+          isIdentityResolved: true,
+        })}
+      />
+    );
+
+    expect(blockOf('個人連結')).not.toHaveClass('border-t');
+  });
+
+  it('keeps 給導生的話 as-is (no divider of its own, pending PM) while still counting it as a block before 服務與專長', () => {
+    const { rerender } = render(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({
+            is_mentor: true,
+            about: '',
+            personal_statement: '歡迎帶著作品集來交流',
+            have_topic: [{ subject_group: 'cv', subject: '履歷健檢' }],
+          }),
+          isIdentityResolved: true,
+        })}
+      />
+    );
+
+    const statementBlock = screen.getByText('給導生的話').parentElement;
+    expect(statementBlock).not.toHaveClass('border-t');
+    expect(statementBlock).not.toHaveClass('mt-10');
+    expect(blockOf('服務與專長')).toHaveClass('border-t');
+
+    rerender(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({
+            is_mentor: true,
+            about: '你好',
+            personal_statement: '歡迎帶著作品集來交流',
+          }),
+          isIdentityResolved: true,
+        })}
+      />
+    );
+
+    const statementAfterAbout = screen.getByText('給導生的話').parentElement;
+    expect(statementAfterAbout).toHaveClass('mt-10');
+    expect(statementAfterAbout).not.toHaveClass('border-t');
+    expect(blockOf('個人連結')).toHaveClass('border-t');
+  });
+
+  it('separates consecutive mentee blocks and drops the divider of a hidden first block', () => {
+    render(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({
+            is_mentor: false,
+            about: '',
+            industry: '',
+            want_skill: [{ subject_group: 'react', subject: 'React' }],
+            workExperiences: [workExperience],
+            educations: [education],
+          }),
+        })}
+      />
+    );
+
+    expect(screen.queryByText('關於我')).not.toBeInTheDocument();
+    expect(blockOf('交流偏好')).not.toHaveClass('border-t');
+    for (const name of ['工作經驗', '教育經歷', '個人連結']) {
+      expect(blockOf(name)).toHaveClass('border-background-border', 'border-t');
+    }
+  });
+});
+
+describe('ProfilePageUI - mentee default illustration avatar (#1009 Q9)', () => {
+  const avatarImg = () => screen.getByAltText('Avatar of Test Mentor');
+
+  it.each([
+    ['empty string', ''],
+    ['null', null],
+    ['undefined', undefined],
+    ['whitespace', '   '],
+  ])(
+    'shows the mentee default illustration when a mentee avatar is %s, ignoring the container photo fallback',
+    (_label, avatar) => {
+      render(
+        <ProfilePageUI
+          {...baseProps({
+            userData: buildUserData({
+              is_mentor: false,
+              avatar: avatar as string,
+            }),
+            avatarSrc: '/_next/static/media/default-avatar.png',
+          })}
+        />
+      );
+
+      expect(avatarImg()).toHaveAttribute('src', '/avatars/default_1.webp');
+    }
+  );
+
+  it('keeps a mentee’s own uploaded photo', () => {
+    const own = 'https://s3.amazonaws.com/bucket/files/7/avatar?v=3';
+    render(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({ is_mentor: false, avatar: own }),
+          avatarSrc: own,
+        })}
+      />
+    );
+
+    expect(avatarImg()).toHaveAttribute('src', own);
+  });
+
+  it('keeps a mentee’s chosen illustration (preset code or URL)', () => {
+    const { rerender } = render(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({ is_mentor: false, avatar: 'default_4' }),
+        })}
+      />
+    );
+    expect(avatarImg()).toHaveAttribute('src', '/avatars/default_4.webp');
+
+    rerender(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({
+            is_mentor: false,
+            avatar: '/avatars/default_6.webp',
+          }),
+        })}
+      />
+    );
+    expect(avatarImg()).toHaveAttribute('src', '/avatars/default_6.webp');
+  });
+
+  it('keeps the mentor real-photo rule: a mentor without an avatar uses the container photo fallback, not the mentee illustration', () => {
+    const fallback = '/_next/static/media/default-avatar.png';
+    const { rerender } = render(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({ is_mentor: true, avatar: '' }),
+          avatarSrc: fallback,
+          isIdentityResolved: true,
+        })}
+      />
+    );
+    expect(avatarImg()).toHaveAttribute('src', fallback);
+
+    const photo = 'https://s3.amazonaws.com/bucket/files/9/avatar?v=1';
+    rerender(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({ is_mentor: true, avatar: photo }),
+          avatarSrc: photo,
+          isIdentityResolved: true,
+        })}
+      />
+    );
+    expect(avatarImg()).toHaveAttribute('src', photo);
+  });
+});

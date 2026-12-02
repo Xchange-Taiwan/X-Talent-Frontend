@@ -419,6 +419,36 @@ export const MenteeProfileMentorVisitorView: Story = {
   },
 };
 
+/**
+ * Mentee who never set an avatar: the header shows the mentee default
+ * illustration (`/avatars/default_1.webp`) instead of the container's photo
+ * fallback (#1009 Q9).
+ */
+export const MenteeWithoutAvatar: Story = {
+  args: {
+    ...MenteeProfileMentorVisitorView.args,
+    userData: { ...mockMenteeUserData, avatar: '' },
+    avatarSrc: defaultAvatar,
+  },
+};
+
+/**
+ * Mentor without 關於我 / 給導生的話: 服務與專長 becomes the first block, so it has
+ * no divider above it; the later blocks keep theirs (#1009 Q8).
+ */
+export const MentorWithoutAboutSection: Story = {
+  args: {
+    ...MentorVisitorView.args,
+    userData: {
+      ...mockMentorUserData,
+      about: '',
+      industry: '',
+      industries: [],
+      personal_statement: '',
+    },
+  },
+};
+
 const tenFeedbackItems: MentorFeedbackItem[] = Array.from(
   { length: 10 },
   (_, idx) => ({

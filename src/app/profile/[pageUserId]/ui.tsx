@@ -29,7 +29,7 @@ import {
 import { ProfileAboutText } from '@/components/profile/view/ProfileAboutText';
 import { ProfileBadgeSection } from '@/components/profile/view/ProfileBadgeSection';
 import {
-  PROFILE_SECTION_DIVIDER_CLASS_NAME,
+  createProfileSectionDividers,
   PROFILE_SECTION_HEADING_CLASS_NAME,
 } from '@/components/profile/view/profileSectionStyles';
 import { Button } from '@/components/ui/button';
@@ -75,22 +75,37 @@ export type ProfileTabKey = 'about' | 'feedback';
 interface ProfileIntroSectionsProps {
   userData: UserType;
   industryHashtag?: string | null;
-  badgeSections: React.ReactNode;
   personalLinks: ReadonlyArray<ResolvedDisplaySocialLink>;
 }
 
 function ProfileIntroSections({
   userData,
   industryHashtag,
-  badgeSections,
   personalLinks,
 }: ProfileIntroSectionsProps) {
   const hasAboutSection = Boolean(userData.about || industryHashtag);
+  const hasPersonalStatement = Boolean(userData.personal_statement);
+  const hasBadgeSection = Boolean(
+    userData.have_topic?.length || userData.have_skill?.length
+  );
+  const hasWork = Boolean(userData.workExperiences?.length);
+  const hasEducation = Boolean(userData.educations?.length);
+
+  // Dividers only between consecutive rendered blocks (#1009 Q8).
+  const nextSpacing = createProfileSectionDividers();
+  const aboutClassName = hasAboutSection ? nextSpacing() : undefined;
+  // 給導生的話 keeps its own mt-10 spacing (no divider) until PM decides
+  // (#1009 Q8); it still counts as a block before the next divider.
+  if (hasPersonalStatement) nextSpacing.markRendered();
+  const badgeClassName = hasBadgeSection ? nextSpacing() : undefined;
+  const workClassName = hasWork ? nextSpacing() : undefined;
+  const educationClassName = hasEducation ? nextSpacing() : undefined;
+  const linksClassName = nextSpacing();
 
   return (
     <>
       {hasAboutSection && (
-        <div>
+        <div className={aboutClassName}>
           <h2 className={PROFILE_SECTION_HEADING_CLASS_NAME}>關於我</h2>
           {industryHashtag && (
             <p
@@ -108,7 +123,7 @@ function ProfileIntroSections({
       )}
 
       {/* 給導生的話 is not in the Design Hub yet; kept as-is pending Bonny (#1006). */}
-      {userData.personal_statement && (
+      {hasPersonalStatement && (
         <div className={hasAboutSection ? 'mt-10' : undefined}>
           <p className="mb-4 text-xl font-bold">給導生的話</p>
           <p className="text-text-tertiary text-sm break-words whitespace-pre-line">
@@ -117,10 +132,28 @@ function ProfileIntroSections({
         </div>
       )}
 
-      {badgeSections}
+      {hasBadgeSection && (
+        <div className={badgeClassName}>
+          <h2 className={PROFILE_SECTION_HEADING_CLASS_NAME}>服務與專長</h2>
+          <div className="flex flex-col gap-6">
+            <ProfileBadgeSection
+              title="我能提供的服務"
+              items={userData.have_topic}
+              tone="brand"
+              subheading
+            />
+            <ProfileBadgeSection
+              title="專業能力"
+              items={userData.have_skill}
+              tone="subtle"
+              subheading
+            />
+          </div>
+        </div>
+      )}
 
-      {!!userData.workExperiences?.length && (
-        <div className={PROFILE_SECTION_DIVIDER_CLASS_NAME}>
+      {hasWork && (
+        <div className={workClassName}>
           <h2 className={PROFILE_SECTION_HEADING_CLASS_NAME}>工作經驗</h2>
           <WorkExperienceSection
             workExperiences={userData.workExperiences}
@@ -129,14 +162,14 @@ function ProfileIntroSections({
         </div>
       )}
 
-      {!!userData.educations?.length && (
-        <div className={PROFILE_SECTION_DIVIDER_CLASS_NAME}>
+      {hasEducation && (
+        <div className={educationClassName}>
           <h2 className={PROFILE_SECTION_HEADING_CLASS_NAME}>教育經歷</h2>
           <EducationSection educations={userData.educations} />
         </div>
       )}
 
-      <div className={PROFILE_SECTION_DIVIDER_CLASS_NAME}>
+      <div className={linksClassName}>
         <h2 className={PROFILE_SECTION_HEADING_CLASS_NAME}>個人連結</h2>
         <PersonalLinksGrid
           links={personalLinks}
@@ -392,32 +425,6 @@ export default function ProfilePageUI({
                       userData={userData}
                       industryHashtag={mentorIndustryHashtag}
                       personalLinks={safePersonalLinks}
-                      badgeSections={
-                        Boolean(
-                          userData.have_topic?.length ||
-                          userData.have_skill?.length
-                        ) ? (
-                          <div className={PROFILE_SECTION_DIVIDER_CLASS_NAME}>
-                            <h2 className={PROFILE_SECTION_HEADING_CLASS_NAME}>
-                              服務與專長
-                            </h2>
-                            <div className="flex flex-col gap-6">
-                              <ProfileBadgeSection
-                                title="我能提供的服務"
-                                items={userData.have_topic}
-                                tone="brand"
-                                subheading
-                              />
-                              <ProfileBadgeSection
-                                title="專業能力"
-                                items={userData.have_skill}
-                                tone="subtle"
-                                subheading
-                              />
-                            </div>
-                          </div>
-                        ) : null
-                      }
                     />
                   );
 
