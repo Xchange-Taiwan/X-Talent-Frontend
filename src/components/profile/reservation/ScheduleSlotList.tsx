@@ -62,7 +62,12 @@ export function ScheduleSlotList({
         data-analytics-feature="reservation"
         data-analytics-location="profile_booking_card"
         {...(mentorId ? { 'data-analytics-param-mentor-id': mentorId } : {})}
-        className={cn('h-10 w-full text-sm', taken && BOOKED_SLOT_CLASSES)}
+        // whitespace-nowrap + px-2 keep "05:00 PM – 05:30 PM" on one line in
+        // the 390px two-column grid (#1006).
+        className={cn(
+          'h-10 w-full px-2 text-sm whitespace-nowrap tabular-nums',
+          taken && BOOKED_SLOT_CLASSES
+        )}
       >
         {formatBookingSlotTime(slot)}
       </Button>

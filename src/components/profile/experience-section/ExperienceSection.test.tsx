@@ -69,7 +69,57 @@ describe('ExperienceSection (#857)', () => {
     expect(screen.getByText('2017 — 2021')).toBeInTheDocument();
   });
 
-  it('renders multiple items in ExperienceSection with dividers between items', () => {
+  it('stacks items 28px apart without dividers and uses an outlined 40px briefcase-business icon frame with a 16px gap (#1006)', () => {
+    const { container } = render(
+      <WorkExperienceSection
+        workExperiences={[
+          {
+            job: 'Role A',
+            company: 'Company A',
+            job_period_start: '2020',
+            job_period_end: '2022',
+            job_location: 'TWN',
+            industry: 'TECH',
+            is_primary: true,
+            description: '',
+          },
+          {
+            job: 'Role B',
+            company: 'Company B',
+            job_period_start: '2022',
+            job_period_end: '至今',
+            job_location: 'TWN',
+            industry: 'TECH',
+            is_primary: false,
+            description: '',
+          },
+        ]}
+      />
+    );
+
+    expect(screen.queryByRole('separator')).not.toBeInTheDocument();
+    const list = container.firstElementChild;
+    expect(list).toHaveClass('flex', 'flex-col', 'gap-7');
+
+    const title = screen.getByRole('heading', { name: 'Role A' });
+    expect(title).toHaveClass('text-base', 'font-medium', 'leading-[22px]');
+
+    const article = title.closest('article');
+    expect(article).toHaveClass('gap-4');
+    const iconFrame = article?.querySelector('[aria-hidden="true"]');
+    expect(iconFrame).toHaveClass(
+      'size-10',
+      'rounded-lg',
+      'border',
+      'border-background-border',
+      'bg-transparent'
+    );
+    expect(iconFrame?.querySelector('svg')).toHaveClass(
+      'lucide-briefcase-business'
+    );
+  });
+
+  it('renders multiple items in ExperienceSection', () => {
     render(
       <ExperienceSection
         items={[
@@ -92,6 +142,6 @@ describe('ExperienceSection (#857)', () => {
 
     expect(screen.getByRole('heading', { name: 'Role A' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Role B' })).toBeInTheDocument();
-    expect(screen.getAllByRole('separator')).toHaveLength(1);
+    expect(screen.queryByRole('separator')).not.toBeInTheDocument();
   });
 });

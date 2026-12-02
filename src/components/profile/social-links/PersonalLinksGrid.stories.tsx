@@ -41,3 +41,19 @@ export const AllEmpty: Story = {
     links: [],
   },
 };
+
+/**
+ * Unset platforms keep their brand-colour icon with muted text; the grid is
+ * pulled 12px left so icons line up with the section heading (#1006).
+ */
+export const AlignedUnderSectionHeading: Story = {
+  args: MixedAvailableAndUnavailable.args,
+  render: (args) => (
+    <section>
+      <h2 className="text-text-primary mb-5 text-xl leading-7 font-bold">
+        個人連結
+      </h2>
+      <PersonalLinksGrid {...args} />
+    </section>
+  ),
+};

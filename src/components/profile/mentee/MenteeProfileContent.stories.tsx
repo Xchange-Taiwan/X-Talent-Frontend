@@ -102,3 +102,21 @@ export const Empty: Story = {
     personalLinks: [],
   },
 };
+
+/** 關於我 hidden: 交流偏好 is the first block, so no divider above it (#1009 Q8). */
+export const WithoutAboutSection: Story = {
+  name: '區塊分隔線：關於我隱藏時第一個區塊無分隔線（#1009 Q8）',
+  render: () => {
+    const mentee = { ...sampleMentee, about: '', industry: '' };
+    return (
+      <div className="max-w-[720px] p-6">
+        <MenteeProfileContent
+          userData={mentee}
+          isEmpty={false}
+          industryHashtag={null}
+          personalLinks={resolveDisplaySocialLinks(mentee.personalLinks)}
+        />
+      </div>
+    );
+  },
+};

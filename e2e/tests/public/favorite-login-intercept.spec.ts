@@ -406,9 +406,13 @@ test.describe('收藏登入攔截與狀態同步 (#756)', () => {
       /^取消收藏\s+.+/
     );
     await expect(profileBookmarkBtn.locator('svg')).toHaveClass(/fill-current/);
+    // #1006: the profile header (outline) bookmark uses brand-700 on the
+    // selected surface / border once saved.
     await expect(profileBookmarkBtn.locator('svg')).toHaveClass(
-      /text-brand-500/
+      /text-brand-700/
     );
+    await expect(profileBookmarkBtn).toHaveClass(/bg-selected-surface/);
+    await expect(profileBookmarkBtn).toHaveClass(/border-selected-border/);
     expect(putCount).toBe(1);
 
     await captureEvidence(page, 'favorite-login-redirect-success');

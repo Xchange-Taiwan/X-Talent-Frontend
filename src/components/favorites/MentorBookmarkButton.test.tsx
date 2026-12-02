@@ -174,6 +174,43 @@ describe('MentorBookmarkButton', () => {
     });
   });
 
+  it('styles the profile outline variant as a 40px round button with the action border, and a selected-surface/border with brand icon once saved (#1006)', async () => {
+    const user = userEvent.setup();
+    favoriteMentorsReadModel.seed('999', []);
+
+    renderWithSession(
+      <MentorBookmarkButton
+        mentorId={101}
+        mentorName="陳宥廷 Austin"
+        variant="outline"
+        feature="profile"
+      />
+    );
+
+    const button = screen.getByRole('button', { name: '收藏 陳宥廷 Austin' });
+    expect(button).toHaveClass(
+      'size-10',
+      'rounded-full',
+      'border-profile-action-border',
+      'bg-background-white',
+      // Single focus ring: no white offset between the 1px border and the ring.
+      'focus-visible:ring-offset-0'
+    );
+    expect(button).not.toHaveClass('focus-visible:ring-offset-2');
+    expect(button).not.toHaveClass('bg-selected-surface');
+
+    await user.click(button);
+
+    const saved = screen.getByRole('button', {
+      name: '取消收藏 陳宥廷 Austin',
+    });
+    expect(saved).toHaveClass('bg-selected-surface', 'border-selected-border');
+    expect(saved).not.toHaveClass('border-profile-action-border');
+    const icon = saved.querySelector('svg');
+    expect(icon).toHaveClass('fill-current', 'text-brand-700');
+    expect(icon).not.toHaveClass('text-brand-500');
+  });
+
   it('supports keyboard Tab focus and Enter / Space activation to toggle aria-pressed, aria-label, and mentor_bookmark_toggle without triggering outer container', async () => {
     const user = userEvent.setup();
     const onParentCardClick = vi.fn();
@@ -321,7 +358,7 @@ describe('MentorBookmarkButton', () => {
     const profileButton = screen.getByRole('button', {
       name: '收藏 陳宥廷 Austin',
     });
-    expect(profileButton).toHaveClass('border-background-border');
+    expect(profileButton).toHaveClass('border-profile-action-border');
     expect(profileButton).toHaveClass('bg-background-white');
 
     await user.click(profileButton);

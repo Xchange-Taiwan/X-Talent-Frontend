@@ -13,6 +13,8 @@ export const fontSizes: Readonly<Record<string, FontSizeToken>> = {
   // Large primary button label (Design Hub --ds-action-font-size-lg, #1010)
   15: ['15px', { lineHeight: '22px' }],
   18: ['18px', { lineHeight: '1.4' }],
+  // Profile summary values below md (Design Hub .mp-summary, #1006).
+  22: ['22px', { lineHeight: '28px' }],
   28: ['28px', { lineHeight: '1' }],
   32: ['32px', { lineHeight: '1.25' }],
   36: ['36px', { lineHeight: '1.25' }],

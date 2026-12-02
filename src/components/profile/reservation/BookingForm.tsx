@@ -70,7 +70,7 @@ export function BookingForm({
   if (isUserDataLoading) {
     return (
       <div
-        className="flex w-full max-w-[335px] animate-pulse flex-col gap-4 md:max-w-[695px] xl:max-w-[414px]"
+        className="flex w-full animate-pulse flex-col gap-4"
         data-testid="booking-form-skeleton"
       >
         <div className="flex flex-col gap-2">
@@ -90,7 +90,9 @@ export function BookingForm({
   }
 
   return (
-    <div className="flex w-full max-w-[335px] flex-col gap-4 md:max-w-[695px] xl:max-w-[414px]">
+    // Width comes from the profile side column so the card's right edge lines
+    // up with the summary bar (#1006).
+    <div className="flex w-full flex-col gap-4">
       {isOwnMentorProfile ? (
         <MentorScheduleConfig
           slotsSnapshot={resolvedSlotsSnapshot}

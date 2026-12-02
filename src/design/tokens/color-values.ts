@@ -138,6 +138,27 @@ const mentorHeroGradientTokens = {
   },
 } as const satisfies Record<string, ColorTokenDefinition>;
 
+// Profile page (/profile/[id]) tokens from the Design Hub public-profile and
+// mentee-profile screens (#1006).
+const profilePageTokens = {
+  'profile-cover-1': { hsl: '190.9 78.6% 94.5%', hex: '#E6F8FC' },
+  'profile-cover-2': { hsl: '221.7 100% 95.5%', hex: '#E8EFFF' },
+  'profile-cover-3': { hsl: '255.8 65.5% 94.3%', hex: '#ECE7FA' },
+  'profile-action-border': { hsl: '218.2 16.4% 86.9%', hex: '#D8DCE3' },
+  'selected-surface': { hsl: '168 41.7% 95.3%', hex: '#EEF8F6' },
+  'selected-border': { hsl: '173.2 34.4% 74.9%', hex: '#A9D5D0' },
+  'social-link': {
+    hsl: '181.2 68.4% 29.8%',
+    hex: '#187E80',
+    tailwindPath: ['social-link', 'DEFAULT'],
+  },
+  'social-link-unset': {
+    hsl: '213 10.1% 61.2%',
+    hex: '#929BA6',
+    tailwindPath: ['social-link', 'unset'],
+  },
+} as const satisfies Record<string, ColorTokenDefinition>;
+
 const legacyLandingTokens = {
   navy: { hsl: '219 59% 22%', hex: '#172E59' },
   'logo-blue': {
@@ -173,6 +194,7 @@ export const colorTokenGroups: readonly ColorTokenGroup[] = [
     comment: 'Legacy / Landing page specific colors',
     tokens: legacyLandingTokens,
   },
+  { comment: 'Profile page tokens', tokens: profilePageTokens },
 ];
 
 export const colorTokens = {
@@ -180,6 +202,7 @@ export const colorTokens = {
   ...authGradientTokens,
   ...mentorHeroGradientTokens,
   ...legacyLandingTokens,
+  ...profilePageTokens,
 } as const;
 
 export type ColorTokenKey = keyof typeof colorTokens;

@@ -46,6 +46,14 @@ describe('cn with the custom font sizes (#1007)', () => {
     );
   });
 
+  it('registers the profile summary value size text-22 (#1006)', () => {
+    expect(fontSizes).toHaveProperty('22');
+    expect(cn('text-22', 'text-text-white')).toBe('text-22 text-text-white');
+    expect(cn('text-text-primary text-22', 'md:text-2xl')).toBe(
+      'text-text-primary text-22 md:text-2xl'
+    );
+  });
+
   it('keeps responsive overrides and colours apart', () => {
     expect(cn('text-13', 'lg:text-sm', 'text-brand-700')).toBe(
       'text-13 lg:text-sm text-brand-700'

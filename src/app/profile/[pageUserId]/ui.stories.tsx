@@ -409,3 +409,74 @@ export const MenteeEmptyOwnerView: Story = {
     onEditProfile: () => {},
   },
 };
+
+/** A mentor (or any other member) viewing a mentee profile: no owner actions. */
+export const MenteeProfileMentorVisitorView: Story = {
+  args: {
+    ...MenteeProfileView.args,
+    loginUserId: '101',
+    canShowOwnerControls: false,
+  },
+};
+
+/**
+ * Mentee who never set an avatar: the header shows the mentee default
+ * illustration (`/avatars/default_1.webp`) instead of the container's photo
+ * fallback (#1009 Q9).
+ */
+export const MenteeWithoutAvatar: Story = {
+  args: {
+    ...MenteeProfileMentorVisitorView.args,
+    userData: { ...mockMenteeUserData, avatar: '' },
+    avatarSrc: defaultAvatar,
+  },
+};
+
+/**
+ * Mentor without 關於我 / 給導生的話: 服務與專長 becomes the first block, so it has
+ * no divider above it; the later blocks keep theirs (#1009 Q8).
+ */
+export const MentorWithoutAboutSection: Story = {
+  args: {
+    ...MentorVisitorView.args,
+    userData: {
+      ...mockMentorUserData,
+      about: '',
+      industry: '',
+      industries: [],
+      personal_statement: '',
+    },
+  },
+};
+
+const tenFeedbackItems: MentorFeedbackItem[] = Array.from(
+  { length: 10 },
+  (_, idx) => ({
+    id: `fb-page-${idx + 1}`,
+    authorName: ['陳**', '林**', '王**', '張**', '李**'][idx % 5],
+    rating: [9, 8, 10, 9, 7][idx % 5],
+    content:
+      idx === 0
+        ? '分享了很具體的建議，也幫助我釐清下一步的方向。從作品集的架構到研究故事，都給了我可以實際執行的修改方向，會談前也有先了解我的需求，整體節奏掌握得很好，讓我在短短一小時內就整理出接下來三個月的準備計畫，非常推薦給正在轉職的設計師。'
+        : '很有耐心地回答問題，會談前也有先了解我的需求。',
+    createdAt: dayjs('2026-10-28T10:00:00Z').subtract(idx, 'day').toISOString(),
+  })
+);
+
+/** 評價 tab on page 1 of 2: range label plus page numbers only (#1006). */
+export const MentorReviewsPaginated: Story = {
+  args: {
+    ...MentorVisitorView.args,
+    feedback: {
+      items: tenFeedbackItems,
+      totalRatingCount: 12,
+      ratingAverage: 8.5,
+      page: 1,
+      pageSize: 10,
+      setPage: () => {},
+      hasLoaded: true,
+      isLoading: false,
+    },
+    defaultTab: 'feedback',
+  },
+};

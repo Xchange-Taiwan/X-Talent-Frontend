@@ -1,13 +1,6 @@
 'use client';
 
-import {
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  ChevronUp,
-  MessageCircle,
-  Star,
-} from 'lucide-react';
+import { ChevronDown, ChevronUp, MessageCircle, Star } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -120,7 +113,7 @@ function MentorFeedbackReviewContent({
         ref={paragraphRef}
         data-expanded={isExpanded ? 'true' : 'false'}
         className={cn(
-          'text-text-primary text-sm leading-relaxed break-words whitespace-pre-line',
+          'text-text-secondary text-sm leading-6 break-words whitespace-pre-line',
           !isExpanded && 'line-clamp-3'
         )}
       >
@@ -133,7 +126,7 @@ function MentorFeedbackReviewContent({
           aria-controls={paragraphId}
           onClick={onToggleExpand}
           className={cn(
-            'text-brand-700 -mx-1.5 mt-1 inline-flex min-h-9 items-center gap-1.5 rounded-md px-1.5 py-1 text-xs font-medium hover:underline',
+            'text-brand-700 text-13 -mx-1.5 mt-1 inline-flex min-h-9 items-center gap-1.5 rounded-md px-1.5 py-1 leading-5 font-medium hover:underline',
             FOCUS_RING_NO_OFFSET_CLASSES
           )}
         >
@@ -181,14 +174,10 @@ export function MentorFeedbackSkeleton() {
   return (
     <div
       data-testid="mentor-feedback-skeleton"
-      className="animate-delayed-fade-in flex flex-col gap-6 pt-6"
+      className="animate-delayed-fade-in flex flex-col"
     >
-      <div className="flex items-center gap-4">
+      <div className="border-background-border border-b pb-7">
         <Skeleton className="h-10 w-24" />
-        <div className="flex flex-col gap-1.5">
-          <Skeleton className="h-4 w-4 rounded-full" />
-          <Skeleton className="h-3.5 w-20" />
-        </div>
       </div>
 
       <div className="divide-background-border divide-y">
@@ -298,16 +287,16 @@ export function MentorFeedbackSection({
     return (
       <div
         data-testid="mentor-feedback-empty"
-        className="flex flex-col items-center justify-center py-20 text-center"
+        className="flex flex-col items-center justify-center gap-3 px-4 py-12 text-center"
       >
         <MessageCircle
-          className="text-text-tertiary mb-4 size-9 stroke-[1.75]"
+          className="text-text-tertiary size-7 stroke-[1.75]"
           aria-hidden="true"
         />
-        <p className="text-text-primary mb-2 text-base font-bold">
+        <p className="text-text-secondary text-base leading-6 font-bold">
           目前還沒有評價
         </p>
-        <p className="text-text-tertiary text-sm">
+        <p className="text-text-tertiary text-13 leading-[22px]">
           完成會談後，學員的評價會顯示在這裡。
         </p>
       </div>
@@ -319,26 +308,20 @@ export function MentorFeedbackSection({
   const rangeEnd = Math.min(safeTotalCount, resolvedPage * safePageSize);
 
   return (
-    <div data-testid="mentor-feedback-section" className="pt-6">
-      <div className="border-background-border flex items-center gap-4 border-b pb-5">
-        {formattedAverage && (
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-text-primary text-4xl font-bold tracking-tight">
-              {formattedAverage}
-            </span>
-            <span className="text-text-tertiary text-sm font-normal">/ 10</span>
-          </div>
-        )}
-        <div className="flex flex-col gap-1">
-          <Star
-            className="fill-brand-700 text-brand-700 size-4"
-            aria-hidden="true"
-          />
-          <span className="text-text-tertiary text-xs font-normal">
-            {safeTotalCount} 則會談評價
+    <div data-testid="mentor-feedback-section">
+      {formattedAverage && (
+        <div
+          data-testid="mentor-feedback-summary"
+          className="border-background-border flex items-baseline gap-1 border-b pb-7"
+        >
+          <span className="text-text-primary text-32 leading-10 font-semibold">
+            {formattedAverage}
+          </span>
+          <span className="text-text-tertiary text-sm leading-5 font-normal">
+            / 10
           </span>
         </div>
-      </div>
+      )}
 
       {displayedItems.length === 0 ? (
         <div
@@ -382,7 +365,7 @@ export function MentorFeedbackSection({
                       >
                         {initial}
                       </span>
-                      <span className="text-text-primary truncate text-sm font-semibold">
+                      <span className="text-text-primary text-13 truncate leading-5 font-medium">
                         {item.authorName}
                       </span>
                     </div>
@@ -421,66 +404,41 @@ export function MentorFeedbackSection({
           {totalPages > 1 && (
             <nav
               aria-label="評價分頁"
-              className="mt-8 flex flex-wrap items-center justify-center gap-1.5"
+              className="flex flex-wrap items-center justify-center gap-2 py-6"
             >
-              <span className="text-text-tertiary w-full text-center text-xs tabular-nums sm:mr-2 sm:w-auto">
+              <span className="text-text-secondary mr-1 text-xs leading-[22px] tabular-nums">
                 第 {rangeStart}–{rangeEnd} 則，共 {safeTotalCount} 則
               </span>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                aria-label="上一頁"
-                disabled={isLoading || resolvedPage <= 1}
-                onClick={() => handlePageChange(resolvedPage - 1)}
-                className="h-9 gap-1 px-2.5 text-xs"
-              >
-                <ChevronLeft className="size-4" aria-hidden="true" />
-                <span>上一頁</span>
-              </Button>
 
               {pageTokens.map((token) =>
                 typeof token === 'number' ? (
-                  <Button
+                  <button
                     key={token}
                     type="button"
-                    variant={token === resolvedPage ? 'default' : 'outline'}
-                    size="sm"
                     aria-label={`第 ${token} 頁`}
                     aria-current={token === resolvedPage ? 'page' : undefined}
                     disabled={isLoading}
                     onClick={() => handlePageChange(token)}
                     className={cn(
-                      'h-9 min-w-9 px-2.5 text-xs tabular-nums',
-                      token === resolvedPage &&
-                        'bg-brand-700 hover:bg-brand-700/90 text-text-white border-transparent'
+                      'inline-flex size-8 items-center justify-center rounded-md border text-sm tabular-nums transition-colors disabled:pointer-events-none disabled:opacity-50',
+                      FOCUS_RING_NO_OFFSET_CLASSES,
+                      token === resolvedPage
+                        ? 'bg-selected-surface border-selected-border text-brand-700 font-medium'
+                        : 'border-background-border bg-background-white text-text-secondary hover:bg-background-hover'
                     )}
                   >
                     {token}
-                  </Button>
+                  </button>
                 ) : (
                   <span
                     key={token}
                     aria-hidden="true"
-                    className="text-text-tertiary px-1.5 text-xs"
+                    className="text-text-tertiary px-1 text-sm"
                   >
                     …
                   </span>
                 )
               )}
-
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                aria-label="下一頁"
-                disabled={isLoading || resolvedPage >= totalPages}
-                onClick={() => handlePageChange(resolvedPage + 1)}
-                className="h-9 gap-1 px-2.5 text-xs"
-              >
-                <span>下一頁</span>
-                <ChevronRight className="size-4" aria-hidden="true" />
-              </Button>
             </nav>
           )}
         </>
