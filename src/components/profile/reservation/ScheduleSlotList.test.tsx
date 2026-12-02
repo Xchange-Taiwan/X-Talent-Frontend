@@ -70,6 +70,55 @@ describe('ScheduleSlotList', () => {
     expect(openBtn).toHaveClass('whitespace-nowrap', 'px-2', 'tabular-nums');
   });
 
+  // #1010: the selected slot is the shared primary Button (dark teal, white
+  // text); every slot keeps ONE no-offset focus ring (no white offset band
+  // between neighbouring slots), like the #1372 pagination / bookmark.
+  it('renders the selected slot with the shared primary look and aria-pressed (#1010)', () => {
+    const open: BookingSlot = { ...slots[0], scheduleId: 103 };
+    const other: BookingSlot = {
+      ...slots[0],
+      scheduleId: 104,
+      start: new Date('2026-07-26T12:00:00Z'),
+      end: new Date('2026-07-26T12:30:00Z'),
+    };
+    render(
+      <ScheduleSlotList
+        mode="interactive"
+        slots={[open, other, slots[1]]}
+        monthLoaded={true}
+        selectedSlot={open}
+        onSelectSlot={vi.fn()}
+      />
+    );
+
+    const selected = screen.getByRole('button', { name: /10:00/i });
+    const unselected = screen.getByRole('button', { name: /12:00/i });
+    const booked = screen.getByRole('button', { name: /11:00/i });
+
+    expect(selected).toHaveAttribute('aria-pressed', 'true');
+    expect(selected).toHaveClass(
+      'bg-brand-700',
+      'text-text-white',
+      'hover:bg-brand-800',
+      'rounded-2xl'
+    );
+    expect(selected).not.toHaveClass('bg-brand-500', 'text-text-primary');
+
+    expect(unselected).toHaveAttribute('aria-pressed', 'false');
+    expect(unselected).not.toHaveClass('bg-brand-700');
+    // Booked slots are not toggleable.
+    expect(booked).not.toHaveAttribute('aria-pressed');
+
+    for (const button of [selected, unselected]) {
+      expect(button).toHaveClass(
+        'focus-visible:ring-2',
+        'focus-visible:ring-ring',
+        'focus-visible:ring-offset-0'
+      );
+      expect(button).not.toHaveClass('focus-visible:ring-offset-2');
+    }
+  });
+
   it('renders read-only slot badges without button elements in readonly mode', () => {
     render(
       <ScheduleSlotList mode="readonly" slots={[slots[0]]} monthLoaded={true} />

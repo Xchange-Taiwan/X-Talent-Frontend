@@ -1,4 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs';
+import { useState } from 'react';
+
+import type { BookingSlot } from '@/lib/profile/bookingAvailability';
 
 import { mockBookingSlots } from './__mocks__/reservationStories.mock';
 import { ScheduleSlotList } from './ScheduleSlotList';
@@ -39,6 +42,31 @@ export const WithSlots: Story = {
     onSelectSlot: () => {},
     mentorId: '7482008160728084',
   },
+};
+
+function SelectableSlots() {
+  const [selected, setSelected] = useState<BookingSlot | null>(
+    mockBookingSlots[0]
+  );
+  return (
+    <div style={{ width: 350 }}>
+      <ScheduleSlotList
+        mode="interactive"
+        slots={mockBookingSlots}
+        monthLoaded
+        selectedSlot={selected}
+        onSelectSlot={setSelected}
+      />
+    </div>
+  );
+}
+
+/**
+ * 點選時段會切換已選：已選時段是共用主要按鈕（深青綠白字、`aria-pressed`），
+ * 每個時段的鍵盤焦點都是一圈無 offset 的焦點框（#1010）。用 Tab 看焦點。
+ */
+export const InteractiveSelection: Story = {
+  render: () => <SelectableSlots />,
 };
 
 export const ReadOnlyPreview: Story = {
