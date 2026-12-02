@@ -19,7 +19,9 @@ const SCHEDULE_ROUTE_RE = new RegExp(
 const FEEDBACK_ROUTE_RE = new RegExp(
   String.raw`/v1/mentors/${REAL_MENTOR_ID}/feedback(\?|$)`
 );
-const RIGHT_SCHEDULE_CARD_SELECTOR = String.raw`main .xl\:w-2\/5 .rounded-2xl`;
+// The side column (#1006) holds the booking calendar card; its first .rounded-2xl is that card.
+const SIDE_COLUMN_SELECTOR = 'main [data-testid="profile-side-column"]';
+const RIGHT_SCHEDULE_CARD_SELECTOR = `${SIDE_COLUMN_SELECTOR} .rounded-2xl`;
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
@@ -505,7 +507,7 @@ test.describe('導師個人頁評價區塊與 RWD 排版 (#736)', () => {
     await expect(aboutPanel.getByText('地點', { exact: true })).toHaveCount(0);
     await expect(aboutPanel.getByText('產業', { exact: true })).toHaveCount(0);
 
-    // 驗證「關於我」與 #hashtag 的字色（text-brand-700）、字重（font-medium）與上下間距（mb-3 = 12px）對齊設計稿
+    // 驗證「關於我」標題到內容 20px（Design Hub，#1006）與 #hashtag 的字色（text-brand-700）、字重（font-medium）、下方間距（mb-3 = 12px）
     const hashtagStyles = await industryHashtag.evaluate((el) => {
       const style = window.getComputedStyle(el);
       return {
@@ -518,7 +520,7 @@ test.describe('導師個人頁評價區塊與 RWD 排版 (#736)', () => {
     const headingMarginBottom = await aboutHeading.evaluate(
       (el) => window.getComputedStyle(el).marginBottom
     );
-    expect(headingMarginBottom).toBe('12px');
+    expect(headingMarginBottom).toBe('20px');
     expect(hashtagStyles.color).toBe('rgb(26, 122, 122)');
     expect(hashtagStyles.fontSize).toBe('14px');
     expect(hashtagStyles.fontWeight).toBe('500');
@@ -552,6 +554,18 @@ test.describe('導師個人頁評價區塊與 RWD 排版 (#736)', () => {
     expect(rightCardBox).not.toBeNull();
     expect(Math.abs(tabListBox!.y - rightCardBox!.y)).toBeLessThan(6);
 
+    // #1006：1280 時內容寬約 1096，右欄卡片右緣與摘要列右緣切齊（誤差 1px 內）
+    const summaryBarBox = await summaryBar.boundingBox();
+    expect(summaryBarBox).not.toBeNull();
+    expect(Math.abs(summaryBarBox!.width - 1096)).toBeLessThanOrEqual(2);
+    expect(
+      Math.abs(
+        summaryBarBox!.x +
+          summaryBarBox!.width -
+          (rightCardBox!.x + rightCardBox!.width)
+      )
+    ).toBeLessThanOrEqual(1);
+
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
     await captureEvidence(page, 'mentor-profile-about-hashtag-desktop', {
       waitForSelector: '[data-testid="mentor-industry-hashtag"]',
@@ -566,9 +580,11 @@ test.describe('導師個人頁評價區塊與 RWD 排版 (#736)', () => {
     await expect(
       feedbackSection.getByText('8.5', { exact: true })
     ).toBeVisible();
-    await expect(
-      feedbackSection.getByText('12 則會談評價', { exact: true })
-    ).toBeVisible();
+    // #1006：總分區只顯示「8.5 / 10」，不再顯示「N 則會談評價」
+    await expect(page.getByTestId('mentor-feedback-summary')).toHaveText(
+      /^8\.5\s*\/ 10$/
+    );
+    await expect(feedbackSection.getByText(/則會談評價/)).toHaveCount(0);
     await expect(
       feedbackSection.getByText('陳**', { exact: true })
     ).toBeVisible();
@@ -583,6 +599,10 @@ test.describe('導師個人頁評價區塊與 RWD 排版 (#736)', () => {
     await expect(
       feedbackSection.getByText('第 1–10 則，共 12 則', { exact: true })
     ).toBeVisible();
+    // #1006：分頁器只有頁碼，沒有上一頁／下一頁
+    await expect(
+      feedbackSection.getByRole('button', { name: /上一頁|下一頁/ })
+    ).toHaveCount(0);
     await expect(rightScheduleCard).toBeVisible();
 
     // 驗證 6.c 3-1 長評價折疊：未超過 3 行不顯示按鈕；超過 3 行預設顯示前 3 行與「查看更多」，點擊展開全文並切換為「收合」
@@ -655,7 +675,7 @@ test.describe('導師個人頁評價區塊與 RWD 排版 (#736)', () => {
       )
     ).toBeVisible();
 
-    await page.getByRole('button', { name: '上一頁' }).click();
+    await page.getByRole('button', { name: '第 1 頁' }).click();
     const firstReviewItem = feedbackSection.locator('ul > li').first();
     await expect(firstReviewItem).toContainText('陳**');
     await expect(
@@ -682,9 +702,10 @@ test.describe('導師個人頁評價區塊與 RWD 排版 (#736)', () => {
     await expect(summaryBar).toBeVisible();
     await expect(feedbackSection).toBeVisible();
     await expect(rightScheduleCard).toBeVisible();
-    await expect(
-      feedbackSection.getByText('12 則會談評價', { exact: true })
-    ).toBeVisible();
+    await expect(page.getByTestId('mentor-feedback-summary')).toHaveText(
+      /^8\.5\s*\/ 10$/
+    );
+    await expect(feedbackSection.getByText(/則會談評價/)).toHaveCount(0);
 
     const profileHeaderBlock = summaryBar.locator(
       'xpath=preceding-sibling::div[1]'
@@ -729,6 +750,22 @@ test.describe('導師個人頁評價區塊與 RWD 排版 (#736)', () => {
       waitForSelector: '[data-testid="mentor-feedback-section"]',
       fullPage: true,
     });
+
+    // #1006：390x844 時段按鈕「07:00 PM – 07:30 PM」維持單行（高約 40、無水平溢出）
+    await page.setViewportSize({ width: 390, height: 844 });
+    const firstSlotBtn = page.getByRole('button', { name: /07:00 PM/ }).first();
+    await firstSlotBtn.scrollIntoViewIfNeeded();
+    await expect(firstSlotBtn).toBeVisible();
+    const slotBox = await firstSlotBtn.boundingBox();
+    expect(slotBox).not.toBeNull();
+    expect(Math.abs(slotBox!.height - 40)).toBeLessThanOrEqual(1);
+    const slotOverflow = await firstSlotBtn.evaluate((el) => ({
+      scrollWidth: el.scrollWidth,
+      clientWidth: el.clientWidth,
+    }));
+    expect(slotOverflow.scrollWidth).toBeLessThanOrEqual(
+      slotOverflow.clientWidth
+    );
   });
 
   test('尚無評價狀態：頂部摘要列隱藏評分並滿寬 3 格均分，切換至「評價 0」顯示空狀態', async ({
@@ -817,9 +854,10 @@ test.describe('導師個人頁評價區塊與 RWD 排版 (#736)', () => {
     await expect(
       fallbackSection.getByText('9.2', { exact: true })
     ).toBeVisible();
-    await expect(
-      fallbackSection.getByText('8 則會談評價', { exact: true })
-    ).toBeVisible();
+    await expect(page.getByTestId('mentor-feedback-summary')).toHaveText(
+      /^9\.2\s*\/ 10$/
+    );
+    await expect(fallbackSection.getByText(/則會談評價/)).toHaveCount(0);
     await expect(page.getByTestId('mentor-feedback-list-empty')).toBeVisible();
     await expect(
       fallbackSection.getByRole('list', { name: '會談評價列表' })
@@ -1211,7 +1249,7 @@ test.describe('導師個人頁評價區塊與 RWD 排版 (#736)', () => {
     expect(feedbackPage2Calls).toBeGreaterThanOrEqual(1);
     expect(feedbackPage2Calls).toBeLessThanOrEqual(2);
 
-    await feedbackSection.getByRole('button', { name: '上一頁' }).click();
+    await feedbackSection.getByRole('button', { name: '第 1 頁' }).click();
     await expect(feedbackSection.getByText(currentComment)).toBeVisible();
     expect(feedbackPage1Calls).toBe(page1CallsAfterInitialLoad);
 

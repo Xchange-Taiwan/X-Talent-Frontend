@@ -110,6 +110,17 @@ export function splitExperienceDisplay(
   return { primary: normalizedRange };
 }
 
+/**
+ * Experience label for the profile summary bars: number and unit joined with
+ * a space and rendered at one size, e.g. "5–10 年" (Design Hub, #1006).
+ */
+export function formatExperienceSummary(
+  yearsOfExperience: string | null | undefined
+): string {
+  const { primary, unit } = splitExperienceDisplay(yearsOfExperience);
+  return unit ? `${primary} ${unit}` : primary;
+}
+
 export function getAuthorInitial(
   authorName: string | null | undefined
 ): string {

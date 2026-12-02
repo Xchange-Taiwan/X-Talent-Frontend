@@ -39,6 +39,38 @@ describe('PersonalLinksGrid', () => {
     expect(githubDisabled).toHaveAttribute('aria-disabled', 'true');
   });
 
+  it('keeps brand-colour icons for unset platforms with muted text, colours set links, and aligns icons with the section heading (#1006)', () => {
+    const links = resolveDisplaySocialLinks([
+      { platform: 'linkedin', url: 'https://www.linkedin.com/in/zahra' },
+    ]);
+
+    render(<PersonalLinksGrid links={links} />);
+
+    const nav = screen.getByRole('navigation', { name: '個人連結' });
+    expect(nav).toHaveClass(
+      // Pulled 12px on both sides so the three columns are 224px wide at
+      // 0 / 244 / 488 like the Design Hub (#1006 review).
+      '-mx-3',
+      'gap-x-5',
+      'gap-y-4',
+      'justify-items-start'
+    );
+    expect(nav).not.toHaveClass('p-0.5');
+
+    const linkedin = screen.getByRole('link', { name: 'LinkedIn' });
+    expect(linkedin).toHaveClass('text-social-link');
+    expect(linkedin).not.toHaveClass('text-brand-700');
+
+    const github = screen
+      .getByText('GitHub')
+      .closest('[aria-disabled]') as HTMLElement;
+    expect(github).toHaveClass('text-social-link-unset');
+    expect(github).not.toHaveClass('text-text-tertiary');
+    const icon = github.querySelector('[aria-hidden="true"]') as HTMLElement;
+    expect(icon).not.toHaveClass('grayscale');
+    expect(icon.className).not.toMatch(/opacity-/);
+  });
+
   it('sets data-analytics-param-role to mentor without exposing raw user IDs when isMentor is true', () => {
     const links = resolveDisplaySocialLinks([
       { platform: 'github', url: 'https://github.com/mentor' },

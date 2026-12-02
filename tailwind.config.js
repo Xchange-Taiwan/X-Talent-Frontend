@@ -41,6 +41,7 @@ const theme = {
     backgroundImage: {
       'auth-card': 'var(--bg-auth-card)',
       'mentor-hero': 'var(--bg-mentor-hero)',
+      'profile-cover': 'var(--bg-profile-cover)',
       'profile-edit-cover': 'var(--bg-profile-edit-cover)',
     },
     keyframes: {

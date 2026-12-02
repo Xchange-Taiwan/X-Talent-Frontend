@@ -11,6 +11,8 @@ export const fontSizes: Readonly<Record<string, FontSizeToken>> = {
   13: ['13px', { lineHeight: '1' }],
   14: ['14px', { lineHeight: '1.4' }],
   18: ['18px', { lineHeight: '1.4' }],
+  // Profile summary values below md (Design Hub .mp-summary, #1006).
+  22: ['22px', { lineHeight: '28px' }],
   28: ['28px', { lineHeight: '1' }],
   32: ['32px', { lineHeight: '1.25' }],
   36: ['36px', { lineHeight: '1.25' }],

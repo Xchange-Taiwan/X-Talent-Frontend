@@ -50,3 +50,15 @@ export const ReadOnlyPreview: Story = {
     monthLoaded: true,
   },
 };
+
+/** 350px column = 390px viewport minus 20px side padding (#1006). */
+export const MobileTwoColumnWidth: Story = {
+  args: WithSlots.args,
+  decorators: [
+    (Story) => (
+      <div style={{ width: 350 }}>
+        <Story />
+      </div>
+    ),
+  ],
+};

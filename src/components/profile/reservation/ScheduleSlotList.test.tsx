@@ -56,6 +56,20 @@ describe('ScheduleSlotList', () => {
     expect(onSelectSlot).toHaveBeenCalledWith(slots[0]);
   });
 
+  it('keeps each interactive time range on one line with tighter horizontal padding so it fits a 390px two-column grid (#1006)', () => {
+    render(
+      <ScheduleSlotList
+        mode="interactive"
+        slots={slots}
+        monthLoaded={true}
+        onSelectSlot={vi.fn()}
+      />
+    );
+
+    const openBtn = screen.getByRole('button', { name: /10:00/i });
+    expect(openBtn).toHaveClass('whitespace-nowrap', 'px-2', 'tabular-nums');
+  });
+
   it('renders read-only slot badges without button elements in readonly mode', () => {
     render(
       <ScheduleSlotList mode="readonly" slots={[slots[0]]} monthLoaded={true} />

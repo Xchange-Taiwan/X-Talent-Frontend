@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import { fromPartial } from '@total-typescript/shoehorn';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -61,7 +62,7 @@ describe('MentorFeedbackSection (#736 / #934)', () => {
     );
 
     expect(screen.getByText('8.5')).toBeInTheDocument();
-    expect(screen.getByText('2 則會談評價')).toBeInTheDocument();
+    expect(screen.queryByText('2 則會談評價')).toBeNull();
     expect(screen.getByText('陳')).toBeInTheDocument();
     expect(screen.getByText('陳**')).toBeInTheDocument();
     expect(screen.getByText('9 / 10')).toBeInTheDocument();
@@ -109,7 +110,7 @@ describe('MentorFeedbackSection (#736 / #934)', () => {
     );
 
     expect(screen.getByText('9.2')).toBeInTheDocument();
-    expect(screen.getByText('12 則會談評價')).toBeInTheDocument();
+    expect(screen.queryByText('12 則會談評價')).toBeNull();
     expect(
       screen.getByText('目前暫無法顯示評價內容，請稍後再試。')
     ).toBeInTheDocument();
@@ -136,13 +137,100 @@ describe('MentorFeedbackSection (#736 / #934)', () => {
 
     const nav = screen.getByRole('navigation', { name: '評價分頁' });
     expect(nav).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '上一頁' })).toBeDisabled();
 
     fireEvent.click(screen.getByRole('button', { name: '第 2 頁' }));
     expect(onPageChange).toHaveBeenCalledWith(2);
+  });
 
-    fireEvent.click(screen.getByRole('button', { name: '下一頁' }));
+  it('shows only the "8.5 / 10" score and paginates with a range label plus page numbers, without prev/next buttons (#1006)', () => {
+    const onPageChange = vi.fn();
+    render(
+      <MentorFeedbackSection
+        items={sampleReviews}
+        totalRatingCount={12}
+        ratingAverage={8.5}
+        page={1}
+        pageSize={10}
+        onPageChange={onPageChange}
+      />
+    );
+
+    const summary = screen.getByTestId('mentor-feedback-summary');
+    expect(summary).toHaveTextContent(/^8\.5\s*\/ 10$/);
+    expect(summary).toHaveClass('pb-7');
+    expect(screen.getByText('8.5')).toHaveClass(
+      'text-32',
+      'leading-10',
+      'font-semibold'
+    );
+    expect(screen.queryByText('12 則會談評價')).toBeNull();
+
+    const nav = screen.getByRole('navigation', { name: '評價分頁' });
+    expect(
+      within(nav).queryByRole('button', { name: '上一頁' })
+    ).not.toBeInTheDocument();
+    expect(
+      within(nav).queryByRole('button', { name: '下一頁' })
+    ).not.toBeInTheDocument();
+    expect(within(nav).getByText('第 1–10 則，共 12 則')).toHaveClass(
+      'text-xs'
+    );
+
+    const current = within(nav).getByRole('button', { name: '第 1 頁' });
+    expect(current).toHaveAttribute('aria-current', 'page');
+    expect(current).toHaveClass(
+      'size-8',
+      'bg-selected-surface',
+      'text-brand-700',
+      'border-selected-border',
+      'focus-visible:ring-offset-0'
+    );
+    expect(current).not.toHaveClass('focus-visible:ring-offset-2');
+    const other = within(nav).getByRole('button', { name: '第 2 頁' });
+    expect(other).not.toHaveAttribute('aria-current');
+    expect(other).toHaveClass('size-8', 'text-text-secondary');
+    expect(other).not.toHaveClass('bg-selected-surface');
+
+    fireEvent.click(other);
     expect(onPageChange).toHaveBeenCalledWith(2);
+  });
+
+  it('renders the zero-review empty state with the compact design spacing (#1006)', () => {
+    render(<MentorFeedbackSection items={[]} totalRatingCount={0} />);
+
+    const empty = screen.getByTestId('mentor-feedback-empty');
+    expect(empty).toHaveClass('px-4', 'py-12');
+    expect(screen.getByText('目前還沒有評價')).toHaveClass(
+      'text-base',
+      'font-bold',
+      'text-text-secondary'
+    );
+    expect(
+      screen.getByText('完成會談後，學員的評價會顯示在這裡。')
+    ).toHaveClass('text-13');
+    expect(empty.querySelector('svg')).toHaveClass('size-7');
+  });
+
+  it('styles a single review with 13px author, secondary 24px-line body, and a 13px 查看更多 toggle (#1006)', () => {
+    const longContent = '很長的評價內容'.repeat(40);
+    render(
+      <MentorFeedbackSection
+        items={[{ ...sampleReviews[0], content: longContent }]}
+        totalRatingCount={1}
+        ratingAverage={9}
+      />
+    );
+
+    expect(screen.getByText('陳**')).toHaveClass('text-13', 'font-medium');
+    expect(screen.getByText(longContent)).toHaveClass(
+      'text-text-secondary',
+      'leading-6'
+    );
+    // text-13 must not swallow the brand colour through tailwind-merge (#1006 review).
+    expect(screen.getByRole('button', { name: '查看更多' })).toHaveClass(
+      'text-13',
+      'text-brand-700'
+    );
   });
 
   it('renders skeleton while loading initial page and retry button on error', () => {
@@ -237,10 +325,8 @@ describe('MentorFeedbackSection (#736 / #934)', () => {
     const list = screen.getByRole('list', { name: '會談評價列表' });
     expect(list).toHaveClass('opacity-60');
     expect(screen.getByText('陳**')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '上一頁' })).toBeDisabled();
     expect(screen.getByRole('button', { name: '第 1 頁' })).toBeDisabled();
     expect(screen.getByRole('button', { name: '第 2 頁' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: '下一頁' })).toBeDisabled();
 
     await act(async () => {
       resolvePage2?.(
@@ -269,7 +355,7 @@ describe('MentorFeedbackSection (#736 / #934)', () => {
     expect(screen.getByRole('list', { name: '會談評價列表' })).not.toHaveClass(
       'opacity-60'
     );
-    expect(screen.getByRole('button', { name: '上一頁' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: '第 1 頁' })).toBeEnabled();
   });
 
   it('exports valid Storybook stories covering loaded, loading, page-transition loading, empty, fallback-empty, error, and pagination states', () => {

@@ -67,7 +67,17 @@ vi.mock('@/components/profile/reservation/ScheduleCalendar', () => ({
   },
 }));
 
-import { ProfilePageSkeleton } from './skeleton';
+import {
+  PROFILE_SCHEDULE_CARD_CLASS_NAME,
+  PROFILE_TABS_CONTENT_CLASS_NAME,
+  PROFILE_TABS_ROW_HEIGHT_CLASS_NAME,
+  PROFILE_TABS_TRIGGER_CLASS_NAME,
+} from './profileLayoutClasses';
+import {
+  ProfilePageSkeleton,
+  ProfileTabsSkeleton,
+  ScheduleSkeleton,
+} from './skeleton';
 import ProfilePageUI from './ui';
 
 const defaultGuestSession: SessionContextValue = {
@@ -621,9 +631,9 @@ describe('ProfilePageUI - BookingForm visibility', () => {
   });
 });
 
-describe('ProfilePageUI & ProfilePageSkeleton - desktop two-column breakpoint (#803)', () => {
-  it('applies xl two-column layout classes to the main profile container, left/right columns, and schedule card wrapper', () => {
-    const { container } = render(
+describe('ProfilePageUI & ProfilePageSkeleton - design-hub page widths (#803 / #1006)', () => {
+  it('caps the page at 1160px with 20/24/32px side padding and splits xl into a 688 + 48 + 360 grid so the right card lines up with the summary bar', () => {
+    render(
       <ProfilePageUI
         {...baseProps({
           userData: buildUserData({ is_mentor: true, about: 'Mentor bio' }),
@@ -632,47 +642,322 @@ describe('ProfilePageUI & ProfilePageSkeleton - desktop two-column breakpoint (#
       />
     );
 
-    const mainContainer = container.querySelector('.container');
-    expect(mainContainer).toHaveClass('max-w-screen-lg', 'xl:max-w-screen-xl');
-    expect(mainContainer).not.toHaveClass('2xl:max-w-screen-xl');
+    const page = screen.getByTestId('profile-page-container');
+    expect(page).toHaveClass(
+      'mx-auto',
+      'max-w-[1160px]',
+      'px-5',
+      'md:px-6',
+      'lg:px-8'
+    );
+    expect(page).not.toHaveClass('container');
 
-    const aboutHeading = screen.getByText('關於我');
-    const leftColumn = aboutHeading.closest('.w-full');
-    expect(leftColumn).toHaveClass('xl:w-3/5');
-    expect(leftColumn).not.toHaveClass('2xl:w-3/5');
-
-    const columnsRow = leftColumn?.parentElement;
-    expect(columnsRow).toHaveClass('flex-col', 'xl:flex-row', 'xl:gap-12');
-    expect(columnsRow).not.toHaveClass('2xl:flex-row');
+    const columns = screen.getByTestId('profile-columns');
+    expect(columns).toHaveClass(
+      'xl:grid',
+      'xl:grid-cols-[minmax(0,1fr)_360px]',
+      'xl:gap-12'
+    );
+    expect(
+      screen.getByRole('region', { name: '導師摘要資訊' })
+    ).toBeInTheDocument();
 
     const calendarCardHeading = screen.getByText('可預約日期');
     const dateHeading = calendarCardHeading.nextElementSibling;
     expect(dateHeading).toHaveClass('md:text-3xl', 'xl:text-2xl');
-    expect(dateHeading).not.toHaveClass('2xl:text-2xl');
 
-    const scheduleWrapper = screen
-      .getByTestId('schedule-calendar')
-      .closest('.max-w-\\[335px\\]');
-    expect(scheduleWrapper).toHaveClass('md:max-w-[695px]', 'xl:max-w-[414px]');
-    expect(scheduleWrapper).not.toHaveClass('2xl:max-w-[414px]');
-
-    const rightColumn = scheduleWrapper?.parentElement;
-    expect(rightColumn).toHaveClass('w-full', 'xl:w-2/5');
-    expect(rightColumn).not.toHaveClass('2xl:w-2/5');
+    const sideColumn = screen.getByTestId('profile-side-column');
+    expect(sideColumn).toHaveClass(
+      'w-full',
+      'md:max-w-[695px]',
+      'xl:max-w-none'
+    );
+    expect(sideColumn.parentElement).toBe(columns);
+    expect(sideColumn).toContainElement(
+      screen.getByTestId('schedule-calendar')
+    );
+    for (const el of [
+      sideColumn,
+      ...Array.from(sideColumn.querySelectorAll('*')),
+    ]) {
+      expect(el.className).not.toMatch(/max-w-\[(335|414)px\]/);
+    }
   });
 
-  it('keeps ProfilePageSkeleton aligned with the xl two-column layout breakpoint', () => {
-    const { container } = render(<ProfilePageSkeleton />);
+  it('gives the mentee watched-positions card the same 360px side column', () => {
+    render(
+      <ProfilePageUI
+        {...baseProps({ userData: buildUserData({ is_mentor: false }) })}
+      />
+    );
 
-    const mainContainer = container.querySelector('.container');
-    expect(mainContainer).toHaveClass('max-w-screen-lg', 'xl:max-w-screen-xl');
-    expect(mainContainer).not.toHaveClass('2xl:max-w-screen-xl');
+    const sideColumn = screen.getByTestId('profile-side-column');
+    expect(sideColumn).toContainElement(
+      screen.getByTestId('mentee-watched-positions-card')
+    );
+    expect(sideColumn.parentElement).toBe(
+      screen.getByTestId('profile-columns')
+    );
+  });
 
-    const columnsRow = mainContainer?.querySelector('.xl\\:flex-row');
-    expect(columnsRow).toBeInTheDocument();
-    expect(columnsRow).toHaveClass('xl:gap-12');
-    expect(mainContainer?.querySelector('.xl\\:w-3\\/5')).toBeInTheDocument();
-    expect(mainContainer?.querySelector('.xl\\:w-2\\/5')).toBeInTheDocument();
+  it('keeps ProfilePageSkeleton on the same container and columns as the loaded page, with summary bar and tabs placeholders', () => {
+    const { container: skeletonContainer } = render(
+      <ProfilePageSkeleton withTabs />
+    );
+    const skeletonPage = within(skeletonContainer).getByTestId(
+      'profile-page-container'
+    );
+    const skeletonColumns =
+      within(skeletonContainer).getByTestId('profile-columns');
+    const skeletonSide = within(skeletonContainer).getByTestId(
+      'profile-side-column'
+    );
+    expect(
+      within(skeletonContainer).getByTestId('profile-summary-skeleton')
+    ).toBeInTheDocument();
+    expect(
+      within(skeletonContainer).getByTestId('profile-tabs-skeleton')
+    ).toBeInTheDocument();
+
+    const { container: loadedContainer } = render(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({ is_mentor: true }),
+          isIdentityResolved: true,
+        })}
+      />
+    );
+    expect(skeletonPage.className).toBe(
+      within(loadedContainer).getByTestId('profile-page-container').className
+    );
+    expect(skeletonColumns.className).toBe(
+      within(loadedContainer).getByTestId('profile-columns').className
+    );
+    expect(skeletonSide.className).toBe(
+      within(loadedContainer).getByTestId('profile-side-column').className
+    );
+  });
+
+  it('renders summary bar and tabs placeholders while the profile itself is loading', () => {
+    render(
+      <ProfilePageUI
+        {...baseProps({
+          userData: null,
+          userLoading: true,
+          feedbackEnabled: true,
+        })}
+      />
+    );
+
+    expect(screen.getByTestId('profile-summary-skeleton')).toBeInTheDocument();
+    expect(screen.getByTestId('profile-tabs-skeleton')).toBeInTheDocument();
+    expect(screen.getByTestId('profile-content-skeleton')).toHaveClass(
+      ...PROFILE_TABS_CONTENT_CLASS_NAME.split(/\s+/)
+    );
+    expect(screen.getByTestId('profile-side-column')).toBeInTheDocument();
+  });
+
+  it('skips the tabs placeholder and its top margin when feedback is disabled, because the loaded page has no tabs (#1006 review)', () => {
+    render(
+      <ProfilePageUI
+        {...baseProps({
+          userData: null,
+          userLoading: true,
+          feedbackEnabled: false,
+        })}
+      />
+    );
+
+    expect(screen.queryByTestId('profile-tabs-skeleton')).toBeNull();
+    const content = screen.getByTestId('profile-content-skeleton');
+    for (const cls of PROFILE_TABS_CONTENT_CLASS_NAME.split(/\s+/)) {
+      expect(content).not.toHaveClass(cls);
+    }
+    // Role is unknown while loading, so the summary placeholder stays (mentors
+    // and filled mentee profiles both show a summary bar).
+    expect(screen.getByTestId('profile-summary-skeleton')).toBeInTheDocument();
+  });
+
+  it('skips the tabs placeholder while loading a profile already known to be a mentee', () => {
+    render(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({ is_mentor: false }),
+          userLoading: true,
+          feedbackEnabled: true,
+        })}
+      />
+    );
+
+    expect(screen.queryByTestId('profile-tabs-skeleton')).toBeNull();
+  });
+
+  it('lets ProfilePageSkeleton drop the tabs placeholder when withTabs is false', () => {
+    render(<ProfilePageSkeleton withTabs={false} />);
+    expect(screen.queryByTestId('profile-tabs-skeleton')).toBeNull();
+    expect(screen.getByTestId('profile-content-skeleton')).not.toHaveClass(
+      'mt-7'
+    );
+  });
+
+  it('shares PROFILE_SCHEDULE_CARD_CLASS_NAME between the booking calendar card and its skeleton', () => {
+    const cardClasses = PROFILE_SCHEDULE_CARD_CLASS_NAME.split(/\s+/);
+    render(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({ is_mentor: true }),
+          isIdentityResolved: true,
+        })}
+      />
+    );
+    const loadedCard = screen
+      .getByTestId('schedule-calendar')
+      .closest('.rounded-2xl');
+    expect(loadedCard).toHaveClass(...cardClasses);
+
+    const { container } = render(<ScheduleSkeleton />);
+    const skeletonCard = container.querySelector('.rounded-2xl');
+    expect(skeletonCard).toHaveClass(
+      ...cardClasses,
+      'flex',
+      'flex-col',
+      'gap-4'
+    );
+  });
+});
+
+describe('ProfilePageUI - mentor tabs share layout constants with the skeleton (#1006)', () => {
+  it('uses PROFILE_TABS_TRIGGER_CLASS_NAME and the same row height as ProfileTabsSkeleton', () => {
+    render(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({ is_mentor: true }),
+          isIdentityResolved: true,
+        })}
+      />
+    );
+
+    const tabs = screen.getAllByRole('tab');
+    expect(tabs.length).toBeGreaterThan(0);
+    for (const tab of tabs) {
+      expect(tab).toHaveClass(
+        ...PROFILE_TABS_TRIGGER_CLASS_NAME.split(/\s+/).filter(Boolean)
+      );
+      expect(tab).toHaveClass(PROFILE_TABS_ROW_HEIGHT_CLASS_NAME);
+    }
+
+    // 8px top padding below md (Design Hub .xt-profile-nav padding 8px 20px).
+    const tabList = screen.getByRole('tablist');
+    expect(tabList).toHaveClass('pt-2', 'md:pt-0', 'px-5', 'md:px-0');
+
+    const { container } = render(<ProfileTabsSkeleton />);
+    const skeletonRow = container.firstElementChild as HTMLElement;
+    expect(skeletonRow).toHaveClass('pt-2', 'md:pt-0', 'px-5', 'md:px-0');
+    expect(skeletonRow.children.length).toBeGreaterThan(0);
+    for (const item of Array.from(skeletonRow.children)) {
+      expect(item).toHaveClass(PROFILE_TABS_ROW_HEIGHT_CLASS_NAME, '-mb-px');
+    }
+  });
+});
+
+describe('ProfilePageUI - profile header (#1006)', () => {
+  it('renders the name as the only <h1> with 24px mobile / 28px desktop bold type', () => {
+    render(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({ is_mentor: true, about: 'bio' }),
+          isIdentityResolved: true,
+        })}
+      />
+    );
+
+    const headings = screen.getAllByRole('heading', { level: 1 });
+    expect(headings).toHaveLength(1);
+    expect(headings[0]).toHaveTextContent('Test Mentor');
+    expect(headings[0]).toHaveClass(
+      'text-2xl',
+      'leading-8',
+      'font-bold',
+      'lg:text-28',
+      'lg:leading-9'
+    );
+  });
+
+  it('sizes the avatar 88/96/112px with a 4px white ring and no shadow', () => {
+    render(<ProfilePageUI {...baseProps()} />);
+
+    const avatarFrame = screen.getByAltText('Avatar of Test Mentor')
+      .parentElement as HTMLElement;
+    expect(avatarFrame).toHaveClass(
+      'size-[88px]',
+      'md:size-24',
+      'lg:size-28',
+      'border-4',
+      'border-background-white',
+      'rounded-full'
+    );
+    expect(avatarFrame.className).not.toMatch(/shadow/);
+  });
+
+  it.each([
+    ['mentor', true],
+    ['mentee', false],
+  ])(
+    'places the %s owner 編輯個人資訊 pill in the header action slot next to the avatar',
+    (_label, isMentor) => {
+      render(
+        <ProfilePageUI
+          {...baseProps({
+            userData: buildUserData({ is_mentor: isMentor }),
+            isIdentityResolved: true,
+            canShowOwnerControls: true,
+          })}
+        />
+      );
+
+      const actions = screen.getByTestId('profile-header-actions');
+      const edit = within(actions).getByRole('button', {
+        name: '編輯個人資訊',
+      });
+      expect(edit).toHaveClass(
+        'h-11',
+        'rounded-full',
+        'px-3.5',
+        'text-text-secondary'
+      );
+      expect(actions).toHaveClass(
+        'col-start-2',
+        'row-start-1',
+        'justify-self-end',
+        // Without self-start the grid stretches the slot and the buttons
+        // drop 6-9px below the name (#1006 review).
+        'self-start'
+      );
+      expect(actions).toHaveClass('md:col-start-3');
+    }
+  );
+
+  it('stacks name and job title under the avatar on mobile and beside it from md', () => {
+    render(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({ is_mentor: true }),
+          isIdentityResolved: true,
+        })}
+      />
+    );
+
+    const identity = screen.getByRole('heading', { level: 1 })
+      .parentElement as HTMLElement;
+    expect(identity).toHaveClass(
+      'col-span-2',
+      'row-start-2',
+      'md:col-span-1',
+      'md:col-start-2',
+      'md:row-start-1',
+      'md:pt-[52px]'
+    );
+    expect(identity).not.toHaveClass('items-center');
   });
 });
 
@@ -707,9 +992,18 @@ describe('ProfilePageUI - multiline text whitespace preservation (#857)', () => 
       />
     );
 
-    const aboutHeading = screen.getByText('關於我');
-    const aboutParagraph = aboutHeading.nextElementSibling;
-    expect(aboutParagraph).toHaveClass('whitespace-pre-line', 'break-words');
+    const aboutHeading = screen.getByRole('heading', {
+      level: 2,
+      name: '關於我',
+    });
+    const aboutParagraph = screen.getByText(/第一段自我介紹/);
+    expect(aboutHeading.nextElementSibling).toContainElement(aboutParagraph);
+    expect(aboutParagraph).toHaveClass(
+      'whitespace-pre-line',
+      'break-words',
+      'text-text-secondary',
+      'leading-6'
+    );
     expect(aboutParagraph?.textContent).toBe(multilineAbout);
 
     const statementHeading = screen.getByText('給導生的話');
@@ -788,7 +1082,8 @@ describe('ProfilePageUI - mentor summary bar and feedback tabs (#736)', () => {
     const hashtagEl = within(aboutPanel).getByTestId('mentor-industry-hashtag');
     const aboutBody = within(aboutPanel).getByText('關於導師的介紹文字');
 
-    expect(aboutHeading).toHaveClass('mb-3', 'text-xl', 'font-bold');
+    expect(aboutHeading.tagName).toBe('H2');
+    expect(aboutHeading).toHaveClass('mb-5', 'md:text-xl', 'font-bold');
     expect(hashtagEl).toHaveTextContent('#設計及創意相關業');
     expect(hashtagEl).toHaveClass(
       'text-brand-700',
@@ -797,7 +1092,7 @@ describe('ProfilePageUI - mentor summary bar and feedback tabs (#736)', () => {
       'mb-3'
     );
     expect(aboutHeading.nextElementSibling).toBe(hashtagEl);
-    expect(hashtagEl.nextElementSibling).toBe(aboutBody);
+    expect(hashtagEl.nextElementSibling).toContainElement(aboutBody);
     expect(aboutPanel).not.toHaveTextContent('經驗');
     expect(within(aboutPanel).queryByText('產業')).not.toBeInTheDocument();
     expect(screen.getByText('可預約日期')).toBeInTheDocument();
@@ -805,7 +1100,9 @@ describe('ProfilePageUI - mentor summary bar and feedback tabs (#736)', () => {
     const feedbackTab = screen.getByRole('tab', { name: /評價\s*12/ });
     await user.click(feedbackTab);
 
-    expect(screen.getByText('12 則會談評價')).toBeInTheDocument();
+    expect(screen.getByTestId('mentor-feedback-summary')).toHaveTextContent(
+      /^8\.5\s*\/ 10$/
+    );
     expect(
       screen.getByText('分享了很具體的建議，也幫助我釐清下一步的方向。')
     ).toBeInTheDocument();
@@ -1147,8 +1444,8 @@ describe('ProfilePageUI - mentor summary bar and feedback tabs (#736)', () => {
     const feedbackSection = screen.getByTestId('mentor-feedback-section');
     expect(within(feedbackSection).getByText('9.2')).toBeInTheDocument();
     expect(
-      within(feedbackSection).getByText('12 則會談評價')
-    ).toBeInTheDocument();
+      within(feedbackSection).queryByText('12 則會談評價')
+    ).not.toBeInTheDocument();
     expect(
       within(feedbackSection).getByText('目前暫無法顯示評價內容，請稍後再試。')
     ).toBeInTheDocument();
@@ -1439,5 +1736,306 @@ describe('ProfilePageUI feature flags disabled behavior (#913)', () => {
     const nextMonth = new Date(2026, 8, 1);
     scheduleCalendarMock.lastProps?.onMonthChange?.(nextMonth);
     expect(onMonthChange).toHaveBeenCalledWith(nextMonth);
+  });
+});
+
+describe('ProfilePageUI - divider lines between profile blocks (#1009 Q8)', () => {
+  const blockOf = (name: string) =>
+    screen.getByRole('heading', { level: 2, name }).parentElement;
+
+  const workExperience = {
+    job: 'Senior Engineer',
+    company: 'XChange',
+    job_period_start: '2022',
+    job_period_end: '2025',
+    job_location: 'TWN',
+    industry: 'TECH',
+    is_primary: true,
+    description: '',
+  };
+  const education = {
+    school: '國立臺灣大學',
+    subject: '資訊工程學系',
+    education_period_start: '2014',
+    education_period_end: '2018',
+  };
+
+  it('puts a 1px background-border divider (36/32px, 28/28px on mobile) above every mentor block except the first', () => {
+    render(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({
+            is_mentor: true,
+            about: '你好',
+            have_topic: [{ subject_group: 'cv', subject: '履歷健檢' }],
+            have_skill: [{ subject_group: 'figma', subject: 'Figma' }],
+            workExperiences: [workExperience],
+            educations: [education],
+          }),
+          isIdentityResolved: true,
+        })}
+      />
+    );
+
+    expect(blockOf('關於我')).not.toHaveClass('border-t');
+    for (const name of ['服務與專長', '工作經驗', '教育經歷', '個人連結']) {
+      expect(blockOf(name)).toHaveClass(
+        'border-background-border',
+        'border-t',
+        'mt-7',
+        'pt-7',
+        'md:mt-9',
+        'md:pt-8'
+      );
+    }
+  });
+
+  it('leaves no dangling divider above 服務與專長 when the mentor has no 關於我 block', () => {
+    render(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({
+            is_mentor: true,
+            about: '',
+            industry: '',
+            industries: [],
+            have_topic: [{ subject_group: 'cv', subject: '履歷健檢' }],
+            workExperiences: [workExperience],
+          }),
+          isIdentityResolved: true,
+        })}
+      />
+    );
+
+    expect(screen.queryByText('關於我')).not.toBeInTheDocument();
+    expect(blockOf('服務與專長')).not.toHaveClass('border-t');
+    expect(blockOf('工作經驗')).toHaveClass('border-t');
+    expect(blockOf('個人連結')).toHaveClass('border-t');
+  });
+
+  it('hides 關於我 and leaves no dangling divider when the mentor about is whitespace-only', () => {
+    render(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({
+            is_mentor: true,
+            about: '  \n\t  ',
+            industry: '',
+            industries: [],
+            personal_statement: '歡迎帶著作品集來交流',
+            have_topic: [{ subject_group: 'cv', subject: '履歷健檢' }],
+          }),
+          isIdentityResolved: true,
+        })}
+      />
+    );
+
+    expect(screen.queryByText('關於我')).not.toBeInTheDocument();
+    const statementBlock = screen.getByText('給導生的話').parentElement;
+    expect(statementBlock).not.toHaveClass('mt-10');
+    expect(blockOf('服務與專長')).toHaveClass('border-t');
+    expect(blockOf('個人連結')).toHaveClass('border-t');
+  });
+
+  it('leaves no dangling divider above 服務與專長 when a whitespace-only mentor about is the only earlier content', () => {
+    render(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({
+            is_mentor: true,
+            about: '   ',
+            industry: '',
+            industries: [],
+            have_topic: [{ subject_group: 'cv', subject: '履歷健檢' }],
+          }),
+          isIdentityResolved: true,
+        })}
+      />
+    );
+
+    expect(screen.queryByText('關於我')).not.toBeInTheDocument();
+    expect(blockOf('服務與專長')).not.toHaveClass('border-t');
+  });
+
+  it('leaves no dangling divider above 工作經驗 or 個人連結 when every earlier mentor block is hidden', () => {
+    const { rerender } = render(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({
+            is_mentor: true,
+            about: '',
+            workExperiences: [workExperience],
+          }),
+          isIdentityResolved: true,
+        })}
+      />
+    );
+
+    expect(blockOf('工作經驗')).not.toHaveClass('border-t');
+    expect(blockOf('個人連結')).toHaveClass('border-t');
+
+    rerender(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({ is_mentor: true, about: '' }),
+          isIdentityResolved: true,
+        })}
+      />
+    );
+
+    expect(blockOf('個人連結')).not.toHaveClass('border-t');
+  });
+
+  it('keeps 給導生的話 as-is (no divider of its own, pending PM) while still counting it as a block before 服務與專長', () => {
+    const { rerender } = render(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({
+            is_mentor: true,
+            about: '',
+            personal_statement: '歡迎帶著作品集來交流',
+            have_topic: [{ subject_group: 'cv', subject: '履歷健檢' }],
+          }),
+          isIdentityResolved: true,
+        })}
+      />
+    );
+
+    const statementBlock = screen.getByText('給導生的話').parentElement;
+    expect(statementBlock).not.toHaveClass('border-t');
+    expect(statementBlock).not.toHaveClass('mt-10');
+    expect(blockOf('服務與專長')).toHaveClass('border-t');
+
+    rerender(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({
+            is_mentor: true,
+            about: '你好',
+            personal_statement: '歡迎帶著作品集來交流',
+          }),
+          isIdentityResolved: true,
+        })}
+      />
+    );
+
+    const statementAfterAbout = screen.getByText('給導生的話').parentElement;
+    expect(statementAfterAbout).toHaveClass('mt-10');
+    expect(statementAfterAbout).not.toHaveClass('border-t');
+    expect(blockOf('個人連結')).toHaveClass('border-t');
+  });
+
+  it('separates consecutive mentee blocks and drops the divider of a hidden first block', () => {
+    render(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({
+            is_mentor: false,
+            about: '',
+            industry: '',
+            want_skill: [{ subject_group: 'react', subject: 'React' }],
+            workExperiences: [workExperience],
+            educations: [education],
+          }),
+        })}
+      />
+    );
+
+    expect(screen.queryByText('關於我')).not.toBeInTheDocument();
+    expect(blockOf('交流偏好')).not.toHaveClass('border-t');
+    for (const name of ['工作經驗', '教育經歷', '個人連結']) {
+      expect(blockOf(name)).toHaveClass('border-background-border', 'border-t');
+    }
+  });
+});
+
+describe('ProfilePageUI - mentee default illustration avatar (#1009 Q9)', () => {
+  const avatarImg = () => screen.getByAltText('Avatar of Test Mentor');
+
+  it.each([
+    ['empty string', ''],
+    ['null', null],
+    ['undefined', undefined],
+    ['whitespace', '   '],
+  ])(
+    'shows the mentee default illustration when a mentee avatar is %s, ignoring the container photo fallback',
+    (_label, avatar) => {
+      render(
+        <ProfilePageUI
+          {...baseProps({
+            userData: buildUserData({
+              is_mentor: false,
+              avatar: avatar as string,
+            }),
+            avatarSrc: '/_next/static/media/default-avatar.png',
+          })}
+        />
+      );
+
+      expect(avatarImg()).toHaveAttribute('src', '/avatars/default_1.webp');
+    }
+  );
+
+  it('keeps a mentee’s own uploaded photo', () => {
+    const own = 'https://s3.amazonaws.com/bucket/files/7/avatar?v=3';
+    render(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({ is_mentor: false, avatar: own }),
+          avatarSrc: own,
+        })}
+      />
+    );
+
+    expect(avatarImg()).toHaveAttribute('src', own);
+  });
+
+  it('keeps a mentee’s chosen illustration (preset code or URL)', () => {
+    const { rerender } = render(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({ is_mentor: false, avatar: 'default_4' }),
+        })}
+      />
+    );
+    expect(avatarImg()).toHaveAttribute('src', '/avatars/default_4.webp');
+
+    rerender(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({
+            is_mentor: false,
+            avatar: '/avatars/default_6.webp',
+          }),
+        })}
+      />
+    );
+    expect(avatarImg()).toHaveAttribute('src', '/avatars/default_6.webp');
+  });
+
+  it('keeps the mentor real-photo rule: a mentor without an avatar uses the container photo fallback, not the mentee illustration', () => {
+    const fallback = '/_next/static/media/default-avatar.png';
+    const { rerender } = render(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({ is_mentor: true, avatar: '' }),
+          avatarSrc: fallback,
+          isIdentityResolved: true,
+        })}
+      />
+    );
+    expect(avatarImg()).toHaveAttribute('src', fallback);
+
+    const photo = 'https://s3.amazonaws.com/bucket/files/9/avatar?v=1';
+    rerender(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({ is_mentor: true, avatar: photo }),
+          avatarSrc: photo,
+          isIdentityResolved: true,
+        })}
+      />
+    );
+    expect(avatarImg()).toHaveAttribute('src', photo);
   });
 });
