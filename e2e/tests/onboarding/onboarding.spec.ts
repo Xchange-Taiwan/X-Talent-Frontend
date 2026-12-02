@@ -1,8 +1,12 @@
 import { expect, Page, test } from '@playwright/test';
 
-import { captureEvidence } from '../../helpers/evidence';
+import {
+  captureEvidence,
+  isEvidenceCaptureEnabled,
+} from '../../helpers/evidence';
 import { mockApiRoute } from '../../helpers/route';
 import { seedMockAuthSession } from '../../helpers/session';
+import { captureWelcomeCardAtRestBothViewports } from '../../helpers/welcomeCard';
 import {
   clickWizardNext,
   expectWizardStep,
@@ -333,28 +337,26 @@ test('complete the 4-step Mentee onboarding → saves default_1 avatar & two pos
     'false'
   );
 
-  await captureEvidence(page, 'mentee-onboarding-completed-card', {
-    fullPage: true,
-  });
-  await page.setViewportSize({ width: 390, height: 844 });
-  await captureEvidence(page, 'mentee-onboarding-completed-card-mobile', {
-    fullPage: true,
-  });
-  await page.getByRole('button', { name: '顯示學員小卡背面' }).click();
-  await expect(page.getByTestId('mentee-card-back')).toHaveAttribute(
-    'aria-hidden',
-    'false'
+  await expect(page.getByTestId('mentee-card-back')).toContainText(
+    'X-Talent Mentee'
   );
-  await expect(page.getByText('X-Talent Mentee')).toBeVisible();
-  await captureEvidence(page, 'mentee-onboarding-completed-card-back-mobile', {
-    fullPage: true,
-  });
-  await page.getByRole('button', { name: '顯示學員小卡背面' }).click();
-  await expect(page.getByTestId('mentee-card-front')).toHaveAttribute(
-    'aria-hidden',
-    'false'
+  // #1004 evidence: the completion page with the card at rest on its -1.5deg
+  // 2D tilt (motion kept), front and back at 1280 and 390, plus a 1:1 crop
+  // of the tilted name/tags. Flips the card and ends on the front face.
+  await captureWelcomeCardAtRestBothViewports(
+    page,
+    'mentee-onboarding-completed-card',
+    {
+      flip: page.getByRole('button', { name: '顯示學員小卡背面' }),
+      rotator: page.getByTestId('mentee-card-rotator'),
+      back: page.getByTestId('mentee-card-back'),
+      identity: page
+        .getByTestId('mentee-card-front')
+        .locator('h2')
+        .locator('../..'),
+    },
+    isEvidenceCaptureEnabled()
   );
-  await page.setViewportSize({ width: 1280, height: 720 });
 
   expect(capturedOnboardingPut?.['want_position']).toEqual([
     'frontend_engineer',

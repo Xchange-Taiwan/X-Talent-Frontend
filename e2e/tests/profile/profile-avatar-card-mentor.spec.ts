@@ -6,6 +6,10 @@ import {
 } from '../../helpers/evidence';
 import { mockApiRoute } from '../../helpers/route';
 import { seedMockAuthSession } from '../../helpers/session';
+import {
+  captureWelcomeCardAtRestBothViewports,
+  expectCardAtRest,
+} from '../../helpers/welcomeCard';
 
 // Use a synthetic user ID that does not exist on the dev backend so SSR
 // fetchUserByIdServer(/profile/card) returns null and falls back to the
@@ -280,41 +284,6 @@ async function expectRingHugsCard(flip: Locator): Promise<void> {
   );
   expect(visibleLayers).toHaveLength(1);
   expect(visibleLayers[0]).not.toMatch(/rgb\(255, 255, 255\)/);
-}
-
-interface CardPose {
-  transformStyle: string;
-  /** `2d:<deg>` for a plain 2D matrix, otherwise the raw computed value. */
-  pose: string;
-}
-
-/** Computed pose of the welcome card's rotating layer (#1004). */
-async function readCardPose(layer: Locator): Promise<CardPose> {
-  return layer.evaluate((node) => {
-    const style = getComputedStyle(node);
-    const match = /^matrix\(([^)]+)\)$/.exec(style.transform);
-    if (!match) {
-      return { transformStyle: style.transformStyle, pose: style.transform };
-    }
-    const [a, b, c, d, tx, ty] = match[1].split(',').map(Number);
-    const isIdentity =
-      a === 1 && b === 0 && c === 0 && d === 1 && tx === 0 && ty === 0;
-    const degrees = Math.round(((Math.atan2(b, a) * 180) / Math.PI) * 10) / 10;
-    return {
-      transformStyle: style.transformStyle,
-      pose: isIdentity ? 'none' : `2d:${degrees}`,
-    };
-  });
-}
-
-/**
- * #1004 blur fix (option B): once a flip has finished, the card rests on a
- * plain 2D rotation (a `matrix(`, never `matrix3d(`) in a flat context.
- */
-async function expectCardAtRest(layer: Locator, pose: string): Promise<void> {
-  await expect
-    .poll(() => readCardPose(layer), { timeout: 5_000 })
-    .toEqual({ transformStyle: 'flat', pose });
 }
 
 /** Records every aria-pressed value the welcome card goes through. */
@@ -712,21 +681,19 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
     const flip = page.getByRole('button', { name: '顯示學員小卡背面' });
     const front = page.getByTestId('mentee-card-front');
     const back = page.getByTestId('mentee-card-back');
-    await captureEvidence(page, 'mentee-card-front', { fullPage: true });
-    await flip.click();
-    await expect(back).toHaveAttribute('aria-hidden', 'false');
-    await captureEvidence(page, 'mentee-card-back', { fullPage: true });
-    await flip.click();
-    if (isEvidenceCaptureEnabled()) {
-      const originalViewport = page.viewportSize()!;
-      await page.setViewportSize({ width: 390, height: 844 });
-      await captureEvidence(page, 'mentee-card-front', { fullPage: true });
-      await flip.click();
-      await expect(back).toHaveAttribute('aria-hidden', 'false');
-      await captureEvidence(page, 'mentee-card-back', { fullPage: true });
-      await flip.click();
-      await page.setViewportSize(originalViewport);
-    }
+    // #1004 evidence: front and back at rest on the -1.5deg 2D tilt (motion
+    // kept) at 1280 and 390, plus a 1:1 crop of the tilted name/tags.
+    await captureWelcomeCardAtRestBothViewports(
+      page,
+      'mentee-card',
+      {
+        flip,
+        rotator: turningLayer,
+        back,
+        identity: front.locator('h2').locator('../..'),
+      },
+      isEvidenceCaptureEnabled()
+    );
 
     // Capture the normal focus indicator before switching to forced colors.
     await page.emulateMedia({
@@ -968,6 +935,28 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
     await expect(page).toHaveURL(`/profile/${seededMentorId}`, {
       timeout: 15_000,
     });
+
+    // #1004 evidence (last, on a fresh load so the slower evidence settling
+    // never overlaps the navigation checks above): D-2 completion page with
+    // the card at rest on its -1.5deg 2D tilt, front and back, 1280 and 390.
+    await page.goto('/profile/card');
+    await expect(
+      page.getByRole('heading', { name: 'Mentor 資料已建立完成' })
+    ).toBeVisible({ timeout: 15_000 });
+    await captureWelcomeCardAtRestBothViewports(
+      page,
+      'mentor-completion',
+      {
+        flip: flipCard,
+        rotator: page.getByTestId('mentor-card-rotator'),
+        back: page.getByTestId('mentor-card-back'),
+        identity: page
+          .getByTestId('mentor-card-front')
+          .locator('h2')
+          .locator('../..'),
+      },
+      isEvidenceCaptureEnabled()
+    );
   });
 
   test('Mentee 進入 ?mentor-onboarding=true → 透過 UI 補齊所有 Mentor 必填欄位後以 is_mentor=true 送出，並可於 /mentor-pool 搜尋', async ({

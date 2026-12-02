@@ -265,6 +265,60 @@ describe('WelcomeFlipCard motion (#1004)', () => {
     );
   });
 
+  it('lets a click during the intro take over: flips to the front once and the intro timer never re-flips', () => {
+    mockReducedMotion(false);
+    renderCard();
+    const flip = screen.getByTestId('mentor-welcome-flip-card');
+    const rotator = screen.getByTestId('mentor-card-rotator');
+    expect(flip).toHaveAttribute('aria-pressed', 'true');
+
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+    fireEvent.click(flip);
+    expect(flip).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByTestId('mentor-card-front')).toHaveAttribute(
+      'aria-hidden',
+      'false'
+    );
+    expect(rotator.className).toContain('[transform-style:preserve-3d]');
+
+    act(() => {
+      vi.advanceTimersByTime(
+        WELCOME_CARD_INTRO_DELAY_MS + WELCOME_CARD_FLIP_DURATION_MS + 100
+      );
+    });
+    expect(flip).toHaveAttribute('aria-pressed', 'false');
+    expect(rotator.className).not.toContain('preserve-3d');
+    expect(rotator.className).toContain(
+      'motion-safe:[transform:rotate(-1.5deg)_translateY(0px)]'
+    );
+  });
+
+  it('keeps 編輯資料 disabled and out of the tab order while the intro shows the back face', () => {
+    mockReducedMotion(false);
+    const onEditProfile = vi.fn();
+    renderCard({ onEditProfile });
+    const edit = screen.getByRole('button', {
+      name: '編輯資料',
+      hidden: true,
+    });
+    expect(edit).toBeDisabled();
+    expect(edit).toHaveAttribute('tabIndex', '-1');
+    fireEvent.click(edit);
+    expect(onEditProfile).not.toHaveBeenCalled();
+
+    act(() => {
+      vi.advanceTimersByTime(
+        WELCOME_CARD_INTRO_DELAY_MS + WELCOME_CARD_FLIP_DURATION_MS + 100
+      );
+    });
+    expect(edit).toBeEnabled();
+    expect(edit).toHaveAttribute('tabIndex', '0');
+    fireEvent.click(edit);
+    expect(onEditProfile).toHaveBeenCalledTimes(1);
+  });
+
   it('reverses when clicked again mid-flip and still settles back to 2D', () => {
     mockReducedMotion(false);
     renderCard({ playIntro: false });
