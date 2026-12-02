@@ -2,7 +2,7 @@ import { Slot } from '@radix-ui/react-slot';
 import { cva, type VariantProps } from 'class-variance-authority';
 import * as React from 'react';
 
-import { FOCUS_RING_CLASSES } from '@/lib/ui/focusRing';
+import { FOCUS_RING_NO_OFFSET_CLASSES } from '@/lib/ui/focusRing';
 import {
   HOVER_DESTRUCTIVE_CTA_CLASSES,
   HOVER_GHOST_CLASSES,
@@ -25,9 +25,7 @@ export const PRIMARY_DISABLED_BG_CLASS =
  * - dark teal `#1A7A7A` (brand-700) fill, white 14px Regular text;
  * - hover brand-800, pressed brand-900 (Design Hub `--ds-brand-hover` /
  *   `--ds-brand-active`);
- * - keyboard focus: ONE 2px `ring` (brand-500) ring straight outside the
- *   button, no white offset band, so it never reads as a double ring and the
- *   lighter teal stands out against both the dark fill and white pages;
+ * - keyboard focus: the shared single no-offset ring (see `buttonVariants`);
  * - disabled: pale teal fill with white text at full opacity (Design Hub),
  *   except while busy (`loading` → `aria-busy`), where the dark fill and
  *   white text stay (even over a caller's own disabled colours) so a
@@ -38,14 +36,22 @@ const PRIMARY_BUTTON_CLASSES = cn(
   'bg-brand-700 text-text-white font-normal',
   HOVER_PRIMARY_CTA_CLASSES,
   'active:bg-brand-900',
-  'focus-visible:ring-offset-0',
   'disabled:opacity-100',
   PRIMARY_DISABLED_BG_CLASS,
   'aria-busy:disabled:bg-brand-700 aria-busy:disabled:text-text-white'
 );
 
+/**
+ * Keyboard focus of EVERY variant (#1010 visual gate): one 2px `ring`
+ * (brand-500) ring straight outside the button, no white offset band, so it
+ * never reads as a double ring. The ring sits outside the button, so it shows
+ * against the page, not the fill: dark teal (primary), red (destructive),
+ * white / grey (outline, secondary) and transparent (ghost, link) all keep it
+ * visible. A caller that fills a button with brand-500 itself (e.g. selected
+ * calendar days) must darken the ring (`focus-visible:ring-brand-700`).
+ */
 const buttonVariants = cva(
-  `inline-flex items-center justify-center text-sm font-medium ring-offset-background-white transition-colors ${FOCUS_RING_CLASSES} disabled:pointer-events-none disabled:opacity-50`,
+  `inline-flex items-center justify-center text-sm font-medium transition-colors ${FOCUS_RING_NO_OFFSET_CLASSES} disabled:pointer-events-none disabled:opacity-50`,
   {
     variants: {
       variant: {

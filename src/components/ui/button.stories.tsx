@@ -232,3 +232,50 @@ export const PrimaryFocusOnGreySurface: Story = {
     </div>
   ),
 };
+
+/**
+ * 每個變體的鍵盤焦點（#1010 視覺閘門）：一圈 2px 的 ring（brand-500）直接貼在按鈕外，
+ * 沒有白色 offset 雙圈。上排是靜態示意（同樣的 class），下排在 Storybook 裡按 Tab 看真正的焦點框；
+ * 灰底那一排確認焦點框在 background-bottom 上也看得到。
+ */
+export const VariantFocusRings: Story = {
+  render: () => {
+    const variants = [
+      ['default', '主要'],
+      ['outline', '外框'],
+      ['secondary', '次要'],
+      ['ghost', 'Ghost'],
+      ['destructive', '刪除'],
+      ['link', '連結'],
+    ] as const;
+    return (
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-wrap items-center gap-4">
+          {variants.map(([variant, label]) => (
+            <Button
+              key={variant}
+              variant={variant}
+              className="ring-ring ring-2 ring-offset-0"
+            >
+              {label}（焦點示意）
+            </Button>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-4">
+          {variants.map(([variant, label]) => (
+            <Button key={variant} variant={variant}>
+              {label}
+            </Button>
+          ))}
+        </div>
+        <div className="bg-background-bottom flex flex-wrap items-center gap-4 rounded-2xl p-4">
+          {variants.map(([variant, label]) => (
+            <Button key={variant} variant={variant}>
+              {label}（灰底）
+            </Button>
+          ))}
+        </div>
+      </div>
+    );
+  },
+};

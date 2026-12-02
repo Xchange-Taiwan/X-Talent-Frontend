@@ -157,13 +157,41 @@ describe('sizes (#1010)', () => {
 });
 
 describe('other variants keep their own colours (#1010)', () => {
-  test('non-primary variants keep the regular weight and offset focus ring', () => {
+  test('non-primary variants keep the regular weight', () => {
     render(<Button variant="outline">外框</Button>);
     const button = screen.getByRole('button', { name: '外框' });
 
-    expect(button).toHaveClass('font-medium', 'focus-visible:ring-offset-2');
+    expect(button).toHaveClass('font-medium');
     expect(button).not.toHaveClass('bg-brand-700', 'text-text-white');
   });
+
+  // Visual gate (#1010): no white-offset double ring on any variant. The
+  // ring sits right outside the button; none of these fills is ring-coloured.
+  test.each([
+    'default',
+    'destructive',
+    'outline',
+    'secondary',
+    'ghost',
+    'link',
+  ] as const)(
+    '%s variant: one 2px ring-ring ring with no offset',
+    (variant) => {
+      render(<Button variant={variant}>焦點</Button>);
+      const button = screen.getByRole('button', { name: '焦點' });
+
+      expect(button).toHaveClass(
+        'focus-visible:ring-2',
+        'focus-visible:ring-ring',
+        'focus-visible:ring-offset-0',
+        'focus-visible:outline-none'
+      );
+      expect(button).not.toHaveClass(
+        'focus-visible:ring-offset-2',
+        'ring-offset-background-white'
+      );
+    }
+  );
 
   test('all variants share the 16px default radius', () => {
     render(

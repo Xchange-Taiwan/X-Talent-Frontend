@@ -339,6 +339,11 @@ function CalendarDayButton({
           'group-data-[focused=true]/day:border-ring',
           'group-data-[focused=true]/day:ring-2',
           'group-data-[focused=true]/day:ring-ring',
+          // The shared Button ring has no offset (#1010), so on a brand-500
+          // filled day it would merge into the fill; ring those in brand-700.
+          'data-[selected-single=true]:focus-visible:ring-brand-700',
+          'data-[range-start=true]:focus-visible:ring-brand-700',
+          'data-[range-end=true]:focus-visible:ring-brand-700',
 
           '[&>span]:text-xs',
           '[&>span]:opacity-70',
