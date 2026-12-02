@@ -33,7 +33,6 @@ function Harness({
       form={form}
       steps={steps}
       greeting={greeting}
-      eyebrow="建立導師資料"
       isSubmitting={false}
       controller={{
         handleNext: vi.fn().mockResolvedValue(undefined),

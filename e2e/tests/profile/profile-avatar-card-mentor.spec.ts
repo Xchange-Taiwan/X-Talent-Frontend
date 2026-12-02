@@ -6,6 +6,11 @@ import {
 } from '../../helpers/evidence';
 import { mockApiRoute } from '../../helpers/route';
 import { seedMockAuthSession } from '../../helpers/session';
+import {
+  clickWizardPrev,
+  expectCardTopBelowHeader,
+  scrollToBottom,
+} from '../../helpers/wizard';
 
 // Use a synthetic user ID that does not exist on the dev backend so SSR
 // fetchUserByIdServer(/profile/card) returns null and falls back to the
@@ -1191,7 +1196,8 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
       `/profile/${USER_ID}/edit?mentor-onboarding=true`,
       { timeout: 20_000 }
     );
-    await expect(page.getByText('建立導師資料')).toBeVisible();
+    // The 「建立導師資料」 eyebrow was removed (#1005, Jack 12/01).
+    await expect(page.getByText('建立導師資料')).toHaveCount(0);
     await expectWizardStep(page, '身分資料');
     await expect(headerBecomeMentor).toHaveAttribute('aria-current', 'page');
     await captureEvidence(page, 'become-mentor-wizard-step1');
@@ -1216,5 +1222,180 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
     await captureEvidence(page, 'become-mentor-d1-edit-mobile', {
       fullPage: true,
     });
+  });
+});
+
+/**
+ * Opens the first-time mentor wizard (#992) with existing mentor data
+ * (services, skills, one work experience, one education) so every step can
+ * be left without filling it in again.
+ */
+async function openMentorWizardWithData(page: Page): Promise<void> {
+  const avatarUrl = `${S3_BUCKET_URL}/${S3_OBJECT_KEY}`;
+  await seedProfileUser(page, false, avatarUrl);
+  await mockDropdowns(page);
+  await page.route(
+    (url) => url.origin === S3_BUCKET_URL,
+    (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'image/png',
+        body: TINY_PNG_BUFFER,
+      })
+  );
+  // Existing mentor data (services, skills, work, education) so every
+  // step can be left without filling it in again.
+  await page.route(
+    new RegExp(`/v1/mentors/${USER_ID}/zh_TW/profile`),
+    (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(
+          makeProfile({
+            isMentor: false,
+            avatar: avatarUrl,
+            about: '我擁有豐富的前端與職涯輔導經驗',
+            includeMentorFields: true,
+          })
+        ),
+      })
+  );
+
+  await page.goto(`/profile/${USER_ID}/edit?mentor-onboarding=true`);
+  await expectWizardStep(page, '身分資料');
+}
+
+/** From 身分資料, walks 下一步 to 工作經驗 (step 4). */
+async function walkMentorWizardToWork(page: Page): Promise<void> {
+  await page
+    .getByPlaceholder('https://www.linkedin.com/in/yourname')
+    .fill('https://www.linkedin.com/in/test-mentee');
+  await clickWizardNext(page);
+  await expectWizardStep(page, '基本資料');
+  await page.getByRole('checkbox', { name: /我已閱讀並同意導師規範/ }).click();
+  await clickWizardNext(page);
+  await expectWizardStep(page, '服務與專長');
+  await clickWizardNext(page);
+  await expectWizardStep(page, '工作經驗');
+}
+
+test.describe('Mentor onboarding wizard scroll (#1003)', () => {
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 1280, height: 720 },
+  ]) {
+    test(`${viewport.width}px: after 下一步 / 上一步 the card top and progress bar sit below the fixed header and the step title has focus`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await openMentorWizardWithData(page);
+
+      // Step 1 → 2
+      await page
+        .getByPlaceholder('https://www.linkedin.com/in/yourname')
+        .fill('https://www.linkedin.com/in/test-mentee');
+      await scrollToBottom(page);
+      await clickWizardNext(page);
+      await expectCardTopBelowHeader(page, '基本資料');
+
+      // Step 2 → 3
+      await page
+        .getByRole('checkbox', { name: /我已閱讀並同意導師規範/ })
+        .click();
+      await scrollToBottom(page);
+      await clickWizardNext(page);
+      await expectCardTopBelowHeader(page, '服務與專長');
+
+      // Step 3 → 4
+      await scrollToBottom(page);
+      await clickWizardNext(page);
+      await expectCardTopBelowHeader(page, '工作經驗');
+      await captureEvidence(
+        page,
+        `mentor-wizard-scroll-work-${viewport.width}`
+      );
+
+      // Step 4 → 5
+      await scrollToBottom(page);
+      await clickWizardNext(page);
+      await expectCardTopBelowHeader(page, '教育經歷');
+
+      // Step 5 → 6 (last step: the primary action becomes 完成建立)
+      await scrollToBottom(page);
+      await clickWizardNext(page);
+      await expectCardTopBelowHeader(page, '個人連結');
+      await expect(
+        page.getByRole('button', { name: '完成建立', exact: true })
+      ).toBeVisible();
+      await captureEvidence(
+        page,
+        `mentor-wizard-scroll-links-${viewport.width}`
+      );
+
+      // 上一步 from the bottom: 6 → 5 → 4 → 3
+      await scrollToBottom(page);
+      await clickWizardPrev(page);
+      await expectCardTopBelowHeader(page, '教育經歷');
+      await scrollToBottom(page);
+      await clickWizardPrev(page);
+      await expectCardTopBelowHeader(page, '工作經驗');
+      await scrollToBottom(page);
+      await clickWizardPrev(page);
+      await expectCardTopBelowHeader(page, '服務與專長');
+      await captureEvidence(
+        page,
+        `mentor-wizard-scroll-prev-${viewport.width}`
+      );
+    });
+  }
+
+  // #1005 QA: the 工作經驗 wrapper with two entries is taller than a phone
+  // screen. A failed 下一步 must reveal the empty 2nd entry's own field
+  // (label + input + error) below the header, not the wrapper top, which
+  // would leave the focused input off-screen.
+  test("390px: a failed 下一步 with an empty 2nd work experience reveals that entry's 職稱 field below the header", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openMentorWizardWithData(page);
+    await walkMentorWizardToWork(page);
+
+    await page.getByRole('button', { name: '新增工作經驗' }).click();
+    const jobInputs = page.getByRole('textbox', { name: '職稱' });
+    await expect(jobInputs).toHaveCount(2);
+
+    await scrollToBottom(page);
+    await clickWizardNext(page);
+
+    const secondJob = jobInputs.nth(1);
+    await expect(secondJob).toHaveAttribute('aria-invalid', 'true');
+    await expect(secondJob).toBeFocused();
+    await expectWizardStep(page, '工作經驗');
+
+    // Let the smooth scroll settle, then measure the field block.
+    await page.waitForTimeout(1200);
+    const m = await secondJob.evaluate((input) => {
+      const item = input.closest('[data-form-item]') ?? input;
+      const rect = item.getBoundingClientRect();
+      const wrapper = document
+        .getElementById('work_experiences')
+        ?.getBoundingClientRect();
+      return {
+        headerBottom:
+          document.querySelector('header')?.getBoundingClientRect().bottom ?? 0,
+        itemTop: rect.top,
+        itemBottom: rect.bottom,
+        wrapperHeight: wrapper?.height ?? 0,
+        viewportHeight: window.innerHeight,
+      };
+    });
+    // The scenario: the wrapper is taller than the viewport.
+    expect(m.wrapperHeight).toBeGreaterThan(m.viewportHeight);
+    // The whole 職稱 block is visible, 16px below the header.
+    expect(m.itemTop - m.headerBottom).toBeGreaterThanOrEqual(16 - 1);
+    expect(m.itemTop - m.headerBottom).toBeLessThanOrEqual(32);
+    expect(m.itemBottom).toBeLessThanOrEqual(m.viewportHeight);
+    await captureEvidence(page, 'mentor-wizard-second-work-error-390');
   });
 });

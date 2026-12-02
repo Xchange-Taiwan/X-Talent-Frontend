@@ -72,7 +72,7 @@ const completeMentorValues: ProfileFormValues = {
   avatar: 'https://example.com/real-photo.jpg',
   agreed_guidelines: true,
   location: 'TWN',
-  years_of_experience: 'THREE_TO_FIVE_YEARS',
+  years_of_experience: 'THREE_TO_FIVE',
   industry: 'software',
   about: '十年前端經驗，想協助轉職工程師。',
   have_topic: ['resume_review'],

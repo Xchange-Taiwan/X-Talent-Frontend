@@ -45,7 +45,7 @@ export function Header(): JSX.Element {
   return (
     <AuthHintProvider identity={identity}>
       <header className="bg-light fixed inset-x-0 top-[var(--banner-height,0px)] z-50 px-5">
-        <div className="flex h-[70px] items-center justify-between">
+        <div className="flex h-[var(--header-height)] items-center justify-between">
           {/* Left: Logo + Nav */}
           <div className="flex items-center gap-10">
             <Link
