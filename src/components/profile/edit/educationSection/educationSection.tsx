@@ -34,6 +34,7 @@ import {
   YEAR_OPTIONS,
 } from '@/hooks/user/profile/useRepeatablePeriodSection';
 import { hasExactMatch, searchSchools } from '@/lib/profile/searchSchools';
+import { INVALID_BORDER_CLASSES } from '@/lib/ui/invalidStyles';
 import { cn } from '@/lib/utils';
 import type { ProfileFormValues } from '@/schemas/profileSchema';
 
@@ -82,7 +83,10 @@ export function SchoolComboboxField({
               variant="outline"
               role="combobox"
               aria-expanded={open}
-              className="w-full justify-between font-normal focus-visible:ring-offset-0"
+              className={cn(
+                'w-full justify-between font-normal focus-visible:ring-offset-0',
+                INVALID_BORDER_CLASSES
+              )}
             >
               <span className={cn(!field.value && 'text-text-tertiary')}>
                 {field.value || '請選擇學校'}

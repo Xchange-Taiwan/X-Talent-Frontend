@@ -268,5 +268,57 @@ describe('scrollBelowHeader (#1003)', () => {
       expect(revealBelowHeader(null)).toBe(false);
       expect(window.scrollTo).not.toHaveBeenCalled();
     });
+
+    describe('preferContainer (jump back to a step, #1003)', () => {
+      it('scrolls the container top below the header when the element still fits fully in the viewport', () => {
+        // Container at -100 -> 86: shift 186, element 300..400 -> 114..214.
+        const scrolled = revealBelowHeader(elementAt(300), {
+          force: true,
+          preferContainer: elementAt(-100),
+        });
+        expect(scrolled).toBe(true);
+        expect(window.scrollTo).toHaveBeenCalledWith({
+          top: 1000 - 100 - 86,
+          behavior: 'smooth',
+        });
+      });
+
+      it('reveals the element itself when the container position would cut it off', () => {
+        // Container at -500 -> shift 586, element 300..400 -> 886..986 (> 800).
+        revealBelowHeader(elementAt(300), {
+          force: true,
+          preferContainer: elementAt(-500),
+        });
+        expect(window.scrollTo).toHaveBeenCalledWith({
+          top: 1000 + 300 - 86,
+          behavior: 'smooth',
+        });
+      });
+
+      it('accounts for the clamp at the page top when checking the fit', () => {
+        // scrollY 1000, container at -1200: the page can only scroll to 0
+        // (shift -1000), which pushes the element 300..400 to 1300..1400.
+        revealBelowHeader(elementAt(300), {
+          force: true,
+          preferContainer: elementAt(-1200),
+        });
+        expect(window.scrollTo).toHaveBeenCalledWith({
+          top: 1000 + 300 - 86,
+          behavior: 'smooth',
+        });
+      });
+
+      it('jumps instantly to the container when the user prefers reduced motion', () => {
+        mockReducedMotion(true);
+        revealBelowHeader(elementAt(300), {
+          force: true,
+          preferContainer: elementAt(-100),
+        });
+        expect(window.scrollTo).toHaveBeenCalledWith({
+          top: 1000 - 100 - 86,
+          behavior: 'auto',
+        });
+      });
+    });
   });
 });

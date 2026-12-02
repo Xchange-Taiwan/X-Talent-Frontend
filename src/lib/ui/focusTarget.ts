@@ -30,3 +30,29 @@ export function findFieldFocusTarget(wrapper: HTMLElement): HTMLElement | null {
     ) ?? wrapper.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)
   );
 }
+
+/**
+ * Marks a form field's own block (label + control + error message): set by
+ * FormItem (`src/components/ui/form.tsx`).
+ */
+export const FORM_ITEM_ATTRIBUTE = 'data-form-item';
+
+/**
+ * The part of a field wrapper to scroll into view after focusing `target`
+ * (#1005):
+ * - a wrapper holding several fields (work experiences, links): the focused
+ *   control's own FormItem, so a wrapper taller than the viewport does not
+ *   scroll to its top and leave the field off-screen;
+ * - a wrapper holding one field (a Section with its title) or a control
+ *   outside any FormItem (e.g. the avatar button): the whole wrapper, so the
+ *   title above the control stays in view.
+ */
+export function findFieldRevealTarget(
+  wrapper: HTMLElement,
+  target: Element | null
+): HTMLElement {
+  const selector = `[${FORM_ITEM_ATTRIBUTE}]`;
+  if (wrapper.querySelectorAll(selector).length < 2) return wrapper;
+  const item = target?.closest<HTMLElement>(selector);
+  return item && wrapper.contains(item) ? item : wrapper;
+}

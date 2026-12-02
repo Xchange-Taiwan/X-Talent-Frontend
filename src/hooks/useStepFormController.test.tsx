@@ -91,19 +91,45 @@ function setupViewport({ bannerHeight }: { bannerHeight?: number } = {}) {
   return scrollTo;
 }
 
-/** Mocks getBoundingClientRect: `top` by element id or data-testid (60px tall). */
-function mockRects(tops: Record<string, number>) {
+type MockRect = number | { top: number; height: number };
+
+/** The mockRects key of one element: its id, data-testid, or `item:<input name>` for a FormItem. */
+function rectKeys(element: Element): string[] {
+  const keys: string[] = [];
+  if (element.id) keys.push(element.id);
+  const testId = (element as HTMLElement).dataset?.testid;
+  if (testId) keys.push(testId);
+  if (element.hasAttribute('data-form-item')) {
+    const name = element.querySelector('input[name]')?.getAttribute('name');
+    if (name) keys.push(`item:${name}`);
+  }
+  return keys;
+}
+
+/**
+ * Mocks getBoundingClientRect by element id, data-testid or `item:<name>`
+ * (the FormItem holding that input). A value is a top (60px tall) or
+ * { top, height }. An unmapped element takes the rect of its closest mapped
+ * ancestor (a FormItem inside a wrapper sits where the wrapper is), else 0.
+ */
+function mockRects(rects: Record<string, MockRect>) {
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
     function (this: Element) {
-      const testId = (this as HTMLElement).dataset?.testid;
-      const top = tops[this.id] ?? (testId ? tops[testId] : undefined) ?? 0;
+      const mappedAncestor = (node: Element | null): MockRect | undefined => {
+        if (!node) return undefined;
+        const key = rectKeys(node).find((k) => k in rects);
+        return key ? rects[key] : mappedAncestor(node.parentElement);
+      };
+      const value = mappedAncestor(this);
+      const { top, height } =
+        typeof value === 'object' ? value : { top: value ?? 0, height: 60 };
       return {
         top,
-        bottom: top + 60,
+        bottom: top + height,
         left: 0,
         right: 0,
         width: 0,
-        height: 60,
+        height,
         x: 0,
         y: top,
         toJSON: () => ({}),
@@ -151,6 +177,96 @@ describe('useStepFormController: failed 下一步 (#1005)', () => {
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
 
     await waitFor(() => expect(screen.getByRole('combobox')).toHaveFocus());
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it('keeps a single-field wrapper whole: scrolls to the wrapper top (its title), not to the field inside it', async () => {
+    // e.g. a Section with the 「姓名」 title above one input.
+    mockRects({ name: -300, 'item:name': -260 });
+    render(<Harness defaults={{ name: '', years: 'ONE' }} />);
+
+    fireEvent.click(screen.getByRole('button', { name: '下一步' }));
+
+    await waitFor(() => expect(screen.getByRole('textbox')).toHaveFocus());
+    expect(scrollTo).toHaveBeenLastCalledWith(
+      expect.objectContaining({ top: 1200 - 300 - 86 })
+    );
+  });
+});
+
+// A step-level wrapper holding several fields (work experiences, links) can
+// be taller than the viewport. The reveal targets the invalid field's own
+// FormItem (label + control + message), not the wrapper top (#1005 QA).
+const workSchema = z.object({
+  work_experiences: z.array(z.object({ job: z.string().min(1, '請輸入職稱') })),
+});
+type WorkValues = z.infer<typeof workSchema>;
+
+const WORK_STEPS: readonly StepDefinition<WorkValues>[] = [
+  { id: 'work', title: '工作經驗', fields: ['work_experiences'] },
+  { id: 'done', title: '完成', fields: [] },
+];
+
+function WorkHarness() {
+  const form = useForm<WorkValues>({
+    resolver: zodResolver(workSchema),
+    defaultValues: { work_experiences: [{ job: '工程師' }, { job: '' }] },
+  });
+  const controller = useStepFormController({
+    form,
+    steps: WORK_STEPS,
+    isSaving: false,
+    onSubmit: vi.fn(),
+  });
+  return (
+    <Form {...form}>
+      <form>
+        <div id="work_experiences">
+          <p>工作經驗</p>
+          <TextField control={form.control} name="work_experiences.0.job" />
+          <TextField control={form.control} name="work_experiences.1.job" />
+        </div>
+        <button type="button" onClick={() => void controller.handleNext()}>
+          下一步
+        </button>
+      </form>
+    </Form>
+  );
+}
+
+describe('useStepFormController: failed 下一步 in a wrapper taller than the viewport (#1005)', () => {
+  const scrollTo = setupViewport();
+
+  it('scrolls the invalid field item below the header, not the wrapper top (which would leave the field off-screen)', async () => {
+    // Wrapper top visible, bottom cut off; the 2nd entry's field is below
+    // the fold. Revealing the wrapper top would scroll only 14px.
+    mockRects({
+      work_experiences: { top: 100, height: 1500 },
+      'item:work_experiences.1.job': { top: 1000, height: 90 },
+    });
+    render(<WorkHarness />);
+
+    fireEvent.click(screen.getByRole('button', { name: '下一步' }));
+
+    const inputs = screen.getAllByRole('textbox');
+    await waitFor(() => expect(inputs[1]).toHaveFocus());
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(scrollTo).toHaveBeenLastCalledWith(
+      expect.objectContaining({ top: 1200 + 1000 - 86 })
+    );
+  });
+
+  it('does not scroll when the invalid field item is fully visible, even if the wrapper top is under the header', async () => {
+    mockRects({
+      work_experiences: { top: -500, height: 1500 },
+      'item:work_experiences.1.job': { top: 400, height: 90 },
+    });
+    render(<WorkHarness />);
+
+    fireEvent.click(screen.getByRole('button', { name: '下一步' }));
+
+    const inputs = screen.getAllByRole('textbox');
+    await waitFor(() => expect(inputs[1]).toHaveFocus());
     expect(scrollTo).not.toHaveBeenCalled();
   });
 });
@@ -233,10 +349,39 @@ describe('useStepFormController: 完成建立 jumps back to an invalid step (#10
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  it('scrolls the stepper card top below the header instead when the field still fits fully in the viewport (step title and progress stay visible)', async () => {
+    // Card at -100: putting it at 126 shifts the page by 226, so the field
+    // (300..360) lands at 526..586, inside the 800px viewport.
+    mockRects({ years: 300, 'step-form-card': -100 });
+    render(<JumpBackHarness onSubmit={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole('button', { name: '完成建立' }));
+
+    const trigger = await screen.findByRole('combobox');
+    await waitFor(() => expect(trigger).toHaveFocus());
+    expect(scrollTo).toHaveBeenLastCalledWith(
+      expect.objectContaining({ top: 1200 - 100 - (70 + 40 + 16) })
+    );
+  });
+
+  it('reveals the field itself when the card top position would push the field out of the viewport', async () => {
+    // Card at -400: shifting by 526 would put the field at 826..886 (> 800).
+    mockRects({ years: 300, 'step-form-card': -400 });
+    render(<JumpBackHarness onSubmit={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole('button', { name: '完成建立' }));
+
+    const trigger = await screen.findByRole('combobox');
+    await waitFor(() => expect(trigger).toHaveFocus());
+    expect(scrollTo).toHaveBeenLastCalledWith(
+      expect.objectContaining({ top: 1200 + 300 - (70 + 40 + 16) })
+    );
+  });
+
   it('lands the field exactly header + banner + 16px down even while the step content still has its slide-in transform', async () => {
     // Mid-animation the content is translated +8px, so the field renders at
     // 308 but settles at 300; the reveal must use the settled position.
-    mockRects({ years: 308 });
+    mockRects({ years: 308, 'step-form-card': -400 });
     mockStepContentTransform('matrix(1, 0, 0, 1, 0, 8)');
     render(<JumpBackHarness onSubmit={vi.fn()} />);
 
@@ -246,6 +391,70 @@ describe('useStepFormController: 完成建立 jumps back to an invalid step (#10
     expect(scrollTo).toHaveBeenLastCalledWith(
       expect.objectContaining({ top: 1200 + 300 - (70 + 40 + 16) })
     );
+  });
+});
+
+/** Renders its children only after a delay, like a lazily loaded section. */
+function Deferred({ children }: { children: React.ReactNode }) {
+  const [ready, setReady] = React.useState(false);
+  React.useEffect(() => {
+    const timer = setTimeout(() => setReady(true), 120);
+    return () => clearTimeout(timer);
+  }, []);
+  return ready ? <>{children}</> : <div>loading</div>;
+}
+
+function LazyJumpBackHarness() {
+  const form = useForm<Values>({
+    resolver: zodResolver(schema),
+    defaultValues: { name: 'Jack', years: '' },
+  });
+  const controller = useStepFormController({
+    form,
+    steps: JUMP_STEPS,
+    initialIndex: 1,
+    isSaving: false,
+    onSubmit: vi.fn(),
+  });
+  const { currentStep } = controller.stepper;
+  return (
+    <StepForm
+      form={form}
+      controller={controller}
+      steps={JUMP_STEPS}
+      isSubmitting={false}
+    >
+      {currentStep.id === 'career' ? (
+        <div id="years">
+          <Deferred>
+            <SelectField
+              form={form}
+              name="years"
+              placeholder="請選擇年資"
+              options={[{ value: 'ONE', label: '1 年以下' }]}
+            />
+          </Deferred>
+        </div>
+      ) : (
+        <div id="name">
+          <TextField control={form.control} name="name" />
+        </div>
+      )}
+    </StepForm>
+  );
+}
+
+describe('useStepFormController: jump back to a lazily mounted step (#1005)', () => {
+  setupViewport();
+
+  it('waits for the field to mount before focusing it (a lazy section is still loading on the first frame)', async () => {
+    render(<LazyJumpBackHarness />);
+
+    fireEvent.click(screen.getByRole('button', { name: '完成建立' }));
+
+    const trigger = await screen.findByRole('combobox');
+    await waitFor(() => expect(trigger).toHaveFocus());
+    expect(trigger).toHaveAttribute('aria-invalid', 'true');
   });
 });
 
@@ -320,7 +529,7 @@ describe('useStepFormController: jump back to nested / array fields (#1005)', ()
   const scrollTo = setupViewport({ bannerHeight: 40 });
 
   it('nested object (links.linkedin): shows the child error, marks and focuses the child input, scrolls to the wrapper', async () => {
-    mockRects({ links: 250 });
+    mockRects({ links: 250, 'step-form-card': -400 });
     render(
       <NestedHarness
         defaults={{
@@ -344,7 +553,7 @@ describe('useStepFormController: jump back to nested / array fields (#1005)', ()
   });
 
   it('array of objects (work_experiences[0].job): shows the child error, marks and focuses the child input, scrolls to the wrapper', async () => {
-    mockRects({ work_experiences: 420 });
+    mockRects({ work_experiences: 420, 'step-form-card': -400 });
     render(
       <NestedHarness
         defaults={{

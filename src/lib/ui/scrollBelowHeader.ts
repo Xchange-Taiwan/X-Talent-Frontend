@@ -118,6 +118,12 @@ function parseTranslateY(transform: string): number {
 export const STEP_CONTENT_ATTRIBUTE = 'data-step-content';
 
 /**
+ * Attribute that marks a multi-step form's card (StepFormShell), whose top
+ * holds the progress bar and step title.
+ */
+export const STEP_FORM_CARD_ATTRIBUTE = 'data-step-form-card';
+
+/**
  * Vertical translation still applied to `element` by the enter animation of
  * the step content it sits in: the translateY of the element and its
  * ancestors up to and including the closest `[data-step-content]`.
@@ -153,27 +159,53 @@ export function getAncestorTranslateY(element: Element): number {
  * Smooth unless the user prefers reduced motion. Returns whether it scrolled.
  * With `wholeElement`, an element whose bottom is cut off also scrolls;
  * with `force`, it scrolls even when the element is already visible.
+ * With `preferContainer` (e.g. the stepper card after jumping back to a
+ * step), a needed scroll puts the container's top below the header instead
+ * when the whole element still fits in the viewport from there, so the step
+ * title and progress stay in view (#1003).
  */
 export function revealBelowHeader(
   element: Element | null | undefined,
   {
     wholeElement = false,
     force = false,
-  }: { wholeElement?: boolean; force?: boolean } = {}
+    preferContainer,
+  }: {
+    wholeElement?: boolean;
+    force?: boolean;
+    preferContainer?: Element | null;
+  } = {}
 ): boolean {
   if (!element || typeof window === 'undefined') return false;
   const rect = element.getBoundingClientRect();
   const translateY = getAncestorTranslateY(element);
-  const top = computeScrollTop({
-    elementTop: rect.top - translateY,
-    elementBottom: wholeElement ? rect.bottom - translateY : undefined,
+  const elementTop = rect.top - translateY;
+  const elementBottom = rect.bottom - translateY;
+  const headerBottom = getFixedHeaderBottom();
+  const offset = getScrollOffset();
+  let top = computeScrollTop({
+    elementTop,
+    elementBottom: wholeElement ? elementBottom : undefined,
     force,
     scrollY: window.scrollY,
     viewportHeight: window.innerHeight,
-    headerBottom: getFixedHeaderBottom(),
-    offset: getScrollOffset(),
+    headerBottom,
+    offset,
   });
   if (top === null) return false;
+  if (preferContainer) {
+    const containerTop =
+      preferContainer.getBoundingClientRect().top -
+      getAncestorTranslateY(preferContainer);
+    const containerScroll = Math.max(0, window.scrollY + containerTop - offset);
+    const shift = containerScroll - window.scrollY;
+    if (
+      elementTop - shift >= headerBottom &&
+      elementBottom - shift <= window.innerHeight
+    ) {
+      top = containerScroll;
+    }
+  }
   window.scrollTo({
     top,
     behavior: prefersReducedMotion() ? 'auto' : 'smooth',

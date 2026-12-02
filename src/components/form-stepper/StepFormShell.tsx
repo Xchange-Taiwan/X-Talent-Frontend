@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import {
   revealBelowHeader,
   STEP_CONTENT_ATTRIBUTE,
+  STEP_FORM_CARD_ATTRIBUTE,
 } from '@/lib/ui/scrollBelowHeader';
 import { cn } from '@/lib/utils';
 
@@ -97,6 +98,7 @@ export function StepFormShell({
       <div
         ref={cardRef}
         data-testid="step-form-card"
+        {...{ [STEP_FORM_CARD_ATTRIBUTE]: '' }}
         className="bg-background-white border-background-border rounded-2xl border p-6 shadow-sm sm:p-10"
       >
         <div

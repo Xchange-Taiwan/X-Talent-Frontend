@@ -265,7 +265,7 @@ test.describe('完成建立 jumps back to an invalid step (#1003, #1005)', () =>
       withBanner: false,
     },
   ]) {
-    test(`${label}: lands on 職涯背景 with the emptied 地區 focused, invalid and just below the header`, async ({
+    test(`${label}: lands on 職涯背景 with the emptied 地區 focused, invalid and fully visible below the header`, async ({
       page,
     }) => {
       await page.setViewportSize(viewport);
@@ -302,18 +302,38 @@ test.describe('完成建立 jumps back to an invalid step (#1003, #1005)', () =>
       await expect(page.getByText('請選擇地區')).toBeVisible();
 
       await page.waitForTimeout(600);
-      const gap = await page.evaluate(() => {
-        const header = document.querySelector('header');
-        const field = document.getElementById('location');
-        return (
-          (field?.getBoundingClientRect().top ?? -9999) -
-          (header?.getBoundingClientRect().bottom ?? 0)
-        );
+      const m = await page.evaluate(() => {
+        const headerBottom =
+          document.querySelector('header')?.getBoundingClientRect().bottom ?? 0;
+        const field = document
+          .getElementById('location')
+          ?.getBoundingClientRect();
+        const card = document
+          .querySelector('[data-testid="step-form-card"]')
+          ?.getBoundingClientRect();
+        return {
+          headerBottom,
+          fieldTop: field?.top ?? -9999,
+          fieldBottom: field?.bottom ?? 9999,
+          cardTop: card?.top ?? -9999,
+          viewportHeight: window.innerHeight,
+        };
       });
-      // 16px gap below header (+ banner), with a little rounding slack.
-      expect(gap).toBeGreaterThanOrEqual(0);
-      expect(gap).toBeLessThanOrEqual(32);
-      expect(gap).toBeGreaterThanOrEqual(16 - 1);
+      // The whole field (title, control, error) is in view below the header.
+      expect(m.fieldTop).toBeGreaterThanOrEqual(m.headerBottom);
+      expect(m.fieldBottom).toBeLessThanOrEqual(m.viewportHeight);
+      const cardGap = m.cardTop - m.headerBottom;
+      if (cardGap >= 0) {
+        // The field fits below the card top, so the card (progress bar and
+        // step title) sits just below the header (16px, or less scroll when
+        // the page is already at the top).
+        expect(cardGap).toBeLessThanOrEqual(40);
+      } else {
+        // It does not fit: the field itself sits 16px below the header.
+        const gap = m.fieldTop - m.headerBottom;
+        expect(gap).toBeGreaterThanOrEqual(16 - 1);
+        expect(gap).toBeLessThanOrEqual(32);
+      }
       await captureEvidence(
         page,
         `stepper-jump-back-${label.replace(/\W+/g, '-')}`

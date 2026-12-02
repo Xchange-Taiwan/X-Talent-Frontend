@@ -3,8 +3,14 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FieldPath, FieldValues, UseFormReturn } from 'react-hook-form';
 
-import { findFieldFocusTarget } from '@/lib/ui/focusTarget';
-import { revealBelowHeader } from '@/lib/ui/scrollBelowHeader';
+import {
+  findFieldFocusTarget,
+  findFieldRevealTarget,
+} from '@/lib/ui/focusTarget';
+import {
+  revealBelowHeader,
+  STEP_FORM_CARD_ATTRIBUTE,
+} from '@/lib/ui/scrollBelowHeader';
 
 import { type StepDefinition, useStepForm } from './useStepForm';
 
@@ -31,6 +37,12 @@ export function collectLeafErrors(
       : collectLeafErrors(child, `${path}.${key}`)
   );
 }
+
+/**
+ * How long a jump back to another step waits for the invalid field's control
+ * to mount (e.g. a lazily loaded section) before revealing anyway.
+ */
+const REVEAL_MOUNT_TIMEOUT_MS = 3000;
 
 /** Default mapping from a form path to the DOM id of its wrapper. */
 export function fieldPathToDomId(field: string): string {
@@ -117,17 +129,30 @@ export function useStepFormController<TValues extends FieldValues>({
    * 1. Focus: move focus to the field's control (the aria-invalid one, else
    *    the first focusable) with `preventScroll`, so the browser does not
    *    scroll it under the fixed header on its own.
-   * 2. Reveal: scroll the field's wrapper (label included) to just below
-   *    header + banner + 16px when it is not already fully visible. `force`
-   *    always scrolls (used after jumping back to another step, where the
-   *    pre-jump viewport says nothing about the new page).
+   * 2. Reveal: scroll the field (label + control + error) to just below
+   *    header + banner + 16px when it is not already fully visible. In a
+   *    wrapper with several fields (work experiences, links) that is the
+   *    focused control's own FormItem, not the wrapper top, which can sit
+   *    a screen above it; a single-field wrapper is revealed whole so its
+   *    title stays in view (findFieldRevealTarget).
+   *    `force` always scrolls (used after jumping back to another step,
+   *    where the pre-jump viewport says nothing about the new page); then
+   *    the stepper card top is preferred when the field still fits fully in
+   *    the viewport from there, so the step title and progress show too.
    */
   const focusAndRevealField = (field: string, force = false) => {
     if (typeof document === 'undefined') return;
     const wrapper = document.getElementById(getFieldElementId(field));
     if (!wrapper) return;
-    findFieldFocusTarget(wrapper)?.focus({ preventScroll: true });
-    revealBelowHeader(wrapper, { wholeElement: true, force });
+    const target = findFieldFocusTarget(wrapper);
+    target?.focus({ preventScroll: true });
+    revealBelowHeader(findFieldRevealTarget(wrapper, target), {
+      wholeElement: true,
+      force,
+      preferContainer: force
+        ? wrapper.closest(`[${STEP_FORM_CARD_ATTRIBUTE}]`)
+        : null,
+    });
   };
 
   useEffect(() => {
@@ -154,10 +179,22 @@ export function useStepFormController<TValues extends FieldValues>({
         });
       }
     }
-    const frame = window.requestAnimationFrame(() => {
+    // A lazily loaded section (next/dynamic) can still show its loading
+    // placeholder on the first frame, leaving nothing to focus yet: wait for
+    // the control to mount, for at most REVEAL_MOUNT_TIMEOUT_MS.
+    const startedAt = Date.now();
+    let frame = 0;
+    const reveal = () => {
+      const wrapper = document.getElementById(getFieldElementId(field));
+      const mounted = wrapper && findFieldFocusTarget(wrapper);
+      if (!mounted && Date.now() - startedAt < REVEAL_MOUNT_TIMEOUT_MS) {
+        frame = window.requestAnimationFrame(reveal);
+        return;
+      }
       focusAndRevealField(field, true);
       setPendingReveal(null);
-    });
+    };
+    frame = window.requestAnimationFrame(reveal);
     return () => window.cancelAnimationFrame(frame);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run per step change / new pending reveal only
   }, [currentIndex, pendingReveal]);
