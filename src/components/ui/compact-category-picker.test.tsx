@@ -65,9 +65,11 @@ describe('CompactCategoryPicker', () => {
     );
     expect(chip).not.toHaveClass('font-medium');
 
-    // 44px add button, 16px below the chips.
+    // Add button 48px on mobile / 44px from md (Design Hub, #1010), 16px
+    // below the chips.
     const add = screen.getByRole('button', { name: '新增職位' });
-    expect(add).toHaveClass('min-h-11', 'px-3');
+    expect(add).toHaveClass('h-12', 'md:h-11', 'px-3');
+    expect(add).not.toHaveClass('min-h-11', 'h-11');
     expect(container.firstElementChild).toHaveClass('flex-col', 'gap-4');
     // Ring gutter cancelled so chips line up with the 新增 button.
     expect(screen.getByRole('list', { name: '已選項目' })).toHaveClass(

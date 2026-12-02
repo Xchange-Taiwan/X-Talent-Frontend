@@ -177,7 +177,10 @@ export function CompactCategoryPicker({
               className={cn(
                 FOCUS_RING_NO_OFFSET_CLASSES,
                 'border-background-border bg-background-white text-text-primary hover:bg-background-bottom rounded-md text-sm font-medium',
-                isEditor ? 'min-h-11 self-start px-3' : 'min-h-[42px] px-3.5'
+                // Editor: 48px on mobile, 44px from md (Design Hub, #1010).
+                isEditor
+                  ? 'h-12 self-start px-3 md:h-11'
+                  : 'min-h-[42px] px-3.5'
               )}
             >
               <Plus className="mr-1.5 size-4" aria-hidden="true" />

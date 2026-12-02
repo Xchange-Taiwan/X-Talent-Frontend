@@ -25,8 +25,12 @@ export function getEditPageTitle({
 
 const SUBMIT_LABEL = '儲存變更';
 
-const SAVE_BUTTON_COLOR_CLASSES =
-  'bg-brand-500 text-text-primary hover:bg-brand-600 focus-visible:ring-brand-700 focus-visible:ring-offset-0';
+/*
+ * 儲存 is the shared primary Button as is (Bonny 12/02 Q1, #1010): dark teal,
+ * white text, 16px radius, single no-offset focus ring, busy state stays dark.
+ * Only the editor's own size / weight (Design Hub `.mp-edit-actions`,
+ * 500 weight) is set here. 取消 is the shared ghost with the same radius.
+ */
 const CANCEL_BUTTON_COLOR_CLASSES =
   'text-text-primary focus-visible:ring-offset-0';
 
@@ -64,7 +68,7 @@ function EditPageActions({
         tabIndex={tabIndex}
         className={cn(
           CANCEL_BUTTON_COLOR_CLASSES,
-          'rounded-md font-medium',
+          'font-medium',
           inHeader
             ? HEADER_BUTTON_SIZE_CLASSES
             : 'h-11 w-24 shrink-0 px-4 text-sm md:w-auto md:min-w-[88px]'
@@ -80,14 +84,14 @@ function EditPageActions({
         variant="default"
         tabIndex={tabIndex}
         className={cn(
-          SAVE_BUTTON_COLOR_CLASSES,
-          'rounded-md font-medium whitespace-nowrap',
+          'font-medium whitespace-nowrap',
           inHeader
             ? HEADER_BUTTON_SIZE_CLASSES
             : 'h-11 min-w-0 flex-1 px-4 text-sm md:min-w-[88px] md:flex-none'
         )}
         form={EDIT_PROFILE_FORM_ID}
         disabled={isSaving || submitDisabled}
+        aria-busy={isSaving || undefined}
       >
         {isSaving ? (
           <>

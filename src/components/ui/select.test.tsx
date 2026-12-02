@@ -3,7 +3,13 @@ import { describe, expect, it } from 'vitest';
 
 import { INVALID_BORDER_CLASSES } from '@/lib/ui/invalidStyles';
 
-import { Select, SelectTrigger, SelectValue } from './select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from './select';
 
 describe('SelectTrigger invalid state (#1005)', () => {
   it('turns the border error-red whenever aria-invalid="true", even as a bare trigger', () => {
@@ -86,6 +92,38 @@ describe('SelectTrigger shared form-control look (Bonny 12/02 Q10, #1010)', () =
       'focus-visible:ring-offset-0'
     );
     expect(trigger).not.toHaveClass('focus-visible:ring-offset-2');
+  });
+
+  it('shows the placeholder in text-tertiary grey, the chosen value in text-secondary', () => {
+    const { rerender } = render(
+      <Select value="">
+        <SelectTrigger>
+          <SelectValue placeholder="選擇工作年資" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="A">一年以下</SelectItem>
+        </SelectContent>
+      </Select>
+    );
+    const trigger = screen.getByRole('combobox');
+    // Radix marks the trigger with data-placeholder while nothing is chosen;
+    // without the grey, 「選擇…」 looked like a picked value (#1010).
+    expect(trigger).toHaveAttribute('data-placeholder');
+    expect(trigger).toHaveClass('data-[placeholder]:text-text-tertiary');
+
+    rerender(
+      <Select value="A">
+        <SelectTrigger>
+          <SelectValue placeholder="選擇工作年資" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="A">一年以下</SelectItem>
+        </SelectContent>
+      </Select>
+    );
+    expect(screen.getByRole('combobox')).not.toHaveAttribute(
+      'data-placeholder'
+    );
   });
 
   it('keeps a caller height override (e.g. the schedule time pickers)', () => {

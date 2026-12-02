@@ -37,7 +37,6 @@ import type { ProfileFormValues } from '@/schemas/profileSchema';
 
 import {
   EXPERIENCE_CARD_CLASSES,
-  EXPERIENCE_CARD_CONTROL_CLASSES,
   EXPERIENCE_CARD_FIELDS_CLASSES,
   EXPERIENCE_CARD_ITEM_CLASSES,
 } from './experienceCardLayout';
@@ -162,11 +161,7 @@ export const JobExperienceSection = ({
                     <FormItem className={EXPERIENCE_CARD_ITEM_CLASSES}>
                       <FormLabel className={labelClass}>職稱</FormLabel>
                       <FormControl>
-                        <Input
-                          {...field}
-                          placeholder="例如：前端工程師"
-                          className={EXPERIENCE_CARD_CONTROL_CLASSES}
-                        />
+                        <Input {...field} placeholder="例如：前端工程師" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -179,11 +174,7 @@ export const JobExperienceSection = ({
                     <FormItem className={EXPERIENCE_CARD_ITEM_CLASSES}>
                       <FormLabel className={labelClass}>公司名稱</FormLabel>
                       <FormControl>
-                        <Input
-                          {...field}
-                          placeholder="例如：Startup Studio"
-                          className={EXPERIENCE_CARD_CONTROL_CLASSES}
-                        />
+                        <Input {...field} placeholder="例如：Startup Studio" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -202,9 +193,7 @@ export const JobExperienceSection = ({
                         defaultValue={field.value}
                       >
                         <FormControl>
-                          <SelectTrigger
-                            className={EXPERIENCE_CARD_CONTROL_CLASSES}
-                          >
+                          <SelectTrigger>
                             <SelectValue placeholder="請選擇年份" />
                           </SelectTrigger>
                         </FormControl>
@@ -231,9 +220,7 @@ export const JobExperienceSection = ({
                         defaultValue={field.value}
                       >
                         <FormControl>
-                          <SelectTrigger
-                            className={EXPERIENCE_CARD_CONTROL_CLASSES}
-                          >
+                          <SelectTrigger>
                             <SelectValue placeholder="至今" />
                           </SelectTrigger>
                         </FormControl>
@@ -294,10 +281,8 @@ export const JobExperienceSection = ({
                         <Textarea
                           {...field}
                           placeholder="例如：負責產品前端介面，與產品及設計團隊協作。"
-                          className={cn(
-                            'rounded-lg focus-visible:ring-offset-0',
-                            descriptionTextareaClass
-                          )}
+                          // Shared Textarea look (16px radius, #1010).
+                          className={descriptionTextareaClass}
                         />
                       </FormControl>
                       <FormMessage />

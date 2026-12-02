@@ -51,8 +51,10 @@ describe('CategoryMultiSelectField (#1007)', () => {
     const chip = screen.getByText('履歷健檢').closest('li');
     expect(chip).toHaveClass('min-h-10', 'font-normal');
     expect(chip).not.toHaveClass('font-medium');
+    // 48px on mobile, 44px from md (#1010).
     expect(screen.getByRole('button', { name: '新增服務' })).toHaveClass(
-      'min-h-11'
+      'h-12',
+      'md:h-11'
     );
     expect(screen.getByText('已選 2 / 10')).toHaveClass(
       'text-right',

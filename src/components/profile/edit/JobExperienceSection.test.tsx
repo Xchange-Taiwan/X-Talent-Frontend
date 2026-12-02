@@ -204,14 +204,24 @@ describe('JobExperienceSection', () => {
       screen.getByLabelText('開始年份'),
       screen.getByLabelText('結束年份'),
     ]) {
-      expect(control).toHaveClass('min-h-[44px]', 'rounded-lg');
+      // Shared Q10 field (#1010): 16px radius, #76808F border, 48px mobile /
+      // 44px desktop - no card-only 8px radius / min-height override.
+      expect(control).toHaveClass(
+        'rounded-2xl',
+        'border-text-tertiary',
+        'h-12',
+        'md:h-11'
+      );
+      expect(control).not.toHaveClass('rounded-lg', 'min-h-[44px]');
     }
-    expect(screen.getByLabelText('描述')).toHaveClass(
-      'rounded-lg',
+    const description = screen.getByLabelText('描述');
+    expect(description).toHaveClass(
+      'rounded-2xl',
       'px-3.5',
       'py-3',
       'sm:min-h-40'
     );
+    expect(description).not.toHaveClass('rounded-lg');
 
     // Checked state fills the box with the ring colour, so the focus ring
     // turns brand-700 instead of floating on a white offset gap (#1007 QA;

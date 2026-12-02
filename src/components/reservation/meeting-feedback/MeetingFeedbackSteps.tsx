@@ -402,7 +402,8 @@ export function MeetingFeedbackFooter({
               ? onNextFromAttendance
               : undefined
           }
-          className="bg-brand-500 text-text-primary hover:bg-brand-400 rounded-md px-4 disabled:opacity-45"
+          // Shared primary Button (#1010); busy keeps the dark fill.
+          aria-busy={primaryAction.isLoading || undefined}
         >
           {primaryAction.isLoading ? (
             <>
@@ -445,7 +446,8 @@ export function MeetingFeedbackFooter({
       <Button
         type="submit"
         disabled={primaryAction.disabled}
-        className="bg-brand-500 text-text-primary hover:bg-brand-400 rounded-md px-4"
+        // Shared primary Button (#1010); busy keeps the dark fill.
+        aria-busy={primaryAction.isLoading || undefined}
       >
         {primaryAction.isLoading ? (
           <>

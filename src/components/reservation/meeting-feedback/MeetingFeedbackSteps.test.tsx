@@ -99,6 +99,99 @@ describe('MeetingFeedbackFooter with footerModel', () => {
   });
 });
 
+// #1010 (Bonny Q1): primary actions use the shared dark-teal Button instead
+// of the old brand-500 / dark-text override.
+describe('MeetingFeedbackFooter primary button (#1010)', () => {
+  function renderFooter(
+    footerModel: ReturnType<typeof resolveMeetingFeedbackFooterModel>
+  ) {
+    render(
+      <Dialog open>
+        <DialogContent>
+          <MeetingFeedbackFooter
+            footerModel={footerModel}
+            onNextFromAttendance={() => {}}
+            onBackToAttendance={() => {}}
+            onCancelEdit={() => {}}
+          />
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
+  function expectSharedPrimary(button: HTMLElement) {
+    expect(button).toHaveClass(
+      'bg-brand-700',
+      'text-text-white',
+      'rounded-2xl',
+      'h-11',
+      'hover:bg-brand-800'
+    );
+    for (const old of [
+      'bg-brand-500',
+      'text-text-primary',
+      'hover:bg-brand-400',
+      'rounded-md',
+      'disabled:opacity-45',
+    ]) {
+      expect(button).not.toHaveClass(old);
+    }
+  }
+
+  it('single-action footer (下一步) uses the shared primary', () => {
+    renderFooter(
+      resolveMeetingFeedbackFooterModel({
+        step: 'attendance',
+        role: 'mentee',
+        values: { meetingHappened: true },
+      })
+    );
+    const next = screen.getByRole('button', { name: '下一步' });
+    expectSharedPrimary(next);
+    expect(next).not.toHaveAttribute('aria-busy');
+  });
+
+  it('two-action footer submit uses the shared primary', () => {
+    renderFooter(
+      resolveMeetingFeedbackFooterModel({
+        step: 'rating',
+        role: 'mentee',
+        values: { meetingHappened: true, rating: 9, content: '' },
+      })
+    );
+    expectSharedPrimary(screen.getByRole('button', { name: '送出回饋' }));
+  });
+
+  it('marks the submitting button busy so it stays dark and readable', () => {
+    renderFooter(
+      resolveMeetingFeedbackFooterModel({
+        step: 'rating',
+        role: 'mentee',
+        isSubmitting: true,
+        values: { meetingHappened: true, rating: 9, content: '' },
+      })
+    );
+    const busy = screen.getByRole('button', { name: /送出中/ });
+    expect(busy).toBeDisabled();
+    expect(busy).toHaveAttribute('aria-busy', 'true');
+    expectSharedPrimary(busy);
+  });
+
+  it('mentor attendance 確定送出 (single action) is busy while submitting', () => {
+    renderFooter(
+      resolveMeetingFeedbackFooterModel({
+        step: 'attendance',
+        role: 'mentor',
+        isSubmitting: true,
+        values: { meetingHappened: true },
+      })
+    );
+    const busy = screen.getByRole('button', { name: /送出中/ });
+    expect(busy).toHaveAttribute('aria-busy', 'true');
+    expectSharedPrimary(busy);
+  });
+});
+
 describe('Meeting feedback step titles (#1007 cn() font sizes)', () => {
   it('keep the 18px / line-height 1 DialogTitle look without a competing text-18', () => {
     expect(FEEDBACK_STEP_TITLE_CLASSES).not.toMatch(/\btext-18\b/);

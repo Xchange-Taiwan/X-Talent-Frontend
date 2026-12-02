@@ -33,6 +33,8 @@ const SelectValue = SelectPrimitive.Value;
  * 與 Input 共用表單欄位規格（Bonny 12/02 Q10，#1010）：16px 圓角、#76808F 框線、#474D57 字色、
  * 手機 48px / 16px 字、桌機 44px / 14px 字、單圈 2px 深青綠焦點框、驗證失敗紅框（hover 仍紅）。
  * 選項文字是中文介面文字，字距 5%。
+ * 尚未選擇時（Radix 在 trigger 加上 `data-placeholder`）placeholder 一律 text-tertiary 灰，
+ * 不會被看成已選的值（#1010）。
  */
 const SelectTrigger = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Trigger>,
@@ -46,6 +48,7 @@ const SelectTrigger = React.forwardRef<
       FORM_CONTROL_HEIGHT_CLASSES,
       FORM_CONTROL_FOCUS_CLASSES,
       FORM_TEXT_TRACKING_CLASSES.wide,
+      'data-[placeholder]:text-text-tertiary',
       className
     )}
     {...props}

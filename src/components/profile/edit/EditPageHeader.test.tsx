@@ -66,6 +66,63 @@ describe('EditPageHeader (#959, #1007)', () => {
   });
 });
 
+// #1010 (Bonny Q1): the save buttons use the shared primary Button - dark
+// teal, white text, 16px radius - instead of the old brand-500 override.
+describe('EditPageHeader / EditSaveBar primary save button (#1010)', () => {
+  function expectSharedPrimary(save: HTMLElement) {
+    expect(save).toHaveClass(
+      'bg-brand-700',
+      'text-text-white',
+      'rounded-2xl',
+      'hover:bg-brand-800',
+      'active:bg-brand-900',
+      'focus-visible:ring-offset-0'
+    );
+    for (const old of [
+      'bg-brand-500',
+      'text-text-primary',
+      'hover:bg-brand-600',
+      'focus-visible:ring-brand-700',
+      'rounded-md',
+    ]) {
+      expect(save).not.toHaveClass(old);
+    }
+  }
+
+  it('header and save bar render the shared primary look', () => {
+    render(
+      <>
+        <EditPageHeader isSaving={false} onBack={vi.fn()} />
+        <EditSaveBar visible={true} isSaving={false} onBack={vi.fn()} />
+      </>
+    );
+    const saves = screen.getAllByRole('button', { name: '儲存變更' });
+    expect(saves).toHaveLength(2);
+    saves.forEach(expectSharedPrimary);
+  });
+
+  it('keeps the busy 儲存中 button dark (aria-busy) while saving', () => {
+    render(
+      <>
+        <EditPageHeader isSaving={true} onBack={vi.fn()} />
+        <EditSaveBar visible={true} isSaving={true} onBack={vi.fn()} />
+      </>
+    );
+    for (const save of screen.getAllByRole('button', { name: /儲存中/ })) {
+      expect(save).toHaveAttribute('aria-busy', 'true');
+      expectSharedPrimary(save);
+    }
+    // Only busy while saving; a merely disabled submit uses the pale fill.
+  });
+
+  it('is not busy when only submitDisabled', () => {
+    render(<EditPageHeader isSaving={false} submitDisabled onBack={vi.fn()} />);
+    expect(
+      screen.getByRole('button', { name: '儲存變更' })
+    ).not.toHaveAttribute('aria-busy');
+  });
+});
+
 describe('EditSaveBar (#1007)', () => {
   it('is collapsed, hidden from assistive tech and out of the tab order while not visible', () => {
     render(<EditSaveBar visible={false} isSaving={false} onBack={vi.fn()} />);

@@ -31,6 +31,9 @@ export const EXPERIENCE_CARD_CLASSES =
 export const EXPERIENCE_CARD_FIELDS_CLASSES =
   'grid grid-cols-1 gap-x-6 gap-y-6 md:grid-cols-2';
 
-/** Inputs and select triggers inside a card: 44px tall, 8px radius (#1007). */
-export const EXPERIENCE_CARD_CONTROL_CLASSES =
-  'min-h-[44px] rounded-lg focus-visible:ring-offset-0';
+/*
+ * Inputs, select triggers and the school combobox inside a card use the
+ * shared form-control look as is (Bonny 12/02 Q10, #1010): 16px radius,
+ * #76808F border, 48px / 16px text on mobile and 44px / 14px from md. The
+ * card-only 8px radius / 44px min-height override is gone.
+ */

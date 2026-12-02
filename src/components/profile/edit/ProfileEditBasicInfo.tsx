@@ -188,7 +188,7 @@ export function ProfileEditAboutSection({
         control={form.control}
         name="about"
         rows={7}
-        className="min-h-40 rounded-lg px-3.5 py-3"
+        className="min-h-40 px-3.5 py-3"
         placeholder={
           isMentor
             ? '介紹目前工作、能協助的問題與成為 Mentor 的原因。建議 150–300 字。'

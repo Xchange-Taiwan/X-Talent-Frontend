@@ -167,4 +167,19 @@ describe('LinksSection editor labels (#1007)', () => {
     const row = screen.getByLabelText('LinkedIn').parentElement;
     expect(row).toHaveClass('flex', 'items-center', 'p-0.5', '-m-0.5');
   });
+
+  it('uses the shared Q10 field look for every link input (#1010)', () => {
+    render(<LinksSectionHarness isMentor={false} />);
+    const input = screen.getByLabelText('LinkedIn');
+    expect(input).toHaveClass(
+      'rounded-2xl',
+      'border-text-tertiary',
+      'h-12',
+      'md:h-11',
+      'focus-visible:ring-brand-700',
+      // URLs keep normal letter-spacing (inputMode="url").
+      'tracking-normal'
+    );
+    expect(input).not.toHaveClass('rounded-lg', 'min-h-[44px]');
+  });
 });

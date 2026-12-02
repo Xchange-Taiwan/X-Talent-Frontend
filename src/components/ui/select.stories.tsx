@@ -110,3 +110,30 @@ export const FieldSpec: Story = {
     </div>
   ),
 };
+
+/**
+ * 尚未選擇時 placeholder 一律 text-tertiary 灰（#76808F），選好的值是 text-secondary（#474D57），
+ * 「選擇…」不會看起來像已選（#1010）。
+ */
+export const PlaceholderVsValue: Story = {
+  render: (args) => (
+    <div className="flex w-[280px] flex-col gap-4">
+      <Select {...args}>
+        <SelectTrigger aria-label="經驗（未選）">
+          <SelectValue placeholder="選擇工作年資" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="1-3">1~3 年</SelectItem>
+        </SelectContent>
+      </Select>
+      <Select {...args} defaultValue="1-3">
+        <SelectTrigger aria-label="經驗（已選）">
+          <SelectValue placeholder="選擇工作年資" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="1-3">1~3 年</SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
+  ),
+};
