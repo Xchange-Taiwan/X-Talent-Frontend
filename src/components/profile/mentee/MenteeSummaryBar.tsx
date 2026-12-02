@@ -2,7 +2,7 @@
 
 import { Compass, MapPin } from 'lucide-react';
 
-import { BriefcaseBusiness } from '@/components/profile/experience-section/BriefcaseBusinessIcon';
+import { BriefcaseBusiness } from '@/components/icon';
 import {
   type ProfileSummaryCell,
   ProfileSummaryGrid,

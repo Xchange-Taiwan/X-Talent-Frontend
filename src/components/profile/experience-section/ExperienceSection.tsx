@@ -2,13 +2,12 @@
 import { GraduationCap } from 'lucide-react';
 import React from 'react';
 
+import { BriefcaseBusiness } from '@/components/icon';
 import {
   EducationExperienceMetadata,
   WorkExperienceMetadata,
 } from '@/lib/profile/experienceCodec';
 import { resolveLocationLabel } from '@/lib/profile/locations';
-
-import { BriefcaseBusiness } from './BriefcaseBusinessIcon';
 
 type ExperienceItem = {
   title: string;

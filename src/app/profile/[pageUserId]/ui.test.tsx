@@ -1813,6 +1813,50 @@ describe('ProfilePageUI - divider lines between profile blocks (#1009 Q8)', () =
     expect(blockOf('個人連結')).toHaveClass('border-t');
   });
 
+  it('hides 關於我 and leaves no dangling divider when the mentor about is whitespace-only', () => {
+    render(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({
+            is_mentor: true,
+            about: '  \n\t  ',
+            industry: '',
+            industries: [],
+            personal_statement: '歡迎帶著作品集來交流',
+            have_topic: [{ subject_group: 'cv', subject: '履歷健檢' }],
+          }),
+          isIdentityResolved: true,
+        })}
+      />
+    );
+
+    expect(screen.queryByText('關於我')).not.toBeInTheDocument();
+    const statementBlock = screen.getByText('給導生的話').parentElement;
+    expect(statementBlock).not.toHaveClass('mt-10');
+    expect(blockOf('服務與專長')).toHaveClass('border-t');
+    expect(blockOf('個人連結')).toHaveClass('border-t');
+  });
+
+  it('leaves no dangling divider above 服務與專長 when a whitespace-only mentor about is the only earlier content', () => {
+    render(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({
+            is_mentor: true,
+            about: '   ',
+            industry: '',
+            industries: [],
+            have_topic: [{ subject_group: 'cv', subject: '履歷健檢' }],
+          }),
+          isIdentityResolved: true,
+        })}
+      />
+    );
+
+    expect(screen.queryByText('關於我')).not.toBeInTheDocument();
+    expect(blockOf('服務與專長')).not.toHaveClass('border-t');
+  });
+
   it('leaves no dangling divider above 工作經驗 or 個人連結 when every earlier mentor block is hidden', () => {
     const { rerender } = render(
       <ProfilePageUI

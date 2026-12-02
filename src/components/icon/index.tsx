@@ -1,3 +1,4 @@
+export { BriefcaseBusiness } from './BriefcaseBusiness';
 export { default as FacebookColor } from './color/facebook';
 export { default as GithubColor } from './color/github';
 export { default as GoogleColor } from './color/google';

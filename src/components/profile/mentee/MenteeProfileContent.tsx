@@ -8,14 +8,14 @@ import {
 } from '@/components/profile/experience-section/ExperienceSection';
 import { PersonalLinksGrid } from '@/components/profile/social-links/PersonalLinksGrid';
 import type { ResolvedDisplaySocialLink } from '@/components/profile/social-links/platformLabelMap';
-import { ProfileAboutText } from '@/components/profile/view/ProfileAboutText';
-import { ProfileBadgeSection } from '@/components/profile/view/ProfileBadgeSection';
 import {
-  createProfileSectionDividers,
-  PROFILE_SECTION_HEADING_CLASS_NAME,
-} from '@/components/profile/view/profileSectionStyles';
+  hasProfileAboutContent,
+  ProfileAboutSection,
+} from '@/components/profile/view/ProfileAboutSection';
+import { ProfileBadgeSection } from '@/components/profile/view/ProfileBadgeSection';
+import { ProfileSection } from '@/components/profile/view/ProfileSection';
+import { createProfileSectionDividers } from '@/components/profile/view/profileSectionStyles';
 import type { UserType } from '@/hooks/user/user-data/useUserData';
-import { cn } from '@/lib/utils';
 
 export interface MenteeProfileContentProps {
   userData: UserType;
@@ -46,7 +46,10 @@ export function MenteeProfileContent({
     );
   }
 
-  const hasAboutSection = Boolean(userData.about?.trim() || industryHashtag);
+  const hasAboutSection = hasProfileAboutContent(
+    userData.about,
+    industryHashtag
+  );
   // Skills and topics are independent of positions until the backend stores
   // them per position (#964 / #1000), so they are shown as two flat lists.
   const hasPreferencesSection = Boolean(
@@ -61,27 +64,16 @@ export function MenteeProfileContent({
   return (
     <div>
       {hasAboutSection && (
-        <section className={nextSpacing()}>
-          <h2 className={PROFILE_SECTION_HEADING_CLASS_NAME}>關於我</h2>
-          {industryHashtag && (
-            <p
-              data-testid="mentee-industry-hashtag"
-              className={cn(
-                'text-brand-700 text-sm font-medium break-words',
-                userData.about?.trim() && 'mb-3'
-              )}
-            >
-              {industryHashtag}
-            </p>
-          )}
-          <ProfileAboutText text={userData.about} />
-        </section>
+        <ProfileAboutSection
+          about={userData.about}
+          industryHashtag={industryHashtag}
+          hashtagTestId="mentee-industry-hashtag"
+          className={nextSpacing()}
+        />
       )}
 
       {hasPreferencesSection && (
-        <section className={nextSpacing()}>
-          <h2 className={PROFILE_SECTION_HEADING_CLASS_NAME}>交流偏好</h2>
-
+        <ProfileSection title="交流偏好" className={nextSpacing()}>
           <div className="flex flex-col gap-6">
             <ProfileBadgeSection
               title="想加強的技能"
@@ -96,34 +88,31 @@ export function MenteeProfileContent({
               subheading
             />
           </div>
-        </section>
+        </ProfileSection>
       )}
 
       {hasWork && (
-        <section className={nextSpacing()}>
-          <h2 className={PROFILE_SECTION_HEADING_CLASS_NAME}>工作經驗</h2>
+        <ProfileSection title="工作經驗" className={nextSpacing()}>
           <WorkExperienceSection
             workExperiences={userData.workExperiences ?? []}
             industries={userData.industries}
           />
-        </section>
+        </ProfileSection>
       )}
 
       {hasEducation && (
-        <section className={nextSpacing()}>
-          <h2 className={PROFILE_SECTION_HEADING_CLASS_NAME}>教育經歷</h2>
+        <ProfileSection title="教育經歷" className={nextSpacing()}>
           <EducationSection educations={userData.educations ?? []} />
-        </section>
+        </ProfileSection>
       )}
 
-      <section className={nextSpacing()}>
-        <h2 className={PROFILE_SECTION_HEADING_CLASS_NAME}>個人連結</h2>
+      <ProfileSection title="個人連結" className={nextSpacing()}>
         <PersonalLinksGrid
           links={personalLinks}
           isMentor={false}
           location="profile_links_section"
         />
-      </section>
+      </ProfileSection>
     </div>
   );
 }

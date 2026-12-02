@@ -6,10 +6,6 @@ import { useCallback, useMemo } from 'react';
 
 import { MentorBookmarkButton } from '@/components/favorites';
 import {
-  EducationSection,
-  WorkExperienceSection,
-} from '@/components/profile/experience-section/ExperienceSection';
-import {
   MentorFeedbackSection,
   MentorSummaryBar,
 } from '@/components/profile/feedback';
@@ -18,24 +14,15 @@ import {
   MenteeSummaryBar,
   MenteeWatchedPositionsCard,
 } from '@/components/profile/mentee';
+import { MentorProfileContent } from '@/components/profile/mentor';
 import { ProfileBanner } from '@/components/profile/profile-banner';
 import { BookingForm } from '@/components/profile/reservation/BookingForm';
 import { ScheduleCalendar } from '@/components/profile/reservation/ScheduleCalendar';
-import { PersonalLinksGrid } from '@/components/profile/social-links/PersonalLinksGrid';
-import {
-  type ResolvedDisplaySocialLink,
-  resolveDisplaySocialLinks,
-} from '@/components/profile/social-links/platformLabelMap';
-import { ProfileAboutText } from '@/components/profile/view/ProfileAboutText';
-import { ProfileBadgeSection } from '@/components/profile/view/ProfileBadgeSection';
-import {
-  createProfileSectionDividers,
-  PROFILE_SECTION_HEADING_CLASS_NAME,
-} from '@/components/profile/view/profileSectionStyles';
+import { resolveDisplaySocialLinks } from '@/components/profile/social-links/platformLabelMap';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { MentorFeedbackState } from '@/hooks/user/feedback/useMentorFeedback';
-import { UserType } from '@/hooks/user/user-data/useUserData';
+import type { UserType } from '@/hooks/user/user-data/useUserData';
 import { normalizeMentorFromProfile } from '@/lib/mentor/mentorCardModel';
 import { BookingCalendarReader } from '@/lib/profile/bookingAvailability';
 import {
@@ -71,115 +58,6 @@ import {
 } from './skeleton';
 
 export type ProfileTabKey = 'about' | 'feedback';
-
-interface ProfileIntroSectionsProps {
-  userData: UserType;
-  industryHashtag?: string | null;
-  personalLinks: ReadonlyArray<ResolvedDisplaySocialLink>;
-}
-
-function ProfileIntroSections({
-  userData,
-  industryHashtag,
-  personalLinks,
-}: ProfileIntroSectionsProps) {
-  const hasAboutSection = Boolean(userData.about || industryHashtag);
-  const hasPersonalStatement = Boolean(userData.personal_statement);
-  const hasBadgeSection = Boolean(
-    userData.have_topic?.length || userData.have_skill?.length
-  );
-  const hasWork = Boolean(userData.workExperiences?.length);
-  const hasEducation = Boolean(userData.educations?.length);
-
-  // Dividers only between consecutive rendered blocks (#1009 Q8).
-  const nextSpacing = createProfileSectionDividers();
-  const aboutClassName = hasAboutSection ? nextSpacing() : undefined;
-  // 給導生的話 keeps its own mt-10 spacing (no divider) until PM decides
-  // (#1009 Q8); it still counts as a block before the next divider.
-  if (hasPersonalStatement) nextSpacing.markRendered();
-  const badgeClassName = hasBadgeSection ? nextSpacing() : undefined;
-  const workClassName = hasWork ? nextSpacing() : undefined;
-  const educationClassName = hasEducation ? nextSpacing() : undefined;
-  const linksClassName = nextSpacing();
-
-  return (
-    <>
-      {hasAboutSection && (
-        <div className={aboutClassName}>
-          <h2 className={PROFILE_SECTION_HEADING_CLASS_NAME}>關於我</h2>
-          {industryHashtag && (
-            <p
-              data-testid="mentor-industry-hashtag"
-              className={cn(
-                'text-brand-700 text-sm font-medium break-words',
-                userData.about && 'mb-3'
-              )}
-            >
-              {industryHashtag}
-            </p>
-          )}
-          <ProfileAboutText text={userData.about} />
-        </div>
-      )}
-
-      {/* 給導生的話 is not in the Design Hub yet; kept as-is pending Bonny (#1006). */}
-      {hasPersonalStatement && (
-        <div className={hasAboutSection ? 'mt-10' : undefined}>
-          <p className="mb-4 text-xl font-bold">給導生的話</p>
-          <p className="text-text-tertiary text-sm break-words whitespace-pre-line">
-            {userData.personal_statement}
-          </p>
-        </div>
-      )}
-
-      {hasBadgeSection && (
-        <div className={badgeClassName}>
-          <h2 className={PROFILE_SECTION_HEADING_CLASS_NAME}>服務與專長</h2>
-          <div className="flex flex-col gap-6">
-            <ProfileBadgeSection
-              title="我能提供的服務"
-              items={userData.have_topic}
-              tone="brand"
-              subheading
-            />
-            <ProfileBadgeSection
-              title="專業能力"
-              items={userData.have_skill}
-              tone="subtle"
-              subheading
-            />
-          </div>
-        </div>
-      )}
-
-      {hasWork && (
-        <div className={workClassName}>
-          <h2 className={PROFILE_SECTION_HEADING_CLASS_NAME}>工作經驗</h2>
-          <WorkExperienceSection
-            workExperiences={userData.workExperiences}
-            industries={userData.industries}
-          />
-        </div>
-      )}
-
-      {hasEducation && (
-        <div className={educationClassName}>
-          <h2 className={PROFILE_SECTION_HEADING_CLASS_NAME}>教育經歷</h2>
-          <EducationSection educations={userData.educations} />
-        </div>
-      )}
-
-      <div className={linksClassName}>
-        <h2 className={PROFILE_SECTION_HEADING_CLASS_NAME}>個人連結</h2>
-        <PersonalLinksGrid
-          links={personalLinks}
-          isMentor={Boolean(userData.is_mentor)}
-          location="profile_links_section"
-        />
-      </div>
-    </>
-  );
-}
 
 interface Props {
   userData: UserType | null;
@@ -421,7 +299,7 @@ export default function ProfilePageUI({
               userData.is_mentor ? (
                 (() => {
                   const mentorIntroSections = (
-                    <ProfileIntroSections
+                    <MentorProfileContent
                       userData={userData}
                       industryHashtag={mentorIndustryHashtag}
                       personalLinks={safePersonalLinks}
