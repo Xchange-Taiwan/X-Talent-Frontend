@@ -4,7 +4,10 @@ import { Loader2 } from 'lucide-react';
 import { type ReactNode, useEffect, useRef } from 'react';
 
 import { Button } from '@/components/ui/button';
-import { revealBelowHeader } from '@/lib/ui/scrollBelowHeader';
+import {
+  revealBelowHeader,
+  STEP_CONTENT_ATTRIBUTE,
+} from '@/lib/ui/scrollBelowHeader';
 import { cn } from '@/lib/utils';
 
 export interface StepFormShellStep {
@@ -136,14 +139,14 @@ export function StepFormShell({
         {/*
           Keyed by step so each page re-mounts with a short enter animation
           (fade + slight rise, as in the prototype); skipped for users who
-          prefer reduced motion. data-step-content marks it for
-          getAncestorTranslateY (src/lib/ui/scrollBelowHeader.ts), which
-          subtracts this in-flight slide-in when measuring a reveal.
+          prefer reduced motion. STEP_CONTENT_ATTRIBUTE (data-step-content)
+          marks it for getAncestorTranslateY (src/lib/ui/scrollBelowHeader.ts),
+          which subtracts this in-flight slide-in when measuring a reveal.
         */}
         <div
           key={current?.id}
           data-testid="step-form-page"
-          data-step-content
+          {...{ [STEP_CONTENT_ATTRIBUTE]: '' }}
           className="motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-safe:duration-300"
         >
           <h2

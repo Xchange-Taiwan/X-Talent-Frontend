@@ -107,7 +107,7 @@ const filled: Partial<ProfileFormValues> = {
   name: '陳大明',
   avatar: 'default_1',
   location: 'TWN',
-  years_of_experience: 'ONE_TO_THREE_YEARS',
+  years_of_experience: 'ONE_TO_THREE',
   industry: 'software',
   want_position: ['frontend_engineer', 'backend_engineer'],
   want_skill: ['react'],

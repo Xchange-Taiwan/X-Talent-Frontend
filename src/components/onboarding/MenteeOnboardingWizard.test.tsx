@@ -54,7 +54,7 @@ const POSITIONS: Category[] = [
 const completeValues: Partial<ProfileFormValues> = {
   name: '陳大明',
   location: 'TWN',
-  years_of_experience: 'ONE_TO_THREE_YEARS',
+  years_of_experience: 'ONE_TO_THREE',
   want_position: ['fe'],
   want_skill: ['react'],
   want_topic: ['resume'],

@@ -57,10 +57,46 @@ function Harness({ defaults }: { defaults: Values }) {
   );
 }
 
+/**
+ * Shared window stubs for every describe: a `window.scrollTo` spy (returned,
+ * cleared before each test), scrollY 1200, innerHeight 800 and an optional
+ * announcement banner height. Spies and the banner are reset after each test.
+ */
+function setupViewport({ bannerHeight }: { bannerHeight?: number } = {}) {
+  const scrollTo = vi.fn();
+  beforeEach(() => {
+    scrollTo.mockClear();
+    window.scrollTo = scrollTo as unknown as typeof window.scrollTo;
+    Object.defineProperty(window, 'scrollY', {
+      configurable: true,
+      value: 1200,
+    });
+    Object.defineProperty(window, 'innerHeight', {
+      configurable: true,
+      value: 800,
+    });
+    if (bannerHeight === undefined) {
+      document.documentElement.style.removeProperty('--banner-height');
+    } else {
+      document.documentElement.style.setProperty(
+        '--banner-height',
+        `${bannerHeight}px`
+      );
+    }
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    document.documentElement.style.removeProperty('--banner-height');
+  });
+  return scrollTo;
+}
+
+/** Mocks getBoundingClientRect: `top` by element id or data-testid (60px tall). */
 function mockRects(tops: Record<string, number>) {
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
     function (this: Element) {
-      const top = tops[this.id] ?? 0;
+      const testId = (this as HTMLElement).dataset?.testid;
+      const top = tops[this.id] ?? (testId ? tops[testId] : undefined) ?? 0;
       return {
         top,
         bottom: top + 60,
@@ -77,26 +113,7 @@ function mockRects(tops: Record<string, number>) {
 }
 
 describe('useStepFormController: failed 下一步 (#1005)', () => {
-  let scrollTo: ReturnType<typeof vi.fn>;
-
-  beforeEach(() => {
-    scrollTo = vi.fn();
-    window.scrollTo = scrollTo as unknown as typeof window.scrollTo;
-    Object.defineProperty(window, 'scrollY', {
-      configurable: true,
-      value: 1200,
-    });
-    Object.defineProperty(window, 'innerHeight', {
-      configurable: true,
-      value: 800,
-    });
-    document.documentElement.style.removeProperty('--banner-height');
-  });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
-    document.documentElement.style.removeProperty('--banner-height');
-  });
+  const scrollTo = setupViewport();
 
   it('moves focus to the first invalid select trigger and scrolls it below header + banner + 16px', async () => {
     document.documentElement.style.setProperty('--banner-height', '40px');
@@ -185,52 +202,13 @@ function JumpBackHarness({ onSubmit }: { onSubmit: () => void }) {
 }
 
 describe('useStepFormController: 完成建立 jumps back to an invalid step (#1003, #1005)', () => {
-  let scrollTo: ReturnType<typeof vi.fn>;
-
-  beforeEach(() => {
-    scrollTo = vi.fn();
-    window.scrollTo = scrollTo as unknown as typeof window.scrollTo;
-    Object.defineProperty(window, 'scrollY', {
-      configurable: true,
-      value: 1200,
-    });
-    Object.defineProperty(window, 'innerHeight', {
-      configurable: true,
-      value: 800,
-    });
-    document.documentElement.style.setProperty('--banner-height', '40px');
-  });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
-    document.documentElement.style.removeProperty('--banner-height');
-  });
+  const scrollTo = setupViewport({ bannerHeight: 40 });
 
   it('focuses the invalid field (not the step title) and the last scroll targets that field, even when it was visible in the old viewport', async () => {
     // The card top sits under the header (would trigger the card reveal) and
     // the field is "visible" in the pre-jump viewport (would be skipped by a
     // plain visibility check).
-    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
-      function (this: Element) {
-        const top =
-          this.id === 'years'
-            ? 300
-            : (this as HTMLElement).dataset?.testid === 'step-form-card'
-              ? -400
-              : 0;
-        return {
-          top,
-          bottom: top + 60,
-          left: 0,
-          right: 0,
-          width: 0,
-          height: 60,
-          x: 0,
-          y: top,
-          toJSON: () => ({}),
-        } as DOMRect;
-      }
-    );
+    mockRects({ years: 300, 'step-form-card': -400 });
     const onSubmit = vi.fn();
     render(<JumpBackHarness onSubmit={onSubmit} />);
 
@@ -258,7 +236,7 @@ describe('useStepFormController: 完成建立 jumps back to an invalid step (#10
   it('lands the field exactly header + banner + 16px down even while the step content still has its slide-in transform', async () => {
     // Mid-animation the content is translated +8px, so the field renders at
     // 308 but settles at 300; the reveal must use the settled position.
-    mockRectsById({ years: 308 });
+    mockRects({ years: 308 });
     mockStepContentTransform('matrix(1, 0, 0, 1, 0, 8)');
     render(<JumpBackHarness onSubmit={vi.fn()} />);
 
@@ -270,25 +248,6 @@ describe('useStepFormController: 完成建立 jumps back to an invalid step (#10
     );
   });
 });
-
-function mockRectsById(tops: Record<string, number>) {
-  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
-    function (this: Element) {
-      const top = tops[this.id] ?? 0;
-      return {
-        top,
-        bottom: top + 60,
-        left: 0,
-        right: 0,
-        width: 0,
-        height: 60,
-        x: 0,
-        y: top,
-        toJSON: () => ({}),
-      } as DOMRect;
-    }
-  );
-}
 
 function mockStepContentTransform(transform: string) {
   const realGetComputedStyle = window.getComputedStyle.bind(window);
@@ -358,29 +317,10 @@ function NestedHarness({ defaults }: { defaults: NestedValues }) {
 }
 
 describe('useStepFormController: jump back to nested / array fields (#1005)', () => {
-  let scrollTo: ReturnType<typeof vi.fn>;
-
-  beforeEach(() => {
-    scrollTo = vi.fn();
-    window.scrollTo = scrollTo as unknown as typeof window.scrollTo;
-    Object.defineProperty(window, 'scrollY', {
-      configurable: true,
-      value: 1200,
-    });
-    Object.defineProperty(window, 'innerHeight', {
-      configurable: true,
-      value: 800,
-    });
-    document.documentElement.style.setProperty('--banner-height', '40px');
-  });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
-    document.documentElement.style.removeProperty('--banner-height');
-  });
+  const scrollTo = setupViewport({ bannerHeight: 40 });
 
   it('nested object (links.linkedin): shows the child error, marks and focuses the child input, scrolls to the wrapper', async () => {
-    mockRectsById({ links: 250 });
+    mockRects({ links: 250 });
     render(
       <NestedHarness
         defaults={{
@@ -404,7 +344,7 @@ describe('useStepFormController: jump back to nested / array fields (#1005)', ()
   });
 
   it('array of objects (work_experiences[0].job): shows the child error, marks and focuses the child input, scrolls to the wrapper', async () => {
-    mockRectsById({ work_experiences: 420 });
+    mockRects({ work_experiences: 420 });
     render(
       <NestedHarness
         defaults={{

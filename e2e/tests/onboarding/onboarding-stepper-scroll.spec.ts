@@ -5,8 +5,12 @@ import { mockApiRoute } from '../../helpers/route';
 import { seedMockAuthSession } from '../../helpers/session';
 import {
   clickWizardNext,
+  clickWizardPrev,
+  expectCardTopBelowHeader,
   expectWizardStep,
+  measureStepCard,
   pickFirstCategoryOption,
+  scrollToBottom,
   WIZARD_TAG_CATALOG,
 } from '../../helpers/wizard';
 
@@ -81,55 +85,6 @@ async function gotoOnboarding(
   await expectWizardStep(page, '個人資料');
 }
 
-/** Card top and progress bar top minus the fixed header's bottom edge. */
-async function measure(page: Page) {
-  return page.evaluate(() => {
-    const header = document.querySelector('header');
-    const progress = document.querySelector('[role="progressbar"]');
-    const card =
-      document.querySelector('[data-testid="step-form-card"]') ??
-      progress?.parentElement;
-    const headerBottom = header?.getBoundingClientRect().bottom ?? 0;
-    return {
-      headerBottom,
-      cardGap: (card?.getBoundingClientRect().top ?? -9999) - headerBottom,
-      progressGap:
-        (progress?.getBoundingClientRect().top ?? -9999) - headerBottom,
-      progressBottom: progress?.getBoundingClientRect().bottom ?? 9999,
-      viewportHeight: window.innerHeight,
-      bannerHeight: parseFloat(
-        document.documentElement.style.getPropertyValue('--banner-height') ||
-          '0'
-      ),
-    };
-  });
-}
-
-/** Waits for the (smooth) scroll to settle with the card top below the header. */
-async function expectCardTopBelowHeader(page: Page, step: string) {
-  await expectWizardStep(page, step);
-  await expect
-    .poll(async () => (await measure(page)).cardGap, { timeout: 5_000 })
-    .toBeGreaterThanOrEqual(0);
-  // Let any remaining smooth scroll finish, then check the final position.
-  await page.waitForTimeout(600);
-  const m = await measure(page);
-  expect(m.cardGap).toBeGreaterThanOrEqual(0);
-  expect(m.progressGap).toBeGreaterThan(0);
-  expect(m.progressBottom).toBeLessThan(m.viewportHeight);
-  // Keyboard / screen-reader users land on the new step title.
-  await expect(
-    page.getByRole('heading', { level: 2, name: step })
-  ).toBeFocused();
-  return m;
-}
-
-async function scrollToBottom(page: Page) {
-  await page.evaluate(() =>
-    window.scrollTo({ top: document.documentElement.scrollHeight })
-  );
-}
-
 async function walkStepsAndBack(page: Page, evidencePrefix: string) {
   // Step 1 → 2
   await scrollToBottom(page);
@@ -152,14 +107,12 @@ async function walkStepsAndBack(page: Page, evidencePrefix: string) {
 
   // 上一步 from the bottom of step 4 → 3 → 2
   await scrollToBottom(page);
-  await page.waitForTimeout(450);
-  await page.getByRole('button', { name: '上一步', exact: true }).click();
+  await clickWizardPrev(page);
   await expectCardTopBelowHeader(page, '探索職位');
   await captureEvidence(page, `${evidencePrefix}-after-prev`);
 
   await scrollToBottom(page);
-  await page.waitForTimeout(450);
-  await page.getByRole('button', { name: '上一步', exact: true }).click();
+  await clickWizardPrev(page);
   await expectCardTopBelowHeader(page, '職涯背景');
 }
 
@@ -186,7 +139,7 @@ test.describe('onboarding stepper scroll (#1003)', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await gotoOnboarding(page, { withBanner: true });
     await expect
-      .poll(async () => (await measure(page)).bannerHeight)
+      .poll(async () => (await measureStepCard(page)).bannerHeight)
       .toBeGreaterThan(0);
 
     await scrollToBottom(page);
@@ -208,7 +161,7 @@ test.describe('onboarding stepper scroll (#1003)', () => {
     await expectWizardStep(page, '職涯背景');
     // No smooth animation: the final position is there on the next frame.
     await page.waitForTimeout(100);
-    const m = await measure(page);
+    const m = await measureStepCard(page);
     expect(m.cardGap).toBeGreaterThanOrEqual(0);
   });
 });
@@ -246,6 +199,121 @@ test.describe('failed 下一步 on 職涯背景 (#1005)', () => {
       });
       expect(gap).toBeGreaterThanOrEqual(0);
       await captureEvidence(page, `stepper-invalid-select-${viewport.width}`);
+    });
+  }
+});
+
+/**
+ * Sets a form value through react-hook-form, found via the React fiber of
+ * the wizard's <form> (StepForm receives `form` as a prop). Used to put the
+ * form into a state the UI cannot reach directly (an emptied 地區), so the
+ * real 完成建立 jump-back can be exercised end to end.
+ */
+async function setWizardFormValue(
+  page: Page,
+  name: string,
+  value: unknown
+): Promise<void> {
+  const ok = await page.evaluate(
+    ({ name: fieldName, value: fieldValue }) => {
+      const formEl = document.querySelector('form');
+      if (!formEl) return false;
+      const fiberKey = Object.keys(formEl).find((key) =>
+        key.startsWith('__reactFiber$')
+      );
+      type Fiber = {
+        memoizedProps?: {
+          form?: { setValue?: (n: string, v: unknown) => void };
+        };
+        return?: Fiber;
+      };
+      let fiber = fiberKey
+        ? ((formEl as unknown as Record<string, Fiber>)[fiberKey] as Fiber)
+        : undefined;
+      while (fiber && !fiber.memoizedProps?.form?.setValue) {
+        fiber = fiber.return;
+      }
+      const setValue = fiber?.memoizedProps?.form?.setValue;
+      if (!setValue) return false;
+      setValue(fieldName, fieldValue);
+      return true;
+    },
+    { name, value }
+  );
+  expect(ok).toBe(true);
+}
+
+test.describe('完成建立 jumps back to an invalid step (#1003, #1005)', () => {
+  for (const { label, viewport, withBanner } of [
+    {
+      label: '390px',
+      viewport: { width: 390, height: 844 },
+      withBanner: false,
+    },
+    {
+      label: '390px with banner',
+      viewport: { width: 390, height: 844 },
+      withBanner: true,
+    },
+    {
+      label: '1280px',
+      viewport: { width: 1280, height: 720 },
+      withBanner: false,
+    },
+  ]) {
+    test(`${label}: lands on 職涯背景 with the emptied 地區 focused, invalid and just below the header`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await gotoOnboarding(page, { withBanner });
+
+      // Walk to the last step with valid data.
+      await clickWizardNext(page);
+      await expectWizardStep(page, '職涯背景');
+      await page.getByText('請選擇您的年資區間').click();
+      await page.getByRole('option', { name: '1 年以下' }).click();
+      await clickWizardNext(page);
+      await expectWizardStep(page, '探索職位');
+      await pickFirstCategoryOption(page, '新增職位');
+      await clickWizardNext(page);
+      await expectWizardStep(page, '交流偏好');
+      await pickFirstCategoryOption(page, '新增技能');
+      await pickFirstCategoryOption(page, '新增主題');
+
+      // 地區 becomes empty while the user is on the last step.
+      await setWizardFormValue(page, 'location', '');
+
+      await scrollToBottom(page);
+      await clickWizardNext(page, '完成建立');
+
+      const heading = page.getByRole('heading', {
+        level: 2,
+        name: '職涯背景',
+      });
+      await expect(heading).toBeVisible({ timeout: 15_000 });
+      const location = page.locator('#location').getByRole('combobox');
+      await expect(location).toHaveAttribute('aria-invalid', 'true');
+      await expect(location).toBeFocused();
+      await expect(heading).not.toBeFocused();
+      await expect(page.getByText('請選擇地區')).toBeVisible();
+
+      await page.waitForTimeout(600);
+      const gap = await page.evaluate(() => {
+        const header = document.querySelector('header');
+        const field = document.getElementById('location');
+        return (
+          (field?.getBoundingClientRect().top ?? -9999) -
+          (header?.getBoundingClientRect().bottom ?? 0)
+        );
+      });
+      // 16px gap below header (+ banner), with a little rounding slack.
+      expect(gap).toBeGreaterThanOrEqual(0);
+      expect(gap).toBeLessThanOrEqual(32);
+      expect(gap).toBeGreaterThanOrEqual(16 - 1);
+      await captureEvidence(
+        page,
+        `stepper-jump-back-${label.replace(/\W+/g, '-')}`
+      );
     });
   }
 });

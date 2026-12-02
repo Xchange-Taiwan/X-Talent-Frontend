@@ -6,6 +6,11 @@ import {
 } from '../../helpers/evidence';
 import { mockApiRoute } from '../../helpers/route';
 import { seedMockAuthSession } from '../../helpers/session';
+import {
+  clickWizardPrev,
+  expectCardTopBelowHeader,
+  scrollToBottom,
+} from '../../helpers/wizard';
 
 // Use a synthetic user ID that does not exist on the dev backend so SSR
 // fetchUserByIdServer(/profile/card) returns null and falls back to the
@@ -1218,4 +1223,92 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
       fullPage: true,
     });
   });
+});
+
+test.describe('Mentor onboarding wizard scroll (#1003)', () => {
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 1280, height: 720 },
+  ]) {
+    test(`${viewport.width}px: after 下一步 / 上一步 the card top and progress bar sit below the fixed header and the step title has focus`, async ({
+      page,
+    }) => {
+      const avatarUrl = `${S3_BUCKET_URL}/${S3_OBJECT_KEY}`;
+      await page.setViewportSize(viewport);
+      await seedProfileUser(page, false, avatarUrl);
+      await mockDropdowns(page);
+      await page.route(
+        (url) => url.origin === S3_BUCKET_URL,
+        (route) =>
+          route.fulfill({
+            status: 200,
+            contentType: 'image/png',
+            body: TINY_PNG_BUFFER,
+          })
+      );
+      // Existing mentor data (services, skills, work, education) so every
+      // step can be left without filling it in again.
+      await page.route(
+        new RegExp(`/v1/mentors/${USER_ID}/zh_TW/profile`),
+        (route) =>
+          route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify(
+              makeProfile({
+                isMentor: false,
+                avatar: avatarUrl,
+                about: '我擁有豐富的前端與職涯輔導經驗',
+                includeMentorFields: true,
+              })
+            ),
+          })
+      );
+
+      await page.goto(`/profile/${USER_ID}/edit?mentor-onboarding=true`);
+      await expectWizardStep(page, '身分資料');
+
+      // Step 1 → 2
+      await page
+        .getByPlaceholder('https://www.linkedin.com/in/yourname')
+        .fill('https://www.linkedin.com/in/test-mentee');
+      await scrollToBottom(page);
+      await clickWizardNext(page);
+      await expectCardTopBelowHeader(page, '基本資料');
+
+      // Step 2 → 3
+      await page
+        .getByRole('checkbox', { name: /我已閱讀並同意導師規範/ })
+        .click();
+      await scrollToBottom(page);
+      await clickWizardNext(page);
+      await expectCardTopBelowHeader(page, '服務與專長');
+
+      // Step 3 → 4
+      await scrollToBottom(page);
+      await clickWizardNext(page);
+      await expectCardTopBelowHeader(page, '工作經驗');
+      await captureEvidence(
+        page,
+        `mentor-wizard-scroll-work-${viewport.width}`
+      );
+
+      // Step 4 → 5
+      await scrollToBottom(page);
+      await clickWizardNext(page);
+      await expectCardTopBelowHeader(page, '教育經歷');
+
+      // 上一步 from the bottom: 5 → 4 → 3
+      await scrollToBottom(page);
+      await clickWizardPrev(page);
+      await expectCardTopBelowHeader(page, '工作經驗');
+      await scrollToBottom(page);
+      await clickWizardPrev(page);
+      await expectCardTopBelowHeader(page, '服務與專長');
+      await captureEvidence(
+        page,
+        `mentor-wizard-scroll-prev-${viewport.width}`
+      );
+    });
+  }
 });
