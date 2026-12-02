@@ -1,19 +1,21 @@
 'use client';
 
-import { Briefcase, Compass, MapPin } from 'lucide-react';
+import { Compass, MapPin } from 'lucide-react';
 
+import { BriefcaseBusiness } from '@/components/profile/experience-section/BriefcaseBusinessIcon';
 import {
   type ProfileSummaryCell,
   ProfileSummaryGrid,
 } from '@/components/profile/summary-bar/ProfileSummaryGrid';
 import {
   SUMMARY_ICON_CLASS_NAME,
+  SUMMARY_LOCATION_VALUE_CLASS_NAME,
   SUMMARY_UNIT_CLASS_NAME,
   SUMMARY_VALUE_CLASS_NAME,
   SUMMARY_VALUE_ROW_CLASS_NAME,
 } from '@/components/profile/summary-bar/profileSummaryLayout';
 import {
-  splitExperienceDisplay,
+  formatExperienceSummary,
   toNonNegativeInt,
 } from '@/lib/mentor/mentorStats';
 import { cn } from '@/lib/utils';
@@ -31,11 +33,8 @@ export function MenteeSummaryBar({
   directionCount = 0,
   className,
 }: MenteeSummaryBarProps) {
-  const experienceParts = splitExperienceDisplay(yearsOfExperience);
   // 「年」 is set at the same size as the number (Design Hub, #1006).
-  const experienceLabel = experienceParts.unit
-    ? `${experienceParts.primary} ${experienceParts.unit}`
-    : experienceParts.primary;
+  const experienceLabel = formatExperienceSummary(yearsOfExperience);
   const locationLabel = location?.trim() || '—';
   const safeDirectionCount = toNonNegativeInt(directionCount);
 
@@ -44,7 +43,7 @@ export function MenteeSummaryBar({
       key: 'experience',
       label: '經驗',
       icon: (
-        <Briefcase
+        <BriefcaseBusiness
           className={cn('text-text-tertiary', SUMMARY_ICON_CLASS_NAME)}
           aria-hidden="true"
         />
@@ -66,7 +65,7 @@ export function MenteeSummaryBar({
       ),
       content: (
         <div className={SUMMARY_VALUE_ROW_CLASS_NAME}>
-          <span className={cn(SUMMARY_VALUE_CLASS_NAME, 'font-normal')}>
+          <span className={SUMMARY_LOCATION_VALUE_CLASS_NAME}>
             {locationLabel}
           </span>
         </div>

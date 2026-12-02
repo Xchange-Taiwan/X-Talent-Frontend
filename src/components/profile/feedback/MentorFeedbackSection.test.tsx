@@ -224,8 +224,10 @@ describe('MentorFeedbackSection (#736 / #934)', () => {
       'text-text-secondary',
       'leading-6'
     );
+    // text-13 must not swallow the brand colour through tailwind-merge (#1006 review).
     expect(screen.getByRole('button', { name: '查看更多' })).toHaveClass(
-      'text-13'
+      'text-13',
+      'text-brand-700'
     );
   });
 

@@ -59,6 +59,7 @@ import {
   PROFILE_SIDE_COLUMN_CLASS_NAME,
   PROFILE_TABS_CONTENT_CLASS_NAME,
   PROFILE_TABS_LIST_CLASS_NAME,
+  PROFILE_TABS_TRIGGER_CLASS_NAME,
 } from './profileLayoutClasses';
 import {
   ProfileContentSkeleton,
@@ -69,9 +70,6 @@ import {
 } from './skeleton';
 
 export type ProfileTabKey = 'about' | 'feedback';
-
-const TAB_TRIGGER_CLASS_NAME =
-  'text-text-secondary hover:text-text-primary data-[state=active]:border-brand-700 data-[state=active]:text-brand-700 -mb-px h-12 rounded-none border-b-2 border-transparent bg-transparent px-1 py-0 text-sm leading-5 font-medium shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none';
 
 interface ProfileIntroSectionsProps {
   userData: UserType;
@@ -437,7 +435,7 @@ export default function ProfilePageUI({
                           data-analytics-param-mentor-id={String(
                             userData.user_id
                           )}
-                          className={TAB_TRIGGER_CLASS_NAME}
+                          className={PROFILE_TABS_TRIGGER_CLASS_NAME}
                         >
                           簡介
                         </TabsTrigger>
@@ -451,7 +449,10 @@ export default function ProfilePageUI({
                           data-analytics-param-mentor-id={String(
                             userData.user_id
                           )}
-                          className={cn(TAB_TRIGGER_CLASS_NAME, 'group gap-2')}
+                          className={cn(
+                            PROFILE_TABS_TRIGGER_CLASS_NAME,
+                            'group gap-2'
+                          )}
                         >
                           <span>評價</span>
                           <span className="text-text-tertiary group-data-[state=active]:text-brand-700 text-xs leading-4 font-normal tabular-nums">

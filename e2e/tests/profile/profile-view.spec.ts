@@ -93,8 +93,10 @@ test('導師個人頁 RWD 斷點驗證（#803）→ 1280x720 (xl) 左右雙欄�
   });
   await expect(page.getByText('可預約日期')).toBeVisible({ timeout: 15_000 });
 
-  const leftColumn = page.locator('main .xl\\:w-3\\/5');
-  const rightColumn = page.locator('main .xl\\:w-2\\/5');
+  // #1006: columns live in profile-columns (main column first, then the side column).
+  const columns = page.locator('main [data-testid="profile-columns"]');
+  const leftColumn = columns.locator('> div').first();
+  const rightColumn = page.locator('main [data-testid="profile-side-column"]');
 
   await expect(leftColumn).toBeVisible();
   await expect(rightColumn).toBeVisible();
@@ -112,6 +114,8 @@ test('導師個人頁 RWD 斷點驗證（#803）→ 1280x720 (xl) 左右雙欄�
     xlLeftBox!.x + xlLeftBox!.width - 1
   );
   expect(Math.abs(xlRightBox!.y - xlLeftBox!.y)).toBeLessThan(5);
+  // #1006: 688 + 48 + 360 grid at 1280 — the side column is 360px wide.
+  expect(Math.abs(xlRightBox!.width - 360)).toBeLessThanOrEqual(1);
 
   // 2. Viewport below 1280px (e.g. 1024x720 lg breakpoint) falls back to single-column stack
   await page.setViewportSize({ width: 1024, height: 720 });

@@ -27,7 +27,7 @@ export const PROFILE_IDENTITY_CLASS_NAME =
   'col-span-2 row-start-2 min-w-0 md:col-span-1 md:col-start-2 md:row-start-1 md:pt-[52px]';
 
 export const PROFILE_HEADER_ACTIONS_CLASS_NAME =
-  'col-start-2 row-start-1 flex items-center gap-3 justify-self-end pt-11 md:col-start-3 md:pt-14';
+  'col-start-2 row-start-1 flex items-center gap-3 self-start justify-self-end pt-11 md:col-start-3 md:pt-14';
 
 export const PROFILE_COLUMNS_CLASS_NAME =
   'flex flex-col gap-9 pt-6 md:pt-8 xl:grid xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start xl:gap-12';
@@ -42,3 +42,12 @@ export const PROFILE_TABS_LIST_CLASS_NAME =
   'border-background-border flex h-auto justify-start gap-8 rounded-none border-b bg-transparent p-0 px-5 md:px-0';
 
 export const PROFILE_TABS_CONTENT_CLASS_NAME = 'mt-7 md:mt-8';
+
+/** Height of the 簡介 / 評價 tab row, shared by the triggers and the skeleton. */
+export const PROFILE_TABS_ROW_HEIGHT_CLASS_NAME = 'h-12';
+
+/** 14px / 500 tab trigger with a 2px brand-700 underline when active. */
+export const PROFILE_TABS_TRIGGER_CLASS_NAME = `text-text-secondary hover:text-text-primary data-[state=active]:border-brand-700 data-[state=active]:text-brand-700 -mb-px ${PROFILE_TABS_ROW_HEIGHT_CLASS_NAME} rounded-none border-b-2 border-transparent bg-transparent px-1 py-0 text-sm leading-5 font-medium shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none`;
+
+/** Tabs row placeholder in the loading skeleton. */
+export const PROFILE_TABS_SKELETON_CLASS_NAME = `border-background-border flex ${PROFILE_TABS_ROW_HEIGHT_CLASS_NAME} items-center gap-8 border-b px-5 md:px-0`;

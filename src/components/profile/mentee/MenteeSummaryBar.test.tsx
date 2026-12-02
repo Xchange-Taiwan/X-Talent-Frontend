@@ -46,7 +46,14 @@ describe('MenteeSummaryBar (#1006)', () => {
     );
 
     const locationValue = screen.getByText('臺灣');
-    expect(locationValue).toHaveClass('font-normal');
+    expect(locationValue).toHaveClass(
+      'font-normal',
+      'text-22',
+      'text-text-primary'
+    );
+    expect(
+      screen.getByText('經驗').parentElement?.querySelector('svg')
+    ).toHaveClass('lucide-briefcase-business');
     expect(locationValue).not.toHaveClass('font-semibold');
 
     const unit = screen.getByText('個職位方向');

@@ -9,9 +9,8 @@ describe('ProfileBanner (#1006)', () => {
     const banner = container.firstElementChild as HTMLElement;
 
     expect(banner).toHaveClass('h-[72px]', 'md:h-[76px]');
-    expect(banner.className).toContain(
-      'bg-[linear-gradient(105deg,hsl(var(--color-profile-cover-1)),hsl(var(--color-profile-cover-2))_52%,hsl(var(--color-profile-cover-3)))]'
-    );
+    expect(banner).toHaveClass('bg-profile-cover');
+    expect(banner.className).not.toContain('linear-gradient');
     expect(banner).not.toHaveClass('from-blue-active', 'to-pink-active');
   });
 

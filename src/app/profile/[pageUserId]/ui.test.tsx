@@ -67,7 +67,11 @@ vi.mock('@/components/profile/reservation/ScheduleCalendar', () => ({
   },
 }));
 
-import { ProfilePageSkeleton } from './skeleton';
+import {
+  PROFILE_TABS_ROW_HEIGHT_CLASS_NAME,
+  PROFILE_TABS_TRIGGER_CLASS_NAME,
+} from './profileLayoutClasses';
+import { ProfilePageSkeleton, ProfileTabsSkeleton } from './skeleton';
 import ProfilePageUI from './ui';
 
 const defaultGuestSession: SessionContextValue = {
@@ -737,6 +741,33 @@ describe('ProfilePageUI & ProfilePageSkeleton - design-hub page widths (#803 / #
   });
 });
 
+describe('ProfilePageUI - mentor tabs share layout constants with the skeleton (#1006)', () => {
+  it('uses PROFILE_TABS_TRIGGER_CLASS_NAME and the same row height as ProfileTabsSkeleton', () => {
+    render(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({ is_mentor: true }),
+          isIdentityResolved: true,
+        })}
+      />
+    );
+
+    const tabs = screen.getAllByRole('tab');
+    expect(tabs.length).toBeGreaterThan(0);
+    for (const tab of tabs) {
+      expect(tab).toHaveClass(
+        ...PROFILE_TABS_TRIGGER_CLASS_NAME.split(/\s+/).filter(Boolean)
+      );
+      expect(tab).toHaveClass(PROFILE_TABS_ROW_HEIGHT_CLASS_NAME);
+    }
+
+    const { container } = render(<ProfileTabsSkeleton />);
+    expect(container.firstElementChild).toHaveClass(
+      PROFILE_TABS_ROW_HEIGHT_CLASS_NAME
+    );
+  });
+});
+
 describe('ProfilePageUI - profile header (#1006)', () => {
   it('renders the name as the only <h1> with 24px mobile / 28px desktop bold type', () => {
     render(
@@ -805,7 +836,10 @@ describe('ProfilePageUI - profile header (#1006)', () => {
       expect(actions).toHaveClass(
         'col-start-2',
         'row-start-1',
-        'justify-self-end'
+        'justify-self-end',
+        // Without self-start the grid stretches the slot and the buttons
+        // drop 6-9px below the name (#1006 review).
+        'self-start'
       );
       expect(actions).toHaveClass('md:col-start-3');
     }

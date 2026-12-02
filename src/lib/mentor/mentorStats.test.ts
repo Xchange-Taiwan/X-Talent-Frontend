@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import * as mentorStatsModule from './mentorStats';
 import {
   formatAuthorMaskedName,
+  formatExperienceSummary,
   formatFeedbackDate,
   formatRatingScoreValue,
   getAuthorInitial,
@@ -98,6 +99,21 @@ describe('mentorStats domain helpers (#736)', () => {
     it('falls back to dash when empty', () => {
       expect(splitExperienceDisplay('')).toEqual({ primary: '—' });
       expect(splitExperienceDisplay(undefined)).toEqual({ primary: '—' });
+    });
+  });
+
+  describe('formatExperienceSummary (#1006)', () => {
+    it('joins number and unit with a space so 年 renders at the same size as the number', () => {
+      expect(formatExperienceSummary('5~10 年')).toBe('5–10 年');
+      expect(formatExperienceSummary('1~3 年')).toBe('1–3 年');
+      expect(formatExperienceSummary('10 年以上')).toBe('10 年以上');
+      expect(formatExperienceSummary('1 年以下')).toBe('1 年以下');
+    });
+
+    it('passes through labels without a unit and falls back to a dash', () => {
+      expect(formatExperienceSummary('應屆畢業')).toBe('應屆畢業');
+      expect(formatExperienceSummary('')).toBe('—');
+      expect(formatExperienceSummary(null)).toBe('—');
     });
   });
 

@@ -15,6 +15,7 @@ import {
   PROFILE_PAGE_CONTAINER_CLASS_NAME,
   PROFILE_SIDE_COLUMN_CLASS_NAME,
   PROFILE_TABS_CONTENT_CLASS_NAME,
+  PROFILE_TABS_SKELETON_CLASS_NAME,
 } from './profileLayoutClasses';
 
 export function ProfileHeaderSkeleton() {
@@ -61,9 +62,7 @@ export function ProfileTabsSkeleton() {
     <div
       data-testid="profile-tabs-skeleton"
       aria-hidden="true"
-      className={cn(
-        'border-background-border flex h-12 items-center gap-8 border-b px-5 md:px-0'
-      )}
+      className={PROFILE_TABS_SKELETON_CLASS_NAME}
     >
       <Skeleton className="h-4 w-8" />
       <Skeleton className="h-4 w-12" />

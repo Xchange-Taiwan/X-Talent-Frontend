@@ -1,21 +1,23 @@
 'use client';
 
-import { Briefcase, MapPin, Star, Users } from 'lucide-react';
+import { MapPin, Star, Users } from 'lucide-react';
 
+import { BriefcaseBusiness } from '@/components/profile/experience-section/BriefcaseBusinessIcon';
 import {
   type ProfileSummaryCell,
   ProfileSummaryGrid,
 } from '@/components/profile/summary-bar/ProfileSummaryGrid';
 import {
   SUMMARY_ICON_CLASS_NAME,
+  SUMMARY_LOCATION_VALUE_CLASS_NAME,
   SUMMARY_UNIT_CLASS_NAME,
   SUMMARY_VALUE_CLASS_NAME,
   SUMMARY_VALUE_ROW_CLASS_NAME,
 } from '@/components/profile/summary-bar/profileSummaryLayout';
 import { isFeedbackEnabled } from '@/lib/featureFlags';
 import {
+  formatExperienceSummary,
   formatRatingScoreValue,
-  splitExperienceDisplay,
   toNonNegativeInt,
 } from '@/lib/mentor/mentorStats';
 import { cn } from '@/lib/utils';
@@ -46,11 +48,8 @@ export function MentorSummaryBar({
   const hasRating = formattedScore !== null;
   const safeCompletedCount = toNonNegativeInt(completedMeetingCount);
   const hasCompletedMeetings = safeCompletedCount > 0;
-  const experienceParts = splitExperienceDisplay(yearsOfExperience);
   // 「年」 is set at the same size as the number (Design Hub, #1006).
-  const experienceLabel = experienceParts.unit
-    ? `${experienceParts.primary} ${experienceParts.unit}`
-    : experienceParts.primary;
+  const experienceLabel = formatExperienceSummary(yearsOfExperience);
   const locationLabel = location?.trim() || '—';
 
   const cells: ProfileSummaryCell[] = [];
@@ -100,7 +99,7 @@ export function MentorSummaryBar({
     key: 'experience',
     label: '經驗',
     icon: (
-      <Briefcase
+      <BriefcaseBusiness
         className={cn('text-text-tertiary', SUMMARY_ICON_CLASS_NAME)}
         aria-hidden="true"
       />
@@ -123,7 +122,7 @@ export function MentorSummaryBar({
     ),
     content: (
       <div className={SUMMARY_VALUE_ROW_CLASS_NAME}>
-        <span className={cn(SUMMARY_VALUE_CLASS_NAME, 'font-normal')}>
+        <span className={SUMMARY_LOCATION_VALUE_CLASS_NAME}>
           {locationLabel}
         </span>
       </div>

@@ -45,8 +45,16 @@ export const SUMMARY_ICON_CLASS_NAME = 'size-4 shrink-0';
 // gap-1.5 + the unit's 2px margin = the design's space + 2px before 場 / 10.
 export const SUMMARY_VALUE_ROW_CLASS_NAME = 'mt-2 flex items-baseline gap-1.5';
 
-export const SUMMARY_VALUE_CLASS_NAME =
-  'text-text-primary text-22 leading-7 font-semibold break-words md:text-2xl md:leading-[30px]';
+// Never pass these through cn(): tailwind-merge (until custom font sizes are
+// registered in src/lib/utils.ts, #1373) reads text-22 as a colour and drops
+// text-text-primary. Use the complete strings below as-is.
+const SUMMARY_VALUE_BASE_CLASS_NAME =
+  'text-text-primary text-22 leading-7 break-words md:text-2xl md:leading-[30px]';
+
+export const SUMMARY_VALUE_CLASS_NAME = `${SUMMARY_VALUE_BASE_CLASS_NAME} font-semibold`;
+
+/** 地點 value: same size as the other values but weight 400. */
+export const SUMMARY_LOCATION_VALUE_CLASS_NAME = `${SUMMARY_VALUE_BASE_CLASS_NAME} font-normal`;
 
 export const SUMMARY_UNIT_CLASS_NAME =
   'text-text-secondary ml-0.5 text-sm font-normal';

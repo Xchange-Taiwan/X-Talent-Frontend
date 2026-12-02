@@ -56,7 +56,15 @@ describe('MentorSummaryBar (#736)', () => {
       'md:text-2xl',
       'font-semibold'
     );
-    expect(screen.getByText('台灣')).toHaveClass('font-normal');
+    expect(screen.getByText('台灣')).toHaveClass(
+      'font-normal',
+      'text-22',
+      'text-text-primary'
+    );
+    expect(screen.getByText('台灣')).not.toHaveClass('font-semibold');
+    expect(
+      screen.getByText('經驗').parentElement?.querySelector('svg')
+    ).toHaveClass('lucide-briefcase-business');
     expect(screen.getByText('場')).toHaveClass('text-sm');
 
     const grid = screen.getByTestId('mentor-summary-grid');

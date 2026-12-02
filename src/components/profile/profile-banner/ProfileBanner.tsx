@@ -18,7 +18,7 @@ export const ProfileBanner: FC<ProfileBannerProps> = ({
   return (
     <div
       className={cn(
-        'relative h-[72px] bg-[linear-gradient(105deg,hsl(var(--color-profile-cover-1)),hsl(var(--color-profile-cover-2))_52%,hsl(var(--color-profile-cover-3)))] md:h-[76px]',
+        'bg-profile-cover relative h-[72px] md:h-[76px]',
         className
       )}
     >
