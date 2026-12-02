@@ -112,11 +112,22 @@ function parseTranslateY(transform: string): number {
 }
 
 /**
- * Sum of the vertical translations on the element and its ancestors, e.g.
- * the step content's slide-in-from-bottom enter animation (+8px at its
- * start). Subtracting it from `getBoundingClientRect()` gives the position
- * the element settles at once the animation ends, so a reveal measured
+ * Attribute that marks animated step content (StepFormShell's page div,
+ * which slides in from 8px below on every step change).
+ */
+export const STEP_CONTENT_ATTRIBUTE = 'data-step-content';
+
+/**
+ * Vertical translation still applied to `element` by the enter animation of
+ * the step content it sits in: the translateY of the element and its
+ * ancestors up to and including the closest `[data-step-content]`.
+ * Subtracting it from `getBoundingClientRect()` gives the position the
+ * element settles at once the animation ends, so a reveal measured
  * mid-animation still lands exactly below the header.
+ *
+ * Contract: only elements inside a `[data-step-content]` are corrected, and
+ * transforms above that boundary are ignored (they are not part of the step
+ * animation). Elements outside any step content return 0.
  */
 export function getAncestorTranslateY(element: Element): number {
   if (
@@ -124,11 +135,13 @@ export function getAncestorTranslateY(element: Element): number {
     typeof window.getComputedStyle !== 'function'
   )
     return 0;
+  const boundary = element.closest(`[${STEP_CONTENT_ATTRIBUTE}]`);
+  if (!boundary) return 0;
   let total = 0;
   for (
     let node: Element | null = element;
-    node && node !== document.documentElement;
-    node = node.parentElement
+    node;
+    node = node === boundary ? null : node.parentElement
   ) {
     total += parseTranslateY(window.getComputedStyle(node).transform ?? '');
   }

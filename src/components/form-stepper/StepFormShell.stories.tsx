@@ -80,8 +80,9 @@ export const Mobile390: Story = {
 
 /**
  * 內容很長時按下一步／上一步：畫面捲回卡片上緣（含進度條），停在固定導覽列
- * 下方 16px；卡片上緣本來就看得到時不捲動（#1003）。上方的深色條模擬
- * 網站 70px 導覽列。
+ * 下方 16px；卡片上緣本來就看得到時不捲動（#1003）。上方的條模擬網站的
+ * 固定導覽列，高度與頁面上方留白都用 `--header-height`（和 Header.tsx、
+ * layout.tsx 同一個來源）。
  */
 export const LongContentBelowFixedHeader: Story = {
   name: '長內容換頁：卡片上緣不被導覽列蓋住（#1003）',
@@ -91,9 +92,9 @@ export const LongContentBelowFixedHeader: Story = {
 function LongContent() {
   const [index, setIndex] = useState(1);
   return (
-    <div className="bg-background-bottom min-h-screen pt-[70px]">
-      <div className="bg-light border-background-border fixed inset-x-0 top-0 z-50 flex h-[70px] items-center border-b px-5 text-sm">
-        固定導覽列（70px）
+    <div className="bg-background-bottom min-h-screen pt-[var(--header-height)]">
+      <div className="bg-light border-background-border fixed inset-x-0 top-0 z-50 flex h-[var(--header-height)] items-center border-b px-5 text-sm">
+        固定導覽列（--header-height）
       </div>
       <StepFormShell
         steps={steps}

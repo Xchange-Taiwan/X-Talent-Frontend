@@ -10,9 +10,6 @@ export type QueueMotionState = 'idle' | 'swiping-out' | 'promoting';
 export const QUEUE_SWIPE_OUT_MS = 260;
 export const QUEUE_PROMOTE_MS = 360;
 
-/** Kept for existing importers; the shared check lives in src/lib/ui. */
-export const isReducedMotionPreferred = prefersReducedMotion;
-
 function buildQueueList(
   isEditMode: boolean,
   reservation: Reservation,

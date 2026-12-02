@@ -1191,7 +1191,8 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
       `/profile/${USER_ID}/edit?mentor-onboarding=true`,
       { timeout: 20_000 }
     );
-    await expect(page.getByText('建立導師資料')).toBeVisible();
+    // The 「建立導師資料」 eyebrow was removed (#1005, Jack 12/01).
+    await expect(page.getByText('建立導師資料')).toHaveCount(0);
     await expectWizardStep(page, '身分資料');
     await expect(headerBecomeMentor).toHaveAttribute('aria-current', 'page');
     await captureEvidence(page, 'become-mentor-wizard-step1');

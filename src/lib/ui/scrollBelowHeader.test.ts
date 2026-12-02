@@ -226,20 +226,44 @@ describe('scrollBelowHeader (#1003)', () => {
       content.remove();
     });
 
-    it('reads translateY from matrix3d and translate() transforms too', () => {
-      const outer = document.createElement('div');
-      outer.style.transform =
+    it('reads translateY from matrix3d and translate() transforms inside the step content', () => {
+      const content = document.createElement('div');
+      content.setAttribute('data-step-content', '');
+      content.style.transform =
         'matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 5, 0, 1)';
       const inner = document.createElement('div');
       inner.style.transform = 'translateY(3px)';
       const leaf = document.createElement('div');
       inner.appendChild(leaf);
-      outer.appendChild(inner);
-      document.body.appendChild(outer);
+      content.appendChild(inner);
+      document.body.appendChild(content);
       expect(getAncestorTranslateY(leaf)).toBe(8);
-      outer.remove();
+      content.remove();
     });
 
+    it('stops at the [data-step-content] boundary: transforms above it are not subtracted', () => {
+      const page = document.createElement('div');
+      page.style.transform = 'translateY(40px)';
+      const content = document.createElement('div');
+      content.setAttribute('data-step-content', '');
+      content.style.transform = 'translateY(8px)';
+      const leaf = document.createElement('div');
+      content.appendChild(leaf);
+      page.appendChild(content);
+      document.body.appendChild(page);
+      expect(getAncestorTranslateY(leaf)).toBe(8);
+      page.remove();
+    });
+
+    it('returns 0 outside any [data-step-content] (nothing to settle)', () => {
+      const outer = document.createElement('div');
+      outer.style.transform = 'translateY(12px)';
+      const leaf = document.createElement('div');
+      outer.appendChild(leaf);
+      document.body.appendChild(outer);
+      expect(getAncestorTranslateY(leaf)).toBe(0);
+      outer.remove();
+    });
     it('ignores a missing element', () => {
       expect(revealBelowHeader(null)).toBe(false);
       expect(window.scrollTo).not.toHaveBeenCalled();

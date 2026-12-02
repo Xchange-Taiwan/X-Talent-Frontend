@@ -113,14 +113,16 @@ export function useStepFormController<TValues extends FieldValues>({
   const [isFinalizing, setIsFinalizing] = useState(false);
 
   /**
-   * Focus the field's control without the browser's own scroll (which would
-   * leave it under the fixed header), then scroll its wrapper (label
-   * included) to just below header + banner + gap when it is not already
-   * fully visible. `force` always scrolls (used after jumping back to
-   * another step, where the pre-jump viewport says nothing about the new
-   * page).
+   * Two steps, in this order:
+   * 1. Focus: move focus to the field's control (the aria-invalid one, else
+   *    the first focusable) with `preventScroll`, so the browser does not
+   *    scroll it under the fixed header on its own.
+   * 2. Reveal: scroll the field's wrapper (label included) to just below
+   *    header + banner + 16px when it is not already fully visible. `force`
+   *    always scrolls (used after jumping back to another step, where the
+   *    pre-jump viewport says nothing about the new page).
    */
-  const scrollToElement = (field: string, force = false) => {
+  const focusAndRevealField = (field: string, force = false) => {
     if (typeof document === 'undefined') return;
     const wrapper = document.getElementById(getFieldElementId(field));
     if (!wrapper) return;
@@ -153,7 +155,7 @@ export function useStepFormController<TValues extends FieldValues>({
       }
     }
     const frame = window.requestAnimationFrame(() => {
-      scrollToElement(field, true);
+      focusAndRevealField(field, true);
       setPendingReveal(null);
     });
     return () => window.cancelAnimationFrame(frame);
@@ -179,7 +181,7 @@ export function useStepFormController<TValues extends FieldValues>({
     if (first && stepIndex === currentIndex && typeof window !== 'undefined') {
       // Wait a frame so the error state (aria-invalid) has rendered and the
       // invalid control inside the wrapper can be found.
-      window.requestAnimationFrame(() => scrollToElement(first));
+      window.requestAnimationFrame(() => focusAndRevealField(first));
     }
     return first;
   };

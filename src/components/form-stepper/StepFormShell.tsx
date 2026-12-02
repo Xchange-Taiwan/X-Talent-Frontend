@@ -136,7 +136,9 @@ export function StepFormShell({
         {/*
           Keyed by step so each page re-mounts with a short enter animation
           (fade + slight rise, as in the prototype); skipped for users who
-          prefer reduced motion.
+          prefer reduced motion. data-step-content marks it for
+          getAncestorTranslateY (src/lib/ui/scrollBelowHeader.ts), which
+          subtracts this in-flight slide-in when measuring a reveal.
         */}
         <div
           key={current?.id}
