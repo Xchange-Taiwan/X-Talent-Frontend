@@ -1,7 +1,6 @@
 import { Slot } from '@radix-ui/react-slot';
 import { cva, type VariantProps } from 'class-variance-authority';
 import * as React from 'react';
-import { extendTailwindMerge } from 'tailwind-merge';
 
 import { FOCUS_RING_CLASSES } from '@/lib/ui/focusRing';
 import {
@@ -86,15 +85,6 @@ const buttonVariants = cva(
 );
 
 /**
- * tailwind-merge does not know the theme's custom `text-15` font size and
- * would read it as a text colour, dropping the primary's `text-text-white`
- * (and keeping `text-sm`). Register it as a font size for Button merges.
- */
-const mergeButtonClasses = extendTailwindMerge({
-  extend: { classGroups: { 'font-size': [{ text: ['15'] }] } },
-});
-
-/**
  * Properties for the Button component. Inherits all standard HTML button attributes
  * and variant configuration properties from the CVA (class-variance-authority) configuration.
  */
@@ -145,9 +135,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const Comp = asChild ? Slot : 'button';
     return (
       <Comp
-        className={mergeButtonClasses(
-          buttonVariants({ variant, size, shape, className })
-        )}
+        className={cn(buttonVariants({ variant, size, shape, className }))}
         ref={ref}
         {...props}
       />

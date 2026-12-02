@@ -104,7 +104,8 @@ describe('LinksSection (#862)', () => {
         '個人網站',
       ]);
 
-      expect(screen.getByText('選填')).toBeInTheDocument();
+      // The editor marks only required fields; no 選填 badge (#1009 Q12).
+      expect(screen.queryByText('選填')).not.toBeInTheDocument();
       const linkedinInput = screen.getByLabelText('LinkedIn');
       expect(linkedinInput).toHaveAttribute(
         'placeholder',
@@ -150,5 +151,20 @@ describe('LinksSection (#862)', () => {
       facebook: 'https://www.facebook.com/octocat',
       github: 'https://github.com/octocat',
     });
+  });
+});
+
+describe('LinksSection editor labels (#1007)', () => {
+  it('uses 13px / 500 labels outside a multi-step page', () => {
+    render(<LinksSectionHarness isMentor={false} />);
+    const label = screen.getByText('LinkedIn', { selector: 'label' });
+    expect(label).toHaveClass('text-13', 'font-medium');
+    expect(label).not.toHaveClass('text-sm');
+  });
+
+  it('cancels the 2px ring gutter so inputs line up with the column (#1007 review)', () => {
+    render(<LinksSectionHarness isMentor={false} />);
+    const row = screen.getByLabelText('LinkedIn').parentElement;
+    expect(row).toHaveClass('flex', 'items-center', 'p-0.5', '-m-0.5');
   });
 });

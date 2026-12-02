@@ -149,3 +149,53 @@ describe('AvatarUpload', () => {
     clickSpy.mockRestore();
   });
 });
+
+describe('AvatarUpload compact error (#1005)', () => {
+  function CompactWithError() {
+    const { control, setError } = useForm<TestFormValues>({
+      defaultValues: { avatar: null },
+    });
+    React.useEffect(() => {
+      setError('avatar', {
+        type: 'manual',
+        message: '請上傳真人照片，預設頭像僅供預覽',
+      });
+    }, [setError]);
+    return <AvatarUpload control={control} name="avatar" compact />;
+  }
+
+  it('keeps the avatar column at the avatar width so the error cannot push the title aside', async () => {
+    const { container } = render(<CompactWithError />);
+    const error = await screen.findByText('請上傳真人照片，預設頭像僅供預覽');
+
+    // The column is exactly the avatar size (64 / 88px)...
+    const root = container.firstElementChild as HTMLElement;
+    expect(root).toHaveClass('w-16', 'sm:w-[88px]', 'items-start');
+    expect(root).not.toHaveClass('inline-flex');
+    // ...and the message overflows to the right instead of widening it.
+    expect(error).toHaveClass('w-max', 'max-w-[260px]', 'text-left');
+    expect(error).not.toHaveClass('text-center');
+  });
+});
+
+describe('AvatarUpload showError (#1007 review)', () => {
+  function CompactHiddenError() {
+    const { control, setError } = useForm<TestFormValues>({
+      defaultValues: { avatar: null },
+    });
+    React.useEffect(() => {
+      setError('avatar', { type: 'manual', message: '請上傳真人照片' });
+    }, [setError]);
+    return (
+      <AvatarUpload control={control} name="avatar" compact showError={false} />
+    );
+  }
+
+  it('lets the parent render the error elsewhere but keeps the red ring', async () => {
+    render(<CompactHiddenError />);
+    const trigger = await screen.findByRole('button');
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.queryByText('請上傳真人照片')).not.toBeInTheDocument();
+    expect(trigger).toHaveClass('border-status-error-default');
+  });
+});

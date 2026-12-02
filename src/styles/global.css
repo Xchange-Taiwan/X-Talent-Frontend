@@ -7,8 +7,9 @@
   :root {
     color-scheme: light;
     /* Fixed site header height: the single source for Header.tsx, the page
-       offset in layout.tsx, the toast offset (toast.tsx) and the scroll
-       offset in src/lib/ui/scrollBelowHeader.ts (#1003). */
+       offset in layout.tsx, the toast offset (toast.tsx), the profile
+       editor's sticky chapter nav (profile/edit/editorLayout.ts) and the
+       scroll offset in src/lib/ui/scrollBelowHeader.ts (#1003). */
     --header-height: 70px;
     --background: var(--color-background-white);
     --foreground: var(--color-text-primary);
@@ -53,6 +54,13 @@
       hsl(var(--color-mentor-hero-gradient-2)) 19%,
       hsl(var(--color-mentor-hero-gradient-3)) 42%,
       hsl(var(--color-mentor-hero-gradient-4)) 100%
+    );
+    /* Profile editor cover (Design Hub mentee-edit, #1007) */
+    --bg-profile-edit-cover: linear-gradient(
+      105deg,
+      hsl(var(--color-auth-gradient-1)),
+      hsl(var(--color-auth-gradient-2)) 56%,
+      hsl(var(--color-auth-gradient-3))
     );
   }
 }

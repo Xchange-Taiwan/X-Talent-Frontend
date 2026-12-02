@@ -150,7 +150,6 @@ export function MentorOnboardingWizard({
             variant="inline"
             title="姓名"
             required
-            requiredPosition="suffix"
             headerAction={
               <FieldLengthCounter control={form.control} name="name" max={20} />
             }
@@ -168,7 +167,6 @@ export function MentorOnboardingWizard({
             variant="inline"
             title="LinkedIn 個人頁連結"
             required
-            requiredPosition="suffix"
             subtitle="會顯示在你的導師頁，方便學員認識你的經歷。"
           >
             <TextField
@@ -203,13 +201,7 @@ export function MentorOnboardingWizard({
           </div>
 
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-            <Section
-              id="location"
-              variant="inline"
-              title="地區"
-              required
-              requiredPosition="suffix"
-            >
+            <Section id="location" variant="inline" title="地區" required>
               <ComboboxField
                 form={form}
                 name="location"
@@ -223,7 +215,6 @@ export function MentorOnboardingWizard({
               variant="inline"
               title="工作年資"
               required
-              requiredPosition="suffix"
             >
               <SelectField
                 form={form}
@@ -238,7 +229,6 @@ export function MentorOnboardingWizard({
               className="sm:col-span-2"
               title="產業"
               required
-              requiredPosition="suffix"
             >
               <SelectField
                 form={form}
@@ -257,7 +247,6 @@ export function MentorOnboardingWizard({
             variant="inline"
             title="關於我"
             required
-            requiredPosition="suffix"
             headerAction={
               <FieldLengthCounter control={form.control} name="about" />
             }
@@ -294,7 +283,6 @@ export function MentorOnboardingWizard({
             noBorderTop
             title="我能提供的服務"
             required
-            requiredPosition="suffix"
             subtitle="至少選擇 1 項，最多 10 項。建議選擇 2–4 項。"
           >
             <CategoryMultiSelectField
@@ -312,7 +300,6 @@ export function MentorOnboardingWizard({
             noBorderTop
             title="專業能力"
             required
-            requiredPosition="suffix"
             subtitle="至少選擇 1 項，最多 10 項。建議選擇 3–8 項。"
           >
             <CategoryMultiSelectField

@@ -36,6 +36,13 @@ export interface AttendanceStepContentProps {
   onSelectMeetingHappened: (value: boolean) => void;
 }
 
+/**
+ * Step titles keep DialogTitle's text-lg (18px) + leading-none. A `text-18`
+ * here would replace both now that `cn()` knows the custom font sizes
+ * (line-height 1 → 1.4), so only the colour and weight are set (#1007).
+ */
+export const FEEDBACK_STEP_TITLE_CLASSES = 'text-text-primary font-semibold';
+
 export function AttendanceStepContent({
   meetingHappened,
   disabled = false,
@@ -47,7 +54,7 @@ export function AttendanceStepContent({
         <p className="text-brand-700 text-xs font-medium">
           步驟 1 / 2 · 確認會談
         </p>
-        <DialogTitle className="text-text-primary text-18 font-semibold">
+        <DialogTitle className={FEEDBACK_STEP_TITLE_CLASSES}>
           這場會談是否順利進行？
         </DialogTitle>
         <DialogDescription className="text-text-secondary text-sm">
@@ -115,7 +122,7 @@ export function RatingStepContent({
         </p>
 
         <div className="flex items-center gap-1.5">
-          <DialogTitle className="text-text-primary text-18 font-semibold">
+          <DialogTitle className={FEEDBACK_STEP_TITLE_CLASSES}>
             {isEditMode ? '編輯回饋' : '為本次會議評分'}
           </DialogTitle>
 
@@ -268,7 +275,7 @@ export function NotHappenedStepContent({
         <p className="text-brand-700 text-xs font-medium">
           步驟 2 / 2 · 會談狀況
         </p>
-        <DialogTitle className="text-text-primary text-18 font-semibold">
+        <DialogTitle className={FEEDBACK_STEP_TITLE_CLASSES}>
           未進行會談的原因
         </DialogTitle>
         <DialogDescription className="sr-only">

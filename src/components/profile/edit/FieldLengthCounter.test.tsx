@@ -50,3 +50,28 @@ describe('RequiredIndicator', () => {
     expect(container.textContent).toBe('');
   });
 });
+
+describe('FieldLengthCounter tone (#1007)', () => {
+  function Toned({ className }: { className?: string }) {
+    const form = useForm<Values>({
+      defaultValues: { name: 'Jack', about: '' },
+    });
+    return (
+      <FieldLengthCounter
+        control={form.control}
+        name="name"
+        max={20}
+        className={className}
+      />
+    );
+  }
+
+  it('keeps the tertiary colour by default and accepts an override', () => {
+    const { rerender } = render(<Toned />);
+    expect(screen.getByText('4/20')).toHaveClass('text-text-tertiary');
+
+    rerender(<Toned className="text-text-secondary" />);
+    expect(screen.getByText('4/20')).toHaveClass('text-text-secondary');
+    expect(screen.getByText('4/20')).not.toHaveClass('text-text-tertiary');
+  });
+});

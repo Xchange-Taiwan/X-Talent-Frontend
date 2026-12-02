@@ -1,6 +1,6 @@
 'use client';
 
-import { Camera } from 'lucide-react';
+import { Camera, X } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -9,10 +9,13 @@ import DefaultAvatarImgUrl from '@/assets/default-avatar.png';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
-  DialogContent,
+  DialogClose,
+  DialogContentFrame,
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogOverlay,
+  DialogPortal,
   DialogTitle,
 } from '@/components/ui/dialog';
 import { useObjectUrl } from '@/hooks/useObjectUrl';
@@ -22,7 +25,10 @@ import {
   PRESET_AVATAR_URLS,
   resolveAvatarDisplayUrl,
 } from '@/lib/avatar/avatarUrl';
-import { FOCUS_RING_NO_OFFSET_CLASSES } from '@/lib/ui/focusRing';
+import {
+  FOCUS_RING_CLASSES,
+  FOCUS_RING_NO_OFFSET_CLASSES,
+} from '@/lib/ui/focusRing';
 import { cn } from '@/lib/utils';
 import { validateAvatarFile } from '@/schemas/profileSchema';
 
@@ -36,9 +42,21 @@ type AvatarDraft =
   | { kind: 'preset'; url: string }
   | { kind: 'file'; file: File };
 
+/**
+ * 取消 / 儲存頭像: 44px touch targets on mobile (Design Hub 390), the
+ * default 40px from `sm` (#1007).
+ */
+const FOOTER_BUTTON_CLASSES = 'h-11 sm:h-10';
+
 export interface MenteeAvatarDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /**
+   * Element to focus when the dialog closes (Esc, 取消, 儲存頭像, ✕): the
+   * button that opened it. The dialog is opened without a DialogTrigger,
+   * so Radix has nothing to return focus to and it would drop to <body>.
+   */
+  returnFocusRef?: React.RefObject<HTMLElement | null>;
   currentAvatarUrl?: string;
   currentAvatarFile?: File;
   userName?: string;
@@ -49,6 +67,7 @@ export interface MenteeAvatarDialogProps {
 export function MenteeAvatarDialog({
   open,
   onOpenChange,
+  returnFocusRef,
   currentAvatarUrl = '',
   currentAvatarFile,
   userName,
@@ -61,6 +80,7 @@ export function MenteeAvatarDialog({
   const [cropOpen, setCropOpen] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
   const wasOpenRef = useRef(false);
+  const titleRef = useRef<HTMLHeadingElement | null>(null);
 
   useEffect(() => {
     if (open && !wasOpenRef.current) {
@@ -142,113 +162,163 @@ export function MenteeAvatarDialog({
           onOpenChange(nextOpen);
         }}
       >
-        <DialogContent className="animate-in fade-in-0 zoom-in-95 w-[calc(100%-32px)] max-w-lg gap-6 rounded-xl p-6 duration-200">
-          <DialogHeader>
-            <DialogTitle className="text-xl leading-7 font-semibold">
-              編輯頭像
-            </DialogTitle>
-            <DialogDescription className="sr-only">
-              選擇預設頭像，或點擊目前頭像上傳照片。
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="grid gap-6 pt-1">
-            <div className="justify-self-center">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/gif,image/webp"
-                className="hidden"
-                aria-label="選擇個人照片"
-                onChange={handleFileInputChange}
-              />
-              <button
-                type="button"
-                aria-label="編輯個人頭像"
-                onClick={() => fileInputRef.current?.click()}
-                className={cn(
-                  'group border-brand-500/40 bg-avatar-background relative block size-[112px] cursor-pointer rounded-full border-2 p-[3px] shadow-md',
-                  FOCUS_RING_NO_OFFSET_CLASSES
-                )}
+        <DialogPortal>
+          <DialogOverlay />
+          <DialogContentFrame
+            className="animate-in fade-in-0 zoom-in-95 w-[calc(100%-32px)] max-w-[432px] gap-4 rounded-2xl p-6 duration-200 sm:rounded-2xl"
+            onOpenAutoFocus={(event) => {
+              // #1007: start on the title, not the avatar preview, so the
+              // preview's focus overlay doesn't cover the current avatar.
+              event.preventDefault();
+              titleRef.current?.focus();
+            }}
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              // Opening the crop modal also closes this dialog; that modal
+              // takes focus itself and this dialog reopens afterwards.
+              if (cropOpen) return;
+              const opener = returnFocusRef?.current;
+              if (opener?.isConnected) opener.focus();
+            }}
+          >
+            <DialogHeader>
+              <DialogTitle
+                ref={titleRef}
+                tabIndex={-1}
+                className="text-xl leading-7 font-bold focus:outline-none"
               >
-                <span className="relative block size-full overflow-hidden rounded-full">
-                  <Image
-                    src={previewSrc}
-                    alt={userName ? `${userName} 的頭像預覽` : '預設個人頭像'}
-                    width={112}
-                    height={112}
-                    sizes="112px"
-                    loading="eager"
-                    unoptimized={typeof previewSrc === 'string'}
-                    className="size-full object-cover"
-                  />
-                  <span className="bg-avatar-overlay text-background-white absolute inset-0 grid place-items-center opacity-0 transition-opacity duration-150 group-hover:opacity-75 group-focus-visible:opacity-75">
-                    <Camera className="size-7" aria-hidden="true" />
-                  </span>
-                </span>
-              </button>
-              {fileError && (
-                <p
-                  role="alert"
-                  className="text-status-error-default mt-2 text-center text-xs font-medium"
+                編輯頭像
+              </DialogTitle>
+            </DialogHeader>
+            {/* Outside the header: sr-only, so it must not add the header's
+              space-y gap above the avatar (#1007). */}
+            <DialogDescription className="sr-only">
+              選擇預設頭像或上傳照片
+            </DialogDescription>
+
+            <div className="grid gap-6 pt-2">
+              <div className="justify-self-center">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/gif,image/webp"
+                  className="hidden"
+                  aria-label="選擇個人照片"
+                  onChange={handleFileInputChange}
+                />
+                <button
+                  type="button"
+                  aria-label="編輯個人頭像"
+                  onClick={() => fileInputRef.current?.click()}
+                  className={cn(
+                    // 88px on mobile (Design Hub 390), 112px from sm.
+                    'group border-background-white bg-avatar-preview-background shadow-avatar-preview relative block size-[88px] cursor-pointer rounded-full border-4 sm:size-[112px]',
+                    FOCUS_RING_NO_OFFSET_CLASSES
+                  )}
                 >
-                  {fileError}
-                </p>
-              )}
-            </div>
-
-            <div
-              role="group"
-              aria-label="預設頭像"
-              className="mx-auto grid grid-cols-3 justify-center gap-3 p-1 sm:grid-cols-6"
-            >
-              {PRESET_AVATAR_URLS.map((presetUrl, index) => {
-                const label = `預設頭像 ${index + 1}`;
-                const isSelected = selectedPresetUrl === presetUrl;
-                return (
-                  <button
-                    key={presetUrl}
-                    type="button"
-                    aria-label={label}
-                    aria-pressed={isSelected}
-                    onClick={() => setDraft({ kind: 'preset', url: presetUrl })}
-                    className={cn(
-                      'size-14 cursor-pointer rounded-full border-2 p-[3px] transition-colors',
-                      isSelected
-                        ? 'border-brand-700 bg-brand-100/40'
-                        : 'hover:bg-background-bottom focus-visible:border-ring border-transparent',
-                      FOCUS_RING_NO_OFFSET_CLASSES
-                    )}
-                  >
+                  <span className="relative block size-full overflow-hidden rounded-full">
                     <Image
-                      src={presetUrl}
-                      alt=""
-                      width={48}
-                      height={48}
-                      sizes="48px"
+                      src={previewSrc}
+                      alt={userName ? `${userName} 的頭像預覽` : '預設個人頭像'}
+                      width={112}
+                      height={112}
+                      sizes="112px"
                       loading="eager"
-                      unoptimized
-                      className="size-full rounded-full object-cover"
+                      unoptimized={typeof previewSrc === 'string'}
+                      className="size-full object-cover"
                     />
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+                    <span
+                      data-testid="avatar-preview-overlay"
+                      className="bg-avatar-overlay text-background-white absolute inset-0 grid place-items-center opacity-0 transition-opacity duration-150 group-hover:opacity-75 group-focus-visible:opacity-75 motion-reduce:transition-none"
+                    >
+                      <Camera className="size-7" aria-hidden="true" />
+                    </span>
+                  </span>
+                </button>
+                {fileError && (
+                  <p
+                    role="alert"
+                    className="text-status-error-default mt-2 text-center text-xs font-medium"
+                  >
+                    {fileError}
+                  </p>
+                )}
+              </div>
 
-          <DialogFooter className="gap-3 sm:justify-end">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
+              <div
+                role="group"
+                aria-label="預設頭像"
+                className="-m-1 mx-auto grid grid-cols-[repeat(3,56px)] justify-center gap-4 p-1"
+              >
+                {PRESET_AVATAR_URLS.map((presetUrl, index) => {
+                  const label = `預設頭像 ${index + 1}`;
+                  const isSelected = selectedPresetUrl === presetUrl;
+                  return (
+                    <button
+                      key={presetUrl}
+                      type="button"
+                      aria-label={label}
+                      aria-pressed={isSelected}
+                      onClick={() =>
+                        setDraft({ kind: 'preset', url: presetUrl })
+                      }
+                      className={cn(
+                        'size-14 cursor-pointer rounded-full border-2 p-[3px] transition-colors',
+                        isSelected
+                          ? 'border-brand-700 bg-brand-100/40'
+                          : 'hover:bg-background-bottom focus-visible:border-ring border-transparent',
+                        FOCUS_RING_NO_OFFSET_CLASSES
+                      )}
+                    >
+                      <Image
+                        src={presetUrl}
+                        alt=""
+                        width={48}
+                        height={48}
+                        sizes="48px"
+                        loading="eager"
+                        unoptimized
+                        className="size-full rounded-full object-cover"
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <DialogFooter className="gap-3 pt-2 sm:justify-end">
+              <Button
+                type="button"
+                variant="outline"
+                className={FOOTER_BUTTON_CLASSES}
+                onClick={() => onOpenChange(false)}
+              >
+                取消
+              </Button>
+              <Button
+                type="button"
+                variant="default"
+                className={FOOTER_BUTTON_CLASSES}
+                onClick={handleConfirmSave}
+              >
+                儲存頭像
+              </Button>
+            </DialogFooter>
+            {/* The shared DialogContent close button, but 16x44 on mobile:
+              a 44px touch target centred on the 28px title, as in the
+              Design Hub (both centres 38px below the top). 16x16 from sm,
+              exactly as before. */}
+            <DialogClose
+              className={cn(
+                'ring-offset-background-white data-[state=open]:bg-background-bottom data-[state=open]:text-text-tertiary absolute top-4 right-4 flex h-11 w-4 items-center justify-center rounded-sm opacity-70 transition-opacity hover:opacity-100 disabled:pointer-events-none sm:h-4',
+                FOCUS_RING_CLASSES
+              )}
             >
-              取消
-            </Button>
-            <Button type="button" variant="default" onClick={handleConfirmSave}>
-              儲存頭像
-            </Button>
-          </DialogFooter>
-        </DialogContent>
+              <X className="size-4" aria-hidden="true" />
+              <span className="sr-only">關閉</span>
+            </DialogClose>
+          </DialogContentFrame>
+        </DialogPortal>
       </Dialog>
 
       {cropOpen && (

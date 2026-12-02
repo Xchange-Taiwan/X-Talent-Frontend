@@ -142,6 +142,14 @@ export interface SelectFieldProps<T extends FieldValues> {
 }
 
 /**
+ * Layout of SelectField's item. A flex gap instead of FormItem's `space-y`:
+ * Radix Select appends a visually hidden native <select> after the trigger,
+ * so `space-y` left an 8px margin under the trigger and made every select
+ * 8px taller than the other fields (#1005, #1007).
+ */
+export const SELECT_FIELD_ITEM_CLASSES = 'flex flex-col gap-2 space-y-0';
+
+/**
  * A generic select dropdown field.
  */
 export const SelectField = <T extends FieldValues>({
@@ -154,7 +162,7 @@ export const SelectField = <T extends FieldValues>({
     control={form.control}
     name={name}
     render={({ field }) => (
-      <FormItem>
+      <FormItem className={SELECT_FIELD_ITEM_CLASSES}>
         <Select
           onValueChange={field.onChange}
           value={typeof field.value === 'string' ? field.value : ''}

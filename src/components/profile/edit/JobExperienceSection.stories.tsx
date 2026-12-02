@@ -44,16 +44,26 @@ function JobSectionBody({
   form,
   isMentor,
   triggerOnMount = false,
+  fieldErrors = false,
 }: {
   form: ProfileFormContext;
   isMentor: boolean;
   triggerOnMount?: boolean;
+  fieldErrors?: boolean;
 }) {
   useEffect(() => {
     if (triggerOnMount) {
       void form.trigger('work_experiences');
     }
   }, [form, triggerOnMount]);
+  useEffect(() => {
+    if (!fieldErrors) return;
+    form.setError('work_experiences.0.job', { message: '請填寫職稱' });
+    form.setError('work_experiences.0.job_period_start', {
+      message: '請選擇開始年份',
+    });
+    form.setError('work_experiences.0.industry', { message: '請選擇產業' });
+  }, [form, fieldErrors]);
 
   return (
     <JobExperienceSection
@@ -69,6 +79,7 @@ const SectionWithForm = (props: {
   isMentor: boolean;
   initialExperiences?: ProfileFormValues['work_experiences'];
   triggerOnMount?: boolean;
+  fieldErrors?: boolean;
 }) => {
   const schema = createProfileFormSchema(props.isMentor);
 
@@ -86,6 +97,7 @@ const SectionWithForm = (props: {
           form={form}
           isMentor={props.isMentor}
           triggerOnMount={props.triggerOnMount}
+          fieldErrors={props.fieldErrors}
         />
       )}
     </ProfileStoryWrapper>
@@ -208,5 +220,30 @@ export const StackedEmptyInWizard: Story = {
         </SectionLayoutProvider>
       )}
     </ProfileStoryWrapper>
+  ),
+};
+
+/** #1007 review: every field error (incl. the 產業 SelectField) sits 8px under its control. */
+export const FieldErrors: Story = {
+  name: '欄位錯誤間距一致',
+  args: { isMentor: false },
+  render: (args) => (
+    <SectionWithForm
+      isMentor={args.isMentor}
+      fieldErrors
+      initialExperiences={[
+        {
+          id: 1,
+          job: '',
+          company: 'Flow Studio',
+          job_period_start: '',
+          job_period_end: 'now',
+          industry: '',
+          job_location: 'TWN',
+          description: '',
+          is_primary: true,
+        },
+      ]}
+    />
   ),
 };
