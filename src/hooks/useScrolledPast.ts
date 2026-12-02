@@ -2,8 +2,6 @@
 
 import { useEffect, useState } from 'react';
 
-import { useFixedHeaderBottom } from './useFixedHeaderBottom';
-
 type ScrollEntry = Pick<
   IntersectionObserverEntry,
   'isIntersecting' | 'boundingClientRect' | 'rootBounds'
@@ -24,17 +22,15 @@ export function isScrolledPast(entry: ScrollEntry): boolean {
  * user has scrolled past it. Used by the profile editor to slide in the
  * bottom save bar once the page header is out of view (#1007). The top
  * offset keeps the fixed site header and announcement banner from counting
- * as visible area. It follows them live through the shared
- * `useFixedHeaderBottom` (one MutationObserver for every consumer); pass
- * `topOffsetPx` to override it.
+ * as visible area: callers pass the live value from the shared
+ * `useFixedHeaderBottom` (one MutationObserver for every consumer), so the
+ * hook never observes <html> itself.
  */
 export function useScrolledPast(
   element: Element | null,
-  topOffsetPx?: number
+  topOffsetPx: number
 ): boolean {
   const [scrolledPast, setScrolledPast] = useState(false);
-  const trackedOffset = useFixedHeaderBottom();
-  const offset = topOffsetPx ?? trackedOffset;
 
   useEffect(() => {
     if (!element || typeof IntersectionObserver === 'undefined') {
@@ -47,11 +43,11 @@ export function useScrolledPast(
         const entry = entries[entries.length - 1];
         if (entry) setScrolledPast(isScrolledPast(entry));
       },
-      { rootMargin: `-${offset}px 0px 0px 0px`, threshold: 0 }
+      { rootMargin: `-${topOffsetPx}px 0px 0px 0px`, threshold: 0 }
     );
     observer.observe(element);
     return () => observer.disconnect();
-  }, [element, offset]);
+  }, [element, topOffsetPx]);
 
   return scrolledPast;
 }

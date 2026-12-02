@@ -70,7 +70,7 @@ function MenteePreferenceSectionInner({
   requirePreferences = required,
   part = 'all',
 }: MenteePreferenceSectionProps) {
-  const { pickerVariant } = useProfileSectionLayout();
+  const { pickerVariant, preferenceListClass } = useProfileSectionLayout();
   const showPositions = part !== 'preferences';
   const showPreferences = part !== 'positions';
 
@@ -129,7 +129,10 @@ function MenteePreferenceSectionInner({
       )}
 
       {showPreferences && (
-        <div data-testid="mentee-preference-panel" className="space-y-6">
+        <div
+          data-testid="mentee-preference-panel"
+          className={preferenceListClass}
+        >
           <Section
             id="want_skill"
             variant="option-a"

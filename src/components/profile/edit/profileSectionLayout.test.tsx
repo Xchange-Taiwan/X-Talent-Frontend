@@ -41,6 +41,8 @@ describe('useProfileSectionLayout (#1007)', () => {
       inlineHeaderClass: 'mb-2',
       inlineHeaderWithSubtitleClass: 'mb-2',
       inlineSubtitleClass: 'mb-2',
+      // 28px between every mentee picker (職位 / 技能 / 主題), #1007 round 7.
+      preferenceListClass: 'space-y-7',
     });
     // The mentee 技能 / 主題 rows are Sections now, so the layout keeps no
     // row classes of its own for them.
@@ -80,6 +82,8 @@ describe('useProfileSectionLayout (#1007)', () => {
       inlineHeaderClass: 'mb-3 sm:mb-4',
       inlineHeaderWithSubtitleClass: 'mb-1',
       inlineSubtitleClass: 'mb-3 sm:mb-4',
+      // Mentee step 4 (技能 / 主題) keeps its 24px rhythm.
+      preferenceListClass: 'space-y-6',
       addButtonClass: STACKED_ADD_BUTTON_CLASSES,
     });
   });

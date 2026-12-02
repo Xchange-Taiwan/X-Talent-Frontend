@@ -49,6 +49,12 @@ export interface ProfileSectionStyles {
   inlineHeaderClass: string;
   inlineHeaderWithSubtitleClass: string;
   inlineSubtitleClass: string;
+  /**
+   * Gap between the mentee 技能 / 主題 pickers. The editor matches the 28px
+   * between 職位 and 技能, so all three are evenly spaced (#1007); the
+   * wizard step 4 keeps its 24px.
+   */
+  preferenceListClass: string;
 }
 
 const EDITOR_SECTION_STYLES: ProfileSectionStyles = {
@@ -66,6 +72,7 @@ const EDITOR_SECTION_STYLES: ProfileSectionStyles = {
   inlineHeaderClass: 'mb-2',
   inlineHeaderWithSubtitleClass: 'mb-2',
   inlineSubtitleClass: 'mb-2',
+  preferenceListClass: 'space-y-7',
 };
 
 /** #984 v25: 12px from label to field on mobile, 16px on desktop. */
@@ -85,6 +92,7 @@ const WIZARD_SECTION_STYLES: ProfileSectionStyles = {
   inlineHeaderClass: 'mb-3 sm:mb-4',
   inlineHeaderWithSubtitleClass: 'mb-1',
   inlineSubtitleClass: 'mb-3 sm:mb-4',
+  preferenceListClass: 'space-y-6',
 };
 
 export interface ProfileSectionLayout extends ProfileSectionStyles {

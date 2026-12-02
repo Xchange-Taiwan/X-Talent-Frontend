@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form';
 import type { Category } from '@/components/ui/category-multi-select';
 import { Form } from '@/components/ui/form';
 import { totalWorkSpanOptions } from '@/constant/seniority';
+import { useFormErrorScroll } from '@/hooks/user/profile/useFormErrorScroll';
 import { isDualTrackV2Enabled } from '@/lib/featureFlags';
 import {
   createProfileFormSchema,
@@ -179,6 +180,9 @@ function ProfileEditPage({
     }
   }, [avatarError, form]);
   const onBack = () => console.log('取消');
+  // Same invalid-submit handling as the page (useProfileEditorSession):
+  // scroll to the first invalid field; react-hook-form focuses it.
+  const { formRef, onError } = useFormErrorScroll<ProfileFormValues>();
 
   return (
     <div className="bg-background-white">
@@ -190,7 +194,11 @@ function ProfileEditPage({
         <Form {...form}>
           <form
             id={EDIT_PROFILE_FORM_ID}
-            onSubmit={form.handleSubmit((data) => console.log('儲存', data))}
+            ref={formRef}
+            onSubmit={form.handleSubmit(
+              (data) => console.log('儲存', data),
+              onError
+            )}
             className="space-y-8"
           >
             <ProfileEditBasicInfo
@@ -269,6 +277,15 @@ export const MenteeEmpty: Story = {
 export const MentorFilled: Story = {
   name: '導師編輯頁（已填寫）',
   args: { initialValues: mentorFilledValues, isMentor: true },
+};
+
+/**
+ * Scroll down and press 儲存變更 in the bottom bar: like the page, the
+ * editor scrolls back to the first invalid field (姓名) and focuses it.
+ */
+export const MenteeInvalidSubmit: Story = {
+  name: '學員編輯頁（必填未填，儲存捲到第一個錯誤欄位）',
+  args: { initialValues: { ...filledValues, name: '' } },
 };
 
 export const Saving: Story = {

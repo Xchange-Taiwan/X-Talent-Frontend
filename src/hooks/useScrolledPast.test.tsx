@@ -2,6 +2,7 @@ import { act, cleanup, render } from '@testing-library/react';
 import React, { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { useFixedHeaderBottom } from './useFixedHeaderBottom';
 import { isScrolledPast, useScrolledPast } from './useScrolledPast';
 
 describe('isScrolledPast', () => {
@@ -74,9 +75,11 @@ describe('useScrolledPast', () => {
     document.documentElement.style.removeProperty('--header-height');
   });
 
+  // Callers pass the header bottom from the shared useFixedHeaderBottom,
+  // as ProfileEditLayout does.
   function Probe() {
     const [el, setEl] = useState<HTMLElement | null>(null);
-    const past = useScrolledPast(el);
+    const past = useScrolledPast(el, useFixedHeaderBottom());
     return (
       <div ref={setEl} data-testid="probe" data-past={String(past)}>
         probe
@@ -145,5 +148,26 @@ describe('useScrolledPast', () => {
     }
     render(<Explicit />);
     expect(rootMargins.at(-1)).toBe('-12px 0px 0px 0px');
+  });
+
+  // #1007 round 7: the offset is required, so the hook no longer runs its
+  // own useFixedHeaderBottom (no extra MutationObserver on <html>).
+  it('requires the top offset and does not observe <html> itself', () => {
+    const observe = vi.spyOn(MutationObserver.prototype, 'observe');
+    function Missing() {
+      const [el, setEl] = useState<HTMLElement | null>(null);
+      // @ts-expect-error topOffsetPx is required
+      useScrolledPast(el);
+      return <div ref={setEl} />;
+    }
+    function Explicit() {
+      const [el, setEl] = useState<HTMLElement | null>(null);
+      useScrolledPast(el, 40);
+      return <div ref={setEl} />;
+    }
+    expect(Missing).toBeTypeOf('function');
+    render(<Explicit />);
+    expect(observe).not.toHaveBeenCalled();
+    observe.mockRestore();
   });
 });

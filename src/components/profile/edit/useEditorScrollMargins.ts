@@ -3,6 +3,11 @@
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 
+import {
+  type FocusRevealMargins,
+  revealIfObscured,
+} from '@/lib/ui/focusReveal';
+
 /** Tailwind `lg`: the chapter nav turns from a top strip into a side column. */
 const DESKTOP_QUERY = '(min-width: 1024px)';
 
@@ -31,10 +36,8 @@ export interface EditorScrollMarginsInput {
   saveBarVisible: boolean;
 }
 
-export interface EditorScrollMargins {
-  top: number;
-  bottom: number;
-}
+/** Same shape as the focus-reveal margins: px kept clear at top / bottom. */
+export type EditorScrollMargins = FocusRevealMargins;
 
 /**
  * How far from the viewport edges an editor control must stay when the
@@ -88,58 +91,6 @@ export function editorScrollMarginStyle({
     [EDITOR_SCROLL_MARGIN_TOP_VAR]: `${top}px`,
     [EDITOR_SCROLL_MARGIN_BOTTOM_VAR]: `${bottom}px`,
   } as React.CSSProperties;
-}
-
-/**
- * Window scroll delta that brings a focused control fully into the area left
- * clear by the sticky chrome (`marginTop` .. viewport - `marginBottom`), or
- * null when it already is. A control taller than that area is aligned to its
- * top. Rects are viewport coordinates.
- */
-export function computeFocusRevealDelta({
-  top,
-  bottom,
-  viewportHeight,
-  marginTop,
-  marginBottom,
-}: {
-  top: number;
-  bottom: number;
-  viewportHeight: number;
-  marginTop: number;
-  marginBottom: number;
-}): number | null {
-  const clearBottom = viewportHeight - marginBottom;
-  if (bottom - top > clearBottom - marginTop) {
-    const delta = top - marginTop;
-    return Math.abs(delta) < 1 ? null : delta;
-  }
-  if (top < marginTop) return top - marginTop;
-  if (bottom > clearBottom) return bottom - clearBottom;
-  return null;
-}
-
-/**
- * Scrolls the window, instantly, just enough to bring `target` fully into
- * the area the sticky chrome leaves clear (see computeFocusRevealDelta).
- * Instant, so it is reduced-motion safe. Returns whether it scrolled.
- */
-export function revealIfObscured(
-  target: Element,
-  { top: marginTop, bottom: marginBottom }: EditorScrollMargins
-): boolean {
-  if (typeof window === 'undefined') return false;
-  const rect = target.getBoundingClientRect();
-  const delta = computeFocusRevealDelta({
-    top: rect.top,
-    bottom: rect.bottom,
-    viewportHeight: window.innerHeight,
-    marginTop,
-    marginBottom,
-  });
-  if (delta === null) return false;
-  window.scrollBy({ top: delta, behavior: 'auto' });
-  return true;
 }
 
 /**

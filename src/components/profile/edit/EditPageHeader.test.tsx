@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import React, { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { useFixedHeaderBottom } from '@/hooks/useFixedHeaderBottom';
 import { useScrolledPast } from '@/hooks/useScrolledPast';
 
 import { EditPageHeader, EditSaveBar } from './EditPageHeader';
@@ -163,7 +164,7 @@ describe('useScrolledPast + EditSaveBar', () => {
 
   function Page() {
     const [header, setHeader] = useState<HTMLElement | null>(null);
-    const visible = useScrolledPast(header);
+    const visible = useScrolledPast(header, useFixedHeaderBottom());
     return (
       <div>
         <EditPageHeader ref={setHeader} isSaving={false} onBack={vi.fn()} />

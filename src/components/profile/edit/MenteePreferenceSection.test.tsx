@@ -350,6 +350,27 @@ describe('MenteePreferenceSection editor layout (#1007)', () => {
     }
   });
 
+  // Round-7 review: 職位 counter -> 技能 title was 28px (outer space-y-7) but
+  // 技能 counter -> 主題 title only 24px (inner space-y-6). The editor keeps
+  // 28px between all three pickers; the wizard step 4 keeps its 24px.
+  it('spaces all three pickers equally (28px) on the editor and keeps 24px in the wizard', () => {
+    const { unmount } = render(<Harness />);
+    expect(positionsSection().parentElement).toHaveClass('space-y-7');
+    const panel = screen.getByTestId('mentee-preference-panel');
+    expect(panel).toHaveClass('space-y-7');
+    expect(panel).not.toHaveClass('space-y-6');
+    unmount();
+
+    render(
+      <SectionLayoutProvider value={{ stacked: true }}>
+        <Harness part="preferences" />
+      </SectionLayoutProvider>
+    );
+    const wizardPanel = screen.getByTestId('mentee-preference-panel');
+    expect(wizardPanel).toHaveClass('space-y-6');
+    expect(wizardPanel).not.toHaveClass('space-y-7');
+  });
+
   it('keeps the wizard picker look inside a multi-step page', () => {
     render(
       <SectionLayoutProvider value={{ stacked: true }}>
