@@ -62,11 +62,56 @@ function MenteeAvatarTriggerButton({
 }
 
 /**
- * Compact avatar column: the avatar (64 / 88px) plus its 2px focus-ring
- * gutter. Fixed so an error message below the avatar can't widen it and
- * shift the fields beside it (#1005).
+ * Compact avatar column: exactly the avatar size (64 / 88px), so an error
+ * message below the avatar can't widen it and shift the fields beside it
+ * (#1005). The 2px focus-ring gutter inside uses `p-0.5 -m-0.5` so it does
+ * not move the avatar either.
  */
-const COMPACT_COLUMN_CLASSES = 'w-[68px] shrink-0 sm:w-[92px]';
+const COMPACT_COLUMN_CLASSES = 'w-16 shrink-0 sm:w-[88px]';
+const MENTOR_COMPACT_COLUMN_CLASSES =
+  '-m-0.5 w-[68px] shrink-0 p-0.5 sm:w-[92px]';
+
+function readFieldErrorMessage(
+  errors: Record<string, { message?: unknown } | undefined>,
+  name: string
+): string | undefined {
+  const message = errors[name]?.message;
+  return typeof message === 'string' && message.length > 0
+    ? message
+    : undefined;
+}
+
+/**
+ * The avatar field error (#981 upload failures, Mentor real-photo rule) as a
+ * standalone alert. The profile editor renders it as its own full-width row
+ * under the avatar + name row (with `inlineError={false}` on AvatarSection),
+ * so it never overlaps the name input at 390px (#1007).
+ */
+export function AvatarFieldError<T extends FieldValues>({
+  control,
+  name,
+  className,
+}: {
+  control: Control<T>;
+  name: Path<T>;
+  className?: string;
+}) {
+  const { errors } = useFormState({ control, name });
+  const message = readFieldErrorMessage(
+    errors as Record<string, { message?: unknown } | undefined>,
+    String(name)
+  );
+  if (!message) return null;
+  return (
+    <p
+      role="alert"
+      data-testid="mentee-avatar-error"
+      className={cn('text-status-error-default text-sm font-medium', className)}
+    >
+      {message}
+    </p>
+  );
+}
 
 interface AvatarSectionProps<T extends FieldValues> {
   control: Control<T>;
@@ -78,6 +123,11 @@ interface AvatarSectionProps<T extends FieldValues> {
   isMentor?: boolean;
   variant?: 'default' | 'card' | 'compact';
   id?: string;
+  /**
+   * Render the field error next to the avatar (default). Pass `false` when
+   * the page renders `AvatarFieldError` itself, as the profile editor does.
+   */
+  inlineError?: boolean;
 }
 
 export const AvatarSection = <T extends FieldValues>({
@@ -90,6 +140,7 @@ export const AvatarSection = <T extends FieldValues>({
   isMentor,
   variant = 'default',
   id,
+  inlineError = true,
 }: AvatarSectionProps<T>) => {
   const { data: session } = useSession();
   const [presetDialogOpen, setPresetDialogOpen] = useState(false);
@@ -111,27 +162,14 @@ export const AvatarSection = <T extends FieldValues>({
   // (see avatarUploadFailure.ts). The Mentor branch renders it through
   // AvatarUpload; the Mentee branch must render it here, otherwise the
   // failure is silent now that the generic toast is suppressed.
-  const { errors } = useFormState({ control, name });
-  const fieldErrorMessage = (
-    errors as Record<string, { message?: unknown } | undefined>
-  )[String(name)]?.message;
-  const menteeErrorMessage =
-    typeof fieldErrorMessage === 'string' && fieldErrorMessage.length > 0
-      ? fieldErrorMessage
-      : undefined;
-  const menteeError = menteeErrorMessage ? (
-    <p
-      role="alert"
-      data-testid="mentee-avatar-error"
-      className={cn(
-        'text-status-error-default text-sm font-medium',
-        // Compact: overflow to the right of the fixed-width avatar column
-        // instead of widening it (#1005).
-        variant === 'compact' && 'w-max max-w-[260px]'
-      )}
-    >
-      {menteeErrorMessage}
-    </p>
+  const menteeError = inlineError ? (
+    <AvatarFieldError
+      control={control}
+      name={name}
+      // Compact: overflow to the right of the fixed-width avatar column
+      // instead of widening it (#1005, mentor wizard step 2).
+      className={variant === 'compact' ? 'w-max max-w-[260px]' : undefined}
+    />
   ) : null;
 
   const isAvatarDirty = Boolean(
@@ -166,7 +204,7 @@ export const AvatarSection = <T extends FieldValues>({
             id={id}
             className={cn(COMPACT_COLUMN_CLASSES, 'flex flex-col gap-2')}
           >
-            <div className="relative inline-block p-0.5">
+            <div className="relative -m-0.5 inline-block p-0.5">
               <MenteeAvatarTriggerButton
                 src={effectiveDisplayUrl}
                 userName={userName}
@@ -188,7 +226,7 @@ export const AvatarSection = <T extends FieldValues>({
           </div>
         ) : (
           <Section id={id} title="個人頭像" required={false} variant={variant}>
-            <div className="flex items-center gap-4 p-0.5">
+            <div className="-m-0.5 flex items-center gap-4 p-0.5">
               <MenteeAvatarTriggerButton
                 src={effectiveDisplayUrl}
                 userName={userName}
@@ -232,7 +270,7 @@ export const AvatarSection = <T extends FieldValues>({
 
   if (variant === 'compact') {
     return (
-      <div id={id} className={cn(COMPACT_COLUMN_CLASSES, 'p-0.5')}>
+      <div id={id} className={MENTOR_COMPACT_COLUMN_CLASSES}>
         <AvatarUpload
           control={control}
           name={name}
@@ -242,6 +280,7 @@ export const AvatarSection = <T extends FieldValues>({
           }
           onFileChange={onFileChange}
           compact
+          showError={inlineError}
         />
       </div>
     );

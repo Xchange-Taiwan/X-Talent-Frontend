@@ -1,21 +1,11 @@
 import { useFieldArray, type UseFormReturn } from 'react-hook-form';
 
-import { useToast } from '@/components/ui/use-toast';
 import { type ProfileFormValues } from '@/schemas/profileSchema';
 
 export type RepeatableArrayPath = 'work_experiences' | 'educations';
 
 export interface RepeatablePeriodConfig<K extends RepeatableArrayPath> {
   arrayName: K;
-  /**
-   * Optional guard that blocks appending while the last entry is incomplete
-   * and shows `incompleteAlertMessage` instead. The profile sections no
-   * longer use it: like the prototype, 新增 always adds an entry (#1005).
-   */
-  isIncompleteForAppend?: (
-    last: ProfileFormValues[K][number] | undefined
-  ) => boolean;
-  incompleteAlertMessage?: string;
 }
 
 const CURRENT_YEAR = new Date().getFullYear();
@@ -42,25 +32,15 @@ export function useRepeatablePeriodSection<K extends RepeatableArrayPath>(
   config: RepeatablePeriodConfig<K>
 ) {
   const { control } = form;
-  const { toast } = useToast();
 
   const { fields, append, remove, move } = useFieldArray<ProfileFormValues, K>({
     control,
     name: config.arrayName,
   });
 
-  const tryAppend = (defaultValue: ProfileFormValues[K][number]) => {
-    const items = form.getValues(config.arrayName) ?? [];
-    const last = items.at(-1);
-
-    if (items.length > 0 && config.isIncompleteForAppend?.(last)) {
-      toast({
-        variant: 'destructive',
-        description: config.incompleteAlertMessage,
-      });
-      return;
-    }
-
+  // #1005: like the prototype, 新增 always adds an entry, even while the
+  // previous one is still blank; save-time validation flags empty fields.
+  const appendEntry = (defaultValue: ProfileFormValues[K][number]) => {
     append(defaultValue as Parameters<typeof append>[0]);
   };
 
@@ -86,7 +66,7 @@ export function useRepeatablePeriodSection<K extends RepeatableArrayPath>(
   return {
     fields,
     move,
-    tryAppend,
+    append: appendEntry,
     remove,
     createPeriodChangeHandlers,
   };

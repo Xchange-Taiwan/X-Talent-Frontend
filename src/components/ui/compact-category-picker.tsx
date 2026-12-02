@@ -84,11 +84,19 @@ export function CompactCategoryPicker({
       : `已選 ${value.length} / ${maxSelected}`;
 
   return (
-    <div className={cn(isEditor ? 'space-y-4' : 'space-y-2.5', className)}>
+    <div
+      className={cn(
+        'flex flex-col',
+        // Flex gap, not space-y: the chip list cancels its 2px focus-ring
+        // padding with a negative margin, which would eat a space-y margin.
+        isEditor ? 'gap-4' : 'gap-2.5',
+        className
+      )}
+    >
       {value.length > 0 && (
         <ul
           aria-label="已選項目"
-          className="flex flex-wrap items-center gap-2 p-0.5"
+          className="-m-0.5 flex flex-wrap items-center gap-2 p-0.5"
         >
           {value.map((code) => {
             const label = labelByValue.get(code) ?? code;

@@ -80,6 +80,7 @@ vi.mock('@/components/profile/edit/AvatarSection', () => ({
   AvatarSection: ({ id }: { id?: string }) => (
     <div id={id} data-testid="avatar-section" />
   ),
+  AvatarFieldError: () => null,
 }));
 vi.mock('@/components/profile/edit/Fields', () => ({
   TextField: () => <div />,

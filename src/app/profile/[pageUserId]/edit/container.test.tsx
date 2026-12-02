@@ -85,6 +85,9 @@ vi.mock('@/components/profile/edit/AvatarSection', () => ({
       data-is-mentor={String(isMentor)}
     />
   ),
+  AvatarFieldError: ({ className }: { className?: string }) => (
+    <div data-testid="avatar-field-error" className={className} />
+  ),
 }));
 vi.mock('@/components/profile/edit/JobExperienceSection', () => ({
   JobExperienceSection: ({ isMentor }: { isMentor?: boolean }) => (
@@ -120,13 +123,22 @@ vi.mock('@/components/profile/edit/Section', async (importOriginal) => ({
     title,
     children,
     required = false,
+    titleClassName,
+    headerAction,
   }: {
     id?: string;
     title?: React.ReactNode;
     children: React.ReactNode;
     required?: boolean;
+    titleClassName?: string;
+    headerAction?: React.ReactNode;
   }) => (
-    <div id={id} data-testid={`section-${id}`}>
+    <div
+      id={id}
+      data-testid={`section-${id}`}
+      data-title-class={titleClassName ?? ''}
+    >
+      {headerAction}
       {title && (
         <span data-testid={`section-${id}-title`}>
           {required && '* '}
@@ -321,12 +333,38 @@ describe('EditProfileContainer mentor-only section visibility', () => {
     // Cover: 105deg gradient, 12px radius, 72px (48px on small screens).
     const cover = getByTestId('profile-edit-cover');
     expect(cover).toHaveClass('rounded-xl', 'h-12', 'sm:h-[72px]');
-    expect(cover.className).toContain('linear-gradient(105deg');
 
-    // Avatar and name share one row at every width.
+    // Avatar and name share one row at every width; the avatar error is its
+    // own full-width row under them so it never overlaps the name input.
     const identity = getByTestId('profile-edit-identity');
     expect(identity).toHaveClass('grid', 'grid-cols-[auto_minmax(0,1fr)]');
     expect(identity).not.toHaveClass('flex-col');
+    const avatarError = getByTestId('avatar-field-error');
+    expect(identity).toContainElement(avatarError);
+    expect(avatarError).toHaveClass('col-span-full');
+
+    // Cover uses the shared background token.
+    expect(cover).toHaveClass('bg-profile-edit-cover');
+
+    // Chapter targets clear the announcement banner too.
+    expect(container.querySelector('#basic-info')?.className).toContain(
+      'var(--banner-height,0px)'
+    );
+
+    // Inline titles: 600, 姓名 500; the 姓名 counter in text-secondary.
+    expect(getByTestId('section-name')).toHaveAttribute(
+      'data-title-class',
+      'font-medium'
+    );
+    for (const id of ['location', 'years_of_experience', 'industry']) {
+      expect(getByTestId(`section-${id}`)).toHaveAttribute(
+        'data-title-class',
+        'font-semibold'
+      );
+    }
+    expect(
+      getByTestId('section-name').querySelector('span.tabular-nums')
+    ).toHaveClass('text-text-secondary');
   });
 });
 

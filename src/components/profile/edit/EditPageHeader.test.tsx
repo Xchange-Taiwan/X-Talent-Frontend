@@ -2,8 +2,9 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import React, { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { useScrolledPast } from '@/hooks/useScrolledPast';
+
 import { EditPageHeader, EditSaveBar } from './EditPageHeader';
-import { isScrolledPast, useScrolledPast } from './useScrolledPast';
 
 describe('EditPageHeader (#959, #1007)', () => {
   it('shows only the page title: no role subtitle, no back arrow, not sticky', () => {
@@ -105,7 +106,8 @@ describe('EditSaveBar (#1007)', () => {
       'bottom-0',
       'border-t',
       'shadow-save-bar',
-      'transition-[transform,opacity]',
+      // Tailwind v4 translate-y-* sets the `translate` property.
+      'transition-[translate,opacity]',
       'duration-200',
       'motion-reduce:transition-none',
       'opacity-100',
@@ -142,42 +144,6 @@ describe('EditSaveBar (#1007)', () => {
     rerender(<EditSaveBar visible={true} isSaving={true} onBack={vi.fn()} />);
     expect(screen.getByRole('button', { name: /儲存中/ })).toBeDisabled();
     expect(screen.getByRole('button', { name: '取消' })).toBeDisabled();
-  });
-});
-
-describe('isScrolledPast', () => {
-  const rect = (top: number, bottom: number) =>
-    ({ top, bottom }) as DOMRectReadOnly;
-  const root = { top: 70 } as DOMRectReadOnly;
-
-  it('is false while the header intersects the viewport', () => {
-    expect(
-      isScrolledPast({
-        isIntersecting: true,
-        boundingClientRect: rect(80, 180),
-        rootBounds: root,
-      })
-    ).toBe(false);
-  });
-
-  it('is true once the header has left through the top (under the site header)', () => {
-    expect(
-      isScrolledPast({
-        isIntersecting: false,
-        boundingClientRect: rect(-40, 60),
-        rootBounds: root,
-      })
-    ).toBe(true);
-  });
-
-  it('is false when the header is below the fold rather than above it', () => {
-    expect(
-      isScrolledPast({
-        isIntersecting: false,
-        boundingClientRect: rect(1200, 1300),
-        rootBounds: root,
-      })
-    ).toBe(false);
   });
 });
 

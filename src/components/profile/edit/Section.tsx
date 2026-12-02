@@ -122,6 +122,11 @@ interface SectionProps {
   headerAction?: React.ReactNode;
   dataTestId?: string;
   className?: string;
+  /**
+   * Extra classes for the title of an inline section, e.g. the profile
+   * editor's 600 / 500 weights (#1007). The multi-step forms keep the default.
+   */
+  titleClassName?: string;
 }
 
 export const Section = ({
@@ -137,6 +142,7 @@ export const Section = ({
   headerAction,
   dataTestId,
   className,
+  titleClassName,
 }: SectionProps) => {
   const layout = useSectionLayout();
   const renderTitleContent = () => (
@@ -172,7 +178,12 @@ export const Section = ({
             layout.stacked && (subtitle ? 'mb-1' : 'mb-3 sm:mb-4')
           )}
         >
-          <p className="text-text-primary text-sm font-bold">
+          <p
+            className={cn(
+              'text-text-primary text-sm font-bold',
+              titleClassName
+            )}
+          >
             {renderTitleContent()}
           </p>
           {headerAction}

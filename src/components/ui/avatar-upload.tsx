@@ -26,6 +26,8 @@ interface AvatarUploadProps<T extends FieldValues> {
   avatarUrl?: string;
   onFileChange?: (file: File) => void;
   compact?: boolean;
+  /** Render the field error under the avatar (default `true`). */
+  showError?: boolean;
 }
 
 const AvatarUpload = <T extends FieldValues>({
@@ -34,6 +36,7 @@ const AvatarUpload = <T extends FieldValues>({
   avatarUrl,
   onFileChange,
   compact = false,
+  showError = true,
 }: AvatarUploadProps<T>) => {
   const { field, fieldState } = useController({ control, name });
   const errorMessage = fieldState.error?.message;
@@ -144,7 +147,7 @@ const AvatarUpload = <T extends FieldValues>({
           </span>
         )}
       </div>
-      {errorMessage && (
+      {showError && errorMessage && (
         <p
           className={
             compact

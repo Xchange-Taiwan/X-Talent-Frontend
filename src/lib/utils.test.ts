@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { cn, CUSTOM_FONT_SIZE_KEYS, enumToOptionsArray } from './utils';
+import { fontSizes } from '@/design/tokens/font-size';
+
+import { cn, enumToOptionsArray } from './utils';
 
 describe('enumToOptionsArray', () => {
   it('converts a string enum to { value, label } array', () => {
@@ -26,22 +28,20 @@ describe('enumToOptionsArray', () => {
 });
 
 describe('cn with the custom font sizes (#1007)', () => {
-  it('treats text-13 as a font size, not a colour', () => {
-    expect(cn('text-text-primary', 'text-13')).toBe(
-      'text-text-primary text-13'
-    );
-    expect(cn('text-sm', 'text-13')).toBe('text-13');
+  it.each(Object.keys(fontSizes))(
+    'keeps the colour class next to text-%s and drops a competing size',
+    (key) => {
+      // Built at runtime: every key of font-size.ts, including ones added later.
+      const size = ['text', key].join('-');
+      expect(cn('text-text-primary', size)).toBe(`text-text-primary ${size}`);
+      expect(cn(size, 'text-text-primary')).toBe(`${size} text-text-primary`);
+      expect(cn('text-sm', size)).toBe(size);
+    }
+  );
+
+  it('keeps responsive overrides and colours apart', () => {
     expect(cn('text-13', 'lg:text-sm', 'text-brand-700')).toBe(
       'text-13 lg:text-sm text-brand-700'
-    );
-  });
-
-  it('registers exactly the font sizes defined in tailwind.config.js', async () => {
-    const config = (await import('../../tailwind.config.js')).default as {
-      theme: { extend: { fontSize: Record<string, unknown> } };
-    };
-    expect([...CUSTOM_FONT_SIZE_KEYS].sort()).toEqual(
-      Object.keys(config.theme.extend.fontSize).sort()
     );
   });
 });

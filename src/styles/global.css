@@ -50,6 +50,13 @@
       hsl(var(--color-mentor-hero-gradient-3)) 42%,
       hsl(var(--color-mentor-hero-gradient-4)) 100%
     );
+    /* Profile editor cover (Design Hub mentee-edit, #1007) */
+    --bg-profile-edit-cover: linear-gradient(
+      105deg,
+      hsl(var(--color-auth-gradient-1)),
+      hsl(var(--color-auth-gradient-2)) 56%,
+      hsl(var(--color-auth-gradient-3))
+    );
   }
 }
 

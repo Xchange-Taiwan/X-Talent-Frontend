@@ -155,13 +155,11 @@ export const EducationSection = ({ form, isMentor }: Props) => {
   // uses the Design Hub card label (13px / 500).
   const labelClass = stacked ? undefined : EDITOR_FIELD_LABEL_CLASSES;
 
-  // #1005: like the prototype, 新增 always adds an entry, even while the
-  // previous one is still blank; save-time validation flags empty fields.
-  const { fields, move, tryAppend, remove, createPeriodChangeHandlers } =
+  const { fields, move, append, remove, createPeriodChangeHandlers } =
     useRepeatablePeriodSection(form, { arrayName: 'educations' });
 
   const addEducation = () => {
-    tryAppend({
+    append({
       id: -1,
       subject: '',
       school: '',

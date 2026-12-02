@@ -61,7 +61,12 @@ describe('CompactCategoryPicker', () => {
     // 44px add button, 16px below the chips.
     const add = screen.getByRole('button', { name: '新增職位' });
     expect(add).toHaveClass('min-h-11', 'px-3');
-    expect(container.firstElementChild).toHaveClass('space-y-4');
+    expect(container.firstElementChild).toHaveClass('flex-col', 'gap-4');
+    // Ring gutter cancelled so chips line up with the 新增 button.
+    expect(screen.getByRole('list', { name: '已選項目' })).toHaveClass(
+      'p-0.5',
+      '-m-0.5'
+    );
 
     // Count on its own row under the add button, right aligned, #474D57.
     const count = screen.getByText('已選 2 / 10');

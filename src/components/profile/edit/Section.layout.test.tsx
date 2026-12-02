@@ -83,6 +83,28 @@ describe('Section layout context (#992)', () => {
     expect(screen.getByText('關於我')).not.toHaveClass('font-bold');
   });
 
+  it('lets the profile editor override the inline title weight; default stays bold (#1007)', () => {
+    const { rerender } = render(
+      <Section id="location" variant="inline" title="地區">
+        <input />
+      </Section>
+    );
+    expect(screen.getByText('地區')).toHaveClass('font-bold');
+
+    rerender(
+      <Section
+        id="location"
+        variant="inline"
+        title="地區"
+        titleClassName="font-semibold"
+      >
+        <input />
+      </Section>
+    );
+    expect(screen.getByText('地區')).toHaveClass('font-semibold');
+    expect(screen.getByText('地區')).not.toHaveClass('font-bold');
+  });
+
   it('hides a stacked option-a title that repeats the step heading', () => {
     render(
       stacked(

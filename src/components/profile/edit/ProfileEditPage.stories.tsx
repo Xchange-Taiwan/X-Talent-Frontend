@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form';
 import type { Category } from '@/components/ui/category-multi-select';
 import { Form } from '@/components/ui/form';
 import { totalWorkSpanOptions } from '@/constant/seniority';
+import { useScrolledPast } from '@/hooks/useScrolledPast';
 import {
   createProfileFormSchema,
   defaultValues,
@@ -13,7 +14,17 @@ import {
   type ProfileFormValues,
 } from '@/schemas/profileSchema';
 
-import { AvatarSection } from './AvatarSection';
+import { AvatarFieldError, AvatarSection } from './AvatarSection';
+import {
+  CHAPTER_SCROLL_MARGIN,
+  PROFILE_EDIT_COUNTER_CLASSES,
+  PROFILE_EDIT_COVER_CLASSES,
+  PROFILE_EDIT_FIELD_TITLE_CLASSES,
+  PROFILE_EDIT_IDENTITY_CLASSES,
+  PROFILE_EDIT_NAME_INPUT_CLASSES,
+  PROFILE_EDIT_NAME_TITLE_CLASSES,
+  PROFILE_EDIT_SHELL_CLASSES,
+} from './editorLayout';
 import { EditPageHeader, EditSaveBar } from './EditPageHeader';
 import { EducationSection } from './educationSection/educationSection';
 import { FieldLengthCounter } from './FieldLengthCounter';
@@ -23,7 +34,6 @@ import { LinksSection } from './LinkSection';
 import { MenteePreferenceSection } from './MenteePreferenceSection';
 import { ProfileEditChapterNav } from './ProfileEditChapterNav';
 import { Section } from './Section';
-import { useScrolledPast } from './useScrolledPast';
 
 /**
  * Whole-page composition of the profile editor (`/profile/[id]/edit`) with
@@ -32,10 +42,6 @@ import { useScrolledPast } from './useScrolledPast';
  * row, fields, cards, and the bottom save bar that slides in once the header
  * scrolls away.
  */
-
-const SCROLL_MARGIN = 'scroll-mt-[150px] lg:scroll-mt-[100px]';
-const COVER_GRADIENT_CLASSES =
-  'bg-[linear-gradient(105deg,hsl(var(--color-auth-gradient-1)),hsl(var(--color-auth-gradient-2))_56%,hsl(var(--color-auth-gradient-3)))]';
 
 const industries = [
   { subject: '設計及創意相關業', subject_group: 'DESIGN' },
@@ -116,9 +122,12 @@ const filledValues: ProfileFormInput = {
 function ProfileEditPage({
   initialValues,
   isSaving = false,
+  avatarError,
 }: {
   initialValues: ProfileFormInput;
   isSaving?: boolean;
+  /** Shows an avatar field error (e.g. an upload failure, #981). */
+  avatarError?: string;
 }) {
   const form = useForm<ProfileFormInput, unknown, ProfileFormValues>({
     resolver: zodResolver(createProfileFormSchema(false)),
@@ -126,6 +135,11 @@ function ProfileEditPage({
   });
   const [pageHeader, setPageHeader] = useState<HTMLElement | null>(null);
   const isSaveBarVisible = useScrolledPast(pageHeader);
+  React.useEffect(() => {
+    if (avatarError) {
+      form.setError('avatarFile', { type: 'manual', message: avatarError });
+    }
+  }, [avatarError, form]);
   const onBack = () => console.log('取消');
 
   return (
@@ -138,7 +152,7 @@ function ProfileEditPage({
       />
       <div
         data-testid="profile-edit-shell"
-        className="mx-auto flex max-w-[1160px] flex-col px-5 pb-10 sm:px-6 lg:flex-row lg:items-start lg:gap-12 lg:px-8 lg:pt-8 lg:pb-16"
+        className={PROFILE_EDIT_SHELL_CLASSES}
       >
         <ProfileEditChapterNav isMentor={false} className="mb-6 lg:mb-0" />
         <div className="min-w-0 flex-1">
@@ -148,12 +162,12 @@ function ProfileEditPage({
               onSubmit={form.handleSubmit((data) => console.log('儲存', data))}
               className="space-y-8"
             >
-              <div id="basic-info" className={SCROLL_MARGIN}>
+              <div id="basic-info" className={CHAPTER_SCROLL_MARGIN}>
                 <div
                   aria-hidden="true"
-                  className={`h-12 w-full rounded-xl sm:h-[72px] ${COVER_GRADIENT_CLASSES}`}
+                  className={PROFILE_EDIT_COVER_CLASSES}
                 />
-                <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4 pt-5 pb-7 sm:gap-7 sm:pt-6">
+                <div className={PROFILE_EDIT_IDENTITY_CLASSES}>
                   <div className="flex flex-col items-start">
                     <AvatarSection
                       id="avatarFile"
@@ -165,12 +179,14 @@ function ProfileEditPage({
                       onSelectPresetAvatar={(url) =>
                         form.setValue('avatar', url, { shouldDirty: true })
                       }
+                      inlineError={false}
                     />
                   </div>
                   <Section
                     id="name"
                     variant="inline"
                     title="姓名"
+                    titleClassName={PROFILE_EDIT_NAME_TITLE_CLASSES}
                     required
                     requiredPosition="suffix"
                     headerAction={
@@ -178,6 +194,7 @@ function ProfileEditPage({
                         control={form.control}
                         name="name"
                         max={20}
+                        className={PROFILE_EDIT_COUNTER_CLASSES}
                       />
                     }
                   >
@@ -186,12 +203,22 @@ function ProfileEditPage({
                       name="name"
                       maxLength={20}
                       placeholder="請填入您的姓名"
-                      className="h-auto min-h-[48px] px-2.5 py-2.5 text-base font-medium tracking-[0.02em] sm:min-h-[52px] sm:px-3.5 sm:text-xl md:text-xl"
+                      className={PROFILE_EDIT_NAME_INPUT_CLASSES}
                     />
                   </Section>
+                  <AvatarFieldError
+                    control={form.control}
+                    name="avatarFile"
+                    className="col-span-full"
+                  />
                 </div>
                 <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 sm:gap-5 md:grid-cols-[1fr_1fr_1.2fr]">
-                  <Section id="location" variant="inline" title="地區">
+                  <Section
+                    id="location"
+                    variant="inline"
+                    title="地區"
+                    titleClassName={PROFILE_EDIT_FIELD_TITLE_CLASSES}
+                  >
                     <SelectField
                       form={form}
                       name="location"
@@ -206,6 +233,7 @@ function ProfileEditPage({
                     id="years_of_experience"
                     variant="inline"
                     title="經驗"
+                    titleClassName={PROFILE_EDIT_FIELD_TITLE_CLASSES}
                   >
                     <SelectField
                       form={form}
@@ -219,6 +247,7 @@ function ProfileEditPage({
                     variant="inline"
                     className="sm:col-span-2 md:col-span-1"
                     title="產業"
+                    titleClassName={PROFILE_EDIT_FIELD_TITLE_CLASSES}
                   >
                     <SelectField
                       form={form}
@@ -236,10 +265,14 @@ function ProfileEditPage({
               <Section
                 id="about"
                 variant="option-a"
-                className={SCROLL_MARGIN}
+                className={CHAPTER_SCROLL_MARGIN}
                 title="關於我"
                 headerAction={
-                  <FieldLengthCounter control={form.control} name="about" />
+                  <FieldLengthCounter
+                    control={form.control}
+                    name="about"
+                    className={PROFILE_EDIT_COUNTER_CLASSES}
+                  />
                 }
               >
                 <TextareaField
@@ -251,7 +284,7 @@ function ProfileEditPage({
                 />
               </Section>
 
-              <div id="mentee-preferences" className={SCROLL_MARGIN}>
+              <div id="mentee-preferences" className={CHAPTER_SCROLL_MARGIN}>
                 <MenteePreferenceSection
                   form={form}
                   wantPositionCategories={positionCategories}
@@ -260,7 +293,7 @@ function ProfileEditPage({
                 />
               </div>
 
-              <div id="work_experiences" className={SCROLL_MARGIN}>
+              <div id="work_experiences" className={CHAPTER_SCROLL_MARGIN}>
                 <JobExperienceSection
                   industries={industries}
                   locations={locations}
@@ -269,11 +302,15 @@ function ProfileEditPage({
                 />
               </div>
 
-              <div id="educations" className={SCROLL_MARGIN}>
+              <div id="educations" className={CHAPTER_SCROLL_MARGIN}>
                 <EducationSection form={form} isMentor={false} />
               </div>
 
-              <LinksSection id="links" form={form} className={SCROLL_MARGIN} />
+              <LinksSection
+                id="links"
+                form={form}
+                className={CHAPTER_SCROLL_MARGIN}
+              />
             </form>
           </Form>
         </div>
@@ -320,4 +357,14 @@ export const MenteeEmpty: Story = {
 export const Saving: Story = {
   name: '儲存中',
   args: { initialValues: filledValues, isSaving: true },
+};
+
+/** 390px: an avatar error sits on its own row under the avatar + name. */
+export const MenteeAvatarError390: Story = {
+  name: '學員編輯頁 390（頭像錯誤另起一列）',
+  args: {
+    initialValues: filledValues,
+    avatarError: '頭像上傳失敗，請重新選擇。',
+  },
+  parameters: { viewport: { defaultViewport: 'mobile1' } },
 };

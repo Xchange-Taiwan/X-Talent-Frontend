@@ -1,5 +1,7 @@
 import { expect, Page, test } from '@playwright/test';
 
+import { captureEvidence } from '../../helpers/evidence';
+import { clickEditCancel, clickEditSave } from '../../helpers/profileEdit';
 import { mockApiRoute } from '../../helpers/route';
 import { seedMockAuthSession } from '../../helpers/session';
 
@@ -311,7 +313,7 @@ test('編輯姓名並儲存 → 重導向至 /profile/:userId', async ({ page })
   await page.fill('input[name="name"]', 'Updated Name');
 
   // Submit the form
-  await page.getByRole('button', { name: '儲存' }).click();
+  await clickEditSave(page);
 
   await expect(page).toHaveURL(`/profile/${USER_ID}`, { timeout: 30_000 });
 
@@ -430,7 +432,7 @@ test('學歷區塊 SearchableSelect 輸入學校別名（台大）可搜尋並�
   await educationsSection.getByRole('combobox', { name: '開始年份' }).click();
   await page.getByRole('option', { name: '2020' }).click();
 
-  await page.getByRole('button', { name: '儲存' }).click();
+  await clickEditSave(page);
 
   await expect(page).toHaveURL(`/profile/${USER_ID}`, { timeout: 30_000 });
   expect(savedPayloads).toHaveLength(1);
@@ -469,9 +471,9 @@ test('編輯欄位後點擊導航列 → 顯示未儲存變更確認框，取消
 
   // Click the header's cancel/back button - should be intercepted since the
   // form is dirty.
-  await page.getByRole('button', { name: '取消' }).click();
+  await clickEditCancel(page);
 
-  const confirmDialog = page.getByText('尚未儲存的變更');
+  const confirmDialog = page.getByRole('dialog', { name: '尚未儲存的變更' });
   await expect(confirmDialog).toBeVisible({ timeout: 10_000 });
   await expect(page).toHaveURL(PAGE_URL);
 
@@ -482,9 +484,129 @@ test('編輯欄位後點擊導航列 → 顯示未儲存變更確認框，取消
   await expect(page.locator('input[name="name"]')).toHaveValue('Unsaved Name');
 
   // Trigger again and confirm leaving this time
-  await page.getByRole('button', { name: '取消' }).click();
+  await clickEditCancel(page);
   await expect(confirmDialog).toBeVisible({ timeout: 10_000 });
   await page.getByRole('button', { name: '離開頁面' }).click();
 
   await expect(page).toHaveURL(`/profile/${USER_ID}`, { timeout: 15_000 });
 });
+
+// ─── Bottom save bar (#1007) ─────────────────────────────────────────────────
+
+const SAVE_BAR_VIEWPORTS = [
+  { label: 'desktop', width: 1280, height: 720 },
+  { label: 'mobile', width: 390, height: 844 },
+] as const;
+
+for (const viewport of SAVE_BAR_VIEWPORTS) {
+  test.describe(`底部儲存列 @ ${viewport.width}px (#1007)`, () => {
+    test.use({ viewport: { width: viewport.width, height: viewport.height } });
+
+    async function openEditor(page: Page) {
+      await seedMockAuthSession(page, {
+        id: USER_ID,
+        name: 'Test User',
+        isMentor: false,
+        onBoarding: true,
+      });
+      let profileSaved = false;
+      const puts: unknown[] = [];
+      await page.route(/\/v1\/mentors\/1\/zh_TW\/profile/, (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(
+            makeProfile(profileSaved ? 'Bar Saved Name' : 'Test User', false)
+          ),
+        })
+      );
+      await mockDropdowns(page);
+      await page.route(/\/v1\/mentors\/1\/profile/, (route) => {
+        if (route.request().method() === 'PUT') {
+          puts.push(route.request().postDataJSON());
+          profileSaved = true;
+        }
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ code: '0', msg: 'ok', data: null }),
+        });
+      });
+
+      await page.goto(PAGE_URL);
+      await expect(page.locator('input[name="name"]')).toHaveValue(
+        'Test User',
+        { timeout: 15_000 }
+      );
+      return { puts };
+    }
+
+    async function scrollToLinks(page: Page) {
+      const links = page.locator('#links');
+      await expect(links).toBeAttached({ timeout: 15_000 });
+      await links.scrollIntoViewIfNeeded();
+      await page.mouse.wheel(0, 200);
+    }
+
+    test('載入時隱藏，捲到個人連結後滑出，捲回頂端收起', async ({ page }) => {
+      await openEditor(page);
+      const saveBar = page.getByTestId('edit-save-bar');
+
+      await expect(saveBar).toHaveAttribute('data-visible', 'false');
+      await expect(
+        saveBar.getByRole('button', { name: '儲存變更', includeHidden: true })
+      ).not.toBeInViewport();
+
+      await scrollToLinks(page);
+      await expect(saveBar).toHaveAttribute('data-visible', 'true');
+      await expect(
+        saveBar.getByRole('button', { name: '儲存變更' })
+      ).toBeInViewport();
+      await expect(saveBar.getByRole('button', { name: '取消' })).toBeVisible();
+      await captureEvidence(page, `profile-edit-save-bar-${viewport.label}`);
+
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await expect(saveBar).toHaveAttribute('data-visible', 'false');
+      await expect(page.getByTestId('edit-page-header')).toBeInViewport();
+    });
+
+    test('表單已修改時從儲存列按取消 → 顯示未儲存變更確認框', async ({
+      page,
+    }) => {
+      await openEditor(page);
+      await page.fill('input[name="name"]', 'Dirty Name');
+
+      await scrollToLinks(page);
+      const saveBar = page.getByTestId('edit-save-bar');
+      await expect(saveBar).toHaveAttribute('data-visible', 'true');
+      await saveBar.getByRole('button', { name: '取消' }).click();
+
+      await expect(
+        page.getByRole('dialog', { name: '尚未儲存的變更' })
+      ).toBeVisible({
+        timeout: 10_000,
+      });
+      await expect(page).toHaveURL(PAGE_URL);
+      await page.getByRole('button', { name: '繼續編輯' }).click();
+      await expect(page.locator('input[name="name"]')).toHaveValue(
+        'Dirty Name'
+      );
+    });
+
+    test('從儲存列按儲存變更 → 送出 PUT 並回到 /profile/:userId', async ({
+      page,
+    }) => {
+      const { puts } = await openEditor(page);
+      await page.fill('input[name="name"]', 'Bar Saved Name');
+
+      await scrollToLinks(page);
+      const saveBar = page.getByTestId('edit-save-bar');
+      await expect(saveBar).toHaveAttribute('data-visible', 'true');
+      await saveBar.getByRole('button', { name: '儲存變更' }).click();
+
+      await expect(page).toHaveURL(`/profile/${USER_ID}`, { timeout: 30_000 });
+      expect(puts).toHaveLength(1);
+      expect(puts[0]).toMatchObject({ name: 'Bar Saved Name' });
+    });
+  });
+}

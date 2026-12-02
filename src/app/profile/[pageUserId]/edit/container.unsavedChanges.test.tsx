@@ -68,6 +68,7 @@ vi.mock('@/hooks/user/tags/useTagCatalog', () => ({
 
 vi.mock('@/components/profile/edit/AvatarSection', () => ({
   AvatarSection: () => <div data-testid="avatar-section" />,
+  AvatarFieldError: () => null,
 }));
 vi.mock('@/components/profile/edit/JobExperienceSection', () => ({
   JobExperienceSection: () => <div data-testid="job-experience-section" />,

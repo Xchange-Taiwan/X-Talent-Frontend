@@ -4,8 +4,21 @@ import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 
-import { AvatarSection } from '@/components/profile/edit/AvatarSection';
+import {
+  AvatarFieldError,
+  AvatarSection,
+} from '@/components/profile/edit/AvatarSection';
 import { CategoryMultiSelectField } from '@/components/profile/edit/CategoryMultiSelectField';
+import {
+  CHAPTER_SCROLL_MARGIN,
+  PROFILE_EDIT_COUNTER_CLASSES,
+  PROFILE_EDIT_COVER_CLASSES,
+  PROFILE_EDIT_FIELD_TITLE_CLASSES,
+  PROFILE_EDIT_IDENTITY_CLASSES,
+  PROFILE_EDIT_NAME_INPUT_CLASSES,
+  PROFILE_EDIT_NAME_TITLE_CLASSES,
+  PROFILE_EDIT_SHELL_CLASSES,
+} from '@/components/profile/edit/editorLayout';
 import {
   EditPageHeader,
   EditSaveBar,
@@ -25,7 +38,6 @@ import {
 import { MenteePreferenceSection } from '@/components/profile/edit/MenteePreferenceSection';
 import { ProfileEditChapterNav } from '@/components/profile/edit/ProfileEditChapterNav';
 import { Section } from '@/components/profile/edit/Section';
-import { useScrolledPast } from '@/components/profile/edit/useScrolledPast';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -42,6 +54,7 @@ import { useProfileAuth } from '@/hooks/user/auth/useProfileAuth';
 import useLocations from '@/hooks/user/country/useLocations';
 import { useProfileEditorSession } from '@/hooks/user/profile/useProfileEditorSession';
 import useTagCatalog from '@/hooks/user/tags/useTagCatalog';
+import { useScrolledPast } from '@/hooks/useScrolledPast';
 import { isDualTrackV2Enabled } from '@/lib/featureFlags';
 import { tagGroupsToCategories } from '@/lib/profile/categoryGrouping';
 import { MENTOR_ONBOARDING_KEY } from '@/lib/routes';
@@ -57,15 +70,6 @@ const MentorOnboardingWizard = dynamic(
   },
   { ssr: false, loading: () => <PageLoading /> }
 );
-
-/**
- * Chapter targets clear the fixed site header (70px) on desktop, plus the
- * sticky horizontal chapter strip on mobile (#1007).
- */
-const CHAPTER_SCROLL_MARGIN = 'scroll-mt-[150px] lg:scroll-mt-[100px]';
-
-const COVER_GRADIENT_CLASSES =
-  'bg-[linear-gradient(105deg,hsl(var(--color-auth-gradient-1)),hsl(var(--color-auth-gradient-2))_56%,hsl(var(--color-auth-gradient-3)))]';
 
 interface Props {
   pageUserId: string;
@@ -219,7 +223,7 @@ export default function EditProfileContainer({
 
       <div
         data-testid="profile-edit-shell"
-        className="mx-auto flex max-w-[1160px] flex-col px-5 pb-10 sm:px-6 lg:flex-row lg:items-start lg:gap-12 lg:px-8 lg:pt-8 lg:pb-16"
+        className={PROFILE_EDIT_SHELL_CLASSES}
       >
         <ProfileEditChapterNav
           isMentor={isMentorRole}
@@ -239,13 +243,13 @@ export default function EditProfileContainer({
                 <div
                   aria-hidden="true"
                   data-testid="profile-edit-cover"
-                  className={`h-12 w-full rounded-xl sm:h-[72px] ${COVER_GRADIENT_CLASSES}`}
+                  className={PROFILE_EDIT_COVER_CLASSES}
                 />
 
                 {/* Avatar beside the name at every width (64px / 88px). */}
                 <div
                   data-testid="profile-edit-identity"
-                  className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4 pt-5 pb-7 sm:gap-7 sm:pt-6"
+                  className={PROFILE_EDIT_IDENTITY_CLASSES}
                 >
                   <div className="flex flex-col items-start">
                     <AvatarSection
@@ -259,6 +263,7 @@ export default function EditProfileContainer({
                       onSelectPresetAvatar={
                         isMentorRole ? undefined : handleSelectPresetAvatar
                       }
+                      inlineError={false}
                     />
                   </div>
 
@@ -267,6 +272,7 @@ export default function EditProfileContainer({
                     variant="inline"
                     className="flex-1"
                     title="姓名"
+                    titleClassName={PROFILE_EDIT_NAME_TITLE_CLASSES}
                     required
                     requiredPosition="suffix"
                     headerAction={
@@ -274,6 +280,7 @@ export default function EditProfileContainer({
                         control={form.control}
                         name="name"
                         max={20}
+                        className={PROFILE_EDIT_COUNTER_CLASSES}
                       />
                     }
                   >
@@ -283,9 +290,17 @@ export default function EditProfileContainer({
                       maxLength={20}
                       autoComplete="name"
                       placeholder="請填入您的姓名"
-                      className="h-auto min-h-[48px] px-2.5 py-2.5 text-base font-medium tracking-[0.02em] sm:min-h-[52px] sm:px-3.5 sm:text-xl md:text-xl"
+                      className={PROFILE_EDIT_NAME_INPUT_CLASSES}
                     />
                   </Section>
+
+                  {/* Own full-width row, so it never overlaps the name input
+                      at 390px (#1007). */}
+                  <AvatarFieldError
+                    control={form.control}
+                    name="avatarFile"
+                    className="col-span-full"
+                  />
                 </div>
 
                 <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 sm:gap-5 md:grid-cols-[1fr_1fr_1.2fr]">
@@ -293,6 +308,7 @@ export default function EditProfileContainer({
                     id="location"
                     variant="inline"
                     title="地區"
+                    titleClassName={PROFILE_EDIT_FIELD_TITLE_CLASSES}
                     required={isMentorRole}
                   >
                     <ComboboxField
@@ -308,6 +324,7 @@ export default function EditProfileContainer({
                     id="years_of_experience"
                     variant="inline"
                     title="經驗"
+                    titleClassName={PROFILE_EDIT_FIELD_TITLE_CLASSES}
                     required={isMentorRole}
                   >
                     <SelectField
@@ -323,6 +340,7 @@ export default function EditProfileContainer({
                     variant="inline"
                     className="sm:col-span-2 md:col-span-1"
                     title="產業"
+                    titleClassName={PROFILE_EDIT_FIELD_TITLE_CLASSES}
                     required={isMentorRole}
                   >
                     <SelectField
@@ -345,7 +363,11 @@ export default function EditProfileContainer({
                 title="關於我"
                 required={isMentorRole}
                 headerAction={
-                  <FieldLengthCounter control={form.control} name="about" />
+                  <FieldLengthCounter
+                    control={form.control}
+                    name="about"
+                    className={PROFILE_EDIT_COUNTER_CLASSES}
+                  />
                 }
               >
                 <TextareaField

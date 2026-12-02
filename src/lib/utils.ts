@@ -1,26 +1,18 @@
 import { type ClassValue, clsx } from 'clsx';
 import { extendTailwindMerge } from 'tailwind-merge';
 
-/**
- * Custom font sizes from `tailwind.config.js` (`theme.extend.fontSize`).
- * Without registering them, tailwind-merge reads `text-13` as a text colour
- * and drops the real colour class it "conflicts" with (or keeps `text-sm`
- * next to it), so `cn('text-text-primary', 'text-13')` lost its colour.
- */
-export const CUSTOM_FONT_SIZE_KEYS = [
-  '11',
-  '13',
-  '14',
-  '18',
-  '28',
-  '32',
-  '36',
-] as const;
+import { fontSizes } from '@/design/tokens/font-size';
 
+/**
+ * Register the theme's custom font sizes (`src/design/tokens/font-size.ts`)
+ * with tailwind-merge. Otherwise `text-13` is read as a text colour and
+ * merging drops the real colour class it "conflicts" with (or keeps
+ * `text-sm` next to it).
+ */
 const twMerge = extendTailwindMerge({
   extend: {
     classGroups: {
-      'font-size': [{ text: [...CUSTOM_FONT_SIZE_KEYS] }],
+      'font-size': [{ text: Object.keys(fontSizes) }],
     },
   },
 });

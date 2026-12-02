@@ -177,3 +177,25 @@ describe('AvatarUpload compact error (#1005)', () => {
     expect(error).not.toHaveClass('text-center');
   });
 });
+
+describe('AvatarUpload showError (#1007 review)', () => {
+  function CompactHiddenError() {
+    const { control, setError } = useForm<TestFormValues>({
+      defaultValues: { avatar: null },
+    });
+    React.useEffect(() => {
+      setError('avatar', { type: 'manual', message: '請上傳真人照片' });
+    }, [setError]);
+    return (
+      <AvatarUpload control={control} name="avatar" compact showError={false} />
+    );
+  }
+
+  it('lets the parent render the error elsewhere but keeps the red ring', async () => {
+    render(<CompactHiddenError />);
+    const trigger = await screen.findByRole('button');
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.queryByText('請上傳真人照片')).not.toBeInTheDocument();
+    expect(trigger).toHaveClass('border-status-error-default');
+  });
+});

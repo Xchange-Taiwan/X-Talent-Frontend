@@ -78,9 +78,7 @@ export const JobExperienceSection = ({
   // uses the Design Hub card label (13px / 500).
   const labelClass = stacked ? undefined : EDITOR_FIELD_LABEL_CLASSES;
 
-  // #1005: like the prototype, 新增 always adds an entry, even while the
-  // previous one is still blank; save-time validation flags empty fields.
-  const { fields, move, tryAppend, remove, createPeriodChangeHandlers } =
+  const { fields, move, append, remove, createPeriodChangeHandlers } =
     useRepeatablePeriodSection(form, { arrayName: 'work_experiences' });
 
   const setPrimary = (targetIndex: number) => {
@@ -106,7 +104,7 @@ export const JobExperienceSection = ({
 
   const addJob = () => {
     const hasNoExperiences = (getValues('work_experiences') ?? []).length === 0;
-    tryAppend({
+    append({
       id: -1,
       job: '',
       company: '',

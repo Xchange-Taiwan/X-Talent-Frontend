@@ -155,7 +155,7 @@ export function EditSaveBar({
       data-visible={visible ? 'true' : 'false'}
       aria-hidden={visible ? undefined : true}
       className={cn(
-        'border-background-border bg-background-white shadow-save-bar sticky bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none',
+        'border-background-border bg-background-white shadow-save-bar sticky bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] transition-[translate,opacity] duration-200 ease-out motion-reduce:transition-none',
         visible
           ? 'max-h-32 translate-y-0 opacity-100'
           : 'pointer-events-none max-h-0 translate-y-full overflow-hidden opacity-0',

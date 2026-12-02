@@ -34,9 +34,20 @@ describe('ProfileEditChapterNav (#959)', () => {
     const nav = screen.getByTestId('profile-edit-chapter-nav');
     expect(nav).toHaveClass('lg:w-[152px]');
     expect(nav).not.toHaveClass('xl:w-48');
-    // The page header is no longer sticky, so the desktop nav sits just
-    // under the 70px site header.
-    expect(nav).toHaveClass('lg:top-[100px]');
+    // The page header is no longer sticky, so the nav sits just under the
+    // site header, plus the announcement banner when it shows.
+    expect(nav).toHaveClass(
+      'top-[calc(var(--header-height,70px)_+_var(--banner-height,0px))]',
+      'lg:top-[calc(var(--header-height,70px)_+_30px_+_var(--banner-height,0px))]'
+    );
+    // The 2px ring gutter of the scrolling strip is cancelled by a negative
+    // margin, so items line up with the content edge (x=85 at 1280).
+    expect(nav.querySelector('ul')).toHaveClass(
+      'p-0.5',
+      '-mx-0.5',
+      'lg:m-0',
+      'lg:p-0'
+    );
 
     const active = screen.getByRole('button', { name: '關於我' });
     const inactive = screen.getByRole('button', { name: '基本資料' });

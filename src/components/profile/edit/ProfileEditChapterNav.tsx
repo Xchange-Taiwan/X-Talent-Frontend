@@ -90,13 +90,13 @@ export function ProfileEditChapterNav({
       aria-label="編輯章節導覽"
       data-testid="profile-edit-chapter-nav"
       className={cn(
-        // Mobile: horizontal strip pinned under the 70px site header.
+        // Mobile: horizontal strip pinned under the site header (+ banner).
         // Desktop: 152px column pinned 30px below the site header (#1007).
-        'border-background-border bg-background-white sticky top-[calc(70px+var(--banner-height,0px))] z-10 w-full border-b py-3 lg:top-[100px] lg:w-[152px] lg:shrink-0 lg:border-b-0 lg:bg-transparent lg:py-0',
+        'border-background-border bg-background-white sticky top-[calc(var(--header-height,70px)_+_var(--banner-height,0px))] z-10 w-full border-b py-3 lg:top-[calc(var(--header-height,70px)_+_30px_+_var(--banner-height,0px))] lg:w-[152px] lg:shrink-0 lg:border-b-0 lg:bg-transparent lg:py-0',
         className
       )}
     >
-      <ul className="flex gap-1 overflow-x-auto p-0.5 lg:flex-col lg:gap-1.5 lg:overflow-visible">
+      <ul className="-mx-0.5 flex gap-1 overflow-x-auto p-0.5 lg:m-0 lg:flex-col lg:gap-1.5 lg:overflow-visible lg:p-0">
         {chapters.map((chapter) => {
           const isActive = activeId === chapter.id;
           return (

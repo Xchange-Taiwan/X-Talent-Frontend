@@ -4,6 +4,7 @@ import {
   captureEvidence,
   isEvidenceCaptureEnabled,
 } from '../../helpers/evidence';
+import { clickEditCancel, clickEditSave } from '../../helpers/profileEdit';
 import { mockApiRoute } from '../../helpers/route';
 import { seedMockAuthSession } from '../../helpers/session';
 
@@ -479,7 +480,7 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
     await expect.poll(() => s3PostCalled).toBe(true);
 
     // Submit the profile form and verify PUT /profile receives the uploaded S3 URL
-    await page.getByRole('button', { name: '儲存' }).click();
+    await clickEditSave(page);
 
     await expect(page).toHaveURL(`/profile/${USER_ID}`, { timeout: 30_000 });
     const expectedPrefix = `${S3_BUCKET_URL}/${S3_OBJECT_KEY}?v=`;
@@ -567,13 +568,18 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
       { timeout: 15_000 }
     );
 
-    // 1. S3 POST fails with 500 → clicking 儲存 shows error toast and blocks PUT /profile
+    // 1. S3 POST fails with 500 → clicking 儲存 shows the avatar field error
+    //    (#981 routes avatar_upload failures to the field instead of the toast;
+    //    the editor renders it as its own row under the avatar, #1007) and
+    //    blocks PUT /profile
     await cropAndConfirmAvatar(page);
     await expect.poll(() => s3PostCount).toBe(1);
 
-    await page.getByRole('button', { name: '儲存' }).click();
+    await clickEditSave(page);
     await expect(
-      page.getByText('儲存失敗，請稍後再試', { exact: true })
+      page.getByTestId('mentee-avatar-error').filter({
+        hasText: '頭像上傳失敗，請重新選擇。',
+      })
     ).toBeVisible();
     expect(putProfileCalled).toBe(false);
 
@@ -583,7 +589,7 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
     await expect.poll(() => s3PostCount).toBe(2);
     expect(snapshotGetCount).toBeGreaterThanOrEqual(1);
 
-    await page.getByRole('button', { name: '取消' }).click();
+    await clickEditCancel(page);
     const unsavedDialog = page.getByRole('dialog', { name: '尚未儲存的變更' });
     await expect(unsavedDialog).toBeVisible();
     await unsavedDialog.getByRole('button', { name: '離開頁面' }).click();
