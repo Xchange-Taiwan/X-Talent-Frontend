@@ -3,10 +3,19 @@
 import React, { useState } from 'react';
 
 import { useScrolledPast } from '@/hooks/useScrolledPast';
+import { cn } from '@/lib/utils';
 
-import { PROFILE_EDIT_SHELL_CLASSES } from './editorLayout';
+import {
+  EDITOR_CONTENT_SCROLL_MARGIN_CLASSES,
+  PROFILE_EDIT_SHELL_CLASSES,
+} from './editorLayout';
 import { EditPageHeader, EditSaveBar } from './EditPageHeader';
 import { ProfileEditChapterNav } from './ProfileEditChapterNav';
+import {
+  editorScrollMarginStyle,
+  useEditorScrollMargins,
+  useKeepFocusClearOfChrome,
+} from './useEditorScrollMargins';
 
 export interface ProfileEditLayoutProps {
   isMentor: boolean;
@@ -33,6 +42,16 @@ export function ProfileEditLayout({
 }: ProfileEditLayoutProps) {
   const [pageHeader, setPageHeader] = useState<HTMLElement | null>(null);
   const isSaveBarVisible = useScrolledPast(pageHeader);
+  const [chapterNav, setChapterNav] = useState<HTMLElement | null>(null);
+  const [saveBar, setSaveBar] = useState<HTMLElement | null>(null);
+  const [content, setContent] = useState<HTMLElement | null>(null);
+  // Keeps keyboard focus out from under the sticky nav and save bar.
+  const scrollMargins = useEditorScrollMargins({
+    chapterNav,
+    saveBar,
+    saveBarVisible: isSaveBarVisible,
+  });
+  useKeepFocusClearOfChrome(content, scrollMargins);
 
   return (
     <div>
@@ -48,13 +67,25 @@ export function ProfileEditLayout({
         data-testid="profile-edit-shell"
         className={PROFILE_EDIT_SHELL_CLASSES}
       >
-        <ProfileEditChapterNav isMentor={isMentor} className="mb-6 lg:mb-0" />
-        <div className="min-w-0 flex-1">{children}</div>
+        <ProfileEditChapterNav
+          ref={setChapterNav}
+          isMentor={isMentor}
+          className="mb-6 lg:mb-0"
+        />
+        <div
+          ref={setContent}
+          data-testid="profile-edit-content"
+          className={cn('min-w-0 flex-1', EDITOR_CONTENT_SCROLL_MARGIN_CLASSES)}
+          style={editorScrollMarginStyle(scrollMargins)}
+        >
+          {children}
+        </div>
       </div>
 
       {/* Last child of the page: sticky to the viewport bottom while the
           editor scrolls, then parked after the last field. */}
       <EditSaveBar
+        ref={setSaveBar}
         visible={isSaveBarVisible}
         isSaving={isSaving}
         onBack={onBack}

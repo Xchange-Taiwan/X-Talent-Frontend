@@ -2,11 +2,14 @@
 
 import { PlusIcon, TrashIcon } from '@radix-ui/react-icons';
 import { Check, ChevronsUpDown } from 'lucide-react';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 
 import { ConfirmDialog } from '@/components/profile/edit/ConfirmDialog';
-import { ExperienceReorderHeader } from '@/components/profile/edit/ExperienceReorderHeader';
+import {
+  ExperienceReorderHeader,
+  focusAfterExperienceRemoved,
+} from '@/components/profile/edit/ExperienceReorderHeader';
 import { Button } from '@/components/ui/button';
 import {
   CommandEmpty,
@@ -43,7 +46,7 @@ import {
   EXPERIENCE_CARD_CONTROL_CLASSES,
   EXPERIENCE_CARD_FIELDS_CLASSES,
   EXPERIENCE_CARD_ITEM_CLASSES,
-} from '../editorLayout';
+} from '../experienceCardLayout';
 import { useProfileSectionLayout } from '../profileSectionLayout';
 import { Section, SectionAddButton, SectionEmptyHint } from '../Section';
 import { EDUCATION_SECTION_TITLE } from '../sectionTitles';
@@ -154,6 +157,8 @@ export const EducationSection = ({ form, isMentor }: Props) => {
 
   const { fields, move, append, remove, createPeriodChangeHandlers } =
     useRepeatablePeriodSection(form, { arrayName: 'educations' });
+  const cardsRef = useRef<HTMLDivElement | null>(null);
+  const addButtonRef = useRef<HTMLButtonElement | null>(null);
 
   const addEducation = () => {
     append({
@@ -178,139 +183,150 @@ export const EducationSection = ({ form, isMentor }: Props) => {
       <SectionEmptyHint show={isMentor && fields.length === 0}>
         請新增至少一項教育經歷
       </SectionEmptyHint>
-      {fields.map((field, index) => {
-        const { handleStartYearChange, handleEndYearChange } =
-          createPeriodChangeHandlers(index);
-        const canRemove = !isMentor || fields.length > 1;
+      <div ref={cardsRef}>
+        {fields.map((field, index) => {
+          const { handleStartYearChange, handleEndYearChange } =
+            createPeriodChangeHandlers(index);
+          const canRemove = !isMentor || fields.length > 1;
 
-        return (
-          <div
-            key={field.id}
-            data-testid="education-card"
-            className={EXPERIENCE_CARD_CLASSES}
-          >
-            <ExperienceReorderHeader
-              index={index}
-              total={fields.length}
-              itemLabel="教育經歷"
-              onMove={move}
-            />
+          return (
             <div
-              data-testid="education-fields"
-              className={EXPERIENCE_CARD_FIELDS_CLASSES}
+              key={field.id}
+              data-testid="education-card"
+              className={EXPERIENCE_CARD_CLASSES}
             >
-              <FormField
-                control={control}
-                name={`educations.${index}.subject`}
-                render={({ field }) => (
-                  <FormItem className={EXPERIENCE_CARD_ITEM_CLASSES}>
-                    <FormLabel className={labelClass}>主修</FormLabel>
-                    <FormControl>
-                      <Input
-                        {...field}
-                        placeholder="例如：資訊工程學系"
-                        className={EXPERIENCE_CARD_CONTROL_CLASSES}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
+              <ExperienceReorderHeader
+                index={index}
+                total={fields.length}
+                itemLabel="教育經歷"
+                onMove={move}
               />
-              <FormField
-                control={control}
-                name={`educations.${index}.school`}
-                render={({ field }) => (
-                  <SchoolComboboxField
-                    field={field}
-                    labelClassName={labelClass}
-                  />
-                )}
-              />
-              <FormField
-                control={control}
-                name={`educations.${index}.education_period_start`}
-                render={({ field }) => (
-                  <FormItem className={EXPERIENCE_CARD_ITEM_CLASSES}>
-                    <FormLabel className={labelClass}>開始年份</FormLabel>
-                    <Select
-                      onValueChange={handleStartYearChange(field.onChange)}
-                      defaultValue={field.value}
-                    >
+              <div
+                data-testid="education-fields"
+                className={EXPERIENCE_CARD_FIELDS_CLASSES}
+              >
+                <FormField
+                  control={control}
+                  name={`educations.${index}.subject`}
+                  render={({ field }) => (
+                    <FormItem className={EXPERIENCE_CARD_ITEM_CLASSES}>
+                      <FormLabel className={labelClass}>主修</FormLabel>
                       <FormControl>
-                        <SelectTrigger
+                        <Input
+                          {...field}
+                          placeholder="例如：資訊工程學系"
                           className={EXPERIENCE_CARD_CONTROL_CLASSES}
-                        >
-                          <SelectValue placeholder="請選擇年份" />
-                        </SelectTrigger>
+                        />
                       </FormControl>
-                      <SelectContent>
-                        {YEAR_OPTIONS.map((year) => (
-                          <SelectItem key={year} value={year}>
-                            {year}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={control}
-                name={`educations.${index}.education_period_end`}
-                render={({ field }) => (
-                  <FormItem className={EXPERIENCE_CARD_ITEM_CLASSES}>
-                    <FormLabel className={labelClass}>結束年份</FormLabel>
-                    <Select
-                      onValueChange={handleEndYearChange(field.onChange)}
-                      defaultValue={field.value}
-                    >
-                      <FormControl>
-                        <SelectTrigger
-                          className={EXPERIENCE_CARD_CONTROL_CLASSES}
-                        >
-                          <SelectValue placeholder="請選擇年份" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="now">至今</SelectItem>
-                        {YEAR_OPTIONS.map((year) => (
-                          <SelectItem key={year} value={year}>
-                            {year}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            {canRemove && (
-              <div className="mt-6">
-                <ConfirmDialog
-                  title="要刪除這筆學歷嗎？"
-                  description="您確定要移除這個區塊嗎？"
-                  onConfirm={() => remove(index)}
-                  trigger={
-                    <Button
-                      type="button"
-                      variant="destructive"
-                      className="focus-visible:ring-offset-0"
-                    >
-                      <TrashIcon className="mr-2 size-5" />
-                      移除
-                    </Button>
-                  }
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={control}
+                  name={`educations.${index}.school`}
+                  render={({ field }) => (
+                    <SchoolComboboxField
+                      field={field}
+                      labelClassName={labelClass}
+                    />
+                  )}
+                />
+                <FormField
+                  control={control}
+                  name={`educations.${index}.education_period_start`}
+                  render={({ field }) => (
+                    <FormItem className={EXPERIENCE_CARD_ITEM_CLASSES}>
+                      <FormLabel className={labelClass}>開始年份</FormLabel>
+                      <Select
+                        onValueChange={handleStartYearChange(field.onChange)}
+                        defaultValue={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger
+                            className={EXPERIENCE_CARD_CONTROL_CLASSES}
+                          >
+                            <SelectValue placeholder="請選擇年份" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {YEAR_OPTIONS.map((year) => (
+                            <SelectItem key={year} value={year}>
+                              {year}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={control}
+                  name={`educations.${index}.education_period_end`}
+                  render={({ field }) => (
+                    <FormItem className={EXPERIENCE_CARD_ITEM_CLASSES}>
+                      <FormLabel className={labelClass}>結束年份</FormLabel>
+                      <Select
+                        onValueChange={handleEndYearChange(field.onChange)}
+                        defaultValue={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger
+                            className={EXPERIENCE_CARD_CONTROL_CLASSES}
+                          >
+                            <SelectValue placeholder="請選擇年份" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="now">至今</SelectItem>
+                          {YEAR_OPTIONS.map((year) => (
+                            <SelectItem key={year} value={year}>
+                              {year}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
                 />
               </div>
-            )}
-          </div>
-        );
-      })}
 
-      <SectionAddButton onClick={addEducation}>新增教育經歷</SectionAddButton>
+              {canRemove && (
+                <div className="mt-6">
+                  <ConfirmDialog
+                    title="要刪除這筆學歷嗎？"
+                    description="您確定要移除這個區塊嗎？"
+                    onConfirm={() => {
+                      remove(index);
+                      focusAfterExperienceRemoved(
+                        cardsRef.current,
+                        index,
+                        addButtonRef.current
+                      );
+                    }}
+                    trigger={
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        className="focus-visible:ring-offset-0"
+                      >
+                        <TrashIcon className="mr-2 size-5" />
+                        移除
+                      </Button>
+                    }
+                  />
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      <SectionAddButton ref={addButtonRef} onClick={addEducation}>
+        新增教育經歷
+      </SectionAddButton>
       {(errors.educations?.message ?? errors.educations?.root?.message) && (
         <p className="text-status-error-default mt-2 text-sm font-medium">
           {errors.educations?.message ?? errors.educations?.root?.message}

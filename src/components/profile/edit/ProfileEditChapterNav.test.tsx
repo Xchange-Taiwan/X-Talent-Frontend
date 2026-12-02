@@ -1,7 +1,111 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import React from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { ProfileEditChapterNav } from './ProfileEditChapterNav';
+import {
+  computeChapterStripScrollLeft,
+  ProfileEditChapterNav,
+} from './ProfileEditChapterNav';
+
+describe('computeChapterStripScrollLeft (#1007)', () => {
+  const list = { listLeft: 20, listRight: 370, scrollLeft: 100 };
+
+  it('leaves the strip alone when the active item is fully visible', () => {
+    expect(
+      computeChapterStripScrollLeft({ ...list, itemLeft: 40, itemRight: 120 })
+    ).toBeNull();
+  });
+
+  it('scrolls right just enough (plus the 2px ring gutter) for an item cut off on the right', () => {
+    expect(
+      computeChapterStripScrollLeft({ ...list, itemLeft: 330, itemRight: 410 })
+    ).toBe(142);
+  });
+
+  it('scrolls left for an item cut off on the left, never below 0', () => {
+    expect(
+      computeChapterStripScrollLeft({ ...list, itemLeft: -10, itemRight: 60 })
+    ).toBe(68);
+    expect(
+      computeChapterStripScrollLeft({
+        ...list,
+        scrollLeft: 10,
+        itemLeft: -10,
+        itemRight: 60,
+      })
+    ).toBe(0);
+  });
+});
+
+describe('ProfileEditChapterNav active item in the 390px strip (#1007)', () => {
+  const originalMatchMedia = window.matchMedia;
+  afterEach(() => {
+    window.matchMedia = originalMatchMedia;
+    vi.restoreAllMocks();
+  });
+
+  function mockStrip(reduceMotion: boolean) {
+    window.matchMedia = vi.fn((query: string) => ({
+      matches: reduceMotion && query.includes('reduce'),
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })) as unknown as typeof window.matchMedia;
+    const listScrollTo = vi.fn();
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: HTMLElement) {
+        if (this.tagName === 'UL') {
+          return { left: 20, right: 370 } as DOMRect;
+        }
+        if (this.textContent === '個人連結') {
+          return { left: 400, right: 480 } as DOMRect;
+        }
+        return { left: 30, right: 100 } as DOMRect;
+      }
+    );
+    return listScrollTo;
+  }
+
+  it('scrolls only the strip horizontally to the newly active chapter', () => {
+    const listScrollTo = mockStrip(false);
+    const windowScroll = vi
+      .spyOn(window, 'scrollTo')
+      .mockImplementation(() => {});
+    const { rerender } = render(
+      <ProfileEditChapterNav isMentor={false} activeChapterId="basic-info" />
+    );
+    const list = screen.getByRole('list');
+    list.scrollTo = listScrollTo;
+    rerender(
+      <ProfileEditChapterNav isMentor={false} activeChapterId="links" />
+    );
+
+    expect(listScrollTo).toHaveBeenCalledWith({
+      left: 112,
+      behavior: 'smooth',
+    });
+    expect(windowScroll).not.toHaveBeenCalled();
+  });
+
+  it('jumps without animation when the user prefers reduced motion', () => {
+    const listScrollTo = mockStrip(true);
+    const { rerender } = render(
+      <ProfileEditChapterNav isMentor={false} activeChapterId="basic-info" />
+    );
+    screen.getByRole('list').scrollTo = listScrollTo;
+    rerender(
+      <ProfileEditChapterNav isMentor={false} activeChapterId="links" />
+    );
+
+    expect(listScrollTo).toHaveBeenCalledWith({ left: 112, behavior: 'auto' });
+  });
+
+  it('forwards its ref to the <nav> (measured for the editor scroll padding)', () => {
+    const ref = React.createRef<HTMLElement>();
+    render(<ProfileEditChapterNav ref={ref} isMentor={false} />);
+    expect(ref.current).toBe(screen.getByTestId('profile-edit-chapter-nav'));
+  });
+});
 
 describe('ProfileEditChapterNav (#959)', () => {
   it('renders Mentor chapter labels with 服務與專長 and scrolls to clicked target', () => {
@@ -78,5 +182,50 @@ describe('ProfileEditChapterNav (#959)', () => {
     expect(
       screen.queryByRole('button', { name: '服務與專長' })
     ).not.toBeInTheDocument();
+  });
+});
+
+describe('ProfileEditChapterNav active-chapter tracking (#1007)', () => {
+  const originalIO = globalThis.IntersectionObserver;
+  const originalOffsetHeight = Object.getOwnPropertyDescriptor(
+    HTMLElement.prototype,
+    'offsetHeight'
+  );
+  afterEach(() => {
+    globalThis.IntersectionObserver = originalIO;
+    if (originalOffsetHeight) {
+      Object.defineProperty(
+        HTMLElement.prototype,
+        'offsetHeight',
+        originalOffsetHeight
+      );
+    }
+  });
+
+  // A chapter jump lands the target right under the sticky chrome (the
+  // editor's top scroll margin). The observed area must start a little
+  // below that line, so the previous chapter, whose bottom ends 32px above
+  // it, no longer counts as visible and the jumped-to chapter is active.
+  it('starts the observed area 8px under the editor top scroll margin (header + 390 strip)', () => {
+    const margins: (string | undefined)[] = [];
+    class MockIO {
+      constructor(_cb: unknown, options?: IntersectionObserverInit) {
+        margins.push(options?.rootMargin);
+      }
+      observe = vi.fn();
+      disconnect = vi.fn();
+    }
+    globalThis.IntersectionObserver =
+      MockIO as unknown as typeof IntersectionObserver;
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.tagName === 'NAV' ? 91 : 0;
+      },
+    });
+
+    render(<ProfileEditChapterNav isMentor={false} />);
+    // 70px header + 91px strip + 3px air + 8px.
+    expect(margins.at(-1)).toBe('-172px 0px -60% 0px');
   });
 });

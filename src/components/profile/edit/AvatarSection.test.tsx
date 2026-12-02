@@ -1,4 +1,10 @@
-import { act, render, screen } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { useSession } from 'next-auth/react';
 import React from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
@@ -363,4 +369,61 @@ describe('AvatarSection edit-page error row (#1007 review)', () => {
       screen.getByRole('alert')
     );
   });
+});
+
+describe('AvatarSection mentee dialog focus (#1007 QA)', () => {
+  beforeEach(() => {
+    vi.mocked(useSession).mockReturnValue({
+      data: null,
+      status: 'unauthenticated',
+      update: vi.fn(),
+    });
+  });
+
+  function MenteeHarness({ variant }: { variant: 'default' | 'compact' }) {
+    const methods = useForm<TestFormValues>({
+      defaultValues: { avatar: '', avatarFile: undefined },
+    });
+    return (
+      <FormProvider {...methods}>
+        <AvatarSection
+          control={methods.control}
+          name="avatarFile"
+          variant={variant}
+          onSelectPresetAvatar={vi.fn()}
+        />
+      </FormProvider>
+    );
+  }
+
+  it.each([
+    ['Escape', 'default'],
+    ['取消', 'default'],
+    ['儲存頭像', 'default'],
+    ['Escape', 'compact'],
+  ] as const)(
+    'returns focus to 「編輯頭像」 after closing with %s (%s)',
+    async (how, variant) => {
+      render(<MenteeHarness variant={variant} />);
+      const opener = screen.getByRole('button', { name: '編輯頭像' });
+      opener.focus();
+      fireEvent.click(opener);
+      const dialog = await screen.findByRole('dialog');
+
+      if (how === 'Escape') {
+        fireEvent.keyDown(dialog, { key: 'Escape' });
+      } else {
+        fireEvent.click(screen.getByRole('button', { name: how }));
+      }
+
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      });
+      await waitFor(() => {
+        expect(document.activeElement).toBe(
+          screen.getByRole('button', { name: '編輯頭像' })
+        );
+      });
+    }
+  );
 });

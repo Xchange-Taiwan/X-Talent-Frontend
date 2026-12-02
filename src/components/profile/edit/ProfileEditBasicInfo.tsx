@@ -8,7 +8,6 @@ import type { ProfileFormValues } from '@/schemas/profileSchema';
 
 import { AvatarFieldError, AvatarSection } from './AvatarSection';
 import {
-  CHAPTER_SCROLL_MARGIN,
   PROFILE_EDIT_COUNTER_CLASSES,
   PROFILE_EDIT_COVER_CLASSES,
   PROFILE_EDIT_FIELD_HEADER_CLASSES,
@@ -47,10 +46,7 @@ export function ProfileEditBasicInfo({
   onSelectPresetAvatar,
 }: ProfileEditBasicInfoProps) {
   return (
-    <div
-      id={PROFILE_EDIT_CHAPTER_IDS.basicInfo}
-      className={CHAPTER_SCROLL_MARGIN}
-    >
+    <div id={PROFILE_EDIT_CHAPTER_IDS.basicInfo}>
       <div
         aria-hidden="true"
         data-testid="profile-edit-cover"
@@ -178,7 +174,6 @@ export function ProfileEditAboutSection({
     <Section
       id={PROFILE_EDIT_CHAPTER_IDS.about}
       variant="option-a"
-      className={CHAPTER_SCROLL_MARGIN}
       title="關於我"
       required={isMentor}
       headerAction={

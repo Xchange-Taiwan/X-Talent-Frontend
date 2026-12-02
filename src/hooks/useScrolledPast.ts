@@ -23,19 +23,12 @@ export function isScrolledPast(entry: ScrollEntry): boolean {
 }
 
 /**
- * Height covered by fixed chrome at the top of the viewport: the site header
- * (`--header-height` from global.css) plus the announcement banner
- * (`--banner-height`, set on <html> by AnnouncementBanner). Reads them through
- * the shared scroll helper so there is one header-height fallback (#1003).
- */
-export function readStickyTopOffset(): number {
-  return getFixedHeaderBottom();
-}
-
-/**
- * Tracks the fixed-chrome offset and updates it when the header / banner
- * variables on <html> change (the banner sets them inline when it shows,
- * resizes or is dismissed).
+ * Tracks the height covered by fixed chrome at the top of the viewport: the
+ * site header (`--header-height` from global.css) plus the announcement
+ * banner (`--banner-height`, set on <html> by AnnouncementBanner), read
+ * through the shared scroll helper so there is one header-height fallback
+ * (#1003). Updates when those variables on <html> change (the banner sets
+ * them inline when it shows, resizes or is dismissed).
  */
 function useStickyTopOffset(enabled: boolean): number {
   const [offset, setOffset] = useState(DEFAULT_HEADER_HEIGHT_PX);
@@ -43,7 +36,7 @@ function useStickyTopOffset(enabled: boolean): number {
   useEffect(() => {
     if (!enabled || typeof document === 'undefined') return;
     const root = document.documentElement;
-    const update = () => setOffset(readStickyTopOffset());
+    const update = () => setOffset(getFixedHeaderBottom());
     update();
 
     if (typeof MutationObserver === 'undefined') return;

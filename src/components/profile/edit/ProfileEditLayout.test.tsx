@@ -2,7 +2,10 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { EDIT_PROFILE_FORM_ID } from './editorLayout';
+import {
+  EDIT_PROFILE_FORM_ID,
+  EDITOR_CONTENT_SCROLL_MARGIN_CLASSES,
+} from './editorLayout';
 import { ProfileEditLayout } from './ProfileEditLayout';
 
 describe('ProfileEditLayout (#1007)', () => {
@@ -80,5 +83,46 @@ describe('ProfileEditLayout (#1007)', () => {
       fireEvent.click(button);
     }
     expect(onBack).toHaveBeenCalledTimes(2);
+  });
+
+  // WCAG 2.4.11: Tab / Shift+Tab must not leave focus under the sticky
+  // chapter nav or the bottom save bar (#1007).
+  it('gives the editor content the sticky-chrome scroll margins, the bottom one only with the save bar', () => {
+    render(
+      <ProfileEditLayout isMentor={false} isSaving={false} onBack={vi.fn()}>
+        <form id={EDIT_PROFILE_FORM_ID} />
+      </ProfileEditLayout>
+    );
+    const content = screen.getByTestId('profile-edit-content');
+    expect(content).toHaveClass(
+      ...EDITOR_CONTENT_SCROLL_MARGIN_CLASSES.split(' ')
+    );
+    // The nav and save bar are outside it: tabbing through them must not
+    // scroll the page.
+    expect(content).not.toContainElement(
+      screen.getByTestId('profile-edit-chapter-nav')
+    );
+    expect(content).not.toContainElement(screen.getByTestId('edit-save-bar'));
+    expect(
+      content.style.getPropertyValue('--editor-scroll-margin-top')
+    ).toMatch(/^\d+px$/);
+    expect(
+      content.style.getPropertyValue('--editor-scroll-margin-bottom')
+    ).toBe('0px');
+
+    act(() => {
+      callback?.([
+        {
+          isIntersecting: false,
+          boundingClientRect: { top: -60, bottom: 40 } as DOMRectReadOnly,
+          rootBounds: { top: 70 } as DOMRectReadOnly,
+        },
+      ]);
+    });
+    // jsdom has no layout (save bar height 0), so only the 8px clearance.
+    expect(
+      content.style.getPropertyValue('--editor-scroll-margin-bottom')
+    ).toBe('8px');
+    expect(document.documentElement.style.scrollPaddingTop).toBe('');
   });
 });

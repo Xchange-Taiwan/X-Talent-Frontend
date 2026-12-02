@@ -214,14 +214,9 @@ describe('JobExperienceSection', () => {
     );
 
     // Checked state fills the box with the ring colour, so the focus ring
-    // needs its 2px offset to stay visible (#1007 review).
-    expect(screen.getByRole('checkbox')).toHaveClass(
-      'size-6',
-      'focus-visible:ring-offset-2'
-    );
-    expect(screen.getByRole('checkbox')).not.toHaveClass(
-      'focus-visible:ring-offset-0'
-    );
+    // turns brand-700 instead of floating on a white offset gap (#1007 QA;
+    // see the single-ring test below).
+    expect(screen.getByRole('checkbox')).toHaveClass('size-6');
     expect(
       screen.getByText('設為頁面顯示的職稱', { selector: 'label' })
     ).toHaveClass('text-13', 'font-medium');
@@ -386,6 +381,61 @@ describe('JobExperienceSection', () => {
     });
   });
 
+  // #1007 QA: one ring, no white offset gap, visible on both states; the
+  // checked box is filled with brand-500, so its ring is brand-700.
+  it('gives the 設為頁面顯示的職稱 checkbox a single focus ring that shows when checked too', () => {
+    render(<Harness defaultValue={[createMockExperience()]} />);
+    const checkbox = screen.getByRole('checkbox', {
+      name: '設為頁面顯示的職稱',
+    });
+    expect(checkbox).toHaveClass(
+      'focus-visible:ring-2',
+      'focus-visible:ring-offset-0',
+      'data-[state=checked]:focus-visible:ring-brand-700'
+    );
+    expect(checkbox).not.toHaveClass('focus-visible:ring-offset-2');
+  });
+
+  it('after removing a card, focuses the previous card’s 調整順序 button', async () => {
+    render(
+      <Harness
+        isMentor={false}
+        defaultValue={[
+          createMockExperience({ id: 1, job: '工程師 A' }),
+          createMockExperience({ id: 2, job: '工程師 B', is_primary: false }),
+          createMockExperience({ id: 3, job: '工程師 C', is_primary: false }),
+        ]}
+      />
+    );
+    fireEvent.click(screen.getAllByRole('button', { name: '移除' })[2]);
+    fireEvent.click(screen.getByRole('button', { name: '確認' }));
+
+    await waitFor(() => {
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: '調整第 2 筆工作經驗順序' })
+      );
+    });
+  });
+
+  it('after removing the first card (or leaving one), focuses 新增工作經驗', async () => {
+    render(
+      <Harness
+        isMentor={false}
+        defaultValue={[
+          createMockExperience({ id: 1, job: '工程師 A' }),
+          createMockExperience({ id: 2, job: '工程師 B', is_primary: false }),
+        ]}
+      />
+    );
+    fireEvent.click(screen.getAllByRole('button', { name: '移除' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: '確認' }));
+
+    await waitFor(() => {
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: '新增工作經驗' })
+      );
+    });
+  });
   it('can reorder items up and down via 調整順序 menu', async () => {
     const existing = [
       createMockExperience({ job: '工程師 A', company: '公司 A' }),

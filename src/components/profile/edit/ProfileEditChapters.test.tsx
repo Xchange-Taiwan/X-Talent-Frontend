@@ -13,7 +13,6 @@ import {
   type ProfileFormValues,
 } from '@/schemas/profileSchema';
 
-import { CHAPTER_SCROLL_MARGIN } from './editorLayout';
 import {
   getProfileEditChapters,
   PROFILE_EDIT_CHAPTER_IDS,
@@ -118,7 +117,9 @@ describe('ProfileEditMenteeChapters (#1007)', () => {
     expect(ids[0]).toBe(PROFILE_EDIT_CHAPTER_IDS.menteePreferences);
   });
 
-  it('gives every chapter target the header-clearing scroll margin', () => {
+  // The editor content gives every control the sticky-chrome scroll margin
+  // (EDITOR_CONTENT_SCROLL_MARGIN_CLASSES); chapters need none of their own.
+  it('leaves the chapter targets without a scroll margin of their own', () => {
     render(<MenteeHarness />);
     for (const id of [
       PROFILE_EDIT_CHAPTER_IDS.menteePreferences,
@@ -126,8 +127,8 @@ describe('ProfileEditMenteeChapters (#1007)', () => {
       PROFILE_EDIT_CHAPTER_IDS.educations,
       PROFILE_EDIT_CHAPTER_IDS.links,
     ]) {
-      expect(document.getElementById(id)?.className, id).toBe(
-        CHAPTER_SCROLL_MARGIN
+      expect(document.getElementById(id)?.className, id).not.toMatch(
+        /scroll-m/
       );
     }
   });
@@ -308,7 +309,7 @@ describe('ProfileEditMentorChapters (#1007)', () => {
     expect(ids[0]).toBe(PROFILE_EDIT_CHAPTER_IDS.mentorExpertise);
   });
 
-  it('groups 我能提供的服務 and 專業能力 under one divider with the header-clearing scroll margin', () => {
+  it('groups 我能提供的服務 and 專業能力 under one divider', () => {
     render(<MentorChaptersHarness />);
     const chapter = document.getElementById(
       PROFILE_EDIT_CHAPTER_IDS.mentorExpertise
@@ -317,9 +318,9 @@ describe('ProfileEditMentorChapters (#1007)', () => {
       'border-background-border',
       'space-y-8',
       'border-t',
-      'pt-8',
-      ...CHAPTER_SCROLL_MARGIN.split(' ')
+      'pt-8'
     );
+    expect(chapter.className).not.toMatch(/scroll-m/);
     expect(Array.from(chapter.children).map((el) => el.id)).toEqual([
       'have_topic',
       'have_skill',

@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form';
 import type { Category } from '@/components/ui/category-multi-select';
 import { Form } from '@/components/ui/form';
 import { totalWorkSpanOptions } from '@/constant/seniority';
+import { isDualTrackV2Enabled } from '@/lib/featureFlags';
 import {
   createProfileFormSchema,
   defaultValues,
@@ -164,7 +165,12 @@ function ProfileEditPage({
   avatarError?: string;
 }) {
   const form = useForm<ProfileFormInput, unknown, ProfileFormValues>({
-    resolver: zodResolver(createProfileFormSchema(isMentor)),
+    // Same schema as the page (useProfileEditorSession).
+    resolver: zodResolver(
+      createProfileFormSchema(isMentor, false, {
+        requireMenteePosition: !isDualTrackV2Enabled(),
+      })
+    ),
     defaultValues: initialValues,
   });
   React.useEffect(() => {

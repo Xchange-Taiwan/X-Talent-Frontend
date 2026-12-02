@@ -8,7 +8,6 @@ import { isDualTrackV2Enabled } from '@/lib/featureFlags';
 import type { ProfileFormValues } from '@/schemas/profileSchema';
 
 import { CategoryMultiSelectField } from './CategoryMultiSelectField';
-import { CHAPTER_SCROLL_MARGIN } from './editorLayout';
 import type { EducationSection } from './educationSection/educationSection';
 import type { JobExperienceSection } from './JobExperienceSection';
 import type { LinksSection } from './LinkSection';
@@ -74,10 +73,7 @@ export function ProfileEditExperienceChapters({
 }: ProfileEditExperienceChaptersProps) {
   return (
     <>
-      <div
-        id={PROFILE_EDIT_CHAPTER_IDS.workExperiences}
-        className={CHAPTER_SCROLL_MARGIN}
-      >
+      <div id={PROFILE_EDIT_CHAPTER_IDS.workExperiences}>
         <Jobs
           industries={industries}
           locations={locations}
@@ -86,17 +82,11 @@ export function ProfileEditExperienceChapters({
         />
       </div>
 
-      <div
-        id={PROFILE_EDIT_CHAPTER_IDS.educations}
-        className={CHAPTER_SCROLL_MARGIN}
-      >
+      <div id={PROFILE_EDIT_CHAPTER_IDS.educations}>
         <Educations form={form} isMentor={isMentor} />
       </div>
 
-      <div
-        id={PROFILE_EDIT_CHAPTER_IDS.links}
-        className={CHAPTER_SCROLL_MARGIN}
-      >
+      <div id={PROFILE_EDIT_CHAPTER_IDS.links}>
         <Links id={PROFILE_EDIT_LINKS_SECTION_ID} form={form} />
       </div>
     </>
@@ -124,10 +114,7 @@ export function ProfileEditMenteeChapters({
 }: ProfileEditMenteeChaptersProps) {
   return (
     <>
-      <div
-        id={PROFILE_EDIT_CHAPTER_IDS.menteePreferences}
-        className={CHAPTER_SCROLL_MARGIN}
-      >
+      <div id={PROFILE_EDIT_CHAPTER_IDS.menteePreferences}>
         <MenteePreferenceSection
           form={form}
           wantPositionCategories={wantPositionCategories}
@@ -175,7 +162,7 @@ export function ProfileEditMentorChapters({
     <>
       <div
         id={PROFILE_EDIT_CHAPTER_IDS.mentorExpertise}
-        className={`border-background-border space-y-8 border-t pt-8 ${CHAPTER_SCROLL_MARGIN}`}
+        className="border-background-border space-y-8 border-t pt-8"
       >
         <Section
           id="have_topic"

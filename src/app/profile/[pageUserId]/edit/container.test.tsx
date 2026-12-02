@@ -156,6 +156,7 @@ vi.mock('@/components/profile/edit/LinkSection', () => ({
 
 import { useFormContext } from 'react-hook-form';
 
+import { EDITOR_CONTENT_SCROLL_MARGIN_CLASSES } from '@/components/profile/edit/editorLayout';
 import * as useProfileEditorSessionModule from '@/hooks/user/profile/useProfileEditorSession';
 import { MENTOR_ONBOARDING_KEY } from '@/lib/routes';
 import type { TagCatalogsByBucket } from '@/types/tagCatalog';
@@ -346,9 +347,13 @@ describe('EditProfileContainer mentor-only section visibility', () => {
     // Cover uses the shared background token.
     expect(cover).toHaveClass('bg-profile-edit-cover');
 
-    // Chapter targets clear the announcement banner too.
-    expect(container.querySelector('#basic-info')?.className).toContain(
-      'var(--banner-height,0px)'
+    // Chapter targets, like every control, clear the header, the
+    // announcement banner and the sticky chapter strip through the content
+    // scroll margins (measured by useEditorScrollMargins).
+    const content = getByTestId('profile-edit-content');
+    expect(content).toContainElement(container.querySelector('#basic-info'));
+    expect(content).toHaveClass(
+      ...EDITOR_CONTENT_SCROLL_MARGIN_CLASSES.split(' ')
     );
 
     // Inline titles: 600, 姓名 500; the 姓名 counter in text-secondary.

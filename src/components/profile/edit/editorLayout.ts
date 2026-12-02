@@ -10,18 +10,22 @@ export const EDIT_PROFILE_FORM_ID = 'edit-profile-form';
 /*
  * The fixed site header height comes from `--header-height` on :root
  * (src/styles/global.css), the single source shared with Header.tsx,
- * layout.tsx, toast.tsx and the onboarding stepper (#1003). The offsets
- * below read it rather than repeating the 70px value.
+ * layout.tsx, toast.tsx and the onboarding stepper (#1003). The sticky
+ * nav below reads it rather than repeating the 70px value. Chapter jumps and
+ * keyboard focus clear the sticky chrome through the scroll margins below
+ * (measured by `useEditorScrollMargins`, so no px constant here).
  */
 
 /**
- * Chapter targets clear the fixed site header plus the announcement banner.
- * Mobile adds 80px: the sticky horizontal chapter strip is 73px (12px +
- * 48px item + 12px padding + 1px border) plus a few px of air. Desktop adds
- * 30px, the same gap the sticky chapter column keeps under the header.
+ * Scroll margins of every control in the editor content, from the CSS
+ * variables `useEditorScrollMargins` publishes on the content wrapper: a
+ * control scrolled into view (Tab / Shift+Tab, chapter jump) stays below the
+ * header + banner + 390 chapter strip and above the save bar (#1007, WCAG
+ * 2.4.11). Applied to the content only, so the sticky nav and save bar can
+ * be tabbed through without the page jumping.
  */
-export const CHAPTER_SCROLL_MARGIN =
-  'scroll-mt-[calc(var(--header-height)_+_80px_+_var(--banner-height,0px))] lg:scroll-mt-[calc(var(--header-height)_+_30px_+_var(--banner-height,0px))]';
+export const EDITOR_CONTENT_SCROLL_MARGIN_CLASSES =
+  '[&_*]:scroll-mt-[var(--editor-scroll-margin-top,0px)] [&_*]:scroll-mb-[var(--editor-scroll-margin-bottom,0px)]';
 
 /**
  * Sticky top of the chapter nav: right under the fixed site header on
@@ -60,10 +64,12 @@ export const PROFILE_EDIT_FIELD_HEADER_CLASSES = 'mb-3 sm:mb-4';
 
 /**
  * Two-column row of the profile editor (Design Hub `mentee-edit`, #1007):
- * 164px label column and 28px gap on desktop, stacked below `lg`.
+ * 164px label column and 28px gap on desktop. Stacked below `lg`, the title
+ * sits 36px above its first control (40px from `sm`), as measured in the
+ * Design Hub at 390 / 768. Shared by the mentee and mentor editors.
  */
 export const EDITOR_ROW_CLASSES =
-  'flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-7';
+  'flex flex-col gap-9 sm:gap-10 lg:flex-row lg:items-start lg:gap-7';
 export const EDITOR_LABEL_COLUMN_CLASSES = 'lg:w-[164px] lg:shrink-0';
 /** Editor row label: 14px / 600. */
 export const EDITOR_LABEL_TEXT_CLASSES =
@@ -75,32 +81,3 @@ export const EDITOR_LABEL_TEXT_CLASSES =
  */
 export const EDITOR_FIELD_LABEL_CLASSES =
   'text-text-primary block text-13 leading-[1.6] font-medium';
-
-/**
- * One field (label + control + message) inside an experience card. A flex
- * gap instead of `space-y`: Radix Select appends a visually hidden native
- * <select> as the last child, so `space-y` gave every select an extra 8px
- * bottom margin and made the rows uneven (#1005). A nested `SelectField`
- * lays out its own item the same way (`SELECT_FIELD_ITEM_CLASSES`), so its
- * error message also sits 8px under the trigger.
- */
-export const EXPERIENCE_CARD_ITEM_CLASSES = 'flex flex-col gap-2 space-y-0';
-
-/**
- * Work / education entry card: white surface, hairline border, soft shadow
- * (#1007).
- */
-export const EXPERIENCE_CARD_CLASSES =
-  'border-background-border bg-background-white mb-4 rounded-xl border p-4 shadow-experience-card sm:p-5';
-
-/**
- * Grid holding the fields of an experience / education card. One grid with a
- * single row gap keeps the vertical rhythm even on mobile, where the old
- * per-row margins stacked to 19–35px gaps (#1005).
- */
-export const EXPERIENCE_CARD_FIELDS_CLASSES =
-  'grid grid-cols-1 gap-x-6 gap-y-6 md:grid-cols-2';
-
-/** Inputs and select triggers inside a card: 44px tall, 8px radius (#1007). */
-export const EXPERIENCE_CARD_CONTROL_CLASSES =
-  'min-h-[44px] rounded-lg focus-visible:ring-offset-0';

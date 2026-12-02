@@ -12,23 +12,19 @@ import {
 import { useProfileSectionLayout } from './profileSectionLayout';
 import { RequiredIndicator } from './RequiredIndicator';
 
-export { STACKED_ADD_BUTTON_CLASSES } from './profileSectionLayout';
-
 /**
  * 「新增…」 button of a repeatable section (work / education). It follows
  * the section layout: a full-width dashed tile in a multi-step page, the
  * original ghost button in the profile editor.
  */
-export function SectionAddButton({
-  onClick,
-  children,
-}: {
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
+export const SectionAddButton = React.forwardRef<
+  HTMLButtonElement,
+  { onClick: () => void; children: React.ReactNode }
+>(function SectionAddButton({ onClick, children }, ref) {
   const { addButtonClass } = useProfileSectionLayout();
   return (
     <Button
+      ref={ref}
       type="button"
       variant="ghost"
       className={addButtonClass}
@@ -38,7 +34,7 @@ export function SectionAddButton({
       {children}
     </Button>
   );
-}
+});
 
 /**
  * 「請新增至少一項…」 hint for an empty required repeatable section. Hidden

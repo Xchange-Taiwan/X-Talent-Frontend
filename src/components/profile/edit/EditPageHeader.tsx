@@ -140,36 +140,36 @@ export interface EditSaveBarProps extends EditPageActionProps {
  * of the page container: it is `sticky bottom-0`, so it rides the bottom of
  * the viewport while the editor scrolls, then settles in its own slot after
  * the last field (never covering it) and above the site footer. Hidden, it
- * collapses to zero height and leaves the tab order.
+ * collapses to zero height and leaves the tab order. The editor measures it
+ * through the forwarded ref to keep focus clear of it (scroll margins).
  */
-export function EditSaveBar({
-  visible,
-  className,
-  ...actionProps
-}: EditSaveBarProps) {
-  return (
-    <div
-      data-testid="edit-save-bar"
-      data-visible={visible ? 'true' : 'false'}
-      aria-hidden={visible ? undefined : true}
-      className={cn(
-        'border-background-border bg-background-white shadow-save-bar sticky bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] transition-[translate,opacity] duration-200 ease-out motion-reduce:transition-none',
-        visible
-          ? 'max-h-32 translate-y-0 opacity-100'
-          : 'pointer-events-none max-h-0 translate-y-full overflow-hidden opacity-0',
-        className
-      )}
-    >
-      <div className="mx-auto flex h-16 max-w-[1160px] items-center justify-between gap-4 px-5 sm:px-6 md:h-[68px] lg:px-8">
-        <span className="text-text-tertiary text-13 hidden md:inline">
-          {getEditPageTitle(actionProps)}
-        </span>
-        <EditPageActions
-          {...actionProps}
-          placement="savebar"
-          tabIndex={visible ? undefined : -1}
-        />
+export const EditSaveBar = React.forwardRef<HTMLDivElement, EditSaveBarProps>(
+  function EditSaveBar({ visible, className, ...actionProps }, ref) {
+    return (
+      <div
+        ref={ref}
+        data-testid="edit-save-bar"
+        data-visible={visible ? 'true' : 'false'}
+        aria-hidden={visible ? undefined : true}
+        className={cn(
+          'border-background-border bg-background-white shadow-save-bar sticky bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] transition-[translate,opacity] duration-200 ease-out motion-reduce:transition-none',
+          visible
+            ? 'max-h-32 translate-y-0 opacity-100'
+            : 'pointer-events-none max-h-0 translate-y-full overflow-hidden opacity-0',
+          className
+        )}
+      >
+        <div className="mx-auto flex h-16 max-w-[1160px] items-center justify-between gap-4 px-5 sm:px-6 md:h-[68px] lg:px-8">
+          <span className="text-text-tertiary text-13 hidden md:inline">
+            {getEditPageTitle(actionProps)}
+          </span>
+          <EditPageActions
+            {...actionProps}
+            placement="savebar"
+            tabIndex={visible ? undefined : -1}
+          />
+        </div>
       </div>
-    </div>
-  );
-}
+    );
+  }
+);

@@ -2,11 +2,7 @@ import { act, render } from '@testing-library/react';
 import React, { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  isScrolledPast,
-  readStickyTopOffset,
-  useScrolledPast,
-} from './useScrolledPast';
+import { isScrolledPast, useScrolledPast } from './useScrolledPast';
 
 describe('isScrolledPast', () => {
   const rect = (top: number, bottom: number) =>
@@ -44,28 +40,6 @@ describe('isScrolledPast', () => {
   });
 });
 
-describe('readStickyTopOffset', () => {
-  afterEach(() => {
-    document.documentElement.style.removeProperty('--header-height');
-    document.documentElement.style.removeProperty('--banner-height');
-  });
-
-  it('falls back to the 70px site header when no CSS variables are set', () => {
-    expect(readStickyTopOffset()).toBe(70);
-  });
-
-  it('adds the announcement banner height to --header-height', () => {
-    document.documentElement.style.setProperty('--header-height', '64px');
-    document.documentElement.style.setProperty('--banner-height', '40px');
-    expect(readStickyTopOffset()).toBe(104);
-  });
-
-  it('uses the 70px fallback header plus the banner', () => {
-    document.documentElement.style.setProperty('--banner-height', '36px');
-    expect(readStickyTopOffset()).toBe(106);
-  });
-});
-
 describe('useScrolledPast', () => {
   type ObserverCallback = (
     entries: Partial<IntersectionObserverEntry>[]
@@ -95,6 +69,7 @@ describe('useScrolledPast', () => {
   afterEach(() => {
     globalThis.IntersectionObserver = original;
     document.documentElement.style.removeProperty('--banner-height');
+    document.documentElement.style.removeProperty('--header-height');
   });
 
   function Probe() {
@@ -151,6 +126,13 @@ describe('useScrolledPast', () => {
 
     expect(rootMargins.at(-1)).toBe('-118px 0px 0px 0px');
     expect(disconnect).toHaveBeenCalled();
+  });
+
+  it('starts below the --header-height header plus the announcement banner', () => {
+    document.documentElement.style.setProperty('--header-height', '64px');
+    document.documentElement.style.setProperty('--banner-height', '40px');
+    render(<Probe />);
+    expect(rootMargins.at(-1)).toBe('-104px 0px 0px 0px');
   });
 
   it('uses an explicit offset when one is passed', () => {

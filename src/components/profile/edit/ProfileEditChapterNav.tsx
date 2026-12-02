@@ -1,11 +1,19 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 import { FOCUS_RING_NO_OFFSET_CLASSES } from '@/lib/ui/focusRing';
+import { prefersReducedMotion } from '@/lib/ui/reducedMotion';
 import { cn } from '@/lib/utils';
 
 import { CHAPTER_NAV_STICKY_CLASSES } from './editorLayout';
+import { getEditorScrollMarginTop } from './useEditorScrollMargins';
 
 export interface ProfileEditChapterItem {
   id: string;
@@ -50,12 +58,59 @@ export interface ProfileEditChapterNavProps {
   className?: string;
 }
 
-export function ProfileEditChapterNav({
-  isMentor,
-  activeChapterId: controlledActiveId,
-  onSelectChapter,
-  className,
-}: ProfileEditChapterNavProps) {
+/** The active-chapter area starts this far under the scroll padding. */
+const ACTIVE_AREA_OFFSET_PX = 8;
+
+/** Room for the 2px focus ring of an item scrolled to the strip edge. */
+const STRIP_RING_GUTTER_PX = 2;
+
+/**
+ * scrollLeft that brings the active item of the horizontal (390px) chapter
+ * strip fully into view, or null when it is already visible. Rects are
+ * viewport coordinates of the item and the scrolling list.
+ */
+export function computeChapterStripScrollLeft({
+  itemLeft,
+  itemRight,
+  listLeft,
+  listRight,
+  scrollLeft,
+}: {
+  itemLeft: number;
+  itemRight: number;
+  listLeft: number;
+  listRight: number;
+  scrollLeft: number;
+}): number | null {
+  if (itemLeft < listLeft) {
+    return Math.max(
+      0,
+      scrollLeft - (listLeft - itemLeft) - STRIP_RING_GUTTER_PX
+    );
+  }
+  if (itemRight > listRight) {
+    return scrollLeft + (itemRight - listRight) + STRIP_RING_GUTTER_PX;
+  }
+  return null;
+}
+
+export const ProfileEditChapterNav = React.forwardRef<
+  HTMLElement,
+  ProfileEditChapterNavProps
+>(function ProfileEditChapterNav(
+  { isMentor, activeChapterId: controlledActiveId, onSelectChapter, className },
+  ref
+) {
+  const listRef = useRef<HTMLUListElement | null>(null);
+  const navRef = useRef<HTMLElement | null>(null);
+  const setNavRef = useCallback(
+    (node: HTMLElement | null) => {
+      navRef.current = node;
+      if (typeof ref === 'function') ref(node);
+      else if (ref) ref.current = node;
+    },
+    [ref]
+  );
   const chapters = useMemo(() => getProfileEditChapters(isMentor), [isMentor]);
   const [internalActiveId, setInternalActiveId] = useState<string>(
     chapters[0].id
@@ -80,7 +135,16 @@ export function ProfileEditChapterNav({
           setInternalActiveId(visible[0].target.id);
         }
       },
-      { rootMargin: '-120px 0px -60% 0px', threshold: 0 }
+      {
+        // A chapter jump lands its target at the editor's top scroll margin
+        // (under the header, banner and 390 strip). Start the observed area
+        // 8px below it, so the previous chapter, which ends 32px above,
+        // no longer counts and the jumped-to chapter becomes active.
+        rootMargin: `-${
+          getEditorScrollMarginTop(navRef.current) + ACTIVE_AREA_OFFSET_PX
+        }px 0px -60% 0px`,
+        threshold: 0,
+      }
     );
 
     for (const chapter of chapters) {
@@ -90,6 +154,29 @@ export function ProfileEditChapterNav({
 
     return () => observer.disconnect();
   }, [chapters, controlledActiveId]);
+
+  // 390px: keep the active chapter visible in the horizontally scrolling
+  // strip. Scrolls the list only (never the page), instantly when the user
+  // prefers reduced motion. On desktop the column does not scroll: no-op.
+  useEffect(() => {
+    const list = listRef.current;
+    const item = list?.querySelector<HTMLElement>('[aria-current="location"]');
+    if (!list || !item) return;
+    const listRect = list.getBoundingClientRect();
+    const itemRect = item.getBoundingClientRect();
+    const left = computeChapterStripScrollLeft({
+      itemLeft: itemRect.left,
+      itemRight: itemRect.right,
+      listLeft: listRect.left,
+      listRight: listRect.right,
+      scrollLeft: list.scrollLeft,
+    });
+    if (left === null || typeof list.scrollTo !== 'function') return;
+    list.scrollTo({
+      left,
+      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+    });
+  }, [activeId]);
 
   const handleSelect = useCallback(
     (chapterId: string) => {
@@ -105,6 +192,7 @@ export function ProfileEditChapterNav({
 
   return (
     <nav
+      ref={setNavRef}
       aria-label="編輯章節導覽"
       data-testid="profile-edit-chapter-nav"
       className={cn(
@@ -115,7 +203,10 @@ export function ProfileEditChapterNav({
         className
       )}
     >
-      <ul className="-mx-0.5 flex gap-1 overflow-x-auto p-0.5 lg:m-0 lg:flex-col lg:gap-1.5 lg:overflow-visible lg:p-0">
+      <ul
+        ref={listRef}
+        className="-mx-0.5 flex gap-1 overflow-x-auto p-0.5 lg:m-0 lg:flex-col lg:gap-1.5 lg:overflow-visible lg:p-0"
+      >
         {chapters.map((chapter) => {
           const isActive = activeId === chapter.id;
           return (
@@ -140,4 +231,4 @@ export function ProfileEditChapterNav({
       </ul>
     </nav>
   );
-}
+});

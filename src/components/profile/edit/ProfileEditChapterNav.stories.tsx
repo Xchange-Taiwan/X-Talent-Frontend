@@ -30,3 +30,16 @@ export const ActiveExpertiseChapter: Story = {
     activeChapterId: 'mentor-expertise',
   },
 };
+
+/**
+ * 390px strip with a chapter past the right edge active: the strip scrolls
+ * itself horizontally so 個人連結 is fully visible (the page does not move).
+ */
+export const MobileActiveChapterScrolledIntoView: Story = {
+  name: '390 橫向章節列：選中章節自動捲入視野',
+  args: {
+    isMentor: false,
+    activeChapterId: 'links',
+  },
+  parameters: { viewport: { defaultViewport: 'mobile1' } },
+};

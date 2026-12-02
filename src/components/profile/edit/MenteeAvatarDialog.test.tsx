@@ -231,7 +231,8 @@ describe('MenteeAvatarDialog Design Hub parity (#1007)', () => {
 
     const preview = screen.getByRole('button', { name: '編輯個人頭像' });
     expect(preview).toHaveClass(
-      'size-[112px]',
+      'size-[88px]',
+      'sm:size-[112px]',
       'border-4',
       'border-background-white',
       'bg-avatar-preview-background',
@@ -269,5 +270,30 @@ describe('MenteeAvatarDialog vertical rhythm (#1007 review)', () => {
     expect(
       screen.getByRole('button', { name: '儲存頭像' }).parentElement
     ).toHaveClass('pt-2');
+  });
+});
+
+describe('MenteeAvatarDialog at 390 (#1007 review)', () => {
+  it('uses 44px touch targets on mobile and keeps the 1280 sizes from sm', () => {
+    render(
+      <MenteeAvatarDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        currentAvatarUrl=""
+        onSavePreset={vi.fn()}
+        onSaveCustomFile={vi.fn()}
+      />
+    );
+    for (const name of ['取消', '儲存頭像']) {
+      expect(screen.getByRole('button', { name })).toHaveClass(
+        'h-11',
+        'sm:h-10'
+      );
+    }
+    // Design: a 16x44 close button, vertically centred on the 28px title
+    // (both centres 38px below the dialog top); 16x16 from sm as before.
+    const close = screen.getByRole('button', { name: '關閉' });
+    expect(close).toHaveClass('top-4', 'right-4', 'h-11', 'w-4', 'sm:h-4');
+    expect(screen.getAllByRole('button', { name: '關閉' })).toHaveLength(1);
   });
 });

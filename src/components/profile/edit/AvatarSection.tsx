@@ -3,7 +3,7 @@
 import { Camera } from 'lucide-react';
 import Image from 'next/image';
 import { useSession } from 'next-auth/react';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Control,
   FieldValues,
@@ -33,7 +33,7 @@ function MenteeAvatarTriggerButton({
 }: {
   src: string;
   userName?: string;
-  onClick: () => void;
+  onClick: (event: React.MouseEvent<HTMLElement>) => void;
 }) {
   return (
     <button
@@ -144,6 +144,8 @@ export const AvatarSection = <T extends FieldValues>({
 }: AvatarSectionProps<T>) => {
   const { data: session } = useSession();
   const [presetDialogOpen, setPresetDialogOpen] = useState(false);
+  // The button that opened the mentee dialog; focus returns to it on close.
+  const dialogOpenerRef = useRef<HTMLElement | null>(null);
 
   const resolvedAvatarField = avatarUrlField ?? ('avatar' as Path<T>);
   const watchedAvatar = useWatch({
@@ -195,7 +197,12 @@ export const AvatarSection = <T extends FieldValues>({
     (avatarUrl || resolveAvatarDisplayUrl(undefined, !isMentor));
 
   if (!isMentor && onSelectPresetAvatar) {
-    const openDialog = () => setPresetDialogOpen(true);
+    const openDialog = (event: React.MouseEvent<HTMLElement>) => {
+      // currentTarget, not document.activeElement: Safari does not focus a
+      // clicked button, and the dialog is opened without a DialogTrigger.
+      dialogOpenerRef.current = event.currentTarget;
+      setPresetDialogOpen(true);
+    };
 
     return (
       <>
@@ -254,6 +261,7 @@ export const AvatarSection = <T extends FieldValues>({
         <MenteeAvatarDialog
           open={presetDialogOpen}
           onOpenChange={setPresetDialogOpen}
+          returnFocusRef={dialogOpenerRef}
           currentAvatarUrl={avatarUrl}
           currentAvatarFile={currentFile}
           userName={userName}

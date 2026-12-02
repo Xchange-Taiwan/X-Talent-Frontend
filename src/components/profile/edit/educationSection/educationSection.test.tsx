@@ -179,6 +179,31 @@ function EducationSectionHarness({
 }
 
 describe('EducationSection (#959)', () => {
+  it('keeps focus on the list after removing an entry (#1007 QA)', async () => {
+    render(<EducationSectionHarness isMentor={false} />);
+    const add = screen.getByRole('button', { name: '新增教育經歷' });
+    fireEvent.click(add);
+    fireEvent.click(add);
+    fireEvent.click(add);
+
+    // Third of three: the previous (2nd) card's 調整順序 button.
+    fireEvent.click(screen.getAllByRole('button', { name: '移除' })[2]);
+    fireEvent.click(screen.getByRole('button', { name: '確認' }));
+    await waitFor(() => {
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: '調整第 2 筆教育經歷順序' })
+      );
+    });
+
+    // First card: no previous card, so 新增教育經歷.
+    fireEvent.click(screen.getAllByRole('button', { name: '移除' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: '確認' }));
+    await waitFor(() => {
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: '新增教育經歷' })
+      );
+    });
+  });
   it('shows empty guidance for Mentor, adds education entries, reorders via 調整順序, and allows Mentee to delete their last optional entry', async () => {
     const { unmount } = render(<EducationSectionHarness isMentor />);
     expect(screen.getByText('請新增至少一項教育經歷')).toBeInTheDocument();

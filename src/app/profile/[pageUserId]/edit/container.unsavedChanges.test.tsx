@@ -101,7 +101,6 @@ vi.mock('@/components/profile/edit/Section', async (importOriginal) => ({
     <button type="button">{children}</button>
   ),
   SectionEmptyHint: () => null,
-  STACKED_ADD_BUTTON_CLASSES: '',
 }));
 vi.mock('@/components/profile/edit/LinkSection', () => ({
   LinksSection: () => <div data-testid="links-section" />,
