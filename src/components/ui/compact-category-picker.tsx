@@ -1,7 +1,7 @@
 'use client';
 
 import { Plus, X } from 'lucide-react';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -65,8 +65,34 @@ export function CompactCategoryPicker({
     return map;
   }, [categories]);
 
+  // Deleting a chip removes the focused × button; keep keyboard focus in
+  // the picker instead of dropping it to <body> (#1007 QA): the next chip's
+  // ×, else the previous one, else the add button. Focus only, no styling.
+  const chipListRef = useRef<HTMLUListElement | null>(null);
+  const addButtonRef = useRef<HTMLButtonElement | null>(null);
+  const pendingFocusRef = useRef<{ code: string; index: number } | null>(null);
+
+  useEffect(() => {
+    const pending = pendingFocusRef.current;
+    if (!pending) return;
+    pendingFocusRef.current = null;
+    // The parent kept the chip: leave focus where it is.
+    if (value.includes(pending.code)) return;
+    const deleteButtons = Array.from(
+      chipListRef.current?.querySelectorAll<HTMLButtonElement>(
+        'button[data-chip-delete]'
+      ) ?? []
+    );
+    const next =
+      deleteButtons[pending.index] ??
+      deleteButtons[pending.index - 1] ??
+      addButtonRef.current;
+    next?.focus();
+  }, [value]);
+
   const handleRemove = (target: string) => {
     if (disabled) return;
+    pendingFocusRef.current = { code: target, index: value.indexOf(target) };
     onChange(value.filter((item) => item !== target));
   };
 
@@ -95,6 +121,7 @@ export function CompactCategoryPicker({
     >
       {value.length > 0 && (
         <ul
+          ref={chipListRef}
           aria-label="已選項目"
           className={cn(
             'flex flex-wrap items-center gap-2 p-0.5',
@@ -116,6 +143,7 @@ export function CompactCategoryPicker({
                 <span>{label}</span>
                 <button
                   type="button"
+                  data-chip-delete
                   disabled={disabled}
                   aria-label={`刪除${label}`}
                   onClick={() => handleRemove(code)}
@@ -142,6 +170,7 @@ export function CompactCategoryPicker({
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger asChild>
             <Button
+              ref={addButtonRef}
               type="button"
               variant="outline"
               disabled={disabled}

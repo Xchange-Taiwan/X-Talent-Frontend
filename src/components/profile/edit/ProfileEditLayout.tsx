@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 
+import { useFixedHeaderBottom } from '@/hooks/useFixedHeaderBottom';
 import { useScrolledPast } from '@/hooks/useScrolledPast';
 import { cn } from '@/lib/utils';
 
@@ -40,13 +41,17 @@ export function ProfileEditLayout({
   submitDisabled,
   children,
 }: ProfileEditLayoutProps) {
+  // Site header + announcement banner bottom, read once here for the save
+  // bar trigger and the scroll margins (one shared <html> observer).
+  const headerBottom = useFixedHeaderBottom();
   const [pageHeader, setPageHeader] = useState<HTMLElement | null>(null);
-  const isSaveBarVisible = useScrolledPast(pageHeader);
+  const isSaveBarVisible = useScrolledPast(pageHeader, headerBottom);
   const [chapterNav, setChapterNav] = useState<HTMLElement | null>(null);
   const [saveBar, setSaveBar] = useState<HTMLElement | null>(null);
   const [content, setContent] = useState<HTMLElement | null>(null);
   // Keeps keyboard focus out from under the sticky nav and save bar.
   const scrollMargins = useEditorScrollMargins({
+    headerBottom,
     chapterNav,
     saveBar,
     saveBarVisible: isSaveBarVisible,
@@ -70,6 +75,7 @@ export function ProfileEditLayout({
         <ProfileEditChapterNav
           ref={setChapterNav}
           isMentor={isMentor}
+          scrollMarginTopPx={scrollMargins.top}
           className="mb-6 lg:mb-0"
         />
         <div

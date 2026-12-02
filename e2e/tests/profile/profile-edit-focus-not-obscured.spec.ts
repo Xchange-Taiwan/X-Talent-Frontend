@@ -172,6 +172,65 @@ test.describe('編輯頁焦點不被固定列遮住 @ 390px (#1007)', () => {
     await captureEvidence(page, 'profile-edit-focus-add-topic-390');
   });
 
+  // #1007 review: when the Tab scroll itself pushes the page header out of
+  // view, the save bar only slides in after the focus check ran (bottom
+  // margin still 0), which left the focused button under the bar.
+  test('Tab 的捲動讓頁首離開、儲存列才出現時，焦點仍在儲存列上方', async ({
+    page,
+  }) => {
+    await openMenteeEditor(page);
+    const saveBar = page.getByTestId('edit-save-bar');
+    const addPosition = page.getByRole('button', { name: '新增職位' });
+    await expect(addPosition).toBeAttached();
+
+    // Scroll to 4px before the header leaves the view (its bottom passes
+    // under the fixed site header), and size the viewport so 新增職位 is
+    // cut off by 10px at the bottom edge: the Tab scroll then hides the
+    // header and brings in the bar.
+    const { scrollStart, viewportHeight } = await addPosition.evaluate(
+      (button) => {
+        const root = document.documentElement;
+        const style = getComputedStyle(root);
+        const siteHeaderBottom =
+          (parseFloat(style.getPropertyValue('--header-height')) || 70) +
+          (parseFloat(style.getPropertyValue('--banner-height')) || 0);
+        const header = document.querySelector(
+          '[data-testid="edit-page-header"]'
+        )!;
+        const headerBottom =
+          header.getBoundingClientRect().bottom + window.scrollY;
+        const start = Math.floor(headerBottom - siteHeaderBottom) - 4;
+        const buttonBottom =
+          button.getBoundingClientRect().bottom + window.scrollY;
+        return {
+          scrollStart: start,
+          viewportHeight: Math.round(buttonBottom - start - 10),
+        };
+      }
+    );
+    await page.setViewportSize({ width: 390, height: viewportHeight });
+    await page.evaluate((y) => window.scrollTo(0, y), scrollStart);
+    await expect(page.getByTestId('edit-page-header')).toBeInViewport();
+    await expect(saveBar).toHaveAttribute('data-visible', 'false');
+    await expect(addPosition).toBeInViewport();
+    await expect(addPosition).not.toBeInViewport({ ratio: 1 });
+
+    await focusNeighbour(addPosition, -1);
+    await page.keyboard.press('Tab');
+
+    await expect(addPosition).toBeFocused();
+    await expect(saveBar).toHaveAttribute('data-visible', 'true');
+    await expect(async () => {
+      const [box, bar] = await Promise.all([
+        addPosition.boundingBox(),
+        saveBar.boundingBox(),
+      ]);
+      expect(box!.y + box!.height).toBeLessThanOrEqual(bar!.y);
+    }).toPass({ timeout: 5_000 });
+    await expectCentreHitsItself(addPosition);
+    await captureEvidence(page, 'profile-edit-focus-header-leaves-390');
+  });
+
   test('Tab 到底部 textarea（部分在儲存列下）也會整個露出', async ({
     page,
   }) => {

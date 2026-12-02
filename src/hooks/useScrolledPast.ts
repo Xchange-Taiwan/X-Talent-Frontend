@@ -2,10 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
-import {
-  DEFAULT_HEADER_HEIGHT_PX,
-  getFixedHeaderBottom,
-} from '@/lib/ui/scrollBelowHeader';
+import { useFixedHeaderBottom } from './useFixedHeaderBottom';
 
 type ScrollEntry = Pick<
   IntersectionObserverEntry,
@@ -23,47 +20,20 @@ export function isScrolledPast(entry: ScrollEntry): boolean {
 }
 
 /**
- * Tracks the height covered by fixed chrome at the top of the viewport: the
- * site header (`--header-height` from global.css) plus the announcement
- * banner (`--banner-height`, set on <html> by AnnouncementBanner), read
- * through the shared scroll helper so there is one header-height fallback
- * (#1003). Updates when those variables on <html> change (the banner sets
- * them inline when it shows, resizes or is dismissed).
- */
-function useStickyTopOffset(enabled: boolean): number {
-  const [offset, setOffset] = useState(DEFAULT_HEADER_HEIGHT_PX);
-
-  useEffect(() => {
-    if (!enabled || typeof document === 'undefined') return;
-    const root = document.documentElement;
-    const update = () => setOffset(getFixedHeaderBottom());
-    update();
-
-    if (typeof MutationObserver === 'undefined') return;
-    const mutationObserver = new MutationObserver(update);
-    mutationObserver.observe(root, {
-      attributes: true,
-      attributeFilter: ['style', 'class'],
-    });
-    return () => mutationObserver.disconnect();
-  }, [enabled]);
-
-  return offset;
-}
-
-/**
  * Watches `element` with an IntersectionObserver and reports whether the
  * user has scrolled past it. Used by the profile editor to slide in the
  * bottom save bar once the page header is out of view (#1007). The top
  * offset keeps the fixed site header and announcement banner from counting
- * as visible area; pass `topOffsetPx` to override it.
+ * as visible area. It follows them live through the shared
+ * `useFixedHeaderBottom` (one MutationObserver for every consumer); pass
+ * `topOffsetPx` to override it.
  */
 export function useScrolledPast(
   element: Element | null,
   topOffsetPx?: number
 ): boolean {
   const [scrolledPast, setScrolledPast] = useState(false);
-  const trackedOffset = useStickyTopOffset(topOffsetPx === undefined);
+  const trackedOffset = useFixedHeaderBottom();
   const offset = topOffsetPx ?? trackedOffset;
 
   useEffect(() => {

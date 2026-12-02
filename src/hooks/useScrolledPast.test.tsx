@@ -1,4 +1,4 @@
-import { act, render } from '@testing-library/react';
+import { act, cleanup, render } from '@testing-library/react';
 import React, { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -67,6 +67,8 @@ describe('useScrolledPast', () => {
   });
 
   afterEach(() => {
+    // Unmount first: clearing the variables below must not re-render.
+    cleanup();
     globalThis.IntersectionObserver = original;
     document.documentElement.style.removeProperty('--banner-height');
     document.documentElement.style.removeProperty('--header-height');

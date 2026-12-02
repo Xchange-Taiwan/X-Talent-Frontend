@@ -109,13 +109,20 @@ describe('useEditorScrollMargins', () => {
 
   afterEach(() => {
     window.matchMedia = originalMatchMedia;
-    root.style.removeProperty('--banner-height');
+    vi.restoreAllMocks();
   });
 
-  function Harness({ saveBarVisible }: { saveBarVisible: boolean }) {
+  function Harness({
+    saveBarVisible,
+    headerBottom = 70,
+  }: {
+    saveBarVisible: boolean;
+    headerBottom?: number;
+  }) {
     const [nav, setNav] = useState<HTMLElement | null>(null);
     const [bar, setBar] = useState<HTMLElement | null>(null);
     const { top, bottom } = useEditorScrollMargins({
+      headerBottom,
       chapterNav: nav,
       saveBar: bar,
       saveBarVisible,
@@ -141,9 +148,9 @@ describe('useEditorScrollMargins', () => {
 
   const margins = () => screen.getByTestId('margins').textContent;
 
-  it('measures the header, banner and chapter strip for the top margin', () => {
-    root.style.setProperty('--banner-height', '40px');
-    render(<Harness saveBarVisible={false} />);
+  it('adds the chapter strip to the header + banner bottom it is given for the top margin', () => {
+    // 70px header + 40px banner.
+    render(<Harness saveBarVisible={false} headerBottom={110} />);
     expect(margins()).toBe('190/0');
   });
 
@@ -162,14 +169,15 @@ describe('useEditorScrollMargins', () => {
     expect(margins()).toBe('150/0');
   });
 
-  it('follows the announcement banner when it changes', async () => {
-    render(<Harness saveBarVisible={false} />);
+  // The header bottom comes from the layout's shared useFixedHeaderBottom
+  // (#1007 review): no second MutationObserver on <html> here.
+  it('follows the header bottom it is given (announcement banner) without observing <html> itself', () => {
+    const observe = vi.spyOn(MutationObserver.prototype, 'observe');
+    const { rerender } = render(<Harness saveBarVisible={false} />);
     expect(margins()).toBe('150/0');
-    await act(async () => {
-      root.style.setProperty('--banner-height', '48px');
-      await Promise.resolve();
-    });
+    rerender(<Harness saveBarVisible={false} headerBottom={118} />);
     expect(margins()).toBe('198/0');
+    expect(observe).not.toHaveBeenCalled();
   });
 
   it('reveals a control focused under the save bar, and ignores focus outside the content', async () => {
@@ -210,6 +218,76 @@ describe('useEditorScrollMargins', () => {
     expect(scrollBy).not.toHaveBeenCalled();
     raf.mockRestore();
     scrollBy.mockRestore();
+  });
+
+  // Repro (#1007 review): at 390 x 1184 the Tab scroll to 新增職位 is what
+  // pushes the page header out of view, so the save bar (and its bottom
+  // margin) only appears after the focus check ran with bottom = 0, and the
+  // button stayed under the bar (1140–1184 under a bar from 1120).
+  describe('when the margins change while a control has focus', () => {
+    function MarginsHarness({ bottom }: { bottom: number }) {
+      const [content, setContent] = useState<HTMLElement | null>(null);
+      useKeepFocusClearOfChrome(content, { top: 150, bottom });
+      return (
+        <>
+          <div ref={setContent}>
+            <button type="button">新增職位</button>
+          </div>
+          <button type="button">外部按鈕</button>
+        </>
+      );
+    }
+
+    function setup(rect: { top: number; bottom: number }) {
+      const scrollBy = vi
+        .spyOn(window, 'scrollBy')
+        .mockImplementation(() => {});
+      vi.spyOn(window, 'requestAnimationFrame').mockImplementation(
+        (cb: FrameRequestCallback) => {
+          cb(0);
+          return 0;
+        }
+      );
+      Object.defineProperty(window, 'innerHeight', {
+        configurable: true,
+        value: 1184,
+      });
+      const utils = render(<MarginsHarness bottom={0} />);
+      vi.spyOn(
+        screen.getByRole('button', { name: '新增職位' }),
+        'getBoundingClientRect'
+      ).mockReturnValue(rect as DOMRect);
+      return { ...utils, scrollBy };
+    }
+
+    it('lifts the focused control above the save bar that appeared after the focus scroll', () => {
+      const { rerender, scrollBy } = setup({ top: 1140, bottom: 1184 });
+      act(() => screen.getByRole('button', { name: '新增職位' }).focus());
+      // Fully inside the viewport while the bar is hidden: nothing to do.
+      expect(scrollBy).not.toHaveBeenCalled();
+
+      // The bar slides in (64px + 8px clearance): clear area ends at 1112.
+      rerender(<MarginsHarness bottom={72} />);
+      expect(scrollBy).toHaveBeenCalledTimes(1);
+      expect(scrollBy).toHaveBeenCalledWith({ top: 72, behavior: 'auto' });
+    });
+
+    it('leaves the page alone when focus is outside the editor content', () => {
+      const { rerender, scrollBy } = setup({ top: 1140, bottom: 1184 });
+      act(() => screen.getByRole('button', { name: '外部按鈕' }).focus());
+      rerender(<MarginsHarness bottom={72} />);
+      expect(scrollBy).not.toHaveBeenCalled();
+    });
+
+    it('does not pull the page back to a focused control the user scrolled out of view', () => {
+      // Focus stayed on a control far above; the user wheel-scrolled down
+      // and the header leaving the viewport shows the save bar.
+      const { rerender, scrollBy } = setup({ top: -600, bottom: -556 });
+      act(() => screen.getByRole('button', { name: '新增職位' }).focus());
+      scrollBy.mockClear();
+      rerender(<MarginsHarness bottom={72} />);
+      expect(scrollBy).not.toHaveBeenCalled();
+    });
   });
 
   it('never writes scroll-padding on <html> (it made the sticky nav / bar jump when tabbed)', () => {

@@ -13,7 +13,6 @@ import { prefersReducedMotion } from '@/lib/ui/reducedMotion';
 import { cn } from '@/lib/utils';
 
 import { CHAPTER_NAV_STICKY_CLASSES } from './editorLayout';
-import { getEditorScrollMarginTop } from './useEditorScrollMargins';
 
 export interface ProfileEditChapterItem {
   id: string;
@@ -55,6 +54,12 @@ export interface ProfileEditChapterNavProps {
   isMentor: boolean;
   activeChapterId?: string;
   onSelectChapter?: (chapterId: string) => void;
+  /**
+   * The editor's top scroll margin in px (ProfileEditLayout's
+   * `useEditorScrollMargins().top`): where a chapter jump lands a chapter.
+   * The active-chapter area starts 8px below it. Defaults to 0.
+   */
+  scrollMarginTopPx?: number;
   className?: string;
 }
 
@@ -65,9 +70,10 @@ const ACTIVE_AREA_OFFSET_PX = 8;
 const STRIP_RING_GUTTER_PX = 2;
 
 /**
- * scrollLeft that brings the active item of the horizontal (390px) chapter
- * strip fully into view, or null when it is already visible. Rects are
- * viewport coordinates of the item and the scrolling list.
+ * scrollLeft that brings an item of the horizontal (390px) chapter strip
+ * fully into view with room for its 2px focus ring, or null when it already
+ * is. An item flush with the strip edge counts as cut off: the overflow clips
+ * its ring. Rects are viewport coordinates of the item and the scrolling list.
  */
 export function computeChapterStripScrollLeft({
   itemLeft,
@@ -82,35 +88,63 @@ export function computeChapterStripScrollLeft({
   listRight: number;
   scrollLeft: number;
 }): number | null {
-  if (itemLeft < listLeft) {
+  // Rounded away from the item: the browser snaps scrollLeft to device
+  // pixels, which could otherwise clip a fraction of the ring at 90% zoom.
+  if (itemLeft < listLeft + STRIP_RING_GUTTER_PX) {
     return Math.max(
       0,
-      scrollLeft - (listLeft - itemLeft) - STRIP_RING_GUTTER_PX
+      Math.floor(scrollLeft - (listLeft - itemLeft) - STRIP_RING_GUTTER_PX)
     );
   }
-  if (itemRight > listRight) {
-    return scrollLeft + (itemRight - listRight) + STRIP_RING_GUTTER_PX;
+  if (itemRight > listRight - STRIP_RING_GUTTER_PX) {
+    return Math.ceil(
+      scrollLeft + (itemRight - listRight) + STRIP_RING_GUTTER_PX
+    );
   }
   return null;
+}
+
+/**
+ * 390px: scrolls the horizontal chapter strip `list` so `item` (with its
+ * focus ring) is fully visible. Scrolls the list only, never the page;
+ * instantly when the user prefers reduced motion. On desktop the column does
+ * not scroll, so it is a no-op there.
+ */
+export function scrollItemIntoStrip(
+  list: HTMLElement | null,
+  item: HTMLElement | null
+): void {
+  if (!list || !item || typeof list.scrollTo !== 'function') return;
+  const listRect = list.getBoundingClientRect();
+  const itemRect = item.getBoundingClientRect();
+  const left = computeChapterStripScrollLeft({
+    itemLeft: itemRect.left,
+    itemRight: itemRect.right,
+    listLeft: listRect.left,
+    listRight: listRect.right,
+    scrollLeft: list.scrollLeft,
+  });
+  if (left === null) return;
+  list.scrollTo({
+    left,
+    behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+  });
 }
 
 export const ProfileEditChapterNav = React.forwardRef<
   HTMLElement,
   ProfileEditChapterNavProps
 >(function ProfileEditChapterNav(
-  { isMentor, activeChapterId: controlledActiveId, onSelectChapter, className },
+  {
+    isMentor,
+    activeChapterId: controlledActiveId,
+    onSelectChapter,
+    scrollMarginTopPx = 0,
+    className,
+  },
   ref
 ) {
   const listRef = useRef<HTMLUListElement | null>(null);
-  const navRef = useRef<HTMLElement | null>(null);
-  const setNavRef = useCallback(
-    (node: HTMLElement | null) => {
-      navRef.current = node;
-      if (typeof ref === 'function') ref(node);
-      else if (ref) ref.current = node;
-    },
-    [ref]
-  );
   const chapters = useMemo(() => getProfileEditChapters(isMentor), [isMentor]);
   const [internalActiveId, setInternalActiveId] = useState<string>(
     chapters[0].id
@@ -141,7 +175,7 @@ export const ProfileEditChapterNav = React.forwardRef<
         // 8px below it, so the previous chapter, which ends 32px above,
         // no longer counts and the jumped-to chapter becomes active.
         rootMargin: `-${
-          getEditorScrollMarginTop(navRef.current) + ACTIVE_AREA_OFFSET_PX
+          scrollMarginTopPx + ACTIVE_AREA_OFFSET_PX
         }px 0px -60% 0px`,
         threshold: 0,
       }
@@ -153,30 +187,31 @@ export const ProfileEditChapterNav = React.forwardRef<
     }
 
     return () => observer.disconnect();
-  }, [chapters, controlledActiveId]);
+  }, [chapters, controlledActiveId, scrollMarginTopPx]);
 
   // 390px: keep the active chapter visible in the horizontally scrolling
-  // strip. Scrolls the list only (never the page), instantly when the user
-  // prefers reduced motion. On desktop the column does not scroll: no-op.
+  // strip (see scrollItemIntoStrip).
   useEffect(() => {
     const list = listRef.current;
-    const item = list?.querySelector<HTMLElement>('[aria-current="location"]');
-    if (!list || !item) return;
-    const listRect = list.getBoundingClientRect();
-    const itemRect = item.getBoundingClientRect();
-    const left = computeChapterStripScrollLeft({
-      itemLeft: itemRect.left,
-      itemRight: itemRect.right,
-      listLeft: listRect.left,
-      listRight: listRect.right,
-      scrollLeft: list.scrollLeft,
-    });
-    if (left === null || typeof list.scrollTo !== 'function') return;
-    list.scrollTo({
-      left,
-      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
-    });
+    scrollItemIntoStrip(
+      list,
+      list?.querySelector<HTMLElement>('[aria-current="location"]') ?? null
+    );
   }, [activeId]);
+
+  // Keyboard focus too: Tab onto a chapter half outside the strip left it
+  // clipped, ring cut (#1007 QA). Waits a frame so the browser's own focus
+  // scroll has settled before measuring.
+  const handleItemFocus = useCallback(
+    (event: React.FocusEvent<HTMLButtonElement>) => {
+      const item = event.currentTarget;
+      if (typeof window === 'undefined') return;
+      window.requestAnimationFrame(() =>
+        scrollItemIntoStrip(listRef.current, item)
+      );
+    },
+    []
+  );
 
   const handleSelect = useCallback(
     (chapterId: string) => {
@@ -192,7 +227,7 @@ export const ProfileEditChapterNav = React.forwardRef<
 
   return (
     <nav
-      ref={setNavRef}
+      ref={ref}
       aria-label="編輯章節導覽"
       data-testid="profile-edit-chapter-nav"
       className={cn(
@@ -215,6 +250,7 @@ export const ProfileEditChapterNav = React.forwardRef<
                 type="button"
                 aria-current={isActive ? 'location' : undefined}
                 onClick={() => handleSelect(chapter.id)}
+                onFocus={handleItemFocus}
                 className={cn(
                   FOCUS_RING_NO_OFFSET_CLASSES,
                   'text-13 flex min-h-12 w-full cursor-pointer items-center rounded-lg px-3 py-2.5 text-left whitespace-nowrap transition-colors lg:min-h-11 lg:px-3.5 lg:text-sm',

@@ -86,7 +86,11 @@ export const SingleSelectDirection: Story = {
   ),
 };
 
-/** Profile editor (#1007): 40px chips, 44px add button, count on its own row. */
+/**
+ * Profile editor (#1007): 40px chips, 44px add button, count on its own row.
+ * Deleting a chip with its × keeps keyboard focus in the picker (both
+ * variants): the next chip's ×, else the previous one, else 新增.
+ */
 export const EditorVariant: Story = {
   name: '編輯頁樣式（editor）',
   render: () => (
