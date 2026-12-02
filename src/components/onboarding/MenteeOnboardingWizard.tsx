@@ -95,7 +95,6 @@ export function MenteeOnboardingWizard({
       controller={controller}
       steps={MENTEE_ONBOARDING_STEPS}
       formRef={formRef}
-      eyebrow="歡迎加入 X-Talent"
       greeting={greeting}
       isSubmitting={isSubmitting}
     >

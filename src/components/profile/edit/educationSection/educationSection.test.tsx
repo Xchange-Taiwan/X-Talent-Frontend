@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 
 import { Form, FormField } from '@/components/ui/form';
+import { INVALID_BORDER_CLASSES } from '@/lib/ui/invalidStyles';
 import {
   createProfileFormSchema,
   defaultValues,
@@ -99,6 +100,35 @@ describe('SchoolComboboxField', () => {
       expect(screen.getByText('國立臺灣大學')).toBeInTheDocument();
       expect(screen.queryByText(/^新增「/)).not.toBeInTheDocument();
     });
+  });
+
+  it('gets the shared red border (also on hover) when its field is invalid (#1005)', async () => {
+    function InvalidHarness() {
+      const form = useForm<FormValues>({ defaultValues: { school: '' } });
+      React.useEffect(() => {
+        form.setError('school', { type: 'manual', message: '請選擇學校' });
+      }, [form]);
+      return (
+        <Form {...form}>
+          <form>
+            <FormField
+              control={form.control}
+              name="school"
+              render={({ field }) => <SchoolComboboxField field={field} />}
+            />
+          </form>
+        </Form>
+      );
+    }
+    render(<InvalidHarness />);
+
+    const trigger = screen.getByRole('combobox');
+    await waitFor(() =>
+      expect(trigger).toHaveAttribute('aria-invalid', 'true')
+    );
+    for (const cls of INVALID_BORDER_CLASSES.split(' ')) {
+      expect(trigger).toHaveClass(cls);
+    }
   });
 
   it('discards an unconfirmed typed value when the popover closes without an explicit pick', async () => {

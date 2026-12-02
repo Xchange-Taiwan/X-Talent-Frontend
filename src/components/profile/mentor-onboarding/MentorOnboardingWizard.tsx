@@ -140,7 +140,6 @@ export function MentorOnboardingWizard({
       steps={MENTOR_ONBOARDING_STEPS}
       formRef={formRef}
       formId="edit-profile-form"
-      eyebrow="建立導師資料"
       greeting={greeting}
       isSubmitting={isSaving}
     >

@@ -34,6 +34,7 @@ import {
   YEAR_OPTIONS,
 } from '@/hooks/user/profile/useRepeatablePeriodSection';
 import { hasExactMatch, searchSchools } from '@/lib/profile/searchSchools';
+import { INVALID_BORDER_CLASSES } from '@/lib/ui/invalidStyles';
 import { cn } from '@/lib/utils';
 import type { ProfileFormValues } from '@/schemas/profileSchema';
 
@@ -93,7 +94,10 @@ export function SchoolComboboxField({
               aria-expanded={open}
               className={cn(
                 'w-full justify-between font-normal',
-                EXPERIENCE_CARD_CONTROL_CLASSES
+                EXPERIENCE_CARD_CONTROL_CLASSES,
+                // A Button, not SelectTrigger, so it needs the shared
+                // invalid border itself (#1005).
+                INVALID_BORDER_CLASSES
               )}
             >
               <span className={cn(!field.value && 'text-text-tertiary')}>

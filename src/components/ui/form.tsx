@@ -11,6 +11,7 @@ import {
 } from 'react-hook-form';
 
 import { Label } from '@/components/ui/label';
+import { FORM_ITEM_ATTRIBUTE } from '@/lib/ui/focusTarget';
 import { cn } from '@/lib/utils';
 
 const Form = FormProvider;
@@ -78,7 +79,12 @@ const FormItem = React.forwardRef<
 
   return (
     <FormItemContext.Provider value={{ id }}>
-      <div ref={ref} className={cn('space-y-2', className)} {...props} />
+      <div
+        ref={ref}
+        {...{ [FORM_ITEM_ATTRIBUTE]: '' }}
+        className={cn('space-y-2', className)}
+        {...props}
+      />
     </FormItemContext.Provider>
   );
 });

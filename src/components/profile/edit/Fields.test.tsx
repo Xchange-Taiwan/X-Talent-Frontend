@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Form } from '@/components/ui/form';
 
-import { ComboboxField } from './Fields';
+import { ComboboxField, SelectField } from './Fields';
 
 interface FormValues {
   location: string;
@@ -187,5 +187,67 @@ describe('ComboboxField on mobile', () => {
     await waitFor(() => {
       expect(screen.getByTestId('touched')).toHaveTextContent('true');
     });
+  });
+});
+
+describe('invalid select / combobox triggers (#1005)', () => {
+  interface InvalidValues {
+    location: string;
+    years: string;
+  }
+
+  function InvalidHarness({ invalid }: { invalid: boolean }) {
+    const form = useForm<InvalidValues>({
+      defaultValues: { location: '', years: '' },
+    });
+    React.useEffect(() => {
+      if (invalid) {
+        form.setError('location', { type: 'manual', message: '地區為必填' });
+        form.setError('years', { type: 'manual', message: '年資為必填' });
+      }
+    }, [form, invalid]);
+    return (
+      <Form {...form}>
+        <form>
+          <ComboboxField
+            form={form}
+            name="location"
+            placeholder="請選擇地區"
+            options={manyOptions}
+          />
+          <SelectField
+            form={form}
+            name="years"
+            placeholder="請選擇年資"
+            options={[{ value: 'ONE', label: '1 年以下' }]}
+          />
+        </form>
+      </Form>
+    );
+  }
+
+  const INVALID_BORDER = 'aria-[invalid=true]:border-status-error-default';
+
+  it('gives both triggers the error border style, applied only while aria-invalid is true', async () => {
+    const { rerender } = render(<InvalidHarness invalid={false} />);
+    const [combobox, select] = screen.getAllByRole('combobox');
+    expect(combobox).toHaveClass(INVALID_BORDER);
+    expect(select).toHaveClass(INVALID_BORDER);
+    expect(combobox).toHaveAttribute('aria-invalid', 'false');
+    expect(select).toHaveAttribute('aria-invalid', 'false');
+
+    rerender(<InvalidHarness invalid />);
+    await waitFor(() => {
+      expect(screen.getAllByRole('combobox')[0]).toHaveAttribute(
+        'aria-invalid',
+        'true'
+      );
+    });
+    expect(screen.getAllByRole('combobox')[1]).toHaveAttribute(
+      'aria-invalid',
+      'true'
+    );
+    expect(screen.getByText('地區為必填')).toBeInTheDocument();
+    expect(screen.getByText('年資為必填')).toBeInTheDocument();
   });
 });

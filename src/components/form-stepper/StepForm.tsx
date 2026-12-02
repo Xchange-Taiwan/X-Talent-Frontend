@@ -21,6 +21,12 @@ export interface StepFormController {
   handlePrev: () => void;
   isFinalizing: boolean;
   canGoBack: boolean;
+  /**
+   * True in the render where the controller jumped back to a step and will
+   * focus and reveal an invalid field there itself; the shell then skips
+   * its own card reveal and title focus for that step change.
+   */
+  skipStepReveal?: boolean;
 }
 
 export interface StepFormProps<TValues extends FieldValues> {
@@ -30,7 +36,6 @@ export interface StepFormProps<TValues extends FieldValues> {
   children: ReactNode;
   formRef?: Ref<HTMLFormElement>;
   formId?: string;
-  eyebrow?: ReactNode;
   /** Shown from step 2 on (e.g. 「Hi Jack」); see `useNameGreeting`. */
   greeting?: string;
   isSubmitting: boolean;
@@ -50,12 +55,17 @@ export function StepForm<TValues extends FieldValues>({
   children,
   formRef,
   formId,
-  eyebrow,
   greeting,
   isSubmitting,
 }: StepFormProps<TValues>) {
-  const { stepper, handleNext, handlePrev, isFinalizing, canGoBack } =
-    controller;
+  const {
+    stepper,
+    handleNext,
+    handlePrev,
+    isFinalizing,
+    canGoBack,
+    skipStepReveal,
+  } = controller;
   const { currentIndex, currentStep } = stepper;
 
   const sectionLayout = useMemo(
@@ -78,13 +88,13 @@ export function StepForm<TValues extends FieldValues>({
         <StepFormShell
           steps={steps}
           currentIndex={currentIndex}
-          eyebrow={eyebrow}
           greeting={currentIndex > 0 ? greeting : undefined}
           onPrev={handlePrev}
           onNext={() => void handleNext()}
           isSubmitting={isSubmitting}
           prevDisabled={isFinalizing}
           showPrev={canGoBack}
+          skipStepReveal={skipStepReveal}
         >
           <SectionLayoutProvider value={sectionLayout}>
             {children}
