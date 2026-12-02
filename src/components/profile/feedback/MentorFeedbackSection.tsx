@@ -128,12 +128,10 @@ function MentorFeedbackReviewContent({
           aria-expanded={isExpanded}
           aria-controls={paragraphId}
           onClick={onToggleExpand}
-          // text-13 is appended outside cn(): tailwind-merge would read it as a
-          // colour and drop text-brand-700 (#1006 review; #1373 registers it).
-          className={`${cn(
-            'text-brand-700 -mx-1.5 mt-1 inline-flex min-h-9 items-center gap-1.5 rounded-md px-1.5 py-1 leading-5 font-medium hover:underline',
+          className={cn(
+            'text-brand-700 text-13 -mx-1.5 mt-1 inline-flex min-h-9 items-center gap-1.5 rounded-md px-1.5 py-1 leading-5 font-medium hover:underline',
             FOCUS_RING_NO_OFFSET_CLASSES
-          )} text-13`}
+          )}
         >
           <span>{isExpanded ? '收合' : '查看更多'}</span>
           {isExpanded ? (

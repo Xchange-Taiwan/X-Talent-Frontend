@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   getSummaryCellClassName,
   getSummaryGridClassName,
+  SUMMARY_LOCATION_VALUE_CLASS_NAME,
+  SUMMARY_VALUE_CLASS_NAME,
 } from './profileSummaryLayout';
 
 const classesOf = (value: string) => value.split(/\s+/).filter(Boolean);
@@ -33,6 +35,20 @@ describe('profileSummaryLayout (#1006)', () => {
     expect(third).not.toContain('col-span-2');
     expect(third).toEqual(
       expect.arrayContaining(['md:border-l', 'md:pl-[22px]', 'md:pr-0'])
+    );
+  });
+
+  it('keeps the value colour next to the registered text-22 size after cn()', () => {
+    expect(classesOf(SUMMARY_VALUE_CLASS_NAME)).toEqual(
+      expect.arrayContaining([
+        'text-text-primary',
+        'text-22',
+        'md:text-2xl',
+        'font-semibold',
+      ])
+    );
+    expect(classesOf(SUMMARY_LOCATION_VALUE_CLASS_NAME)).toEqual(
+      expect.arrayContaining(['text-text-primary', 'text-22', 'font-normal'])
     );
   });
 
