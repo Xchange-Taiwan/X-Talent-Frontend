@@ -146,8 +146,8 @@ export function MenteeBookingForm({
     );
   }
 
+  // "Cannot book yet" states; submitting is the separate busy state below.
   const isButtonDisabled =
-    isSubmitting ||
     !selectedDate ||
     !selectedSlot ||
     isSlotTaken(selectedSlot) ||
@@ -187,6 +187,9 @@ export function MenteeBookingForm({
           ? { 'data-analytics-param-mentor-id': normalizedMentorId }
           : {})}
         className="disabled:bg-background-border disabled:text-text-disable w-full rounded-full px-6 py-3 disabled:opacity-100"
+        // Busy (#1010): stays dark with white text while submitting; the grey
+        // disabled look is only for "cannot book yet".
+        loading={isSubmitting}
         disabled={isButtonDisabled}
       >
         {isSubmitting ? (

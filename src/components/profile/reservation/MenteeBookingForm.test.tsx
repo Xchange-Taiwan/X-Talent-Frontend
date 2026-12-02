@@ -111,3 +111,24 @@ describe('MenteeBookingForm analytics & Clarity masking', () => {
     expect(trackEvent).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('MenteeBookingForm 預約時間 busy state (#1010)', () => {
+  it('while submitting: disabled + aria-busy, dark primary with white text over the grey disabled look', () => {
+    render(<MenteeBookingForm {...baseProps} isAuthenticated isSubmitting />);
+    const button = screen.getByRole('button', { name: /處理中/ });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute('aria-busy', 'true');
+    expect(button).toHaveClass(
+      'aria-busy:disabled:bg-brand-700',
+      'aria-busy:disabled:text-text-white'
+    );
+  });
+
+  it('with no slot chosen: plainly disabled (grey), not busy', () => {
+    render(<MenteeBookingForm {...baseProps} isAuthenticated />);
+    const button = screen.getByRole('button', { name: '預約時間' });
+    expect(button).toBeDisabled();
+    expect(button).not.toHaveAttribute('aria-busy');
+    expect(button).toHaveClass('disabled:bg-background-border');
+  });
+});

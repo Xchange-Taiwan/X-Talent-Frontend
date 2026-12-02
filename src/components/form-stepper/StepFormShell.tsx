@@ -186,8 +186,7 @@ export function StepFormShell({
               !showPrev && 'sm:ml-auto'
             )}
             onClick={onNext}
-            disabled={isSubmitting}
-            aria-busy={isSubmitting || undefined}
+            loading={isSubmitting}
           >
             {isSubmitting ? (
               <>

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { buildReservationFixture } from '@/lib/reservation/reservationProjection';
@@ -147,6 +147,36 @@ describe('AcceptReservationDialog', () => {
     render(<AcceptReservationDialog reservation={mockReservation} disabled />);
 
     expect(screen.getByRole('button', { name: '接受' })).toBeDisabled();
+  });
+
+  it('marks the confirm 接受 busy (dark primary) while onAccept is pending (#1010)', async () => {
+    let resolveAccept: (value: unknown) => void = () => {};
+    const onAccept = vi.fn(
+      () => new Promise((resolve) => (resolveAccept = resolve))
+    );
+    render(
+      <AcceptReservationDialog
+        reservation={mockReservation}
+        myUserId="user-mentor"
+        onAccept={onAccept}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: '接受' }));
+    const buttons = screen.getAllByRole('button', { name: '接受' });
+    const confirm = buttons[buttons.length - 1];
+    expect(confirm).not.toHaveAttribute('aria-busy');
+
+    await act(async () => {
+      fireEvent.click(confirm);
+    });
+    expect(confirm).toBeDisabled();
+    expect(confirm).toHaveAttribute('aria-busy', 'true');
+    expect(confirm).toHaveClass('aria-busy:disabled:bg-brand-700');
+
+    await act(async () => {
+      resolveAccept({ ok: true });
+    });
   });
 
   it('calls onAccept with the trimmed reply message', async () => {

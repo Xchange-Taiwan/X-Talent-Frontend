@@ -917,6 +917,27 @@ describe('MentorScheduleDialog', () => {
     expect(resetSpy).not.toHaveBeenCalled();
   });
 
+  it('keeps 儲存 plainly disabled (not busy) while the month is still loading (#1010)', () => {
+    render(
+      <MentorScheduleDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        reader={{
+          ...mockReader,
+          slotsSnapshot: { ...mockReader.slotsSnapshot, monthLoaded: false },
+        }}
+        schedule={createMockSchedule()}
+      />
+    );
+    act(() => {
+      vi.runAllTimers();
+    });
+
+    const saveBtn = screen.getByRole('button', { name: '儲存' });
+    expect(saveBtn).toBeDisabled();
+    expect(saveBtn).not.toHaveAttribute('aria-busy');
+  });
+
   it('reflects schedule.isSaving and blocks Escape, header X, backdrop, and 取消 dismissal while isSaving === true (#975)', () => {
     const resetSpy = vi.fn();
     const onOpenChangeSpy = vi.fn();
@@ -942,7 +963,11 @@ describe('MentorScheduleDialog', () => {
     const headerCloseBtn = screen.getByRole('button', { name: '關閉' });
 
     expect(saveBtn).toBeDisabled();
+    // Busy (#1010): the shared primary keeps its dark fill while saving.
+    expect(saveBtn).toHaveAttribute('aria-busy', 'true');
+    expect(saveBtn).toHaveClass('aria-busy:disabled:bg-brand-700');
     expect(cancelBtn).toBeDisabled();
+    expect(cancelBtn).not.toHaveAttribute('aria-busy');
 
     // Attempt Escape
     const dialog = screen.getByRole('dialog', { name: '設定可預約時段' });

@@ -113,7 +113,7 @@ const SearchBar: React.FC<SearchBarProps> = ({
 
       <Button
         onClick={handleSearch}
-        disabled={isLoading}
+        loading={isLoading}
         aria-label="搜尋"
         // Colours and the single offset-free focus ring come from the shared
         // primary Button (#1010); the round / pill shape is the search bar's.

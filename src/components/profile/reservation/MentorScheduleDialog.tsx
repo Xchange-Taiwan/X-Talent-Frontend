@@ -334,7 +334,13 @@ export default function MentorScheduleDialog({
               {!reader.hasError ? '取消' : '關閉'}
             </Button>
             {!reader.hasError && (
-              <Button onClick={handleSave} disabled={isSaving || !monthLoaded}>
+              // Busy only while saving; a month still loading is a plain
+              // disabled state (#1010).
+              <Button
+                onClick={handleSave}
+                loading={isSaving}
+                disabled={!monthLoaded}
+              >
                 {isSaving ? '儲存中...' : '儲存'}
               </Button>
             )}

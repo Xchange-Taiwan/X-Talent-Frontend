@@ -441,9 +441,9 @@ export default function OnboardingUI({
           <div className="border-background-border flex justify-end border-t pt-8">
             <Button
               type="submit"
-              disabled={isSubmitting}
-              // Colours, 44px height, radius and focus ring come from the
-              // shared primary Button (#1010).
+              loading={isSubmitting}
+              // Colours, 44px height, radius, focus ring and the busy state
+              // come from the shared primary Button (#1010).
               className="min-w-[128px] px-6"
             >
               {isSubmitting ? (

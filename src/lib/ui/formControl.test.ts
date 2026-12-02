@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
+import { cn } from '@/lib/utils';
+
+import { FOCUS_RING_NO_OFFSET_CLASSES } from './focusRing';
 import {
+  FORM_COMBOBOX_TRIGGER_CLASSES,
   FORM_CONTROL_FOCUS_CLASSES,
   FORM_CONTROL_HEIGHT_CLASSES,
   FORM_CONTROL_SURFACE_CLASSES,
@@ -105,6 +109,45 @@ describe('resolveFormTextTracking', () => {
     );
     expect(resolveFormTextTracking({ tracking: 'wide', type: 'email' })).toBe(
       'wide'
+    );
+  });
+});
+
+describe('shared focus ring and combobox trigger (#1010 AI review)', () => {
+  it('FORM_CONTROL_FOCUS_CLASSES builds on FOCUS_RING_NO_OFFSET_CLASSES with a brand-700 ring', () => {
+    const classes = FORM_CONTROL_FOCUS_CLASSES.split(' ');
+    for (const cls of FOCUS_RING_NO_OFFSET_CLASSES.split(' ')) {
+      if (cls === 'focus-visible:ring-ring') continue; // recoloured below
+      expect(classes).toContain(cls);
+    }
+    expect(classes).toContain('focus-visible:ring-brand-700');
+    expect(classes).not.toContain('focus-visible:ring-ring');
+    // Derived from the shared focus-ring constant, not re-written.
+    expect(FORM_CONTROL_FOCUS_CLASSES).toBe(
+      cn(FOCUS_RING_NO_OFFSET_CLASSES, 'focus-visible:ring-brand-700')
+    );
+  });
+
+  it('FORM_COMBOBOX_TRIGGER_CLASSES gives a Button trigger the shared field look', () => {
+    const classes = FORM_COMBOBOX_TRIGGER_CLASSES.split(' ');
+    expect(classes).toEqual(
+      expect.arrayContaining([
+        'w-full',
+        'justify-between',
+        'px-3',
+        'font-normal',
+        'rounded-2xl',
+        'border-text-tertiary',
+        'text-base',
+        'md:text-sm',
+        'h-12',
+        'md:h-11',
+        'focus-visible:ring-brand-700',
+        'focus-visible:ring-offset-0',
+        'tracking-[0.05em]',
+        'hover:bg-background-white',
+        'hover:text-text-secondary',
+      ])
     );
   });
 });

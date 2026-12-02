@@ -1,4 +1,6 @@
+import { FOCUS_RING_NO_OFFSET_CLASSES } from '@/lib/ui/focusRing';
 import { INVALID_BORDER_CLASSES } from '@/lib/ui/invalidStyles';
+import { cn } from '@/lib/utils';
 
 /**
  * Shared look of the site's form controls (Bonny 12/02 Q10, X-Tracker #1010):
@@ -28,11 +30,14 @@ export const FORM_CONTROL_SURFACE_CLASSES = [
 export const FORM_CONTROL_HEIGHT_CLASSES = 'h-12 md:h-11';
 
 /**
- * Focus ring for form controls: 2px `brand-700`, offset 0. Callers that add
+ * Focus ring for form controls: the shared `FOCUS_RING_NO_OFFSET_CLASSES`
+ * (2px, offset 0) recoloured to `brand-700`. Callers that add
  * `focus-visible:ring-offset-0` themselves keep working (it is the same value).
  */
-export const FORM_CONTROL_FOCUS_CLASSES =
-  'focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:ring-offset-0 focus-visible:outline-none';
+export const FORM_CONTROL_FOCUS_CLASSES = cn(
+  FOCUS_RING_NO_OFFSET_CLASSES,
+  'focus-visible:ring-brand-700'
+);
 
 /**
  * Letter-spacing rule (Bonny 12/02 Q10): Chinese UI text gets 5% tracking
@@ -109,3 +114,19 @@ export function resolveFormTextTracking({
   }
   return 'wide';
 }
+
+/**
+ * Trigger button of a searchable combobox (ComboboxField, the education
+ * 「學校名稱」 picker in profile/edit). It is an outline Button, not
+ * SelectTrigger, so it takes the shared field look itself: Q10 radius /
+ * border / text / height / focus ring, 12px side padding, 5% tracking and the
+ * #1005 invalid border. Pair it with a ChevronDown and a
+ * 	ext-text-tertiary placeholder span.
+ */
+export const FORM_COMBOBOX_TRIGGER_CLASSES = cn(
+  'hover:bg-background-white hover:text-text-secondary w-full justify-between px-3 py-2 font-normal',
+  FORM_CONTROL_SURFACE_CLASSES,
+  FORM_CONTROL_HEIGHT_CLASSES,
+  FORM_CONTROL_FOCUS_CLASSES,
+  FORM_TEXT_TRACKING_CLASSES.wide
+);

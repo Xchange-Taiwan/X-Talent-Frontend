@@ -74,6 +74,54 @@ describe('default (primary) variant - Bonny 12/02 Q1 (#1010)', () => {
   });
 });
 
+describe('loading prop (#1010 AI review)', () => {
+  test('loading disables the button and marks it aria-busy', () => {
+    render(<Button loading>儲存中...</Button>);
+    const button = screen.getByRole('button', { name: '儲存中...' });
+
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute('aria-busy', 'true');
+    // Busy keeps the dark primary fill and white text, even when a caller
+    // overrides the plain disabled look.
+    expect(button).toHaveClass(
+      'bg-brand-700',
+      'aria-busy:disabled:bg-brand-700',
+      'aria-busy:disabled:text-text-white'
+    );
+  });
+
+  test('not loading: no aria-busy, disabled follows the disabled prop', () => {
+    const { rerender } = render(<Button loading={false}>儲存</Button>);
+    const button = screen.getByRole('button', { name: '儲存' });
+    expect(button).toBeEnabled();
+    expect(button).not.toHaveAttribute('aria-busy');
+
+    rerender(
+      <Button loading={false} disabled>
+        儲存
+      </Button>
+    );
+    expect(button).toBeDisabled();
+    expect(button).not.toHaveAttribute('aria-busy');
+  });
+
+  test('loading wins over disabled={false}', () => {
+    render(
+      <Button loading disabled={false}>
+        送出中
+      </Button>
+    );
+    expect(screen.getByRole('button', { name: '送出中' })).toBeDisabled();
+  });
+
+  test('does not forward `loading` to the DOM', () => {
+    render(<Button loading>送出中</Button>);
+    expect(screen.getByRole('button', { name: '送出中' })).not.toHaveAttribute(
+      'loading'
+    );
+  });
+});
+
 describe('sizes (#1010)', () => {
   test('default size is 44px tall with 20px side padding', () => {
     render(<Button>一般</Button>);

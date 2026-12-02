@@ -13,8 +13,8 @@ export default function AuthButton({
 }: AuthButtonProps) {
   return (
     // Large primary button (#1010): 48px, 15px text, 16px radius, as in the
-    // Design Hub sign-in / sign-up forms.
-    <Button size="lg" className="w-full" type="submit" disabled={isSubmitting}>
+    // Design Hub sign-in / sign-up forms. `loading` keeps it dark while busy.
+    <Button size="lg" className="w-full" type="submit" loading={isSubmitting}>
       {isSubmitting ? (
         <>
           <Loader2 className="mr-2 size-4 animate-spin" />

@@ -71,7 +71,7 @@ function PasswordResetForm() {
         <Button
           type="submit"
           shape="pill"
-          disabled={isSubmitting}
+          loading={isSubmitting}
           className="min-w-[135px] px-6"
         >
           {isSubmitting ? '處理中...' : '更改密碼'}

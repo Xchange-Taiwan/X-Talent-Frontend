@@ -29,7 +29,8 @@ export const PRIMARY_DISABLED_BG_CLASS =
  *   button, no white offset band, so it never reads as a double ring and the
  *   lighter teal stands out against both the dark fill and white pages;
  * - disabled: pale teal fill with white text at full opacity (Design Hub),
- *   except while busy (`aria-busy`), where the dark fill stays so a
+ *   except while busy (`loading` → `aria-busy`), where the dark fill and
+ *   white text stay (even over a caller's own disabled colours) so a
  *   「儲存中...」 label remains readable.
  * The 16px radius and the 44px / 48px heights come from `shape` / `size`.
  */
@@ -40,7 +41,7 @@ const PRIMARY_BUTTON_CLASSES = cn(
   'focus-visible:ring-offset-0',
   'disabled:opacity-100',
   PRIMARY_DISABLED_BG_CLASS,
-  'aria-busy:disabled:bg-brand-700'
+  'aria-busy:disabled:bg-brand-700 aria-busy:disabled:text-text-white'
 );
 
 const buttonVariants = cva(
@@ -118,6 +119,15 @@ export interface ButtonProps
   shape?: 'default' | 'pill' | null;
 
   /**
+   * Busy state for an in-flight submit / save / fetch: disables the button
+   * and sets `aria-busy`, which keeps the primary's dark fill (not the pale
+   * disabled fill) so the loading label stays readable. Use plain
+   * `disabled` for "cannot act yet" states such as validation errors.
+   * @default false
+   */
+  loading?: boolean;
+
+  /**
    * If true, the button will render as its child component instead of a native button element.
    * This is useful when you want to use custom elements (like Next.js Link) but keep button styling.
    * @default false
@@ -131,13 +141,27 @@ export interface ButtonProps
  * It also supports custom elements via Radix UI's Slot wrapper using the `asChild` property.
  */
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, shape, asChild = false, ...props }, ref) => {
+  (
+    {
+      className,
+      variant,
+      size,
+      shape,
+      asChild = false,
+      loading = false,
+      disabled,
+      ...props
+    },
+    ref
+  ) => {
     const Comp = asChild ? Slot : 'button';
     return (
       <Comp
         className={cn(buttonVariants({ variant, size, shape, className }))}
         ref={ref}
         {...props}
+        disabled={disabled || loading}
+        aria-busy={loading || props['aria-busy'] || undefined}
       />
     );
   }

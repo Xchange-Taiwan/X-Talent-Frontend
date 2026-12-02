@@ -37,6 +37,7 @@ import {
   YEAR_OPTIONS,
 } from '@/hooks/user/profile/useRepeatablePeriodSection';
 import { hasExactMatch, searchSchools } from '@/lib/profile/searchSchools';
+import { FORM_COMBOBOX_TRIGGER_CLASSES } from '@/lib/ui/formControl';
 import { cn } from '@/lib/utils';
 import type { ProfileFormValues } from '@/schemas/profileSchema';
 
@@ -45,7 +46,6 @@ import {
   EXPERIENCE_CARD_FIELDS_CLASSES,
   EXPERIENCE_CARD_ITEM_CLASSES,
 } from '../experienceCardLayout';
-import { COMBOBOX_TRIGGER_CLASSES } from '../Fields';
 import { useProfileSectionLayout } from '../profileSectionLayout';
 import { Section, SectionAddButton, SectionEmptyHint } from '../Section';
 import { EDUCATION_SECTION_TITLE } from '../sectionTitles';
@@ -97,7 +97,7 @@ export function SchoolComboboxField({
               // Same trigger as the other comboboxes / selects (#1010):
               // shared Q10 field look, 12px padding, chevron-down, red
               // invalid border (#1005).
-              className={COMBOBOX_TRIGGER_CLASSES}
+              className={FORM_COMBOBOX_TRIGGER_CLASSES}
             >
               <span className={cn(!field.value && 'text-text-tertiary')}>
                 {field.value || '請選擇學校'}

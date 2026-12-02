@@ -90,8 +90,8 @@ function EditPageActions({
             : 'h-11 min-w-0 flex-1 px-4 text-sm md:min-w-[88px] md:flex-none'
         )}
         form={EDIT_PROFILE_FORM_ID}
-        disabled={isSaving || submitDisabled}
-        aria-busy={isSaving || undefined}
+        loading={isSaving}
+        disabled={submitDisabled}
       >
         {isSaving ? (
           <>

@@ -35,6 +35,11 @@ const meta: Meta<typeof Button> = {
       control: 'boolean',
       description: '按鈕是否已被禁用',
     },
+    loading: {
+      control: 'boolean',
+      description:
+        '送出／儲存中：停用並加上 aria-busy，主要按鈕維持深綠（#1010）',
+    },
     asChild: {
       control: 'boolean',
       description: '將預設渲染的元素變更為作為子元件傳遞的元素',
@@ -145,10 +150,10 @@ export const Disabled: Story = {
   ),
 };
 
-// 6. Loading State
+// 6. Loading State: `loading` = disabled + aria-busy, keeps the dark primary (#1010)
 export const Loading: Story = {
   args: {
-    disabled: true,
+    loading: true,
     children: (
       <>
         <Loader2 className="mr-2 size-4 animate-spin" />
@@ -182,7 +187,7 @@ export const WithIcon: Story = {
  * 下方「滑入／按下／鍵盤焦點」是用同樣的 class 靜態呈現該狀態，方便一次比對：
  * 滑入 brand-800、按下 brand-900；鍵盤焦點是一圈 2px 的 ring（brand-500）
  * 直接貼在按鈕外，沒有白色 offset 雙圈。停用為淡青綠底白字（Design Hub
- * `--ds-action-disabled-bg`）；送出中（`aria-busy`）維持深綠，讓「儲存中...」看得清楚。
+ * `--ds-action-disabled-bg`）；送出中（`loading`，即 disabled + `aria-busy`）維持深綠，讓「儲存中...」看得清楚。
  * 在 Storybook 裡按 Tab 也可以看到真正的焦點框。
  */
 export const PrimaryStates: Story = {
@@ -207,7 +212,7 @@ export const PrimaryStates: Story = {
             <Button size={size} disabled>
               停用
             </Button>
-            <Button size={size} disabled aria-busy>
+            <Button size={size} loading>
               <Loader2 className="mr-2 size-4 animate-spin" />
               儲存中...
             </Button>

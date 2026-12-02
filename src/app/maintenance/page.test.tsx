@@ -48,11 +48,20 @@ describe('MaintenancePage', () => {
 
     const button = screen.getByRole('button', { name: '重新整理試試' });
     expect(button).not.toBeDisabled();
+    // Shared primary Button (#1010) instead of the old brand-500 override.
+    expect(button).toHaveClass(
+      'bg-brand-700',
+      'text-text-white',
+      'rounded-2xl'
+    );
+    expect(button).not.toHaveClass('bg-brand-500', 'rounded-lg');
+    expect(button).not.toHaveAttribute('aria-busy');
 
     fireEvent.click(button);
 
     // After click, the button should be disabled and have loading text
     expect(button).toBeDisabled();
+    expect(button).toHaveAttribute('aria-busy', 'true');
     expect(screen.getByText('正在檢查...')).toBeInTheDocument();
     expect(window.location.href).toBe('/');
   });

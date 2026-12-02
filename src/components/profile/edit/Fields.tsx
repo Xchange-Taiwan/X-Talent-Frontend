@@ -31,12 +31,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import {
-  FORM_CONTROL_FOCUS_CLASSES,
-  FORM_CONTROL_HEIGHT_CLASSES,
-  FORM_CONTROL_SURFACE_CLASSES,
-  FORM_TEXT_TRACKING_CLASSES,
-} from '@/lib/ui/formControl';
+import { FORM_COMBOBOX_TRIGGER_CLASSES } from '@/lib/ui/formControl';
 import { cn } from '@/lib/utils';
 
 //--------------------------------------------------
@@ -187,21 +182,6 @@ export const SelectField = <T extends FieldValues>({
   />
 );
 
-/**
- * Trigger button of a searchable combobox (`ComboboxField`, the education
- * 「學校名稱」 picker). It is an outline Button, not SelectTrigger, so it
- * takes the shared field look itself: Q10 radius / border / text / height /
- * focus ring, 12px side padding and the #1005 invalid border (#1010). Pair it
- * with a `ChevronDown` and a `text-text-tertiary` placeholder span.
- */
-export const COMBOBOX_TRIGGER_CLASSES = cn(
-  'hover:bg-background-white hover:text-text-secondary w-full justify-between px-3 py-2 font-normal',
-  FORM_CONTROL_SURFACE_CLASSES,
-  FORM_CONTROL_HEIGHT_CLASSES,
-  FORM_CONTROL_FOCUS_CLASSES,
-  FORM_TEXT_TRACKING_CLASSES.wide
-);
-
 export interface ComboboxFieldProps<T extends FieldValues> {
   form: UseFormReturn<T>;
   name: FieldPath<T>;
@@ -263,7 +243,7 @@ export const ComboboxField = <T extends FieldValues>({
                     variant="outline"
                     role="combobox"
                     aria-expanded={open}
-                    className={COMBOBOX_TRIGGER_CLASSES}
+                    className={FORM_COMBOBOX_TRIGGER_CLASSES}
                   >
                     <span className={cn(!selected && 'text-text-tertiary')}>
                       {selected ? selected.label : placeholder}
