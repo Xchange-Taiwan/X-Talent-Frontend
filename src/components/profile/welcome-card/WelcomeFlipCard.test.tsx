@@ -9,6 +9,7 @@ vi.mock('next/image', () => ({
   ),
 }));
 
+import { WELCOME_CARD_FLIP_FALLBACK_MS } from './useWelcomeFlipCardMotion';
 import {
   getWelcomeFlipCardMotionClasses,
   WELCOME_CARD_FLIP_DURATION_MS,
@@ -325,10 +326,11 @@ describe('WelcomeFlipCard motion (#1004)', () => {
     const flip = screen.getByTestId('mentor-welcome-flip-card');
     const rotator = screen.getByTestId('mentor-card-rotator');
 
+    const reverseAtMs = 300;
     fireEvent.click(flip);
     expect(flip).toHaveAttribute('aria-pressed', 'true');
     act(() => {
-      vi.advanceTimersByTime(300);
+      vi.advanceTimersByTime(reverseAtMs);
     });
     expect(rotator.className).toContain('[transform-style:preserve-3d]');
 
@@ -340,8 +342,16 @@ describe('WelcomeFlipCard motion (#1004)', () => {
       '[transform:rotateY(0deg)_rotate(-1.5deg)_translateY(0px)]'
     );
 
+    // Past the ORIGINAL fallback (armed at the first click): the reverse
+    // restarted it, so the card must still be turning in 3D.
     act(() => {
-      vi.advanceTimersByTime(WELCOME_CARD_FLIP_DURATION_MS + 100);
+      vi.advanceTimersByTime(WELCOME_CARD_FLIP_FALLBACK_MS - reverseAtMs + 100);
+    });
+    expect(rotator.className).toContain('[transform-style:preserve-3d]');
+
+    // Past the fallback restarted at the reverse click: back to 2D.
+    act(() => {
+      vi.advanceTimersByTime(reverseAtMs);
     });
     expect(rotator.className).not.toContain('preserve-3d');
     expect(screen.getByTestId('mentor-card-front')).toHaveAttribute(

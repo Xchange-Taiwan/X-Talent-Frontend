@@ -16,6 +16,11 @@ import { useMediaQuery } from '@/hooks/useMediaQuery';
 export const WELCOME_CARD_INTRO_DELAY_MS = 500;
 /** Flip animation length (D-2 design: 0.95s). */
 export const WELCOME_CARD_FLIP_DURATION_MS = 950;
+/**
+ * Ends a flip when `transitionend` never fires (background tab, interrupted).
+ * Restarts whenever the flip reverses mid-flight.
+ */
+export const WELCOME_CARD_FLIP_FALLBACK_MS = WELCOME_CARD_FLIP_DURATION_MS + 50;
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
@@ -130,7 +135,7 @@ export function useWelcomeFlipCardMotion({
     if (phase !== 'flipping') return;
     const timer = window.setTimeout(
       () => setPhase('settle'),
-      WELCOME_CARD_FLIP_DURATION_MS + 50
+      WELCOME_CARD_FLIP_FALLBACK_MS
     );
     return () => window.clearTimeout(timer);
   }, [phase, isFlipped]);
