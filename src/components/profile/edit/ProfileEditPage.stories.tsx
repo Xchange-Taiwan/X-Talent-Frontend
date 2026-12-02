@@ -21,15 +21,16 @@ import {
   ProfileEditAboutSection,
   ProfileEditBasicInfo,
 } from './ProfileEditBasicInfo';
-import { ProfileEditLayout } from './ProfileEditLayout';
 import {
   type ProfileEditExperienceSections,
   ProfileEditMenteeChapters,
-} from './ProfileEditMenteeChapters';
+  ProfileEditMentorChapters,
+} from './ProfileEditChapters';
+import { ProfileEditLayout } from './ProfileEditLayout';
 
 /**
  * Whole-page composition of the profile editor (`/profile/[id]/edit`) with
- * the same chapter components as `edit/container.tsx`, for comparing against
+ * the same chapter components as `edit/container.tsx` (mentee and mentor), for comparing against
  * Design Hub `mentee-edit` (#1007): header, chapter nav, cover, avatar + name
  * row, fields, cards, and the bottom save bar that slides in once the header
  * scrolls away.
@@ -118,18 +119,52 @@ const filledValues: ProfileFormInput = {
   ],
 };
 
+const haveTopicCategories: Category[] = [
+  {
+    key: 'career',
+    label: '職涯',
+    options: [
+      { value: 'portfolio', label: '作品集檢視' },
+      { value: 'career_plan', label: '職涯規劃' },
+      { value: 'interview', label: '模擬面談' },
+    ],
+  },
+];
+const haveSkillCategories: Category[] = [
+  {
+    key: 'design',
+    label: '設計',
+    options: [
+      { value: 'ux_research', label: 'UX Research' },
+      { value: 'design_system', label: '設計系統' },
+      { value: 'figma', label: 'Figma' },
+    ],
+  },
+];
+
+const mentorFilledValues: ProfileFormInput = {
+  ...filledValues,
+  is_mentor: true,
+  name: '林怡君',
+  have_topic: ['portfolio', 'career_plan'],
+  have_skill: ['ux_research', 'design_system', 'figma'],
+};
+
 function ProfileEditPage({
   initialValues,
+  isMentor = false,
   isSaving = false,
   avatarError,
 }: {
   initialValues: ProfileFormInput;
+  /** Mentor editor: 服務與專長 instead of 交流偏好, like `edit/container.tsx`. */
+  isMentor?: boolean;
   isSaving?: boolean;
   /** Shows an avatar field error (e.g. an upload failure, #981). */
   avatarError?: string;
 }) {
   const form = useForm<ProfileFormInput, unknown, ProfileFormValues>({
-    resolver: zodResolver(createProfileFormSchema(false)),
+    resolver: zodResolver(createProfileFormSchema(isMentor)),
     defaultValues: initialValues,
   });
   React.useEffect(() => {
@@ -141,7 +176,11 @@ function ProfileEditPage({
 
   return (
     <div className="bg-background-white">
-      <ProfileEditLayout isMentor={false} isSaving={isSaving} onBack={onBack}>
+      <ProfileEditLayout
+        isMentor={isMentor}
+        isSaving={isSaving}
+        onBack={onBack}
+      >
         <Form {...form}>
           <form
             id={EDIT_PROFILE_FORM_ID}
@@ -150,8 +189,8 @@ function ProfileEditPage({
           >
             <ProfileEditBasicInfo
               form={form}
-              isMentor={false}
-              userName="陳小華"
+              isMentor={isMentor}
+              userName={initialValues.name}
               locationOptions={locations.map((l) => ({
                 value: l.value,
                 label: l.text,
@@ -162,17 +201,28 @@ function ProfileEditPage({
               }
             />
 
-            <ProfileEditAboutSection form={form} isMentor={false} />
+            <ProfileEditAboutSection form={form} isMentor={isMentor} />
 
-            <ProfileEditMenteeChapters
-              form={form}
-              industries={industries}
-              locations={locations}
-              wantPositionCategories={positionCategories}
-              wantSkillCategories={skillCategories}
-              wantTopicCategories={topicCategories}
-              sections={sections}
-            />
+            {isMentor ? (
+              <ProfileEditMentorChapters
+                form={form}
+                industries={industries}
+                locations={locations}
+                haveTopicCategories={haveTopicCategories}
+                haveSkillCategories={haveSkillCategories}
+                sections={sections}
+              />
+            ) : (
+              <ProfileEditMenteeChapters
+                form={form}
+                industries={industries}
+                locations={locations}
+                wantPositionCategories={positionCategories}
+                wantSkillCategories={skillCategories}
+                wantTopicCategories={topicCategories}
+                sections={sections}
+              />
+            )}
           </form>
         </Form>
       </ProfileEditLayout>
@@ -207,6 +257,12 @@ export const MenteeEmpty: Story = {
       name: '陳小華',
     },
   },
+};
+
+/** Mentor editor: 服務與專長 chapter, mentor-only required markers. */
+export const MentorFilled: Story = {
+  name: '導師編輯頁（已填寫）',
+  args: { initialValues: mentorFilledValues, isMentor: true },
 };
 
 export const Saving: Story = {

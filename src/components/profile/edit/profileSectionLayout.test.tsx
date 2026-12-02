@@ -7,12 +7,7 @@ import {
   SectionLayoutProvider,
 } from '@/components/form-layout/sectionLayout';
 
-import {
-  EDITOR_FIELD_LABEL_CLASSES,
-  EDITOR_LABEL_COLUMN_CLASSES,
-  EDITOR_LABEL_TEXT_CLASSES,
-  EDITOR_ROW_CLASSES,
-} from './editorLayout';
+import { EDITOR_FIELD_LABEL_CLASSES } from './editorLayout';
 import {
   STACKED_ADD_BUTTON_CLASSES,
   useProfileSectionLayout,
@@ -43,13 +38,15 @@ describe('useProfileSectionLayout (#1007)', () => {
       linkListClass: 'gap-5',
       linkItemClass: 'space-y-2',
       linkLabelClass: EDITOR_FIELD_LABEL_CLASSES,
-      preferenceRowClass: EDITOR_ROW_CLASSES,
-      preferenceLabelColumnClass: EDITOR_LABEL_COLUMN_CLASSES,
-      preferenceLabelTextClass: EDITOR_LABEL_TEXT_CLASSES,
       inlineHeaderClass: 'mb-2',
       inlineHeaderWithSubtitleClass: 'mb-2',
       inlineSubtitleClass: 'mb-2',
     });
+    // The mentee 技能 / 主題 rows are Sections now, so the layout keeps no
+    // row classes of its own for them.
+    expect(result.current).not.toHaveProperty('preferenceRowClass');
+    expect(result.current).not.toHaveProperty('preferenceLabelColumnClass');
+    expect(result.current).not.toHaveProperty('preferenceLabelTextClass');
     expect(result.current.addButtonClass).toContain('rounded-full');
     expect(result.current.addButtonClass).not.toContain('border-dashed');
   });
@@ -80,9 +77,6 @@ describe('useProfileSectionLayout (#1007)', () => {
       linkListClass: 'gap-6',
       linkItemClass: 'flex flex-col gap-3 space-y-0 sm:gap-4',
       linkLabelClass: 'text-text-primary text-sm font-medium',
-      preferenceRowClass: 'flex flex-col gap-3 sm:gap-4',
-      preferenceLabelColumnClass: undefined,
-      preferenceLabelTextClass: 'text-text-primary text-sm font-bold',
       inlineHeaderClass: 'mb-3 sm:mb-4',
       inlineHeaderWithSubtitleClass: 'mb-1',
       inlineSubtitleClass: 'mb-3 sm:mb-4',

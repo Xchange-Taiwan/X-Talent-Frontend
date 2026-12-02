@@ -490,11 +490,17 @@ describe('JobExperienceSection field error spacing (#1007 review)', () => {
       // Every grid item is a gap-2 flex column...
       expect(item).toHaveClass('flex', 'flex-col', 'gap-2');
       // ...and when the message sits in a nested FormItem (SelectField) it
-      // follows the select trigger, where the item restores the 8px gap that
-      // the cancelled space-y margin would otherwise remove.
+      // follows the select trigger in that item's own gap-2 flex column, with
+      // no extra margin of its own.
       if (message.parentElement !== item) {
-        expect(item.className).toContain('[&_[role=combobox]]:mb-0');
-        expect(item.className).toContain('[&>*_[role=combobox]~p]:mt-2');
+        expect(message.parentElement).toHaveClass(
+          'flex',
+          'flex-col',
+          'gap-2',
+          'space-y-0'
+        );
+        expect(message).not.toHaveClass('mt-2');
+        expect(item.className).not.toContain('combobox');
         const trigger =
           message.parentElement?.querySelector('[role="combobox"]');
         expect(trigger).not.toBeNull();

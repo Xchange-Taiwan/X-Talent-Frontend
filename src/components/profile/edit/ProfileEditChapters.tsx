@@ -7,12 +7,23 @@ import type { Category } from '@/components/ui/category-multi-select';
 import { isDualTrackV2Enabled } from '@/lib/featureFlags';
 import type { ProfileFormValues } from '@/schemas/profileSchema';
 
+import { CategoryMultiSelectField } from './CategoryMultiSelectField';
 import { CHAPTER_SCROLL_MARGIN } from './editorLayout';
 import type { EducationSection } from './educationSection/educationSection';
 import type { JobExperienceSection } from './JobExperienceSection';
 import type { LinksSection } from './LinkSection';
 import { MenteePreferenceSection } from './MenteePreferenceSection';
 import { PROFILE_EDIT_CHAPTER_IDS } from './ProfileEditChapterNav';
+import { Section } from './Section';
+
+/**
+ * The chapters of the profile editor after 關於我 (#1007): 服務與專長
+ * (mentors) or 交流偏好 (mentees), then the shared 工作經驗、教育經歷、
+ * 個人連結. Used by `edit/container.tsx` and the `ProfileEditPage` story, so
+ * the story cannot drift from the page. Each component returns a fragment so
+ * every chapter stays a direct child of the form and keeps its `space-y-8`
+ * rhythm.
+ */
 
 type JobExperienceSectionProps = ComponentProps<typeof JobExperienceSection>;
 
@@ -27,6 +38,13 @@ export interface ProfileEditExperienceSections {
   LinksSection: ComponentType<ComponentProps<typeof LinksSection>>;
 }
 
+/**
+ * id of the links Section inside the 個人連結 chapter. The chapter wrapper
+ * owns `#links` (nav target, scroll-to-error target), so the section needs
+ * an id of its own.
+ */
+export const PROFILE_EDIT_LINKS_SECTION_ID = 'links-section';
+
 export interface ProfileEditExperienceChaptersProps {
   form: UseFormReturn<ProfileFormValues>;
   isMentor: boolean;
@@ -36,9 +54,12 @@ export interface ProfileEditExperienceChaptersProps {
 }
 
 /**
- * 工作經驗、教育經歷、個人連結 chapters of the profile editor (#1007),
- * shared by mentors and mentees. Returns a fragment so each chapter stays a
- * direct child of the form and keeps its `space-y-8` rhythm.
+ * 工作經驗、教育經歷、個人連結 chapters, shared by mentors and mentees.
+ *
+ * Each chapter target is a plain wrapper rendered right away: the sections
+ * inside load lazily (`next/dynamic`, a skeleton first), and the chapter nav
+ * looks its targets up once on mount, so a target inside a lazy section
+ * would never be observed.
  */
 export function ProfileEditExperienceChapters({
   form,
@@ -72,11 +93,12 @@ export function ProfileEditExperienceChapters({
         <Educations form={form} isMentor={isMentor} />
       </div>
 
-      <Links
+      <div
         id={PROFILE_EDIT_CHAPTER_IDS.links}
-        form={form}
         className={CHAPTER_SCROLL_MARGIN}
-      />
+      >
+        <Links id={PROFILE_EDIT_LINKS_SECTION_ID} form={form} />
+      </div>
     </>
   );
 }
@@ -90,11 +112,7 @@ export interface ProfileEditMenteeChaptersProps extends Omit<
   wantTopicCategories: Category[];
 }
 
-/**
- * Mentee chapters of the profile editor after 關於我 (#1007): 交流偏好, then
- * the shared experience and link chapters. Used by `edit/container.tsx` and
- * the `ProfileEditPage` story, so the story cannot drift from the page.
- */
+/** Mentee chapters: 交流偏好, then the shared experience and link chapters. */
 export function ProfileEditMenteeChapters({
   form,
   industries,
@@ -125,6 +143,80 @@ export function ProfileEditMenteeChapters({
       <ProfileEditExperienceChapters
         form={form}
         isMentor={false}
+        industries={industries}
+        locations={locations}
+        sections={sections}
+      />
+    </>
+  );
+}
+
+export interface ProfileEditMentorChaptersProps extends Omit<
+  ProfileEditExperienceChaptersProps,
+  'isMentor'
+> {
+  haveTopicCategories: Category[];
+  haveSkillCategories: Category[];
+}
+
+/**
+ * Mentor chapters: 服務與專長 (我能提供的服務 and 專業能力 under one
+ * divider), then the shared experience and link chapters.
+ */
+export function ProfileEditMentorChapters({
+  form,
+  industries,
+  locations,
+  haveTopicCategories,
+  haveSkillCategories,
+  sections,
+}: ProfileEditMentorChaptersProps) {
+  return (
+    <>
+      <div
+        id={PROFILE_EDIT_CHAPTER_IDS.mentorExpertise}
+        className={`border-background-border space-y-8 border-t pt-8 ${CHAPTER_SCROLL_MARGIN}`}
+      >
+        <Section
+          id="have_topic"
+          variant="option-a"
+          noBorderTop
+          title="我能提供的服務"
+          required
+          subtitle="選擇最有把握協助的項目。建議選擇 2–4 項。"
+        >
+          <CategoryMultiSelectField
+            form={form}
+            name="have_topic"
+            categories={haveTopicCategories}
+            maxSelected={10}
+            addLabel="新增服務"
+            searchPlaceholder="搜尋服務"
+          />
+        </Section>
+
+        <Section
+          id="have_skill"
+          variant="option-a"
+          noBorderTop
+          title="專業能力"
+          required
+          subtitle="加入學員可能搜尋的技能。建議選擇 3–8 項。"
+        >
+          <CategoryMultiSelectField
+            form={form}
+            name="have_skill"
+            categories={haveSkillCategories}
+            maxSelected={10}
+            addLabel="新增技能"
+            searchPlaceholder="搜尋專業能力"
+          />
+        </Section>
+      </div>
+
+      <ProfileEditExperienceChapters
+        form={form}
+        isMentor
         industries={industries}
         locations={locations}
         sections={sections}

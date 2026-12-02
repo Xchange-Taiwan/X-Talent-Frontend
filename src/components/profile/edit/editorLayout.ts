@@ -80,14 +80,11 @@ export const EDITOR_FIELD_LABEL_CLASSES =
  * One field (label + control + message) inside an experience card. A flex
  * gap instead of `space-y`: Radix Select appends a visually hidden native
  * <select> as the last child, so `space-y` gave every select an extra 8px
- * bottom margin and made the rows uneven (#1005). The descendant rules cover
- * `SelectField`, whose own FormItem still uses `space-y`: no extra margin
- * under the select, but its error message keeps the same 8px gap as the
- * other fields. It targets only a select nested one level down (SelectField),
- * so a field's own FormItem keeps the plain 8px flex gap.
+ * bottom margin and made the rows uneven (#1005). A nested `SelectField`
+ * lays out its own item the same way (`SELECT_FIELD_ITEM_CLASSES`), so its
+ * error message also sits 8px under the trigger.
  */
-export const EXPERIENCE_CARD_ITEM_CLASSES =
-  'flex flex-col gap-2 space-y-0 [&_[role=combobox]]:mb-0 [&>*_[role=combobox]~p]:mt-2';
+export const EXPERIENCE_CARD_ITEM_CLASSES = 'flex flex-col gap-2 space-y-0';
 
 /**
  * Work / education entry card: white surface, hairline border, soft shadow

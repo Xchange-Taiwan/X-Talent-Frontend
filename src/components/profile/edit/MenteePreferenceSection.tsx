@@ -17,7 +17,6 @@ import {
 } from '@/schemas/profileSchema';
 
 import { useProfileSectionLayout } from './profileSectionLayout';
-import { RequiredIndicator } from './RequiredIndicator';
 import { Section } from './Section';
 
 export interface MenteePreferenceSectionProps {
@@ -41,6 +40,16 @@ export interface MenteePreferenceSectionProps {
   part?: 'all' | 'positions' | 'preferences';
 }
 
+/** Error line under a picker (`role="alert"`), or nothing. */
+function FieldError({ message }: { message: string | null }) {
+  if (!message) return null;
+  return (
+    <p role="alert" className="text-status-error-default text-sm font-medium">
+      {message}
+    </p>
+  );
+}
+
 type WantField = Extract<
   FieldPath<ProfileFormValues>,
   'want_position' | 'want_skill' | 'want_topic'
@@ -61,19 +70,9 @@ function MenteePreferenceSectionInner({
   requirePreferences = required,
   part = 'all',
 }: MenteePreferenceSectionProps) {
-  const {
-    preferenceRowClass: rowClass,
-    preferenceLabelColumnClass: labelColumnClass,
-    preferenceLabelTextClass: labelTextClass,
-    pickerVariant,
-    requiredPosition,
-  } = useProfileSectionLayout();
+  const { pickerVariant } = useProfileSectionLayout();
   const showPositions = part !== 'preferences';
   const showPreferences = part !== 'positions';
-  const requiredMark = (
-    <RequiredIndicator show={requirePreferences} position={requiredPosition} />
-  );
-  const markBefore = requiredPosition === 'prefix';
 
   const [positions = [], skills = [], topics = []] = useWatch({
     control: form.control,
@@ -107,7 +106,6 @@ function MenteePreferenceSectionInner({
           variant="option-a"
           title="有興趣多了解的職位"
           required={required}
-          requiredPosition={requiredPosition}
         >
           <div className="space-y-2">
             <CompactCategoryPicker
@@ -125,29 +123,21 @@ function MenteePreferenceSectionInner({
               variant={pickerVariant}
               countText={`已選 ${positions.length} / ${MENTEE_MAX_WANT_POSITIONS}`}
             />
-            {positionError && (
-              <p
-                role="alert"
-                className="text-status-error-default text-sm font-medium"
-              >
-                {positionError}
-              </p>
-            )}
+            <FieldError message={positionError} />
           </div>
         </Section>
       )}
 
       {showPreferences && (
         <div data-testid="mentee-preference-panel" className="space-y-6">
-          <div id="want_skill" className={rowClass}>
-            <div className={labelColumnClass}>
-              <p className={labelTextClass}>
-                {markBefore && requiredMark}
-                想加強的技能
-                {!markBefore && requiredMark}
-              </p>
-            </div>
-            <div className="min-w-0 flex-1 space-y-2">
+          <Section
+            id="want_skill"
+            variant="option-a"
+            noBorderTop
+            title="想加強的技能"
+            required={requirePreferences}
+          >
+            <div className="space-y-2">
               <CompactCategoryPicker
                 categories={wantSkillCategories}
                 value={skills}
@@ -160,26 +150,18 @@ function MenteePreferenceSectionInner({
                 variant={pickerVariant}
                 countText={`已選 ${skills.length} / ${MENTEE_MAX_WANT_TAGS}`}
               />
-              {skillError && (
-                <p
-                  role="alert"
-                  className="text-status-error-default text-sm font-medium"
-                >
-                  {skillError}
-                </p>
-              )}
+              <FieldError message={skillError} />
             </div>
-          </div>
+          </Section>
 
-          <div id="want_topic" className={rowClass}>
-            <div className={labelColumnClass}>
-              <p className={labelTextClass}>
-                {markBefore && requiredMark}
-                想了解的主題
-                {!markBefore && requiredMark}
-              </p>
-            </div>
-            <div className="min-w-0 flex-1 space-y-2">
+          <Section
+            id="want_topic"
+            variant="option-a"
+            noBorderTop
+            title="想了解的主題"
+            required={requirePreferences}
+          >
+            <div className="space-y-2">
               <CompactCategoryPicker
                 categories={wantTopicCategories}
                 value={topics}
@@ -192,16 +174,9 @@ function MenteePreferenceSectionInner({
                 variant={pickerVariant}
                 countText={`已選 ${topics.length} / ${MENTEE_MAX_WANT_TAGS}`}
               />
-              {topicError && (
-                <p
-                  role="alert"
-                  className="text-status-error-default text-sm font-medium"
-                >
-                  {topicError}
-                </p>
-              )}
+              <FieldError message={topicError} />
             </div>
-          </div>
+          </Section>
         </div>
       )}
     </div>

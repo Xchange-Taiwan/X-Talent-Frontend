@@ -147,6 +147,68 @@ describe('Section layout context (#992)', () => {
     expect(star).toHaveClass('text-status-error-default');
   });
 
+  it('puts the red * where the layout says unless requiredPosition is given: before the title in the editor, after it in a multi-step page (#1007)', () => {
+    const markAt = (title: string) => {
+      const el = screen.getByText(title);
+      const star = el.querySelector('[aria-hidden="true"]');
+      return star === el.firstChild
+        ? 'prefix'
+        : star === el.lastChild
+          ? 'suffix'
+          : null;
+    };
+
+    const { unmount } = render(
+      <>
+        <Section id="about" variant="option-a" title="關於我" required>
+          <p>body</p>
+        </Section>
+        <Section
+          id="name"
+          variant="inline"
+          title="姓名"
+          required
+          requiredPosition="suffix"
+        >
+          <input />
+        </Section>
+      </>
+    );
+    expect(markAt('關於我')).toBe('prefix');
+    expect(markAt('姓名')).toBe('suffix');
+    unmount();
+
+    render(
+      stacked(
+        <>
+          <Section id="location" variant="inline" title="地區" required>
+            <input />
+          </Section>
+          <Section
+            id="have_topic"
+            variant="option-a"
+            title="我能提供的服務"
+            required
+          >
+            <p>body</p>
+          </Section>
+          <Section
+            id="legacy"
+            variant="inline"
+            title="舊欄位"
+            required
+            requiredPosition="prefix"
+          >
+            <input />
+          </Section>
+        </>
+      )
+    );
+    expect(markAt('地區')).toBe('suffix');
+    expect(markAt('我能提供的服務')).toBe('suffix');
+    expect(markAt('舊欄位')).toBe('prefix');
+  });
+
   it('keeps the 選填 badge in a multi-step page (wizards follow their own prototypes)', () => {
     render(
       stacked(

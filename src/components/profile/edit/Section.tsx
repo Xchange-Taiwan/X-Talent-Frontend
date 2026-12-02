@@ -71,6 +71,11 @@ interface SectionProps {
    * (#1009 Q12).
    */
   optional?: boolean;
+  /**
+   * Where the red * sits. Defaults to the section layout: before the title
+   * in the profile editor, after it in a multi-step page. Pass it only to
+   * override the layout (e.g. the editor's 姓名).
+   */
   requiredPosition?: 'prefix' | 'suffix';
   noBorderTop?: boolean;
   variant?: 'default' | 'card' | 'inline' | 'option-a';
@@ -97,7 +102,7 @@ export const Section = ({
   id,
   required = false,
   optional = false,
-  requiredPosition = 'prefix',
+  requiredPosition: requiredPositionProp,
   noBorderTop = false,
   variant = 'default',
   subtitle,
@@ -108,6 +113,7 @@ export const Section = ({
   headerClassName,
 }: SectionProps) => {
   const layout = useProfileSectionLayout();
+  const requiredPosition = requiredPositionProp ?? layout.requiredPosition;
   const renderTitleContent = () => (
     <>
       {requiredPosition === 'prefix' && <RequiredIndicator show={required} />}

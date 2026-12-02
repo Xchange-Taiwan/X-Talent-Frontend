@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 
-import type { ProfileEditExperienceSections } from './ProfileEditMenteeChapters';
+import type { ProfileEditExperienceSections } from './ProfileEditChapters';
 
 /**
  * Client-only, lazily loaded profile sections shared by the profile editor

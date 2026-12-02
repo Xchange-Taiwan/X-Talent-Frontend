@@ -4,12 +4,7 @@ import { useMemo } from 'react';
 
 import { useSectionLayout } from '@/components/form-layout/sectionLayout';
 
-import {
-  EDITOR_FIELD_LABEL_CLASSES,
-  EDITOR_LABEL_COLUMN_CLASSES,
-  EDITOR_LABEL_TEXT_CLASSES,
-  EDITOR_ROW_CLASSES,
-} from './editorLayout';
+import { EDITOR_FIELD_LABEL_CLASSES } from './editorLayout';
 
 /**
  * 「新增」 button of a repeatable section (work / education) inside a
@@ -50,10 +45,6 @@ export interface ProfileSectionStyles {
   linkListClass: string;
   linkItemClass: string;
   linkLabelClass: string;
-  /** Mentee 想加強的技能 / 想了解的主題 rows (label column + picker). */
-  preferenceRowClass: string;
-  preferenceLabelColumnClass: string | undefined;
-  preferenceLabelTextClass: string;
   /** Inline section: title row spacing without / with a subtitle, subtitle spacing. */
   inlineHeaderClass: string;
   inlineHeaderWithSubtitleClass: string;
@@ -72,9 +63,6 @@ const EDITOR_SECTION_STYLES: ProfileSectionStyles = {
   linkListClass: 'gap-5',
   linkItemClass: 'space-y-2',
   linkLabelClass: EDITOR_FIELD_LABEL_CLASSES,
-  preferenceRowClass: EDITOR_ROW_CLASSES,
-  preferenceLabelColumnClass: EDITOR_LABEL_COLUMN_CLASSES,
-  preferenceLabelTextClass: EDITOR_LABEL_TEXT_CLASSES,
   inlineHeaderClass: 'mb-2',
   inlineHeaderWithSubtitleClass: 'mb-2',
   inlineSubtitleClass: 'mb-2',
@@ -94,9 +82,6 @@ const WIZARD_SECTION_STYLES: ProfileSectionStyles = {
   linkListClass: 'gap-6',
   linkItemClass: 'flex flex-col gap-3 space-y-0 sm:gap-4',
   linkLabelClass: 'text-text-primary text-sm font-medium',
-  preferenceRowClass: 'flex flex-col gap-3 sm:gap-4',
-  preferenceLabelColumnClass: undefined,
-  preferenceLabelTextClass: 'text-text-primary text-sm font-bold',
   inlineHeaderClass: 'mb-3 sm:mb-4',
   inlineHeaderWithSubtitleClass: 'mb-1',
   inlineSubtitleClass: 'mb-3 sm:mb-4',

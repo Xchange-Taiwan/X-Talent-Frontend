@@ -316,6 +316,40 @@ describe('MenteePreferenceSection editor layout (#1007)', () => {
     }
   });
 
+  it('renders 技能 / 主題 as option-a Sections, like 職位: no border on the editor, a stacked Section in a wizard (#1007)', () => {
+    const { container, unmount } = render(<Harness />);
+    for (const id of ['want_skill', 'want_topic']) {
+      const row = container.querySelector(`#${id}`)!;
+      // Same row markup as the 職位 Section (option-a, no top border).
+      expect(row.className).toBe(
+        positionsSection().className.replace(
+          / ?border-background-border border-t pt-8/,
+          ''
+        )
+      );
+      expect(row).not.toHaveClass('border-t');
+      expect(row.lastElementChild).toHaveClass('min-w-0', 'flex-1');
+      expect(row.lastElementChild?.firstElementChild).toHaveClass('space-y-2');
+    }
+    unmount();
+
+    const stacked = render(
+      <SectionLayoutProvider value={{ stacked: true }}>
+        <Harness />
+      </SectionLayoutProvider>
+    );
+    for (const id of ['want_skill', 'want_topic']) {
+      const row = stacked.container.querySelector(`#${id}`)!;
+      expect(row).toHaveAttribute('data-layout', 'stacked');
+      expect(row).toHaveClass('flex', 'flex-col', 'gap-3', 'sm:gap-4');
+      expect(row.querySelector('p')).toHaveClass(
+        'text-text-primary',
+        'text-sm',
+        'font-bold'
+      );
+    }
+  });
+
   it('keeps the wizard picker look inside a multi-step page', () => {
     render(
       <SectionLayoutProvider value={{ stacked: true }}>

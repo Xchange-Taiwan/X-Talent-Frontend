@@ -15,7 +15,8 @@ export interface ProfileEditChapterItem {
 /**
  * DOM ids of the profile editor chapters: the nav scrolls to and observes
  * these, and the editor sections render them (`ProfileEditBasicInfo`,
- * `ProfileEditMenteeChapters`, `edit/container.tsx`).
+ * `ProfileEditChapters`). Targets must be in the DOM on mount: the nav looks
+ * them up once, so a target inside a lazily loaded section is never observed.
  */
 export const PROFILE_EDIT_CHAPTER_IDS = {
   basicInfo: 'basic-info',

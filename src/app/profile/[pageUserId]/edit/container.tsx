@@ -4,23 +4,17 @@ import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import { useMemo } from 'react';
 
-import { CategoryMultiSelectField } from '@/components/profile/edit/CategoryMultiSelectField';
-import {
-  CHAPTER_SCROLL_MARGIN,
-  EDIT_PROFILE_FORM_ID,
-} from '@/components/profile/edit/editorLayout';
+import { EDIT_PROFILE_FORM_ID } from '@/components/profile/edit/editorLayout';
 import { PROFILE_EDIT_LAZY_SECTIONS } from '@/components/profile/edit/lazySections';
 import {
   ProfileEditAboutSection,
   ProfileEditBasicInfo,
 } from '@/components/profile/edit/ProfileEditBasicInfo';
-import { PROFILE_EDIT_CHAPTER_IDS } from '@/components/profile/edit/ProfileEditChapterNav';
-import { ProfileEditLayout } from '@/components/profile/edit/ProfileEditLayout';
 import {
-  ProfileEditExperienceChapters,
   ProfileEditMenteeChapters,
-} from '@/components/profile/edit/ProfileEditMenteeChapters';
-import { Section } from '@/components/profile/edit/Section';
+  ProfileEditMentorChapters,
+} from '@/components/profile/edit/ProfileEditChapters';
+import { ProfileEditLayout } from '@/components/profile/edit/ProfileEditLayout';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -214,55 +208,14 @@ export default function EditProfileContainer({
             <ProfileEditAboutSection form={form} isMentor={isMentorRole} />
 
             {isMentorRole ? (
-              <>
-                <div
-                  id={PROFILE_EDIT_CHAPTER_IDS.mentorExpertise}
-                  className={`border-background-border space-y-8 border-t pt-8 ${CHAPTER_SCROLL_MARGIN}`}
-                >
-                  <Section
-                    id="have_topic"
-                    variant="option-a"
-                    noBorderTop
-                    title="我能提供的服務"
-                    required
-                    subtitle="選擇最有把握協助的項目。建議選擇 2–4 項。"
-                  >
-                    <CategoryMultiSelectField
-                      form={form}
-                      name="have_topic"
-                      categories={haveTopicCategories}
-                      maxSelected={10}
-                      addLabel="新增服務"
-                      searchPlaceholder="搜尋服務"
-                    />
-                  </Section>
-
-                  <Section
-                    id="have_skill"
-                    variant="option-a"
-                    noBorderTop
-                    title="專業能力"
-                    required
-                    subtitle="加入學員可能搜尋的技能。建議選擇 3–8 項。"
-                  >
-                    <CategoryMultiSelectField
-                      form={form}
-                      name="have_skill"
-                      categories={haveSkillCategories}
-                      maxSelected={10}
-                      addLabel="新增技能"
-                      searchPlaceholder="搜尋專業能力"
-                    />
-                  </Section>
-                </div>
-                <ProfileEditExperienceChapters
-                  form={form}
-                  isMentor
-                  industries={industries}
-                  locations={locations}
-                  sections={PROFILE_EDIT_LAZY_SECTIONS}
-                />
-              </>
+              <ProfileEditMentorChapters
+                form={form}
+                industries={industries}
+                locations={locations}
+                haveTopicCategories={haveTopicCategories}
+                haveSkillCategories={haveSkillCategories}
+                sections={PROFILE_EDIT_LAZY_SECTIONS}
+              />
             ) : (
               <ProfileEditMenteeChapters
                 form={form}

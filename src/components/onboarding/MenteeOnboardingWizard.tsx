@@ -127,7 +127,6 @@ export function MenteeOnboardingWizard({
             variant="inline"
             title="姓名"
             required
-            requiredPosition="suffix"
             headerAction={
               <FieldLengthCounter control={form.control} name="name" max={20} />
             }
@@ -145,13 +144,7 @@ export function MenteeOnboardingWizard({
 
       {currentStep.id === 'career' && (
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-          <Section
-            id="location"
-            variant="inline"
-            title="地區"
-            required
-            requiredPosition="suffix"
-          >
+          <Section id="location" variant="inline" title="地區" required>
             <ComboboxField
               form={form}
               name="location"
@@ -165,7 +158,6 @@ export function MenteeOnboardingWizard({
             variant="inline"
             title="工作年資"
             required
-            requiredPosition="suffix"
           >
             <SelectField
               form={form}
