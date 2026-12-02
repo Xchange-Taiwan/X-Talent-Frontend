@@ -17,13 +17,13 @@ import {
   type ProfileFormValues,
 } from '@/schemas/profileSchema';
 
-import { RequiredIndicator } from './RequiredIndicator';
 import {
   EDITOR_LABEL_COLUMN_CLASSES,
   EDITOR_LABEL_TEXT_CLASSES,
   EDITOR_ROW_CLASSES,
-  Section,
-} from './Section';
+} from './editorLayout';
+import { RequiredIndicator } from './RequiredIndicator';
+import { Section } from './Section';
 
 export interface MenteePreferenceSectionProps {
   form: UseFormReturn<ProfileFormValues>;

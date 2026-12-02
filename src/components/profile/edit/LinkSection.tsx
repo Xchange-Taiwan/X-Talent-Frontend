@@ -20,7 +20,8 @@ import { cn } from '@/lib/utils';
 import type { ProfileFormValues } from '@/schemas/profileSchema';
 
 import { platformLabelMap } from '../social-links/platformLabelMap';
-import { EDITOR_FIELD_LABEL_CLASSES, Section } from './Section';
+import { EDITOR_FIELD_LABEL_CLASSES } from './editorLayout';
+import { Section } from './Section';
 import { LINKS_SECTION_TITLE } from './sectionTitles';
 
 const SOCIAL_LINKS = SOCIAL_PLATFORM_KEYS.map((platform) => ({
@@ -87,7 +88,7 @@ export const LinksSection = ({
                 >
                   {label}
                 </FormLabel>
-                <div className="flex items-center p-0.5">
+                <div className="-m-0.5 flex items-center p-0.5">
                   <div
                     aria-hidden="true"
                     className="mr-3 flex size-5 shrink-0 items-center justify-center"

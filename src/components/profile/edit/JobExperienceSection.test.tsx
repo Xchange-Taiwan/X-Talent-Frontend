@@ -200,7 +200,15 @@ describe('JobExperienceSection', () => {
       'sm:min-h-40'
     );
 
-    expect(screen.getByRole('checkbox')).toHaveClass('size-6');
+    // Checked state fills the box with the ring colour, so the focus ring
+    // needs its 2px offset to stay visible (#1007 review).
+    expect(screen.getByRole('checkbox')).toHaveClass(
+      'size-6',
+      'focus-visible:ring-offset-2'
+    );
+    expect(screen.getByRole('checkbox')).not.toHaveClass(
+      'focus-visible:ring-offset-0'
+    );
     expect(
       screen.getByText('設為頁面顯示的職稱', { selector: 'label' })
     ).toHaveClass('text-13', 'font-medium');
@@ -424,5 +432,65 @@ describe('JobExperienceSection', () => {
       // Only Engineer A should remain
       expect(screen.getByLabelText('職稱')).toHaveValue('工程師 A');
     });
+  });
+});
+
+describe('JobExperienceSection field error spacing (#1007 review)', () => {
+  function ErrorHarness() {
+    const form = useForm<ProfileFormInput, unknown, ProfileFormValues>({
+      defaultValues: {
+        ...defaultValues,
+        is_mentor: false,
+        work_experiences: [createMockExperience()],
+      },
+    });
+    useEffect(() => {
+      form.setError('work_experiences.0.job', { message: '職稱錯誤' });
+      form.setError('work_experiences.0.job_period_start', {
+        message: '開始年份錯誤',
+      });
+      form.setError('work_experiences.0.industry', { message: '產業錯誤' });
+    }, [form]);
+    return (
+      <Form {...form}>
+        <form>
+          <JobExperienceSection
+            industries={[{ subject: '科技業', subject_group: 'TECH' }]}
+            locations={[{ value: 'TWN', text: '台灣' }]}
+            form={form}
+            isMentor={false}
+          />
+        </form>
+      </Form>
+    );
+  }
+
+  it('puts every error 8px under its control, including SelectField (產業)', async () => {
+    render(<ErrorHarness />);
+    const grid = screen.getByTestId('work-experience-fields');
+
+    for (const text of ['職稱錯誤', '開始年份錯誤', '產業錯誤']) {
+      const message = await screen.findByText(text);
+      const item = Array.from(grid.children).find((child) =>
+        child.contains(message)
+      ) as HTMLElement;
+      // Every grid item is a gap-2 flex column...
+      expect(item).toHaveClass('flex', 'flex-col', 'gap-2');
+      // ...and when the message sits in a nested FormItem (SelectField) it
+      // follows the select trigger, where the item restores the 8px gap that
+      // the cancelled space-y margin would otherwise remove.
+      if (message.parentElement !== item) {
+        expect(item.className).toContain('[&_[role=combobox]]:mb-0');
+        expect(item.className).toContain('[&>*_[role=combobox]~p]:mt-2');
+        const trigger =
+          message.parentElement?.querySelector('[role="combobox"]');
+        expect(trigger).not.toBeNull();
+        expect(
+          trigger!.compareDocumentPosition(message) &
+            Node.DOCUMENT_POSITION_FOLLOWING
+        ).toBeTruthy();
+        expect(message.tagName).toBe('P');
+      }
+    }
   });
 });

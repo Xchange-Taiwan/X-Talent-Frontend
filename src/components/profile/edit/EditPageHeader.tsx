@@ -4,27 +4,26 @@ import React from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
-export const EDIT_PROFILE_FORM_ID = 'edit-profile-form';
+import { EDIT_PROFILE_FORM_ID } from './editorLayout';
 
 export interface EditPageActionProps {
   isSaving: boolean;
   onBack: () => void;
-  isMentorOnboarding?: boolean;
   isMentor?: boolean;
   submitDisabled?: boolean;
 }
 
+/**
+ * First-time mentor creation renders the multi-step wizard instead of this
+ * page, so the editor only has the Mentor / Mentee edit titles.
+ */
 export function getEditPageTitle({
-  isMentorOnboarding = false,
   isMentor = false,
-}: Pick<EditPageActionProps, 'isMentorOnboarding' | 'isMentor'>): string {
-  if (isMentorOnboarding) return '建立導師資料';
+}: Pick<EditPageActionProps, 'isMentor'>): string {
   return isMentor ? '編輯導師資料' : '編輯個人資訊';
 }
 
-function getSubmitLabel(isMentorOnboarding: boolean): string {
-  return isMentorOnboarding ? '儲存並建立' : '儲存變更';
-}
+const SUBMIT_LABEL = '儲存變更';
 
 const SAVE_BUTTON_COLOR_CLASSES =
   'bg-brand-500 text-text-primary hover:bg-brand-600 focus-visible:ring-brand-700 focus-visible:ring-offset-0';
@@ -42,7 +41,6 @@ const HEADER_BUTTON_SIZE_CLASSES =
 function EditPageActions({
   isSaving,
   onBack,
-  isMentorOnboarding = false,
   submitDisabled = false,
   placement,
   tabIndex,
@@ -97,7 +95,7 @@ function EditPageActions({
             儲存中...
           </>
         ) : (
-          getSubmitLabel(isMentorOnboarding)
+          SUBMIT_LABEL
         )}
       </Button>
     </div>

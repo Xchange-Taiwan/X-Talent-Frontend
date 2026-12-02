@@ -240,3 +240,34 @@ describe('MenteeAvatarDialog Design Hub parity (#1007)', () => {
     expect(preview).not.toHaveClass('border-brand-500/40');
   });
 });
+
+describe('MenteeAvatarDialog vertical rhythm (#1007 review)', () => {
+  it('uses the design spacing: 16px between header / body / footer, 24px inside the body', () => {
+    render(
+      <MenteeAvatarDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        currentAvatarUrl=""
+        onSavePreset={vi.fn()}
+        onSaveCustomFile={vi.fn()}
+      />
+    );
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveClass('gap-4');
+    expect(dialog).not.toHaveClass('gap-6');
+
+    // The sr-only description no longer adds the header's space-y gap.
+    const title = screen.getByRole('heading', { name: '編輯頭像' });
+    const description = screen.getByText('選擇預設頭像或上傳照片');
+    expect(title.parentElement).not.toContainElement(description);
+
+    const presets = screen.getByRole('group', { name: '預設頭像' });
+    // The 4px ring gutter is cancelled so it doesn't add to the gaps.
+    expect(presets).toHaveClass('p-1', '-m-1');
+    expect(presets.parentElement).toHaveClass('grid', 'gap-6', 'pt-2');
+    // Footer sits 24px under the presets, as in the design.
+    expect(
+      screen.getByRole('button', { name: '儲存頭像' }).parentElement
+    ).toHaveClass('pt-2');
+  });
+});

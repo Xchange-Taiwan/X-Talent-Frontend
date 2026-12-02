@@ -160,4 +160,10 @@ describe('LinksSection editor labels (#1007)', () => {
     expect(label).toHaveClass('text-13', 'font-medium');
     expect(label).not.toHaveClass('text-sm');
   });
+
+  it('cancels the 2px ring gutter so inputs line up with the column (#1007 review)', () => {
+    render(<LinksSectionHarness isMentor={false} />);
+    const row = screen.getByLabelText('LinkedIn').parentElement;
+    expect(row).toHaveClass('flex', 'items-center', 'p-0.5', '-m-0.5');
+  });
 });

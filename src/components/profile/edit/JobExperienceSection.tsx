@@ -36,17 +36,12 @@ import type { ProfileFormValues } from '@/schemas/profileSchema';
 import {
   EDITOR_FIELD_LABEL_CLASSES,
   EXPERIENCE_CARD_CLASSES,
+  EXPERIENCE_CARD_CONTROL_CLASSES,
   EXPERIENCE_CARD_FIELDS_CLASSES,
   EXPERIENCE_CARD_ITEM_CLASSES,
-  Section,
-  SectionAddButton,
-  SectionEmptyHint,
-} from './Section';
+} from './editorLayout';
+import { Section, SectionAddButton, SectionEmptyHint } from './Section';
 import { JOB_EXPERIENCE_SECTION_TITLE } from './sectionTitles';
-
-/** Card controls: 44px tall, 8px radius (#1007). */
-const CARD_CONTROL_CLASSES =
-  'min-h-[44px] rounded-lg focus-visible:ring-offset-0';
 
 interface Props {
   industries: {
@@ -162,7 +157,7 @@ export const JobExperienceSection = ({
                       <Input
                         {...field}
                         placeholder="例如：前端工程師"
-                        className={CARD_CONTROL_CLASSES}
+                        className={EXPERIENCE_CARD_CONTROL_CLASSES}
                       />
                     </FormControl>
                     <FormMessage />
@@ -179,7 +174,7 @@ export const JobExperienceSection = ({
                       <Input
                         {...field}
                         placeholder="例如：Startup Studio"
-                        className={CARD_CONTROL_CLASSES}
+                        className={EXPERIENCE_CARD_CONTROL_CLASSES}
                       />
                     </FormControl>
                     <FormMessage />
@@ -199,7 +194,9 @@ export const JobExperienceSection = ({
                       defaultValue={field.value}
                     >
                       <FormControl>
-                        <SelectTrigger className={CARD_CONTROL_CLASSES}>
+                        <SelectTrigger
+                          className={EXPERIENCE_CARD_CONTROL_CLASSES}
+                        >
                           <SelectValue placeholder="請選擇年份" />
                         </SelectTrigger>
                       </FormControl>
@@ -226,7 +223,9 @@ export const JobExperienceSection = ({
                       defaultValue={field.value}
                     >
                       <FormControl>
-                        <SelectTrigger className={CARD_CONTROL_CLASSES}>
+                        <SelectTrigger
+                          className={EXPERIENCE_CARD_CONTROL_CLASSES}
+                        >
                           <SelectValue placeholder="至今" />
                         </SelectTrigger>
                       </FormControl>
@@ -307,7 +306,9 @@ export const JobExperienceSection = ({
                     <FormControl>
                       <Checkbox
                         checked={field.value ?? false}
-                        className="size-6 rounded-[4px] focus-visible:ring-offset-0"
+                        // Base ring-offset-2: a checked box is filled with the ring colour,
+                        // so the ring needs the white gap to show (#1007).
+                        className="size-6 rounded-[4px]"
                         onCheckedChange={(checked) => {
                           if (checked) setPrimary(index);
                           else field.onChange(false);

@@ -1,12 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { Meta, StoryObj } from '@storybook/nextjs';
-import React, { useState } from 'react';
+import React from 'react';
 import { useForm } from 'react-hook-form';
 
 import type { Category } from '@/components/ui/category-multi-select';
 import { Form } from '@/components/ui/form';
 import { totalWorkSpanOptions } from '@/constant/seniority';
-import { useScrolledPast } from '@/hooks/useScrolledPast';
 import {
   createProfileFormSchema,
   defaultValues,
@@ -14,26 +13,16 @@ import {
   type ProfileFormValues,
 } from '@/schemas/profileSchema';
 
-import { AvatarFieldError, AvatarSection } from './AvatarSection';
-import {
-  CHAPTER_SCROLL_MARGIN,
-  PROFILE_EDIT_COUNTER_CLASSES,
-  PROFILE_EDIT_COVER_CLASSES,
-  PROFILE_EDIT_FIELD_TITLE_CLASSES,
-  PROFILE_EDIT_IDENTITY_CLASSES,
-  PROFILE_EDIT_NAME_INPUT_CLASSES,
-  PROFILE_EDIT_NAME_TITLE_CLASSES,
-  PROFILE_EDIT_SHELL_CLASSES,
-} from './editorLayout';
-import { EditPageHeader, EditSaveBar } from './EditPageHeader';
+import { CHAPTER_SCROLL_MARGIN, EDIT_PROFILE_FORM_ID } from './editorLayout';
 import { EducationSection } from './educationSection/educationSection';
-import { FieldLengthCounter } from './FieldLengthCounter';
-import { SelectField, TextareaField, TextField } from './Fields';
 import { JobExperienceSection } from './JobExperienceSection';
 import { LinksSection } from './LinkSection';
 import { MenteePreferenceSection } from './MenteePreferenceSection';
-import { ProfileEditChapterNav } from './ProfileEditChapterNav';
-import { Section } from './Section';
+import {
+  ProfileEditAboutSection,
+  ProfileEditBasicInfo,
+} from './ProfileEditBasicInfo';
+import { ProfileEditLayout } from './ProfileEditLayout';
 
 /**
  * Whole-page composition of the profile editor (`/profile/[id]/edit`) with
@@ -133,8 +122,6 @@ function ProfileEditPage({
     resolver: zodResolver(createProfileFormSchema(false)),
     defaultValues: initialValues,
   });
-  const [pageHeader, setPageHeader] = useState<HTMLElement | null>(null);
-  const isSaveBarVisible = useScrolledPast(pageHeader);
   React.useEffect(() => {
     if (avatarError) {
       form.setError('avatarFile', { type: 'manual', message: avatarError });
@@ -144,183 +131,59 @@ function ProfileEditPage({
 
   return (
     <div className="bg-background-white">
-      <EditPageHeader
-        ref={setPageHeader}
-        isSaving={isSaving}
-        onBack={onBack}
-        isMentor={false}
-      />
-      <div
-        data-testid="profile-edit-shell"
-        className={PROFILE_EDIT_SHELL_CLASSES}
-      >
-        <ProfileEditChapterNav isMentor={false} className="mb-6 lg:mb-0" />
-        <div className="min-w-0 flex-1">
-          <Form {...form}>
-            <form
-              id="edit-profile-form"
-              onSubmit={form.handleSubmit((data) => console.log('儲存', data))}
-              className="space-y-8"
-            >
-              <div id="basic-info" className={CHAPTER_SCROLL_MARGIN}>
-                <div
-                  aria-hidden="true"
-                  className={PROFILE_EDIT_COVER_CLASSES}
-                />
-                <div className={PROFILE_EDIT_IDENTITY_CLASSES}>
-                  <div className="flex flex-col items-start">
-                    <AvatarSection
-                      id="avatarFile"
-                      variant="compact"
-                      control={form.control}
-                      name="avatarFile"
-                      isMentor={false}
-                      userName="陳小華"
-                      onSelectPresetAvatar={(url) =>
-                        form.setValue('avatar', url, { shouldDirty: true })
-                      }
-                      inlineError={false}
-                    />
-                  </div>
-                  <Section
-                    id="name"
-                    variant="inline"
-                    title="姓名"
-                    titleClassName={PROFILE_EDIT_NAME_TITLE_CLASSES}
-                    required
-                    requiredPosition="suffix"
-                    headerAction={
-                      <FieldLengthCounter
-                        control={form.control}
-                        name="name"
-                        max={20}
-                        className={PROFILE_EDIT_COUNTER_CLASSES}
-                      />
-                    }
-                  >
-                    <TextField
-                      control={form.control}
-                      name="name"
-                      maxLength={20}
-                      placeholder="請填入您的姓名"
-                      className={PROFILE_EDIT_NAME_INPUT_CLASSES}
-                    />
-                  </Section>
-                  <AvatarFieldError
-                    control={form.control}
-                    name="avatarFile"
-                    className="col-span-full"
-                  />
-                </div>
-                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 sm:gap-5 md:grid-cols-[1fr_1fr_1.2fr]">
-                  <Section
-                    id="location"
-                    variant="inline"
-                    title="地區"
-                    titleClassName={PROFILE_EDIT_FIELD_TITLE_CLASSES}
-                  >
-                    <SelectField
-                      form={form}
-                      name="location"
-                      placeholder="選擇地區"
-                      options={locations.map((l) => ({
-                        value: l.value,
-                        label: l.text,
-                      }))}
-                    />
-                  </Section>
-                  <Section
-                    id="years_of_experience"
-                    variant="inline"
-                    title="經驗"
-                    titleClassName={PROFILE_EDIT_FIELD_TITLE_CLASSES}
-                  >
-                    <SelectField
-                      form={form}
-                      name="years_of_experience"
-                      placeholder="選擇工作年資"
-                      options={totalWorkSpanOptions}
-                    />
-                  </Section>
-                  <Section
-                    id="industry"
-                    variant="inline"
-                    className="sm:col-span-2 md:col-span-1"
-                    title="產業"
-                    titleClassName={PROFILE_EDIT_FIELD_TITLE_CLASSES}
-                  >
-                    <SelectField
-                      form={form}
-                      name="industry"
-                      placeholder="選擇產業"
-                      options={industries.map((i) => ({
-                        value: i.subject_group,
-                        label: i.subject,
-                      }))}
-                    />
-                  </Section>
-                </div>
-              </div>
+      <ProfileEditLayout isMentor={false} isSaving={isSaving} onBack={onBack}>
+        <Form {...form}>
+          <form
+            id={EDIT_PROFILE_FORM_ID}
+            onSubmit={form.handleSubmit((data) => console.log('儲存', data))}
+            className="space-y-8"
+          >
+            <ProfileEditBasicInfo
+              form={form}
+              isMentor={false}
+              userName="陳小華"
+              locationOptions={locations.map((l) => ({
+                value: l.value,
+                label: l.text,
+              }))}
+              industries={industries}
+              onSelectPresetAvatar={(url) =>
+                form.setValue('avatar', url, { shouldDirty: true })
+              }
+            />
 
-              <Section
-                id="about"
-                variant="option-a"
-                className={CHAPTER_SCROLL_MARGIN}
-                title="關於我"
-                headerAction={
-                  <FieldLengthCounter
-                    control={form.control}
-                    name="about"
-                    className={PROFILE_EDIT_COUNTER_CLASSES}
-                  />
-                }
-              >
-                <TextareaField
-                  control={form.control}
-                  name="about"
-                  rows={7}
-                  className="min-h-40 rounded-lg px-3.5 py-3"
-                  placeholder="介紹自己、目前的方向與希望交流的內容…"
-                />
-              </Section>
+            <ProfileEditAboutSection form={form} isMentor={false} />
 
-              <div id="mentee-preferences" className={CHAPTER_SCROLL_MARGIN}>
-                <MenteePreferenceSection
-                  form={form}
-                  wantPositionCategories={positionCategories}
-                  wantSkillCategories={skillCategories}
-                  wantTopicCategories={topicCategories}
-                />
-              </div>
-
-              <div id="work_experiences" className={CHAPTER_SCROLL_MARGIN}>
-                <JobExperienceSection
-                  industries={industries}
-                  locations={locations}
-                  form={form}
-                  isMentor={false}
-                />
-              </div>
-
-              <div id="educations" className={CHAPTER_SCROLL_MARGIN}>
-                <EducationSection form={form} isMentor={false} />
-              </div>
-
-              <LinksSection
-                id="links"
+            <div id="mentee-preferences" className={CHAPTER_SCROLL_MARGIN}>
+              <MenteePreferenceSection
                 form={form}
-                className={CHAPTER_SCROLL_MARGIN}
+                wantPositionCategories={positionCategories}
+                wantSkillCategories={skillCategories}
+                wantTopicCategories={topicCategories}
               />
-            </form>
-          </Form>
-        </div>
-      </div>
-      <EditSaveBar
-        visible={isSaveBarVisible}
-        isSaving={isSaving}
-        onBack={onBack}
-        isMentor={false}
-      />
+            </div>
+
+            <div id="work_experiences" className={CHAPTER_SCROLL_MARGIN}>
+              <JobExperienceSection
+                industries={industries}
+                locations={locations}
+                form={form}
+                isMentor={false}
+              />
+            </div>
+
+            <div id="educations" className={CHAPTER_SCROLL_MARGIN}>
+              <EducationSection form={form} isMentor={false} />
+            </div>
+
+            <LinksSection
+              id="links"
+              form={form}
+              className={CHAPTER_SCROLL_MARGIN}
+            />
+          </form>
+        </Form>
+      </ProfileEditLayout>
     </div>
   );
 }

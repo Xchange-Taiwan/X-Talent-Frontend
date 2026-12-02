@@ -31,7 +31,13 @@ function renderPicker(variant?: 'default' | 'editor') {
 
 describe('CompactCategoryPicker', () => {
   it('keeps the original chip, add button and inline count by default', () => {
-    renderPicker();
+    const { container } = renderPicker();
+    // Pinned to develop: the multi-step wizards keep this exact spacing
+    // (chips → 新增 12px = space-y-2.5 + the list's 2px ring padding).
+    expect(container.firstElementChild).toHaveClass('space-y-2.5');
+    expect(container.firstElementChild).not.toHaveClass('flex-col', 'gap-2.5');
+    const list = screen.getByRole('list', { name: '已選項目' });
+    expect(list.className).toBe('flex flex-wrap items-center gap-2 p-0.5');
 
     const chip = screen.getByText('產品設計／UIUX').closest('li');
     expect(chip).toHaveClass('min-h-[38px]', 'font-medium');

@@ -41,18 +41,13 @@ import type { ProfileFormValues } from '@/schemas/profileSchema';
 import {
   EDITOR_FIELD_LABEL_CLASSES,
   EXPERIENCE_CARD_CLASSES,
+  EXPERIENCE_CARD_CONTROL_CLASSES,
   EXPERIENCE_CARD_FIELDS_CLASSES,
   EXPERIENCE_CARD_ITEM_CLASSES,
-  Section,
-  SectionAddButton,
-  SectionEmptyHint,
-} from '../Section';
+} from '../editorLayout';
+import { Section, SectionAddButton, SectionEmptyHint } from '../Section';
 import { EDUCATION_SECTION_TITLE } from '../sectionTitles';
 import { taiwanSchools } from './schoolData';
-
-/** Card controls: 44px tall, 8px radius (#1007). */
-const CARD_CONTROL_CLASSES =
-  'min-h-[44px] rounded-lg focus-visible:ring-offset-0';
 
 export function SchoolComboboxField({
   field,
@@ -99,7 +94,7 @@ export function SchoolComboboxField({
               aria-expanded={open}
               className={cn(
                 'w-full justify-between font-normal',
-                CARD_CONTROL_CLASSES
+                EXPERIENCE_CARD_CONTROL_CLASSES
               )}
             >
               <span className={cn(!field.value && 'text-text-tertiary')}>
@@ -212,7 +207,7 @@ export const EducationSection = ({ form, isMentor }: Props) => {
                       <Input
                         {...field}
                         placeholder="例如：資訊工程學系"
-                        className={CARD_CONTROL_CLASSES}
+                        className={EXPERIENCE_CARD_CONTROL_CLASSES}
                       />
                     </FormControl>
                     <FormMessage />
@@ -240,7 +235,9 @@ export const EducationSection = ({ form, isMentor }: Props) => {
                       defaultValue={field.value}
                     >
                       <FormControl>
-                        <SelectTrigger className={CARD_CONTROL_CLASSES}>
+                        <SelectTrigger
+                          className={EXPERIENCE_CARD_CONTROL_CLASSES}
+                        >
                           <SelectValue placeholder="請選擇年份" />
                         </SelectTrigger>
                       </FormControl>
@@ -267,7 +264,9 @@ export const EducationSection = ({ form, isMentor }: Props) => {
                       defaultValue={field.value}
                     >
                       <FormControl>
-                        <SelectTrigger className={CARD_CONTROL_CLASSES}>
+                        <SelectTrigger
+                          className={EXPERIENCE_CARD_CONTROL_CLASSES}
+                        >
                           <SelectValue placeholder="請選擇年份" />
                         </SelectTrigger>
                       </FormControl>

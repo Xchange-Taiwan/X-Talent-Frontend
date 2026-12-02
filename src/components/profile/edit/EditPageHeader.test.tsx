@@ -45,8 +45,8 @@ describe('EditPageHeader (#959, #1007)', () => {
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the Mentor edit and Mentor onboarding titles and CTA labels', () => {
-    const { rerender } = render(
+  it('shows the Mentor edit title with the same 儲存變更 CTA', () => {
+    render(
       <EditPageHeader isSaving={false} onBack={vi.fn()} isMentor={true} />
     );
     expect(
@@ -56,21 +56,6 @@ describe('EditPageHeader (#959, #1007)', () => {
       screen.getByRole('button', { name: '儲存變更' })
     ).toBeInTheDocument();
     expect(screen.queryByText('導師個人資料')).not.toBeInTheDocument();
-
-    rerender(
-      <EditPageHeader
-        isSaving={false}
-        onBack={vi.fn()}
-        isMentor={false}
-        isMentorOnboarding={true}
-      />
-    );
-    expect(
-      screen.getByRole('heading', { name: '建立導師資料' })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: '儲存並建立' })
-    ).toBeInTheDocument();
   });
 
   it('disables both buttons while saving', () => {

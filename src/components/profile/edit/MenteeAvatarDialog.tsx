@@ -144,7 +144,7 @@ export function MenteeAvatarDialog({
         }}
       >
         <DialogContent
-          className="animate-in fade-in-0 zoom-in-95 w-[calc(100%-32px)] max-w-[432px] gap-6 rounded-2xl p-6 duration-200 sm:rounded-2xl"
+          className="animate-in fade-in-0 zoom-in-95 w-[calc(100%-32px)] max-w-[432px] gap-4 rounded-2xl p-6 duration-200 sm:rounded-2xl"
           onOpenAutoFocus={(event) => {
             // #1007: start on the title, not the avatar preview, so the
             // preview's focus overlay doesn't cover the current avatar.
@@ -160,12 +160,14 @@ export function MenteeAvatarDialog({
             >
               編輯頭像
             </DialogTitle>
-            <DialogDescription className="sr-only">
-              選擇預設頭像或上傳照片
-            </DialogDescription>
           </DialogHeader>
+          {/* Outside the header: sr-only, so it must not add the header's
+              space-y gap above the avatar (#1007). */}
+          <DialogDescription className="sr-only">
+            選擇預設頭像或上傳照片
+          </DialogDescription>
 
-          <div className="grid gap-6 pt-1">
+          <div className="grid gap-6 pt-2">
             <div className="justify-self-center">
               <input
                 ref={fileInputRef}
@@ -216,7 +218,7 @@ export function MenteeAvatarDialog({
             <div
               role="group"
               aria-label="預設頭像"
-              className="mx-auto grid grid-cols-[repeat(3,56px)] justify-center gap-4 p-1"
+              className="-m-1 mx-auto grid grid-cols-[repeat(3,56px)] justify-center gap-4 p-1"
             >
               {PRESET_AVATAR_URLS.map((presetUrl, index) => {
                 const label = `預設頭像 ${index + 1}`;
@@ -252,7 +254,7 @@ export function MenteeAvatarDialog({
             </div>
           </div>
 
-          <DialogFooter className="gap-3 sm:justify-end">
+          <DialogFooter className="gap-3 pt-2 sm:justify-end">
             <Button
               type="button"
               variant="outline"

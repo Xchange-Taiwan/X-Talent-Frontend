@@ -5,6 +5,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { FOCUS_RING_NO_OFFSET_CLASSES } from '@/lib/ui/focusRing';
 import { cn } from '@/lib/utils';
 
+import { CHAPTER_NAV_STICKY_CLASSES } from './editorLayout';
+
 export interface ProfileEditChapterItem {
   id: string;
   label: string;
@@ -92,7 +94,8 @@ export function ProfileEditChapterNav({
       className={cn(
         // Mobile: horizontal strip pinned under the site header (+ banner).
         // Desktop: 152px column pinned 30px below the site header (#1007).
-        'border-background-border bg-background-white sticky top-[calc(var(--header-height,70px)_+_var(--banner-height,0px))] z-10 w-full border-b py-3 lg:top-[calc(var(--header-height,70px)_+_30px_+_var(--banner-height,0px))] lg:w-[152px] lg:shrink-0 lg:border-b-0 lg:bg-transparent lg:py-0',
+        CHAPTER_NAV_STICKY_CLASSES,
+        'border-background-border bg-background-white z-10 w-full border-b py-3 lg:w-[152px] lg:shrink-0 lg:border-b-0 lg:bg-transparent lg:py-0',
         className
       )}
     >

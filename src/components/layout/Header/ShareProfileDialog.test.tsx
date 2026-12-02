@@ -120,3 +120,22 @@ describe('ShareProfileDialog', () => {
     expect(screen.getByRole('button', { name: '複製' })).toBeInTheDocument();
   });
 });
+
+describe('ShareProfileDialog title / close sizes (#1007 cn() font sizes)', () => {
+  it('keeps the 18px title shipped on develop and the 28px close glyph', () => {
+    render(
+      <ShareProfileDialog
+        open
+        onOpenChange={vi.fn()}
+        name="陳導師"
+        profilePath="/profile/mentor-123"
+      />
+    );
+    const title = screen.getByRole('heading', { name: '分享個人頁面' });
+    expect(title).toHaveClass('text-lg', 'leading-none', 'text-text-primary');
+    expect(title).not.toHaveClass('text-36');
+    expect(
+      screen.getByRole('button', { name: 'Close share profile dialog' })
+    ).toHaveClass('text-28', 'text-text-primary', 'leading-none');
+  });
+});

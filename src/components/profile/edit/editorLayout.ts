@@ -4,13 +4,25 @@
  * `ProfileEditPage` story so the story cannot drift from the page.
  */
 
+/** id of the editor <form>; the header and save-bar submit buttons target it. */
+export const EDIT_PROFILE_FORM_ID = 'edit-profile-form';
+
 /**
- * Chapter targets clear the fixed site header plus the announcement banner:
- * on mobile also the sticky horizontal chapter strip (80px), on desktop a
- * 30px breathing gap.
+ * Chapter targets clear the fixed site header plus the announcement banner.
+ * Mobile adds 80px: the sticky horizontal chapter strip is 73px (12px +
+ * 48px item + 12px padding + 1px border) plus a few px of air. Desktop adds
+ * 30px, the same gap the sticky chapter column keeps under the header.
  */
 export const CHAPTER_SCROLL_MARGIN =
   'scroll-mt-[calc(var(--header-height,70px)_+_80px_+_var(--banner-height,0px))] lg:scroll-mt-[calc(var(--header-height,70px)_+_30px_+_var(--banner-height,0px))]';
+
+/**
+ * Sticky top of the chapter nav: right under the fixed site header on
+ * mobile (horizontal strip), 30px below it on desktop (152px column), plus the
+ * announcement banner when it shows.
+ */
+export const CHAPTER_NAV_STICKY_CLASSES =
+  'sticky top-[calc(var(--header-height,70px)_+_var(--banner-height,0px))] lg:top-[calc(var(--header-height,70px)_+_30px_+_var(--banner-height,0px))]';
 
 /** 1160px frame with 32px side padding (1096px content) on desktop. */
 export const PROFILE_EDIT_SHELL_CLASSES =
@@ -32,3 +44,53 @@ export const PROFILE_EDIT_NAME_INPUT_CLASSES =
 export const PROFILE_EDIT_FIELD_TITLE_CLASSES = 'font-semibold';
 export const PROFILE_EDIT_NAME_TITLE_CLASSES = 'font-medium';
 export const PROFILE_EDIT_COUNTER_CLASSES = 'text-text-secondary';
+
+/**
+ * Two-column row of the profile editor (Design Hub `mentee-edit`, #1007):
+ * 164px label column and 28px gap on desktop, stacked below `lg`.
+ */
+export const EDITOR_ROW_CLASSES =
+  'flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-7';
+export const EDITOR_LABEL_COLUMN_CLASSES = 'lg:w-[164px] lg:shrink-0';
+/** Editor row label: 14px / 600. */
+export const EDITOR_LABEL_TEXT_CLASSES =
+  'text-text-primary text-sm leading-[1.6] font-semibold';
+
+/**
+ * Field label inside an experience / education card and the personal-link
+ * list of the profile editor: 13px / 500, ~9px above the control (#1007).
+ */
+export const EDITOR_FIELD_LABEL_CLASSES =
+  'text-text-primary block text-13 leading-[1.6] font-medium';
+
+/**
+ * One field (label + control + message) inside an experience card. A flex
+ * gap instead of `space-y`: Radix Select appends a visually hidden native
+ * <select> as the last child, so `space-y` gave every select an extra 8px
+ * bottom margin and made the rows uneven (#1005). The descendant rules cover
+ * `SelectField`, whose own FormItem still uses `space-y`: no extra margin
+ * under the select, but its error message keeps the same 8px gap as the
+ * other fields. It targets only a select nested one level down (SelectField),
+ * so a field's own FormItem keeps the plain 8px flex gap.
+ */
+export const EXPERIENCE_CARD_ITEM_CLASSES =
+  'flex flex-col gap-2 space-y-0 [&_[role=combobox]]:mb-0 [&>*_[role=combobox]~p]:mt-2';
+
+/**
+ * Work / education entry card: white surface, hairline border, soft shadow
+ * (#1007).
+ */
+export const EXPERIENCE_CARD_CLASSES =
+  'border-background-border bg-background-white mb-4 rounded-xl border p-4 shadow-experience-card sm:p-5';
+
+/**
+ * Grid holding the fields of an experience / education card. One grid with a
+ * single row gap keeps the vertical rhythm even on mobile, where the old
+ * per-row margins stacked to 19–35px gaps (#1005).
+ */
+export const EXPERIENCE_CARD_FIELDS_CLASSES =
+  'grid grid-cols-1 gap-x-6 gap-y-6 md:grid-cols-2';
+
+/** Inputs and select triggers inside a card: 44px tall, 8px radius (#1007). */
+export const EXPERIENCE_CARD_CONTROL_CLASSES =
+  'min-h-[44px] rounded-lg focus-visible:ring-offset-0';

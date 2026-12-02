@@ -5,7 +5,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { resolveMeetingFeedbackFooterModel } from '@/schemas/meetingFeedbackSchema';
 
-import { MeetingFeedbackFooter } from './MeetingFeedbackSteps';
+import {
+  AttendanceStepContent,
+  FEEDBACK_STEP_TITLE_CLASSES,
+  MeetingFeedbackFooter,
+} from './MeetingFeedbackSteps';
 
 describe('MeetingFeedbackFooter with footerModel', () => {
   it('renders Step 1 next-step button and triggers onNextFromAttendance', () => {
@@ -92,5 +96,33 @@ describe('MeetingFeedbackFooter with footerModel', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: '取消' }));
     expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Meeting feedback step titles (#1007 cn() font sizes)', () => {
+  it('keep the 18px / line-height 1 DialogTitle look without a competing text-18', () => {
+    expect(FEEDBACK_STEP_TITLE_CLASSES).not.toMatch(/\btext-18\b/);
+
+    render(
+      <Dialog open>
+        <DialogContent>
+          <AttendanceStepContent
+            meetingHappened={null}
+            onSelectMeetingHappened={() => {}}
+          />
+        </DialogContent>
+      </Dialog>
+    );
+    const title = screen.getByRole('heading', {
+      name: '這場會談是否順利進行？',
+    });
+    // Base DialogTitle: text-lg (18px) + leading-none; colour from here.
+    expect(title).toHaveClass(
+      'text-lg',
+      'leading-none',
+      'font-semibold',
+      'text-text-primary'
+    );
+    expect(title).not.toHaveClass('text-18');
   });
 });
