@@ -2,10 +2,7 @@ import { Loader2, Search } from 'lucide-react';
 import React, { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
-import {
-  FOCUS_CONTAINER_RING_CLASSES,
-  FOCUS_RING_CLASSES,
-} from '@/lib/ui/focusRing';
+import { FOCUS_CONTAINER_RING_CLASSES } from '@/lib/ui/focusRing';
 import { cn } from '@/lib/utils';
 
 /**
@@ -118,10 +115,9 @@ const SearchBar: React.FC<SearchBarProps> = ({
         onClick={handleSearch}
         disabled={isLoading}
         aria-label="搜尋"
-        className={cn(
-          'bg-brand-500 ml-2 size-10 shrink-0 cursor-pointer rounded-full border-none p-0 leading-5 md:size-auto md:rounded-[24px] md:px-6 md:py-2.5',
-          FOCUS_RING_CLASSES
-        )}
+        // Colours and the single offset-free focus ring come from the shared
+        // primary Button (#1010); the round / pill shape is the search bar's.
+        className="ml-2 size-10 shrink-0 cursor-pointer rounded-full border-none p-0 leading-5 md:size-auto md:rounded-[24px] md:px-6 md:py-2.5"
       >
         {isLoading ? (
           <Loader2 className="size-4 animate-spin" aria-hidden="true" />

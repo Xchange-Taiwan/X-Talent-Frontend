@@ -39,6 +39,64 @@ describe('SelectTrigger invalid state (#1005)', () => {
     );
     const trigger = screen.getByRole('combobox');
     expect(trigger).not.toHaveAttribute('aria-invalid', 'true');
-    expect(trigger).toHaveClass('border-background-border');
+    expect(trigger).toHaveClass('border-text-tertiary');
+  });
+});
+
+describe('SelectTrigger shared form-control look (Bonny 12/02 Q10, #1010)', () => {
+  it('16px radius, #76808F border, #474D57 text, 48px mobile / 44px desktop, 5% tracking', () => {
+    render(
+      <Select>
+        <SelectTrigger>
+          <SelectValue placeholder="請選擇年資" />
+        </SelectTrigger>
+      </Select>
+    );
+    const trigger = screen.getByRole('combobox');
+    expect(trigger).toHaveClass(
+      'rounded-2xl',
+      'border-text-tertiary',
+      'text-text-secondary',
+      'bg-background-white',
+      'h-12',
+      'md:h-11',
+      'text-base',
+      'md:text-sm',
+      'tracking-[0.05em]'
+    );
+    expect(trigger).not.toHaveClass(
+      'rounded-md',
+      'h-10',
+      'border-background-border'
+    );
+  });
+
+  it('focus is one 2px brand-700 ring with no offset band', () => {
+    render(
+      <Select>
+        <SelectTrigger>
+          <SelectValue placeholder="請選擇" />
+        </SelectTrigger>
+      </Select>
+    );
+    const trigger = screen.getByRole('combobox');
+    expect(trigger).toHaveClass(
+      'focus-visible:ring-2',
+      'focus-visible:ring-brand-700',
+      'focus-visible:ring-offset-0'
+    );
+    expect(trigger).not.toHaveClass('focus-visible:ring-offset-2');
+  });
+
+  it('keeps a caller height override (e.g. the schedule time pickers)', () => {
+    render(
+      <Select>
+        <SelectTrigger className="h-12 w-24 text-base">
+          <SelectValue placeholder="09:00" />
+        </SelectTrigger>
+      </Select>
+    );
+    const trigger = screen.getByRole('combobox');
+    expect(trigger).toHaveClass('h-12', 'w-24', 'text-base');
   });
 });

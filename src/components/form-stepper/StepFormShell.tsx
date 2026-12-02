@@ -178,14 +178,10 @@ export function StepFormShell({
             type="button"
             variant="default"
             className={cn(
-              // Onboarding primary action (#1005, Jack 12/01): brand-700 fill,
-              // white 14px/400 text, brand-800 hover. Keyboard focus is one
-              // 2px ring-ring (brand-500) ring straight outside the button, with
-              // no white offset band (a double ring fails the visual gate);
-              // the lighter teal stands out against the dark fill. While
-              // saving it stays at full opacity so the white
-              // 「儲存中...」 label remains readable.
-              'bg-brand-700 text-text-white hover:bg-brand-800 h-11 flex-1 rounded-2xl px-6 text-sm font-normal whitespace-nowrap focus-visible:ring-offset-0 disabled:opacity-100 sm:min-w-[200px] sm:flex-none',
+              // Fill, text, hover, focus ring, 44px height, 16px radius and
+              // the busy (「儲存中...」) state come from the shared primary
+              // Button (#1005 → site-wide in #1010); only layout lives here.
+              'flex-1 px-6 whitespace-nowrap sm:min-w-[200px] sm:flex-none',
               // Alone in the row: full width on mobile, right-aligned from sm up.
               !showPrev && 'sm:ml-auto'
             )}

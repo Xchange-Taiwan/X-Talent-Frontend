@@ -110,7 +110,7 @@ export const AllShapes: Story = {
   render: (args: React.ComponentProps<typeof Button>) => (
     <div className="flex flex-wrap items-center gap-4">
       <Button {...args} shape="default">
-        預設直角
+        預設 16px 圓角
       </Button>
       <Button {...args} shape="pill">
         圓角藥丸 (Pill)
@@ -170,6 +170,60 @@ export const WithIcon: Story = {
         <Plus className="mr-2 size-4" />
         申請加入導師庫
       </Button>
+    </div>
+  ),
+};
+
+// 8. Primary button spec (Bonny 12/02 Q1, X-Tracker #1010)
+/**
+ * 全站主要按鈕：深青綠 `#1A7A7A`（brand-700）底、白字 14px Regular、16px 圓角。
+ * 一般款高 44px，大型款高 48px、字級 15px。
+ *
+ * 下方「滑入／按下／鍵盤焦點」是用同樣的 class 靜態呈現該狀態，方便一次比對：
+ * 滑入 brand-800、按下 brand-900；鍵盤焦點是一圈 2px 的 ring（brand-500）
+ * 直接貼在按鈕外，沒有白色 offset 雙圈。停用為淡青綠底白字（Design Hub
+ * `--ds-action-disabled-bg`）；送出中（`aria-busy`）維持深綠，讓「儲存中...」看得清楚。
+ * 在 Storybook 裡按 Tab 也可以看到真正的焦點框。
+ */
+export const PrimaryStates: Story = {
+  render: () => (
+    <div className="flex flex-col gap-6">
+      {(['default', 'lg'] as const).map((size) => (
+        <div key={size} className="flex flex-col gap-2">
+          <p className="text-text-secondary text-sm">
+            {size === 'default' ? '一般款 44px' : '大型款 48px'}
+          </p>
+          <div className="flex flex-wrap items-center gap-4">
+            <Button size={size}>一般</Button>
+            <Button size={size} className="bg-brand-800">
+              滑入
+            </Button>
+            <Button size={size} className="bg-brand-900">
+              按下
+            </Button>
+            <Button size={size} className="ring-ring ring-2 ring-offset-0">
+              鍵盤焦點
+            </Button>
+            <Button size={size} disabled>
+              停用
+            </Button>
+            <Button size={size} disabled aria-busy>
+              <Loader2 className="mr-2 size-4 animate-spin" />
+              儲存中...
+            </Button>
+          </div>
+        </div>
+      ))}
+    </div>
+  ),
+};
+
+// 9. Primary button on a grey surface (focus ring must stay single)
+export const PrimaryFocusOnGreySurface: Story = {
+  render: () => (
+    <div className="bg-background-bottom flex flex-wrap items-center gap-4 rounded-2xl p-6">
+      <Button className="ring-ring ring-2 ring-offset-0">鍵盤焦點</Button>
+      <Button variant="outline">外框按鈕（不變）</Button>
     </div>
   ),
 };

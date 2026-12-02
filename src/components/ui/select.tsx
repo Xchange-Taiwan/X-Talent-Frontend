@@ -4,8 +4,12 @@ import * as SelectPrimitive from '@radix-ui/react-select';
 import { Check, ChevronDown, ChevronUp } from 'lucide-react';
 import * as React from 'react';
 
-import { FOCUS_RING_CLASSES } from '@/lib/ui/focusRing';
-import { INVALID_BORDER_CLASSES } from '@/lib/ui/invalidStyles';
+import {
+  FORM_CONTROL_FOCUS_CLASSES,
+  FORM_CONTROL_HEIGHT_CLASSES,
+  FORM_CONTROL_SURFACE_CLASSES,
+  FORM_TEXT_TRACKING_CLASSES,
+} from '@/lib/ui/formControl';
 import { cn } from '@/lib/utils';
 
 /**
@@ -25,6 +29,10 @@ const SelectValue = SelectPrimitive.Value;
 
 /**
  * SelectTrigger 下拉選單觸發按鈕：使用者點擊時會展開下拉選單內容。通常內含 SelectValue。
+ *
+ * 與 Input 共用表單欄位規格（Bonny 12/02 Q10，#1010）：16px 圓角、#76808F 框線、#474D57 字色、
+ * 手機 48px / 16px 字、桌機 44px / 14px 字、單圈 2px 深青綠焦點框、驗證失敗紅框（hover 仍紅）。
+ * 選項文字是中文介面文字，字距 5%。
  */
 const SelectTrigger = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Trigger>,
@@ -33,9 +41,11 @@ const SelectTrigger = React.forwardRef<
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      'border-background-border bg-background-white ring-offset-background-white placeholder:text-text-tertiary flex h-10 w-full items-center justify-between rounded-md border px-3 py-2 text-base disabled:cursor-not-allowed disabled:opacity-50 md:text-sm [&>span]:line-clamp-1',
-      FOCUS_RING_CLASSES,
-      INVALID_BORDER_CLASSES,
+      'bg-background-white ring-offset-background-white flex w-full items-center justify-between px-3 py-2 [&>span]:line-clamp-1',
+      FORM_CONTROL_SURFACE_CLASSES,
+      FORM_CONTROL_HEIGHT_CLASSES,
+      FORM_CONTROL_FOCUS_CLASSES,
+      FORM_TEXT_TRACKING_CLASSES.wide,
       className
     )}
     {...props}

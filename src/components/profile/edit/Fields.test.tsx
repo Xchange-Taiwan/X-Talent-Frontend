@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Form } from '@/components/ui/form';
 
-import { ComboboxField, SelectField } from './Fields';
+import { ComboboxField, SelectField, TextField } from './Fields';
 
 interface FormValues {
   location: string;
@@ -249,5 +249,61 @@ describe('invalid select / combobox triggers (#1005)', () => {
     );
     expect(screen.getByText('地區為必填')).toBeInTheDocument();
     expect(screen.getByText('年資為必填')).toBeInTheDocument();
+  });
+
+  it('gives the combobox and select triggers the shared Q10 field look (#1010)', () => {
+    render(<InvalidHarness invalid={false} />);
+    for (const trigger of screen.getAllByRole('combobox')) {
+      expect(trigger).toHaveClass(
+        'rounded-2xl',
+        'border-text-tertiary',
+        'text-text-secondary',
+        'h-12',
+        'md:h-11',
+        'text-base',
+        'md:text-sm',
+        'tracking-[0.05em]',
+        'focus-visible:ring-2',
+        'focus-visible:ring-brand-700',
+        'focus-visible:ring-offset-0'
+      );
+      expect(trigger).not.toHaveClass(
+        'rounded-lg',
+        'border-background-border',
+        'focus-visible:ring-offset-2'
+      );
+    }
+  });
+});
+
+describe('TextField letter-spacing (#1010)', () => {
+  function TextHarness({ autoComplete }: { autoComplete?: string }) {
+    const form = useForm<{ name: string }>({ defaultValues: { name: '' } });
+    return (
+      <Form {...form}>
+        <form>
+          <TextField
+            control={form.control}
+            name="name"
+            autoComplete={autoComplete}
+            placeholder="請輸入"
+          />
+        </form>
+      </Form>
+    );
+  }
+
+  it('keeps normal tracking on the name field (autoComplete="name")', () => {
+    render(<TextHarness autoComplete="name" />);
+    const input = screen.getByPlaceholderText('請輸入');
+    expect(input).toHaveClass('tracking-normal', 'rounded-2xl');
+    expect(input).not.toHaveClass('rounded-lg');
+  });
+
+  it('uses 5% tracking on Chinese text fields', () => {
+    render(<TextHarness />);
+    expect(screen.getByPlaceholderText('請輸入')).toHaveClass(
+      'tracking-[0.05em]'
+    );
   });
 });

@@ -299,8 +299,12 @@ describe('StepFormShell', () => {
     expect(saving).toHaveClass(
       'bg-brand-700',
       'text-text-white',
-      'disabled:opacity-100'
+      'disabled:opacity-100',
+      // Shared primary busy state (#1010): disabled + aria-busy keeps the
+      // dark fill instead of the pale disabled teal.
+      'aria-busy:disabled:bg-brand-700'
     );
+    expect(saving).toHaveAttribute('aria-busy', 'true');
   });
 
   describe('scrolling on step change (#1003)', () => {

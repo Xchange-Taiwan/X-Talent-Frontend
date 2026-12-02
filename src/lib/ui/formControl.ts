@@ -1,0 +1,111 @@
+import { INVALID_BORDER_CLASSES } from '@/lib/ui/invalidStyles';
+
+/**
+ * Shared look of the site's form controls (Bonny 12/02 Q10, X-Tracker #1010):
+ * `Input`, `Textarea`, `SelectTrigger` and the combobox trigger buttons in
+ * `profile/edit/Fields.tsx` all compose these constants so a field looks the
+ * same whatever element renders it.
+ *
+ * - 16px radius (`rounded-2xl`), 1px `#76808F` border (`text-tertiary`
+ *   token), `#474D57` text (`text-secondary` token).
+ * - Keyboard focus: one 2px dark-teal ring (`brand-700`, `#1A7A7A`) sitting
+ *   right on the border - no white offset band, so it never reads as a
+ *   double ring or gets clipped by an `overflow-hidden` parent.
+ * - Validation error: red border while `aria-invalid="true"`, hover included
+ *   (#1005, see `INVALID_BORDER_CLASSES`).
+ * - Mobile: 16px text (also stops iOS zooming into the field); from `md` up
+ *   the design's 14px.
+ *
+ * Ref: https://github.com/Xchange-Taiwan/X-Talent-Tracker/issues/1010
+ */
+export const FORM_CONTROL_SURFACE_CLASSES = [
+  'rounded-2xl border border-text-tertiary text-text-secondary text-base md:text-sm placeholder:text-text-tertiary',
+  'disabled:cursor-not-allowed disabled:opacity-50',
+  INVALID_BORDER_CLASSES,
+].join(' ');
+
+/** Single-line controls: 48px tall on mobile, 44px from `md` up. */
+export const FORM_CONTROL_HEIGHT_CLASSES = 'h-12 md:h-11';
+
+/**
+ * Focus ring for form controls: 2px `brand-700`, offset 0. Callers that add
+ * `focus-visible:ring-offset-0` themselves keep working (it is the same value).
+ */
+export const FORM_CONTROL_FOCUS_CLASSES =
+  'focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:ring-offset-0 focus-visible:outline-none';
+
+/**
+ * Letter-spacing rule (Bonny 12/02 Q10): Chinese UI text gets 5% tracking
+ * (`0.05em`, i.e. 0.7px at 14px / 0.8px at 16px); English-only values such as
+ * names, e-mail addresses and URLs keep the normal spacing so they read like
+ * the text people typed.
+ *
+ * - `wide`: the default for Chinese-language fields.
+ * - `normal`: names, e-mail, URL, phone, password, numbers.
+ */
+export type FormTextTracking = 'wide' | 'normal';
+
+export const FORM_TEXT_TRACKING_CLASSES: Record<FormTextTracking, string> = {
+  wide: 'tracking-[0.05em]',
+  normal: 'tracking-normal',
+};
+
+const NORMAL_TRACKING_TYPES = new Set([
+  'email',
+  'url',
+  'tel',
+  'password',
+  'number',
+]);
+
+const NORMAL_TRACKING_INPUT_MODES = new Set([
+  'email',
+  'url',
+  'tel',
+  'numeric',
+  'decimal',
+]);
+
+/**
+ * `autocomplete` tokens that mark a name / e-mail / URL / phone / credential
+ * value (https://html.spec.whatwg.org/#autofill-field). The sign-up name and
+ * profile name fields already declare `autoComplete="name"`, and the LinkedIn
+ * field `autoComplete="url"`, so they get normal spacing without extra props.
+ */
+const NORMAL_TRACKING_AUTOCOMPLETE =
+  /(^|\s)(name|given-name|additional-name|family-name|nickname|username|email|url|photo|tel|tel-[a-z-]+|current-password|new-password|one-time-code)(\s|$)/;
+
+export interface FormTextTrackingInput {
+  /** Explicit choice from the caller; wins over the inferred value. */
+  tracking?: FormTextTracking;
+  type?: string;
+  inputMode?: string;
+  autoComplete?: string;
+}
+
+/**
+ * Decides the letter-spacing of a text control from what it holds: an
+ * explicit `tracking` prop wins; otherwise e-mail / URL / phone / password /
+ * number inputs (by `type`, `inputMode` or `autoComplete`) and name fields
+ * (`autoComplete="name"` etc.) keep normal spacing, everything else is
+ * Chinese UI text with 5% tracking.
+ */
+export function resolveFormTextTracking({
+  tracking,
+  type,
+  inputMode,
+  autoComplete,
+}: FormTextTrackingInput): FormTextTracking {
+  if (tracking) return tracking;
+  if (type && NORMAL_TRACKING_TYPES.has(type.toLowerCase())) return 'normal';
+  if (inputMode && NORMAL_TRACKING_INPUT_MODES.has(inputMode.toLowerCase())) {
+    return 'normal';
+  }
+  if (
+    autoComplete &&
+    NORMAL_TRACKING_AUTOCOMPLETE.test(autoComplete.toLowerCase())
+  ) {
+    return 'normal';
+  }
+  return 'wide';
+}

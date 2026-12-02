@@ -19,9 +19,10 @@
  * Tier 1 - Primary CTA.
  * Solid, high-emphasis actions with a filled brand background (e.g. the
  * default Button variant, primary form submits). Darkens the fill by one
- * token step for a strong, unambiguous hover signal.
+ * token step for a strong, unambiguous hover signal: the brand-700 primary
+ * fill (Bonny 12/02 Q1, #1010) goes to brand-800.
  */
-export const HOVER_PRIMARY_CTA_CLASSES = 'hover:bg-brand-600';
+export const HOVER_PRIMARY_CTA_CLASSES = 'hover:bg-brand-800';
 
 /**
  * Tier 1 - Primary CTA, destructive counterpart.

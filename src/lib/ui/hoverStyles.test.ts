@@ -12,7 +12,7 @@ import {
 } from './hoverStyles';
 
 test('hover style constants export correct Tailwind classes', () => {
-  expect(HOVER_PRIMARY_CTA_CLASSES).toBe('hover:bg-brand-600');
+  expect(HOVER_PRIMARY_CTA_CLASSES).toBe('hover:bg-brand-800');
   expect(HOVER_DESTRUCTIVE_CTA_CLASSES).toBe('hover:bg-status-error-active');
 
   expect(HOVER_SECONDARY_OUTLINE_CLASSES).toContain(

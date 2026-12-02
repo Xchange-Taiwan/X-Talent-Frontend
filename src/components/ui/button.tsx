@@ -1,6 +1,7 @@
 import { Slot } from '@radix-ui/react-slot';
 import { cva, type VariantProps } from 'class-variance-authority';
 import * as React from 'react';
+import { extendTailwindMerge } from 'tailwind-merge';
 
 import { FOCUS_RING_CLASSES } from '@/lib/ui/focusRing';
 import {
@@ -11,15 +12,44 @@ import {
 } from '@/lib/ui/hoverStyles';
 import { cn } from '@/lib/utils';
 
+/**
+ * Disabled fill of the primary button: the Design Hub's
+ * `--ds-action-disabled-bg`, i.e. 32% brand-500 mixed into background-bottom
+ * (renders #B5E8E8), built from the existing colour tokens so it follows
+ * them if they change.
+ */
+export const PRIMARY_DISABLED_BG_CLASS =
+  'disabled:bg-[color-mix(in_srgb,hsl(var(--color-brand-500))_32%,hsl(var(--color-background-bottom)))]';
+
+/**
+ * Primary (`default`) button, Bonny 12/02 Q1 (X-Tracker #1010):
+ * - dark teal `#1A7A7A` (brand-700) fill, white 14px Regular text;
+ * - hover brand-800, pressed brand-900 (Design Hub `--ds-brand-hover` /
+ *   `--ds-brand-active`);
+ * - keyboard focus: ONE 2px `ring` (brand-500) ring straight outside the
+ *   button, no white offset band, so it never reads as a double ring and the
+ *   lighter teal stands out against both the dark fill and white pages;
+ * - disabled: pale teal fill with white text at full opacity (Design Hub),
+ *   except while busy (`aria-busy`), where the dark fill stays so a
+ *   「儲存中...」 label remains readable.
+ * The 16px radius and the 44px / 48px heights come from `shape` / `size`.
+ */
+const PRIMARY_BUTTON_CLASSES = cn(
+  'bg-brand-700 text-text-white font-normal',
+  HOVER_PRIMARY_CTA_CLASSES,
+  'active:bg-brand-900',
+  'focus-visible:ring-offset-0',
+  'disabled:opacity-100',
+  PRIMARY_DISABLED_BG_CLASS,
+  'aria-busy:disabled:bg-brand-700'
+);
+
 const buttonVariants = cva(
   `inline-flex items-center justify-center text-sm font-medium ring-offset-background-white transition-colors ${FOCUS_RING_CLASSES} disabled:pointer-events-none disabled:opacity-50`,
   {
     variants: {
       variant: {
-        default: cn(
-          'bg-brand-500 text-text-primary',
-          HOVER_PRIMARY_CTA_CLASSES
-        ),
+        default: PRIMARY_BUTTON_CLASSES,
         destructive: cn(
           'bg-status-error-default text-text-white',
           HOVER_DESTRUCTIVE_CTA_CLASSES
@@ -33,14 +63,17 @@ const buttonVariants = cva(
         ghost: HOVER_GHOST_CLASSES,
         link: 'text-brand-500 underline-offset-4 hover:underline',
       },
+      // Design Hub: general 44px / large 48px (15px / 22px text), 20px side
+      // padding. sm and icon have no design value yet and stay as they were.
       size: {
-        default: 'h-10 px-4 py-2',
+        default: 'h-11 px-5 py-2',
         sm: 'h-9 px-3',
-        lg: 'h-11 px-8',
+        lg: 'h-12 px-8 text-15',
         icon: 'size-10',
       },
+      // 16px radius for every button (Design Hub `.btn` radius), pill stays.
       shape: {
-        default: 'rounded-md',
+        default: 'rounded-2xl',
         pill: 'rounded-full',
       },
     },
@@ -51,6 +84,15 @@ const buttonVariants = cva(
     },
   }
 );
+
+/**
+ * tailwind-merge does not know the theme's custom `text-15` font size and
+ * would read it as a text colour, dropping the primary's `text-text-white`
+ * (and keeping `text-sm`). Register it as a font size for Button merges.
+ */
+const mergeButtonClasses = extendTailwindMerge({
+  extend: { classGroups: { 'font-size': [{ text: ['15'] }] } },
+});
 
 /**
  * Properties for the Button component. Inherits all standard HTML button attributes
@@ -103,7 +145,9 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const Comp = asChild ? Slot : 'button';
     return (
       <Comp
-        className={cn(buttonVariants({ variant, size, shape, className }))}
+        className={mergeButtonClasses(
+          buttonVariants({ variant, size, shape, className })
+        )}
         ref={ref}
         {...props}
       />

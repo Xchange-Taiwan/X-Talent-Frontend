@@ -24,6 +24,8 @@ const theme = {
       11: ['11px', { lineHeight: '1' }],
       13: ['13px', { lineHeight: '1' }],
       14: ['14px', { lineHeight: '1.4' }],
+      // Large primary button label (Design Hub --ds-action-font-size-lg, #1010)
+      15: ['15px', { lineHeight: '22px' }],
       18: ['18px', { lineHeight: '1.4' }],
       28: ['28px', { lineHeight: '1' }],
       32: ['32px', { lineHeight: '1.25' }],

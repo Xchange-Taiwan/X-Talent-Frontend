@@ -1,15 +1,136 @@
 import { render, screen } from '@testing-library/react';
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 
-import { Button } from './button';
+import { Button, PRIMARY_DISABLED_BG_CLASS } from './button';
 
-test('default variant keeps its brand fill and darkens on hover', () => {
-  render(<Button variant="default">Default</Button>);
-  const button = screen.getByRole('button', { name: 'Default' });
+describe('default (primary) variant - Bonny 12/02 Q1 (#1010)', () => {
+  test('dark teal #1A7A7A fill, white 14px Regular text, 16px radius', () => {
+    render(<Button>主要按鈕</Button>);
+    const button = screen.getByRole('button', { name: '主要按鈕' });
 
-  expect(button).toHaveClass('bg-brand-500');
-  expect(button).toHaveClass('text-text-primary');
-  expect(button).toHaveClass('hover:bg-brand-600');
+    expect(button).toHaveClass(
+      'bg-brand-700',
+      'text-text-white',
+      'text-sm',
+      'font-normal',
+      'rounded-2xl'
+    );
+    expect(button).not.toHaveClass(
+      'bg-brand-500',
+      'text-text-primary',
+      'font-medium',
+      'rounded-md'
+    );
+  });
+
+  test('hover darkens to brand-800, press to brand-900', () => {
+    render(<Button>主要按鈕</Button>);
+    const button = screen.getByRole('button', { name: '主要按鈕' });
+
+    expect(button).toHaveClass('hover:bg-brand-800', 'active:bg-brand-900');
+    expect(button).not.toHaveClass('hover:bg-brand-600');
+  });
+
+  test('keyboard focus is one 2px ring-ring ring with no white offset band', () => {
+    render(<Button>主要按鈕</Button>);
+    const button = screen.getByRole('button', { name: '主要按鈕' });
+
+    expect(button).toHaveClass(
+      'focus-visible:ring-2',
+      'focus-visible:ring-ring',
+      'focus-visible:ring-offset-0'
+    );
+    expect(button).not.toHaveClass('focus-visible:ring-offset-2');
+  });
+
+  test('disabled uses the pale teal fill with white text at full opacity', () => {
+    render(<Button disabled>主要按鈕</Button>);
+    const button = screen.getByRole('button', { name: '主要按鈕' });
+
+    expect(button).toHaveClass(
+      'disabled:opacity-100',
+      PRIMARY_DISABLED_BG_CLASS
+    );
+    expect(button).not.toHaveClass('disabled:opacity-50');
+  });
+
+  test('a busy (aria-busy) disabled primary keeps the dark fill so 儲存中 stays readable', () => {
+    render(
+      <Button disabled aria-busy>
+        儲存中...
+      </Button>
+    );
+    expect(screen.getByRole('button', { name: '儲存中...' })).toHaveClass(
+      'aria-busy:disabled:bg-brand-700'
+    );
+  });
+
+  test('pill shape still wins over the 16px radius', () => {
+    render(<Button shape="pill">藥丸</Button>);
+    const button = screen.getByRole('button', { name: '藥丸' });
+
+    expect(button).toHaveClass('rounded-full');
+    expect(button).not.toHaveClass('rounded-2xl');
+  });
+});
+
+describe('sizes (#1010)', () => {
+  test('default size is 44px tall with 20px side padding', () => {
+    render(<Button>一般</Button>);
+    const button = screen.getByRole('button', { name: '一般' });
+
+    expect(button).toHaveClass('h-11', 'px-5');
+    expect(button).not.toHaveClass('h-10');
+  });
+
+  test('lg size is 48px tall with 15px / 22px text', () => {
+    render(<Button size="lg">大型</Button>);
+    const button = screen.getByRole('button', { name: '大型' });
+
+    expect(button).toHaveClass('h-12', 'text-15');
+    // text-15 is a font size, not a colour: the primary keeps its white text.
+    expect(button).toHaveClass('text-text-white');
+    expect(button).not.toHaveClass('h-11', 'text-sm');
+  });
+
+  test('sm and icon sizes are unchanged', () => {
+    render(
+      <>
+        <Button size="sm">小</Button>
+        <Button size="icon" aria-label="圖示" />
+      </>
+    );
+    expect(screen.getByRole('button', { name: '小' })).toHaveClass(
+      'h-9',
+      'px-3'
+    );
+    expect(screen.getByRole('button', { name: '圖示' })).toHaveClass('size-10');
+  });
+});
+
+describe('other variants keep their own colours (#1010)', () => {
+  test('non-primary variants keep the regular weight and offset focus ring', () => {
+    render(<Button variant="outline">外框</Button>);
+    const button = screen.getByRole('button', { name: '外框' });
+
+    expect(button).toHaveClass('font-medium', 'focus-visible:ring-offset-2');
+    expect(button).not.toHaveClass('bg-brand-700', 'text-text-white');
+  });
+
+  test('all variants share the 16px default radius', () => {
+    render(
+      <>
+        <Button variant="outline">外框</Button>
+        <Button variant="destructive">刪除</Button>
+      </>
+    );
+    expect(screen.getByRole('button', { name: '外框' })).toHaveClass(
+      'rounded-2xl'
+    );
+    expect(screen.getByRole('button', { name: '刪除' })).toHaveClass(
+      'rounded-2xl'
+    );
+  });
 });
 
 test('destructive variant keeps its error fill and darkens on hover', () => {
