@@ -105,7 +105,7 @@ async function walkStepsAndBack(page: Page, evidencePrefix: string) {
   await clickWizardNext(page);
   await expectCardTopBelowHeader(page, '交流偏好');
 
-  // 上一步 from the bottom of step 4 → 3 → 2
+  // 上一步 from the bottom of step 4 → 3 → 2 → 1
   await scrollToBottom(page);
   await clickWizardPrev(page);
   await expectCardTopBelowHeader(page, '探索職位');
@@ -114,6 +114,10 @@ async function walkStepsAndBack(page: Page, evidencePrefix: string) {
   await scrollToBottom(page);
   await clickWizardPrev(page);
   await expectCardTopBelowHeader(page, '職涯背景');
+
+  await scrollToBottom(page);
+  await clickWizardPrev(page);
+  await expectCardTopBelowHeader(page, '個人資料');
 }
 
 test.describe('onboarding stepper scroll (#1003)', () => {

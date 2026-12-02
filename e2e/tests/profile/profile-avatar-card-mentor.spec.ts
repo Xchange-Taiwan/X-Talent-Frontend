@@ -1298,7 +1298,22 @@ test.describe('Mentor onboarding wizard scroll (#1003)', () => {
       await clickWizardNext(page);
       await expectCardTopBelowHeader(page, '教育經歷');
 
-      // 上一步 from the bottom: 5 → 4 → 3
+      // Step 5 → 6 (last step: the primary action becomes 完成建立)
+      await scrollToBottom(page);
+      await clickWizardNext(page);
+      await expectCardTopBelowHeader(page, '個人連結');
+      await expect(
+        page.getByRole('button', { name: '完成建立', exact: true })
+      ).toBeVisible();
+      await captureEvidence(
+        page,
+        `mentor-wizard-scroll-links-${viewport.width}`
+      );
+
+      // 上一步 from the bottom: 6 → 5 → 4 → 3
+      await scrollToBottom(page);
+      await clickWizardPrev(page);
+      await expectCardTopBelowHeader(page, '教育經歷');
       await scrollToBottom(page);
       await clickWizardPrev(page);
       await expectCardTopBelowHeader(page, '工作經驗');
