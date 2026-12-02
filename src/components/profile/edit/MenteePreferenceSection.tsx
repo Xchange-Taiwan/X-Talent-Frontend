@@ -8,7 +8,6 @@ import {
   useWatch,
 } from 'react-hook-form';
 
-import { useSectionLayout } from '@/components/form-layout/sectionLayout';
 import type { Category } from '@/components/ui/category-multi-select';
 import { CompactCategoryPicker } from '@/components/ui/compact-category-picker';
 import {
@@ -17,7 +16,7 @@ import {
   type ProfileFormValues,
 } from '@/schemas/profileSchema';
 
-import { RequiredIndicator } from './RequiredIndicator';
+import { useProfileSectionLayout } from './profileSectionLayout';
 import { Section } from './Section';
 
 export interface MenteePreferenceSectionProps {
@@ -25,13 +24,30 @@ export interface MenteePreferenceSectionProps {
   wantPositionCategories: Category[];
   wantSkillCategories: Category[];
   wantTopicCategories: Category[];
+  /** Positions are required: red * on 有興趣多了解的職位. */
   required?: boolean;
+  /**
+   * Skills and topics are required (red * on both). Defaults to `required`;
+   * the profile editor passes `false`, since only the onboarding schema
+   * requires them and only required fields get a * (#1009 Q12).
+   */
+  requirePreferences?: boolean;
   /**
    * Render only part of the section, so a multi-step form can put the
    * position picker and the skill/topic pickers on separate pages (#993).
    * Defaults to the full section.
    */
   part?: 'all' | 'positions' | 'preferences';
+}
+
+/** Error line under a picker (`role="alert"`), or nothing. */
+function FieldError({ message }: { message: string | null }) {
+  if (!message) return null;
+  return (
+    <p role="alert" className="text-status-error-default text-sm font-medium">
+      {message}
+    </p>
+  );
 }
 
 type WantField = Extract<
@@ -51,21 +67,12 @@ function MenteePreferenceSectionInner({
   wantSkillCategories,
   wantTopicCategories,
   required = false,
+  requirePreferences = required,
   part = 'all',
 }: MenteePreferenceSectionProps) {
-  const { stacked } = useSectionLayout();
+  const { pickerVariant, preferenceListClass } = useProfileSectionLayout();
   const showPositions = part !== 'preferences';
   const showPreferences = part !== 'positions';
-  const rowClass = stacked
-    ? 'flex flex-col gap-3 sm:gap-4'
-    : 'flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-8';
-  const labelColumnClass = stacked ? undefined : 'lg:w-48 lg:shrink-0';
-  const requiredMark = (
-    <RequiredIndicator
-      show={required}
-      position={stacked ? 'suffix' : 'prefix'}
-    />
-  );
 
   const [positions = [], skills = [], topics = []] = useWatch({
     control: form.control,
@@ -99,7 +106,6 @@ function MenteePreferenceSectionInner({
           variant="option-a"
           title="有興趣多了解的職位"
           required={required}
-          requiredPosition={stacked ? 'suffix' : 'prefix'}
         >
           <div className="space-y-2">
             <CompactCategoryPicker
@@ -114,31 +120,27 @@ function MenteePreferenceSectionInner({
               maxSelected={MENTEE_MAX_WANT_POSITIONS}
               addLabel="新增職位"
               searchPlaceholder="搜尋職位"
+              variant={pickerVariant}
               countText={`已選 ${positions.length} / ${MENTEE_MAX_WANT_POSITIONS}`}
             />
-            {positionError && (
-              <p
-                role="alert"
-                className="text-status-error-default text-sm font-medium"
-              >
-                {positionError}
-              </p>
-            )}
+            <FieldError message={positionError} />
           </div>
         </Section>
       )}
 
       {showPreferences && (
-        <div data-testid="mentee-preference-panel" className="space-y-6">
-          <div id="want_skill" className={rowClass}>
-            <div className={labelColumnClass}>
-              <p className="text-text-primary text-sm font-bold">
-                {!stacked && requiredMark}
-                想加強的技能
-                {stacked && requiredMark}
-              </p>
-            </div>
-            <div className="min-w-0 flex-1 space-y-2">
+        <div
+          data-testid="mentee-preference-panel"
+          className={preferenceListClass}
+        >
+          <Section
+            id="want_skill"
+            variant="option-a"
+            noBorderTop
+            title="想加強的技能"
+            required={requirePreferences}
+          >
+            <div className="space-y-2">
               <CompactCategoryPicker
                 categories={wantSkillCategories}
                 value={skills}
@@ -148,28 +150,21 @@ function MenteePreferenceSectionInner({
                 maxSelected={MENTEE_MAX_WANT_TAGS}
                 addLabel="新增技能"
                 searchPlaceholder="搜尋技能"
+                variant={pickerVariant}
                 countText={`已選 ${skills.length} / ${MENTEE_MAX_WANT_TAGS}`}
               />
-              {skillError && (
-                <p
-                  role="alert"
-                  className="text-status-error-default text-sm font-medium"
-                >
-                  {skillError}
-                </p>
-              )}
+              <FieldError message={skillError} />
             </div>
-          </div>
+          </Section>
 
-          <div id="want_topic" className={rowClass}>
-            <div className={labelColumnClass}>
-              <p className="text-text-primary text-sm font-bold">
-                {!stacked && requiredMark}
-                想了解的主題
-                {stacked && requiredMark}
-              </p>
-            </div>
-            <div className="min-w-0 flex-1 space-y-2">
+          <Section
+            id="want_topic"
+            variant="option-a"
+            noBorderTop
+            title="想了解的主題"
+            required={requirePreferences}
+          >
+            <div className="space-y-2">
               <CompactCategoryPicker
                 categories={wantTopicCategories}
                 value={topics}
@@ -179,18 +174,12 @@ function MenteePreferenceSectionInner({
                 maxSelected={MENTEE_MAX_WANT_TAGS}
                 addLabel="新增主題"
                 searchPlaceholder="搜尋主題"
+                variant={pickerVariant}
                 countText={`已選 ${topics.length} / ${MENTEE_MAX_WANT_TAGS}`}
               />
-              {topicError && (
-                <p
-                  role="alert"
-                  className="text-status-error-default text-sm font-medium"
-                >
-                  {topicError}
-                </p>
-              )}
+              <FieldError message={topicError} />
             </div>
-          </div>
+          </Section>
         </div>
       )}
     </div>

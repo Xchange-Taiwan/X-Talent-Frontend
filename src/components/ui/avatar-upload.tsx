@@ -26,6 +26,8 @@ interface AvatarUploadProps<T extends FieldValues> {
   avatarUrl?: string;
   onFileChange?: (file: File) => void;
   compact?: boolean;
+  /** Render the field error under the avatar (default `true`). */
+  showError?: boolean;
 }
 
 const AvatarUpload = <T extends FieldValues>({
@@ -34,6 +36,7 @@ const AvatarUpload = <T extends FieldValues>({
   avatarUrl,
   onFileChange,
   compact = false,
+  showError = true,
 }: AvatarUploadProps<T>) => {
   const { field, fieldState } = useController({ control, name });
   const errorMessage = fieldState.error?.message;
@@ -72,8 +75,10 @@ const AvatarUpload = <T extends FieldValues>({
   return (
     <div
       className={
+        // Compact: the column is exactly the avatar size, so a field error
+        // below it can't widen the column and push the title aside (#1005).
         compact
-          ? 'relative inline-flex flex-col items-center'
+          ? 'relative flex w-16 flex-col items-start sm:w-[88px]'
           : 'mb-10 flex flex-col items-center lg:items-start'
       }
     >
@@ -142,8 +147,14 @@ const AvatarUpload = <T extends FieldValues>({
           </span>
         )}
       </div>
-      {errorMessage && (
-        <p className="text-status-error-default mt-2 text-center text-sm font-medium lg:text-left">
+      {showError && errorMessage && (
+        <p
+          className={
+            compact
+              ? 'text-status-error-default mt-2 w-max max-w-[260px] text-left text-sm font-medium'
+              : 'text-status-error-default mt-2 text-center text-sm font-medium lg:text-left'
+          }
+        >
           {errorMessage}
         </p>
       )}

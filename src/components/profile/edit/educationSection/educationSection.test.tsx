@@ -179,6 +179,31 @@ function EducationSectionHarness({
 }
 
 describe('EducationSection (#959)', () => {
+  it('keeps focus on the list after removing an entry (#1007 QA)', async () => {
+    render(<EducationSectionHarness isMentor={false} />);
+    const add = screen.getByRole('button', { name: '新增教育經歷' });
+    fireEvent.click(add);
+    fireEvent.click(add);
+    fireEvent.click(add);
+
+    // Third of three: the previous (2nd) card's 調整順序 button.
+    fireEvent.click(screen.getAllByRole('button', { name: '移除' })[2]);
+    fireEvent.click(screen.getByRole('button', { name: '確認' }));
+    await waitFor(() => {
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: '調整第 2 筆教育經歷順序' })
+      );
+    });
+
+    // First card: no previous card, so 新增教育經歷.
+    fireEvent.click(screen.getAllByRole('button', { name: '移除' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: '確認' }));
+    await waitFor(() => {
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: '新增教育經歷' })
+      );
+    });
+  });
   it('shows empty guidance for Mentor, adds education entries, reorders via 調整順序, and allows Mentee to delete their last optional entry', async () => {
     const { unmount } = render(<EducationSectionHarness isMentor />);
     expect(screen.getByText('請新增至少一項教育經歷')).toBeInTheDocument();
@@ -229,11 +254,76 @@ describe('EducationSection (#959)', () => {
         isMentor={false}
       />
     );
-    expect(screen.getByText('選填')).toBeInTheDocument();
+    // The editor marks only required fields; no 選填 badge (#1009 Q12).
+    expect(screen.queryByText('選填')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '移除' }));
     fireEvent.click(screen.getByRole('button', { name: '確認' }));
     await waitFor(() => {
       expect(screen.queryByLabelText('主修')).not.toBeInTheDocument();
     });
+  });
+
+  it.each([true, false])(
+    'adds a second entry even while the first one is still empty (#1005, isMentor=%s)',
+    async (isMentor) => {
+      render(<EducationSectionHarness isMentor={isMentor} />);
+      const addButton = screen.getByRole('button', { name: '新增教育經歷' });
+
+      fireEvent.click(addButton);
+      await waitFor(() => {
+        expect(screen.getAllByLabelText('主修')).toHaveLength(1);
+      });
+      fireEvent.click(addButton);
+      await waitFor(() => {
+        expect(screen.getAllByLabelText('主修')).toHaveLength(2);
+      });
+      expect(screen.getByText('第 2 筆／共 2 筆')).toBeInTheDocument();
+    }
+  );
+
+  it('lays the card out with the Design Hub editor metrics and an even field rhythm (#1007, #1005)', () => {
+    render(
+      <EducationSectionHarness
+        isMentor={false}
+        initialItems={[
+          {
+            id: 1,
+            school: '國立臺灣大學',
+            subject: '資訊工程學系',
+            education_period_start: '2016',
+            education_period_end: '2020',
+          },
+        ]}
+      />
+    );
+
+    expect(screen.getByTestId('education-card')).toHaveClass(
+      'bg-background-white',
+      'border-background-border',
+      'shadow-experience-card'
+    );
+    const grid = screen.getByTestId('education-fields');
+    expect(grid).toHaveClass('grid', 'gap-y-6');
+    for (const item of Array.from(grid.children)) {
+      expect(item.className).not.toMatch(/(^|\s)(md:)?mb-\d/);
+      // Flex gap, not space-y: Radix Select's hidden <select> is the last
+      // child, so space-y added 8px under every select.
+      expect(item).toHaveClass('gap-2');
+      expect(item).not.toHaveClass('space-y-2');
+    }
+    for (const name of ['主修', '學校名稱', '開始年份', '結束年份']) {
+      expect(screen.getByText(name, { selector: 'label' })).toHaveClass(
+        'text-13',
+        'font-medium'
+      );
+    }
+    expect(screen.getByLabelText('主修')).toHaveClass(
+      'min-h-[44px]',
+      'rounded-lg'
+    );
+    expect(screen.getByLabelText('開始年份')).toHaveClass(
+      'min-h-[44px]',
+      'rounded-lg'
+    );
   });
 });

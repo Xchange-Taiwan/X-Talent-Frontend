@@ -74,11 +74,13 @@ vi.mock('@/hooks/user/tags/useTagCatalog', () => ({
 
 vi.mock('@/components/profile/edit/EditPageHeader', () => ({
   EditPageHeader: () => <div data-testid="edit-header" />,
+  EditSaveBar: () => null,
 }));
 vi.mock('@/components/profile/edit/AvatarSection', () => ({
   AvatarSection: ({ id }: { id?: string }) => (
     <div id={id} data-testid="avatar-section" />
   ),
+  AvatarFieldError: () => null,
 }));
 vi.mock('@/components/profile/edit/Fields', () => ({
   TextField: () => <div />,
@@ -89,7 +91,10 @@ vi.mock('@/components/profile/edit/Fields', () => ({
 vi.mock('@/components/profile/edit/CategoryMultiSelectField', () => ({
   CategoryMultiSelectField: () => <div />,
 }));
-vi.mock('@/components/profile/edit/Section', () => ({
+vi.mock('@/components/profile/edit/Section', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@/components/profile/edit/Section')
+  >()),
   Section: ({ id, children }: { id?: string; children: React.ReactNode }) => (
     <div id={id}>{children}</div>
   ),
@@ -212,6 +217,63 @@ describe('EditProfileContainer schema-driven period validation & scroll guards',
       expect(scrolledIds).toContain('educations');
     });
     expect(mockCommitProfileMutation).not.toHaveBeenCalled();
+  });
+
+  it('saves a mentee with no work experience and passes the stored education through unchanged (#1009 Q12)', async () => {
+    mockCommitProfileMutation.mockResolvedValue({});
+    mockUseUserProfileDto.mockReturnValue({
+      userDto: createValidBaseUserDto([
+        {
+          category: ExperienceType.EDUCATION,
+          order: 1,
+          mentor_experiences_metadata: fromAny({
+            data: [
+              {
+                subject: '資訊工程學系',
+                school: '國立臺灣大學',
+                education_period_start: '2016',
+                education_period_end: '2020',
+              },
+            ],
+          }),
+        },
+      ]),
+      error: null,
+    });
+
+    const scrolledIds: string[] = [];
+    Element.prototype.scrollIntoView = function (this: HTMLElement) {
+      if (this.id) scrolledIds.push(this.id);
+    };
+
+    const { container } = render(
+      <EditProfileContainer pageUserId="1" initialTagCatalog={emptyCatalog} />
+    );
+
+    await screen.findByLabelText('LinkedIn');
+    fireEvent.submit(container.querySelector('form')!);
+
+    await waitFor(() => {
+      expect(mockCommitProfileMutation).toHaveBeenCalledTimes(1);
+    });
+    expect(scrolledIds).not.toContain('work_experiences');
+    const [intent] = mockCommitProfileMutation.mock.calls[0] as [
+      {
+        values: {
+          work_experiences: unknown[];
+          educations: Array<Record<string, unknown>>;
+        };
+      },
+    ];
+    expect(intent.values.work_experiences).toEqual([]);
+    expect(intent.values.educations).toEqual([
+      expect.objectContaining({
+        subject: '資訊工程學系',
+        school: '國立臺灣大學',
+        education_period_start: '2016',
+        education_period_end: '2020',
+      }),
+    ]);
   });
 
   it('stops submission, renders platform error, and scrolls to links when links.linkedin is invalid', async () => {

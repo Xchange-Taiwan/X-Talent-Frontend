@@ -25,6 +25,7 @@ const DOM_DEPENDENT_LIB_TESTS = [
   'src/lib/chunkErrorRecovery.test.ts',
   'src/lib/monitoring.test.ts',
   'src/lib/storage.test.ts',
+  'src/lib/ui/focusReveal.test.ts',
   'src/lib/ui/focusTarget.test.ts',
   'src/lib/ui/reducedMotion.test.ts',
   'src/lib/ui/scrollBelowHeader.test.ts',

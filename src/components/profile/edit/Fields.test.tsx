@@ -251,3 +251,48 @@ describe('invalid select / combobox triggers (#1005)', () => {
     expect(screen.getByText('年資為必填')).toBeInTheDocument();
   });
 });
+
+describe('SelectField spacing (#1007)', () => {
+  function SpacingHarness({ error }: { error?: string }) {
+    const form = useForm<{ years: string }>({
+      defaultValues: { years: '' },
+    });
+    React.useEffect(() => {
+      if (error) form.setError('years', { type: 'manual', message: error });
+    }, [error, form]);
+    return (
+      <Form {...form}>
+        <form>
+          <SelectField
+            form={form}
+            name="years"
+            placeholder="請選擇年資"
+            options={[{ value: 'ONE', label: '1 年以下' }]}
+          />
+        </form>
+      </Form>
+    );
+  }
+
+  it('lays its item out with a flex gap, not space-y: Radix Select appends a hidden native <select>, so space-y left an 8px margin under the trigger', () => {
+    render(<SpacingHarness />);
+    const trigger = screen.getByRole('combobox');
+    const item = trigger.closest('[data-form-item]') as HTMLElement;
+    expect(item).toHaveClass('flex', 'flex-col', 'gap-2', 'space-y-0');
+    expect(item.className).not.toMatch(/(^|\s)space-y-2(\s|$)/);
+    // The hidden native <select> still follows the trigger in the item.
+    const nativeSelect = item.querySelector('select');
+    expect(nativeSelect).not.toBeNull();
+    expect(nativeSelect).toHaveAttribute('aria-hidden', 'true');
+    expect(nativeSelect!.style.position).toBe('absolute');
+    expect(nativeSelect!.className).toBe('');
+  });
+
+  it('keeps the error message in the same flex column, under the trigger', async () => {
+    render(<SpacingHarness error="年資為必填" />);
+    const message = await screen.findByText('年資為必填');
+    const item = screen.getByRole('combobox').closest('[data-form-item]');
+    expect(message.parentElement).toBe(item);
+    expect(message).not.toHaveClass('mt-2');
+  });
+});

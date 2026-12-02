@@ -77,12 +77,16 @@ function PreferenceDemo({
   initialTopics,
   part,
   stacked = false,
+  required = stacked,
+  requirePreferences,
 }: {
   initialPositions: string[];
   initialSkills: string[];
   initialTopics: string[];
   part?: MenteePreferenceSectionProps['part'];
   stacked?: boolean;
+  required?: boolean;
+  requirePreferences?: boolean;
 }) {
   return (
     <ProfileStoryWrapper
@@ -101,7 +105,8 @@ function PreferenceDemo({
             wantPositionCategories={mockPositions}
             wantSkillCategories={mockSkills}
             wantTopicCategories={mockTopics}
-            required={stacked}
+            required={required}
+            requirePreferences={requirePreferences}
             part={part}
           />
         </SectionLayoutProvider>
@@ -154,6 +159,19 @@ export const WizardPreferencesOnly: Story = {
       initialTopics={['portfolio_guidance']}
       part="preferences"
       stacked
+    />
+  ),
+};
+
+export const EditorCountsAndRequired: Story = {
+  name: '編輯頁：各自「已選 N / 10」、只有職位標 *（#1009 Q11 / Q12）',
+  render: () => (
+    <PreferenceDemo
+      initialPositions={['frontend_engineer', 'product_manager']}
+      initialSkills={['react', 'typescript', 'nextjs']}
+      initialTopics={['portfolio_guidance']}
+      required
+      requirePreferences={false}
     />
   ),
 };

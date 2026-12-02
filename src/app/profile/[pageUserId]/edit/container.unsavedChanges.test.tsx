@@ -68,6 +68,7 @@ vi.mock('@/hooks/user/tags/useTagCatalog', () => ({
 
 vi.mock('@/components/profile/edit/AvatarSection', () => ({
   AvatarSection: () => <div data-testid="avatar-section" />,
+  AvatarFieldError: () => null,
 }));
 vi.mock('@/components/profile/edit/JobExperienceSection', () => ({
   JobExperienceSection: () => <div data-testid="job-experience-section" />,
@@ -89,7 +90,10 @@ vi.mock('@/components/profile/edit/Fields', async (importActual) => {
 vi.mock('@/components/profile/edit/CategoryMultiSelectField', () => ({
   CategoryMultiSelectField: () => <div />,
 }));
-vi.mock('@/components/profile/edit/Section', () => ({
+vi.mock('@/components/profile/edit/Section', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@/components/profile/edit/Section')
+  >()),
   Section: ({ id, children }: { id?: string; children: React.ReactNode }) => (
     <div id={id}>{children}</div>
   ),
@@ -97,7 +101,6 @@ vi.mock('@/components/profile/edit/Section', () => ({
     <button type="button">{children}</button>
   ),
   SectionEmptyHint: () => null,
-  STACKED_ADD_BUTTON_CLASSES: '',
 }));
 vi.mock('@/components/profile/edit/LinkSection', () => ({
   LinksSection: () => <div data-testid="links-section" />,
