@@ -3,6 +3,7 @@ import React from 'react';
 
 import { SectionLayoutProvider } from '@/components/form-layout/sectionLayout';
 
+import { PROFILE_EDIT_FIELD_HEADER_CLASSES } from './editorLayout';
 import { RequiredIndicator } from './RequiredIndicator';
 import { Section, SectionAddButton, SectionEmptyHint } from './Section';
 
@@ -60,6 +61,31 @@ export const CardVariant: Story = {
     <Section {...args}>
       <p className="text-text-secondary text-sm">卡片內容區域</p>
     </Section>
+  ),
+};
+
+/**
+ * `headerClassName` widens the title-to-field gap of one inline section.
+ * The profile editor uses it for 地區 / 經驗 / 產業 (12px mobile, 16px desktop,
+ * Design Hub `.xt-field-heading`); 姓名 and other pages keep 8px (#1007).
+ */
+export const InlineHeaderSpacing: Story = {
+  name: '行內欄位標題間距：預設 8px vs 編輯頁 12/16px（headerClassName, #1007）',
+  render: () => (
+    <div className="grid max-w-[720px] grid-cols-1 gap-6 sm:grid-cols-2">
+      <Section id="story-name" variant="inline" title="姓名（預設 mb-2）">
+        <div className="border-background-border h-11 rounded-lg border" />
+      </Section>
+      <Section
+        id="story-location"
+        variant="inline"
+        title="地區（mb-3 sm:mb-4）"
+        titleClassName="font-semibold"
+        headerClassName={PROFILE_EDIT_FIELD_HEADER_CLASSES}
+      >
+        <div className="border-background-border h-11 rounded-lg border" />
+      </Section>
+    </div>
   ),
 };
 

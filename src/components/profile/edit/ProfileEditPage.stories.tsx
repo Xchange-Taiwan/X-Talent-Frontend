@@ -13,24 +13,34 @@ import {
   type ProfileFormValues,
 } from '@/schemas/profileSchema';
 
-import { CHAPTER_SCROLL_MARGIN, EDIT_PROFILE_FORM_ID } from './editorLayout';
+import { EDIT_PROFILE_FORM_ID } from './editorLayout';
 import { EducationSection } from './educationSection/educationSection';
 import { JobExperienceSection } from './JobExperienceSection';
 import { LinksSection } from './LinkSection';
-import { MenteePreferenceSection } from './MenteePreferenceSection';
 import {
   ProfileEditAboutSection,
   ProfileEditBasicInfo,
 } from './ProfileEditBasicInfo';
 import { ProfileEditLayout } from './ProfileEditLayout';
+import {
+  type ProfileEditExperienceSections,
+  ProfileEditMenteeChapters,
+} from './ProfileEditMenteeChapters';
 
 /**
  * Whole-page composition of the profile editor (`/profile/[id]/edit`) with
- * the same layout classes as `edit/container.tsx`, for comparing against
+ * the same chapter components as `edit/container.tsx`, for comparing against
  * Design Hub `mentee-edit` (#1007): header, chapter nav, cover, avatar + name
  * row, fields, cards, and the bottom save bar that slides in once the header
  * scrolls away.
  */
+
+/** The page loads these lazily; the story renders them directly. */
+const sections: ProfileEditExperienceSections = {
+  JobExperienceSection,
+  EducationSection,
+  LinksSection,
+};
 
 const industries = [
   { subject: '設計及創意相關業', subject_group: 'DESIGN' },
@@ -154,36 +164,14 @@ function ProfileEditPage({
 
             <ProfileEditAboutSection form={form} isMentor={false} />
 
-            <div id="mentee-preferences" className={CHAPTER_SCROLL_MARGIN}>
-              <MenteePreferenceSection
-                form={form}
-                wantPositionCategories={positionCategories}
-                wantSkillCategories={skillCategories}
-                wantTopicCategories={topicCategories}
-                // Same as edit/container.tsx (dual-track v2 off): positions
-                // get a red *, skills and topics can stay empty (#1009 Q12).
-                required
-                requirePreferences={false}
-              />
-            </div>
-
-            <div id="work_experiences" className={CHAPTER_SCROLL_MARGIN}>
-              <JobExperienceSection
-                industries={industries}
-                locations={locations}
-                form={form}
-                isMentor={false}
-              />
-            </div>
-
-            <div id="educations" className={CHAPTER_SCROLL_MARGIN}>
-              <EducationSection form={form} isMentor={false} />
-            </div>
-
-            <LinksSection
-              id="links"
+            <ProfileEditMenteeChapters
               form={form}
-              className={CHAPTER_SCROLL_MARGIN}
+              industries={industries}
+              locations={locations}
+              wantPositionCategories={positionCategories}
+              wantSkillCategories={skillCategories}
+              wantTopicCategories={topicCategories}
+              sections={sections}
             />
           </form>
         </Form>

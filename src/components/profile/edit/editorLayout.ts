@@ -46,6 +46,12 @@ export const PROFILE_EDIT_NAME_TITLE_CLASSES = 'font-medium';
 export const PROFILE_EDIT_COUNTER_CLASSES = 'text-text-secondary';
 
 /**
+ * Gap from the 地區 / 經驗 / 產業 titles to their selects: 12px on mobile,
+ * 16px from `sm` (Design Hub `.xt-field-heading`). 姓名 keeps 8px.
+ */
+export const PROFILE_EDIT_FIELD_HEADER_CLASSES = 'mb-3 sm:mb-4';
+
+/**
  * Two-column row of the profile editor (Design Hub `mentee-edit`, #1007):
  * 164px label column and 28px gap on desktop, stacked below `lg`.
  */

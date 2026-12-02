@@ -1,7 +1,6 @@
 import { PlusIcon } from '@radix-ui/react-icons';
 import React from 'react';
 
-import { useSectionLayout } from '@/components/form-layout/sectionLayout';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
@@ -10,18 +9,10 @@ import {
   EDITOR_LABEL_TEXT_CLASSES,
   EDITOR_ROW_CLASSES,
 } from './editorLayout';
+import { useProfileSectionLayout } from './profileSectionLayout';
 import { RequiredIndicator } from './RequiredIndicator';
 
-/**
- * 「新增」 button of a repeatable section (work / education) inside a
- * multi-step page, where it is often the page's only action: a full-width
- * dashed tile, as in the 11/30 prototype.
- */
-export const STACKED_ADD_BUTTON_CLASSES =
-  'border-brand-300 bg-brand-50 text-brand-700 hover:bg-brand-100 h-[52px] w-full justify-center rounded-2xl border border-dashed font-medium focus-visible:ring-offset-0';
-
-const DEFAULT_ADD_BUTTON_CLASSES =
-  'text-brand-500 rounded-full px-4 py-3 focus-visible:ring-offset-0';
+export { STACKED_ADD_BUTTON_CLASSES } from './profileSectionLayout';
 
 /**
  * 「新增…」 button of a repeatable section (work / education). It follows
@@ -35,14 +26,12 @@ export function SectionAddButton({
   onClick: () => void;
   children: React.ReactNode;
 }) {
-  const { stacked } = useSectionLayout();
+  const { addButtonClass } = useProfileSectionLayout();
   return (
     <Button
       type="button"
       variant="ghost"
-      className={
-        stacked ? STACKED_ADD_BUTTON_CLASSES : DEFAULT_ADD_BUTTON_CLASSES
-      }
+      className={addButtonClass}
       onClick={onClick}
     >
       <PlusIcon className="mr-2 size-5" />
@@ -62,8 +51,8 @@ export function SectionEmptyHint({
   show: boolean;
   children: React.ReactNode;
 }) {
-  const { stacked } = useSectionLayout();
-  if (!show || stacked) return null;
+  const { showEmptyHint } = useProfileSectionLayout();
+  if (!show || !showEmptyHint) return null;
   return <p className="text-text-tertiary mb-4 text-sm">{children}</p>;
 }
 
@@ -94,6 +83,12 @@ interface SectionProps {
    * editor's 600 / 500 weights (#1007). The multi-step forms keep the default.
    */
   titleClassName?: string;
+  /**
+   * Extra classes for the title row of an inline section, merged over its
+   * spacing, e.g. the profile editor's 12px / 16px gap above 地區 / 經驗 /
+   * 產業 (#1007). Other pages keep the shared 8px.
+   */
+  headerClassName?: string;
 }
 
 export const Section = ({
@@ -110,8 +105,9 @@ export const Section = ({
   dataTestId,
   className,
   titleClassName,
+  headerClassName,
 }: SectionProps) => {
-  const layout = useSectionLayout();
+  const layout = useProfileSectionLayout();
   const renderTitleContent = () => (
     <>
       {requiredPosition === 'prefix' && <RequiredIndicator show={required} />}
@@ -119,7 +115,7 @@ export const Section = ({
       {requiredPosition === 'suffix' && (
         <RequiredIndicator show={required} position="suffix" />
       )}
-      {!required && optional && layout.stacked && (
+      {!required && optional && layout.showOptionalBadge && (
         <span className="text-text-tertiary ml-2 text-xs font-normal">
           選填
         </span>
@@ -141,8 +137,10 @@ export const Section = ({
         <div
           className={cn(
             'flex items-center justify-between gap-2',
-            !layout.stacked && 'mb-2',
-            layout.stacked && (subtitle ? 'mb-1' : 'mb-3 sm:mb-4')
+            subtitle
+              ? layout.inlineHeaderWithSubtitleClass
+              : layout.inlineHeaderClass,
+            headerClassName
           )}
         >
           <p
@@ -159,7 +157,7 @@ export const Section = ({
           <p
             className={cn(
               'text-text-tertiary text-xs',
-              layout.stacked ? 'mb-3 sm:mb-4' : 'mb-2'
+              layout.inlineSubtitleClass
             )}
           >
             {subtitle}

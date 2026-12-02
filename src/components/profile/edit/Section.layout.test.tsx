@@ -65,6 +65,29 @@ describe('Section layout context (#992)', () => {
     expect(header()).not.toHaveClass('mb-2');
   });
 
+  it('merges headerClassName onto the inline title row over the shared mb-2 (#1007)', () => {
+    const { container, rerender } = render(
+      <Section id="location" variant="inline" title="地區">
+        <input />
+      </Section>
+    );
+    const header = () => container.querySelector('#location > div');
+    expect(header()).toHaveClass('mb-2');
+
+    rerender(
+      <Section
+        id="location"
+        variant="inline"
+        title="地區"
+        headerClassName="mb-3 sm:mb-4"
+      >
+        <input />
+      </Section>
+    );
+    expect(header()).toHaveClass('mb-3', 'sm:mb-4');
+    expect(header()).not.toHaveClass('mb-2');
+  });
+
   it('uses the Design Hub editor label column for option-a outside a multi-step page (#1007)', () => {
     const { container } = render(
       <Section id="about" variant="option-a" title="關於我">

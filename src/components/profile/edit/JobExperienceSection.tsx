@@ -4,7 +4,6 @@ import { TrashIcon } from '@radix-ui/react-icons';
 import React from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 
-import { useSectionLayout } from '@/components/form-layout/sectionLayout';
 import { ConfirmDialog } from '@/components/profile/edit/ConfirmDialog';
 import { ExperienceReorderHeader } from '@/components/profile/edit/ExperienceReorderHeader';
 import { SelectField } from '@/components/profile/edit/Fields';
@@ -34,12 +33,12 @@ import { cn } from '@/lib/utils';
 import type { ProfileFormValues } from '@/schemas/profileSchema';
 
 import {
-  EDITOR_FIELD_LABEL_CLASSES,
   EXPERIENCE_CARD_CLASSES,
   EXPERIENCE_CARD_CONTROL_CLASSES,
   EXPERIENCE_CARD_FIELDS_CLASSES,
   EXPERIENCE_CARD_ITEM_CLASSES,
 } from './editorLayout';
+import { useProfileSectionLayout } from './profileSectionLayout';
 import { Section, SectionAddButton, SectionEmptyHint } from './Section';
 import { JOB_EXPERIENCE_SECTION_TITLE } from './sectionTitles';
 
@@ -68,10 +67,13 @@ export const JobExperienceSection = ({
     setValue,
     formState: { errors },
   } = form;
-  const { stacked } = useSectionLayout();
   // The multi-step wizards keep their own label scale; the profile editor
   // uses the Design Hub card label (13px / 500).
-  const labelClass = stacked ? undefined : EDITOR_FIELD_LABEL_CLASSES;
+  const {
+    fieldLabelClass: labelClass,
+    checkboxLabelClass,
+    descriptionTextareaClass,
+  } = useProfileSectionLayout();
 
   const { fields, move, append, remove, createPeriodChangeHandlers } =
     useRepeatablePeriodSection(form, { arrayName: 'work_experiences' });
@@ -288,7 +290,7 @@ export const JobExperienceSection = ({
                         placeholder="例如：負責產品前端介面，與產品及設計團隊協作。"
                         className={cn(
                           'rounded-lg focus-visible:ring-offset-0',
-                          stacked ? 'h-24' : 'min-h-24 px-3.5 py-3 sm:min-h-40'
+                          descriptionTextareaClass
                         )}
                       />
                     </FormControl>
@@ -316,12 +318,7 @@ export const JobExperienceSection = ({
                       />
                     </FormControl>
                     <FormLabel
-                      className={cn(
-                        'cursor-pointer',
-                        stacked
-                          ? 'text-sm font-normal'
-                          : EDITOR_FIELD_LABEL_CLASSES
-                      )}
+                      className={cn('cursor-pointer', checkboxLabelClass)}
                     >
                       設為頁面顯示的職稱
                     </FormLabel>

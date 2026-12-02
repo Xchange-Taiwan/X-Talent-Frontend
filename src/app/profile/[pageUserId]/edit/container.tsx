@@ -9,17 +9,17 @@ import {
   CHAPTER_SCROLL_MARGIN,
   EDIT_PROFILE_FORM_ID,
 } from '@/components/profile/edit/editorLayout';
-import {
-  LazyEducationSection,
-  LazyJobExperienceSection,
-  LazyLinksSection,
-} from '@/components/profile/edit/lazySections';
-import { MenteePreferenceSection } from '@/components/profile/edit/MenteePreferenceSection';
+import { PROFILE_EDIT_LAZY_SECTIONS } from '@/components/profile/edit/lazySections';
 import {
   ProfileEditAboutSection,
   ProfileEditBasicInfo,
 } from '@/components/profile/edit/ProfileEditBasicInfo';
+import { PROFILE_EDIT_CHAPTER_IDS } from '@/components/profile/edit/ProfileEditChapterNav';
 import { ProfileEditLayout } from '@/components/profile/edit/ProfileEditLayout';
+import {
+  ProfileEditExperienceChapters,
+  ProfileEditMenteeChapters,
+} from '@/components/profile/edit/ProfileEditMenteeChapters';
 import { Section } from '@/components/profile/edit/Section';
 import { Button } from '@/components/ui/button';
 import {
@@ -36,7 +36,6 @@ import { useProfileAuth } from '@/hooks/user/auth/useProfileAuth';
 import useLocations from '@/hooks/user/country/useLocations';
 import { useProfileEditorSession } from '@/hooks/user/profile/useProfileEditorSession';
 import useTagCatalog from '@/hooks/user/tags/useTagCatalog';
-import { isDualTrackV2Enabled } from '@/lib/featureFlags';
 import { tagGroupsToCategories } from '@/lib/profile/categoryGrouping';
 import { MENTOR_ONBOARDING_KEY } from '@/lib/routes';
 import type { TagCatalogsByBucket } from '@/types/tagCatalog';
@@ -215,78 +214,66 @@ export default function EditProfileContainer({
             <ProfileEditAboutSection form={form} isMentor={isMentorRole} />
 
             {isMentorRole ? (
-              <div
-                id="mentor-expertise"
-                className={`border-background-border space-y-8 border-t pt-8 ${CHAPTER_SCROLL_MARGIN}`}
-              >
-                <Section
-                  id="have_topic"
-                  variant="option-a"
-                  noBorderTop
-                  title="我能提供的服務"
-                  required
-                  subtitle="選擇最有把握協助的項目。建議選擇 2–4 項。"
+              <>
+                <div
+                  id={PROFILE_EDIT_CHAPTER_IDS.mentorExpertise}
+                  className={`border-background-border space-y-8 border-t pt-8 ${CHAPTER_SCROLL_MARGIN}`}
                 >
-                  <CategoryMultiSelectField
-                    form={form}
-                    name="have_topic"
-                    categories={haveTopicCategories}
-                    maxSelected={10}
-                    addLabel="新增服務"
-                    searchPlaceholder="搜尋服務"
-                  />
-                </Section>
+                  <Section
+                    id="have_topic"
+                    variant="option-a"
+                    noBorderTop
+                    title="我能提供的服務"
+                    required
+                    subtitle="選擇最有把握協助的項目。建議選擇 2–4 項。"
+                  >
+                    <CategoryMultiSelectField
+                      form={form}
+                      name="have_topic"
+                      categories={haveTopicCategories}
+                      maxSelected={10}
+                      addLabel="新增服務"
+                      searchPlaceholder="搜尋服務"
+                    />
+                  </Section>
 
-                <Section
-                  id="have_skill"
-                  variant="option-a"
-                  noBorderTop
-                  title="專業能力"
-                  required
-                  subtitle="加入學員可能搜尋的技能。建議選擇 3–8 項。"
-                >
-                  <CategoryMultiSelectField
-                    form={form}
-                    name="have_skill"
-                    categories={haveSkillCategories}
-                    maxSelected={10}
-                    addLabel="新增技能"
-                    searchPlaceholder="搜尋專業能力"
-                  />
-                </Section>
-              </div>
-            ) : (
-              <div id="mentee-preferences" className={CHAPTER_SCROLL_MARGIN}>
-                <MenteePreferenceSection
+                  <Section
+                    id="have_skill"
+                    variant="option-a"
+                    noBorderTop
+                    title="專業能力"
+                    required
+                    subtitle="加入學員可能搜尋的技能。建議選擇 3–8 項。"
+                  >
+                    <CategoryMultiSelectField
+                      form={form}
+                      name="have_skill"
+                      categories={haveSkillCategories}
+                      maxSelected={10}
+                      addLabel="新增技能"
+                      searchPlaceholder="搜尋專業能力"
+                    />
+                  </Section>
+                </div>
+                <ProfileEditExperienceChapters
                   form={form}
-                  wantPositionCategories={wantPositionCategories}
-                  wantSkillCategories={wantSkillCategories}
-                  wantTopicCategories={wantTopicCategories}
-                  required={!isDualTrackV2Enabled()}
-                  // Skills and topics can be left empty here (#1009 Q12).
-                  requirePreferences={false}
+                  isMentor
+                  industries={industries}
+                  locations={locations}
+                  sections={PROFILE_EDIT_LAZY_SECTIONS}
                 />
-              </div>
-            )}
-
-            <div id="work_experiences" className={CHAPTER_SCROLL_MARGIN}>
-              <LazyJobExperienceSection
+              </>
+            ) : (
+              <ProfileEditMenteeChapters
+                form={form}
                 industries={industries}
                 locations={locations}
-                form={form}
-                isMentor={isMentorRole}
+                wantPositionCategories={wantPositionCategories}
+                wantSkillCategories={wantSkillCategories}
+                wantTopicCategories={wantTopicCategories}
+                sections={PROFILE_EDIT_LAZY_SECTIONS}
               />
-            </div>
-
-            <div id="educations" className={CHAPTER_SCROLL_MARGIN}>
-              <LazyEducationSection form={form} isMentor={isMentorRole} />
-            </div>
-
-            <LazyLinksSection
-              id="links"
-              form={form}
-              className={CHAPTER_SCROLL_MARGIN}
-            />
+            )}
           </form>
         </Form>
       </ProfileEditLayout>

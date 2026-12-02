@@ -12,18 +12,33 @@ export interface ProfileEditChapterItem {
   label: string;
 }
 
+/**
+ * DOM ids of the profile editor chapters: the nav scrolls to and observes
+ * these, and the editor sections render them (`ProfileEditBasicInfo`,
+ * `ProfileEditMenteeChapters`, `edit/container.tsx`).
+ */
+export const PROFILE_EDIT_CHAPTER_IDS = {
+  basicInfo: 'basic-info',
+  about: 'about',
+  mentorExpertise: 'mentor-expertise',
+  menteePreferences: 'mentee-preferences',
+  workExperiences: 'work_experiences',
+  educations: 'educations',
+  links: 'links',
+} as const;
+
 export function getProfileEditChapters(
   isMentor: boolean
 ): ProfileEditChapterItem[] {
   return [
-    { id: 'basic-info', label: '基本資料' },
-    { id: 'about', label: '關於我' },
+    { id: PROFILE_EDIT_CHAPTER_IDS.basicInfo, label: '基本資料' },
+    { id: PROFILE_EDIT_CHAPTER_IDS.about, label: '關於我' },
     isMentor
-      ? { id: 'mentor-expertise', label: '服務與專長' }
-      : { id: 'mentee-preferences', label: '交流偏好' },
-    { id: 'work_experiences', label: '工作經驗' },
-    { id: 'educations', label: '教育經歷' },
-    { id: 'links', label: '個人連結' },
+      ? { id: PROFILE_EDIT_CHAPTER_IDS.mentorExpertise, label: '服務與專長' }
+      : { id: PROFILE_EDIT_CHAPTER_IDS.menteePreferences, label: '交流偏好' },
+    { id: PROFILE_EDIT_CHAPTER_IDS.workExperiences, label: '工作經驗' },
+    { id: PROFILE_EDIT_CHAPTER_IDS.educations, label: '教育經歷' },
+    { id: PROFILE_EDIT_CHAPTER_IDS.links, label: '個人連結' },
   ];
 }
 

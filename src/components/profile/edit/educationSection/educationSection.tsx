@@ -5,7 +5,6 @@ import { Check, ChevronsUpDown } from 'lucide-react';
 import React, { useState } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 
-import { useSectionLayout } from '@/components/form-layout/sectionLayout';
 import { ConfirmDialog } from '@/components/profile/edit/ConfirmDialog';
 import { ExperienceReorderHeader } from '@/components/profile/edit/ExperienceReorderHeader';
 import { Button } from '@/components/ui/button';
@@ -39,12 +38,12 @@ import { cn } from '@/lib/utils';
 import type { ProfileFormValues } from '@/schemas/profileSchema';
 
 import {
-  EDITOR_FIELD_LABEL_CLASSES,
   EXPERIENCE_CARD_CLASSES,
   EXPERIENCE_CARD_CONTROL_CLASSES,
   EXPERIENCE_CARD_FIELDS_CLASSES,
   EXPERIENCE_CARD_ITEM_CLASSES,
 } from '../editorLayout';
+import { useProfileSectionLayout } from '../profileSectionLayout';
 import { Section, SectionAddButton, SectionEmptyHint } from '../Section';
 import { EDUCATION_SECTION_TITLE } from '../sectionTitles';
 import { taiwanSchools } from './schoolData';
@@ -145,10 +144,9 @@ export const EducationSection = ({ form, isMentor }: Props) => {
     control,
     formState: { errors },
   } = form;
-  const { stacked } = useSectionLayout();
   // The multi-step wizards keep their own label scale; the profile editor
   // uses the Design Hub card label (13px / 500).
-  const labelClass = stacked ? undefined : EDITOR_FIELD_LABEL_CLASSES;
+  const { fieldLabelClass: labelClass } = useProfileSectionLayout();
 
   const { fields, move, append, remove, createPeriodChangeHandlers } =
     useRepeatablePeriodSection(form, { arrayName: 'educations' });

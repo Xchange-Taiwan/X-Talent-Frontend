@@ -2,7 +2,6 @@
 
 import { FieldPath, FieldValues, UseFormReturn } from 'react-hook-form';
 
-import { useSectionLayout } from '@/components/form-layout/sectionLayout';
 import {
   type Category,
   CategoryMultiSelect,
@@ -14,6 +13,8 @@ import {
   FormItem,
   FormMessage,
 } from '@/components/ui/form';
+
+import { useProfileSectionLayout } from './profileSectionLayout';
 
 interface CategoryMultiSelectFieldProps<T extends FieldValues> {
   form: UseFormReturn<T>;
@@ -38,7 +39,7 @@ export function CategoryMultiSelectField<T extends FieldValues>({
 }: CategoryMultiSelectFieldProps<T>) {
   // The profile editor uses the Design Hub chip metrics (#1007); the
   // multi-step wizards keep their own picker look.
-  const { stacked } = useSectionLayout();
+  const { pickerVariant } = useProfileSectionLayout();
   return (
     <FormField
       control={form.control}
@@ -56,7 +57,7 @@ export function CategoryMultiSelectField<T extends FieldValues>({
                 singleSelect={singleSelect}
                 addLabel={addLabel}
                 searchPlaceholder={searchPlaceholder ?? '搜尋'}
-                variant={stacked ? 'default' : 'editor'}
+                variant={pickerVariant}
               />
             ) : (
               <CategoryMultiSelect

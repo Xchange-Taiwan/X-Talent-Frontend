@@ -8,7 +8,6 @@ import {
   useWatch,
 } from 'react-hook-form';
 
-import { useSectionLayout } from '@/components/form-layout/sectionLayout';
 import type { Category } from '@/components/ui/category-multi-select';
 import { CompactCategoryPicker } from '@/components/ui/compact-category-picker';
 import {
@@ -17,11 +16,7 @@ import {
   type ProfileFormValues,
 } from '@/schemas/profileSchema';
 
-import {
-  EDITOR_LABEL_COLUMN_CLASSES,
-  EDITOR_LABEL_TEXT_CLASSES,
-  EDITOR_ROW_CLASSES,
-} from './editorLayout';
+import { useProfileSectionLayout } from './profileSectionLayout';
 import { RequiredIndicator } from './RequiredIndicator';
 import { Section } from './Section';
 
@@ -66,23 +61,19 @@ function MenteePreferenceSectionInner({
   requirePreferences = required,
   part = 'all',
 }: MenteePreferenceSectionProps) {
-  const { stacked } = useSectionLayout();
+  const {
+    preferenceRowClass: rowClass,
+    preferenceLabelColumnClass: labelColumnClass,
+    preferenceLabelTextClass: labelTextClass,
+    pickerVariant,
+    requiredPosition,
+  } = useProfileSectionLayout();
   const showPositions = part !== 'preferences';
   const showPreferences = part !== 'positions';
-  const rowClass = stacked
-    ? 'flex flex-col gap-3 sm:gap-4'
-    : EDITOR_ROW_CLASSES;
-  const labelColumnClass = stacked ? undefined : EDITOR_LABEL_COLUMN_CLASSES;
-  const labelTextClass = stacked
-    ? 'text-text-primary text-sm font-bold'
-    : EDITOR_LABEL_TEXT_CLASSES;
-  const pickerVariant = stacked ? 'default' : 'editor';
   const requiredMark = (
-    <RequiredIndicator
-      show={requirePreferences}
-      position={stacked ? 'suffix' : 'prefix'}
-    />
+    <RequiredIndicator show={requirePreferences} position={requiredPosition} />
   );
+  const markBefore = requiredPosition === 'prefix';
 
   const [positions = [], skills = [], topics = []] = useWatch({
     control: form.control,
@@ -116,7 +107,7 @@ function MenteePreferenceSectionInner({
           variant="option-a"
           title="有興趣多了解的職位"
           required={required}
-          requiredPosition={stacked ? 'suffix' : 'prefix'}
+          requiredPosition={requiredPosition}
         >
           <div className="space-y-2">
             <CompactCategoryPicker
@@ -151,9 +142,9 @@ function MenteePreferenceSectionInner({
           <div id="want_skill" className={rowClass}>
             <div className={labelColumnClass}>
               <p className={labelTextClass}>
-                {!stacked && requiredMark}
+                {markBefore && requiredMark}
                 想加強的技能
-                {stacked && requiredMark}
+                {!markBefore && requiredMark}
               </p>
             </div>
             <div className="min-w-0 flex-1 space-y-2">
@@ -183,9 +174,9 @@ function MenteePreferenceSectionInner({
           <div id="want_topic" className={rowClass}>
             <div className={labelColumnClass}>
               <p className={labelTextClass}>
-                {!stacked && requiredMark}
+                {markBefore && requiredMark}
                 想了解的主題
-                {stacked && requiredMark}
+                {!markBefore && requiredMark}
               </p>
             </div>
             <div className="min-w-0 flex-1 space-y-2">

@@ -11,6 +11,7 @@ import {
   CHAPTER_SCROLL_MARGIN,
   PROFILE_EDIT_COUNTER_CLASSES,
   PROFILE_EDIT_COVER_CLASSES,
+  PROFILE_EDIT_FIELD_HEADER_CLASSES,
   PROFILE_EDIT_FIELD_TITLE_CLASSES,
   PROFILE_EDIT_IDENTITY_CLASSES,
   PROFILE_EDIT_NAME_INPUT_CLASSES,
@@ -18,6 +19,7 @@ import {
 } from './editorLayout';
 import { FieldLengthCounter } from './FieldLengthCounter';
 import { ComboboxField, SelectField, TextareaField, TextField } from './Fields';
+import { PROFILE_EDIT_CHAPTER_IDS } from './ProfileEditChapterNav';
 import { Section } from './Section';
 
 export interface ProfileEditBasicInfoProps {
@@ -45,7 +47,10 @@ export function ProfileEditBasicInfo({
   onSelectPresetAvatar,
 }: ProfileEditBasicInfoProps) {
   return (
-    <div id="basic-info" className={CHAPTER_SCROLL_MARGIN}>
+    <div
+      id={PROFILE_EDIT_CHAPTER_IDS.basicInfo}
+      className={CHAPTER_SCROLL_MARGIN}
+    >
       <div
         aria-hidden="true"
         data-testid="profile-edit-cover"
@@ -112,6 +117,7 @@ export function ProfileEditBasicInfo({
           variant="inline"
           title="地區"
           titleClassName={PROFILE_EDIT_FIELD_TITLE_CLASSES}
+          headerClassName={PROFILE_EDIT_FIELD_HEADER_CLASSES}
           required={isMentor}
         >
           <ComboboxField
@@ -128,6 +134,7 @@ export function ProfileEditBasicInfo({
           variant="inline"
           title="經驗"
           titleClassName={PROFILE_EDIT_FIELD_TITLE_CLASSES}
+          headerClassName={PROFILE_EDIT_FIELD_HEADER_CLASSES}
           required={isMentor}
         >
           <SelectField
@@ -144,6 +151,7 @@ export function ProfileEditBasicInfo({
           className="sm:col-span-2 md:col-span-1"
           title="產業"
           titleClassName={PROFILE_EDIT_FIELD_TITLE_CLASSES}
+          headerClassName={PROFILE_EDIT_FIELD_HEADER_CLASSES}
           required={isMentor}
         >
           <SelectField
@@ -168,7 +176,7 @@ export function ProfileEditAboutSection({
 }: Pick<ProfileEditBasicInfoProps, 'form' | 'isMentor'>) {
   return (
     <Section
-      id="about"
+      id={PROFILE_EDIT_CHAPTER_IDS.about}
       variant="option-a"
       className={CHAPTER_SCROLL_MARGIN}
       title="關於我"
