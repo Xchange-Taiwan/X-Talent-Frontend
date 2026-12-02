@@ -151,6 +151,86 @@ describe('scrollBelowHeader (#1003)', () => {
       ).toBe(1000 + 300 - 86);
     });
 
+    describe('containerTop (jump back to a step, #1003)', () => {
+      const field = { ...base, viewportHeight: 800, force: true };
+
+      it('scrolls the container top below the header when the element still fits fully in the viewport', () => {
+        // Container at -100 -> 86: shift 186, element 300..400 -> 114..214.
+        expect(
+          computeScrollTop({
+            ...field,
+            elementTop: 300,
+            elementBottom: 400,
+            containerTop: -100,
+          })
+        ).toBe(1000 - 100 - 86);
+      });
+
+      it('reveals the element itself when the container position would cut it off', () => {
+        // Container at -500 -> shift 586, element 300..400 -> 886..986 (> 800).
+        expect(
+          computeScrollTop({
+            ...field,
+            elementTop: 300,
+            elementBottom: 400,
+            containerTop: -500,
+          })
+        ).toBe(1000 + 300 - 86);
+      });
+
+      it('accounts for the clamp at the page top when checking the fit', () => {
+        // scrollY 1000, container at -1200: the page can only scroll to 0
+        // (shift -1000), which pushes the element 300..400 to 1300..1400.
+        expect(
+          computeScrollTop({
+            ...field,
+            elementTop: 300,
+            elementBottom: 400,
+            containerTop: -1200,
+          })
+        ).toBe(1000 + 300 - 86);
+      });
+
+      it('reveals the element itself when the container top would push the element under the header', () => {
+        // Container at 300 -> shift 214, element 200..260 -> -14..46 (< 70).
+        expect(
+          computeScrollTop({
+            ...field,
+            elementTop: 200,
+            elementBottom: 260,
+            containerTop: 300,
+          })
+        ).toBe(1000 + 200 - 86);
+      });
+
+      it('applies without force when the element needs a scroll, and still returns null when it does not', () => {
+        // Element 20..80 under the header; container at -100 fits it (206..266).
+        expect(
+          computeScrollTop({
+            ...base,
+            viewportHeight: 800,
+            elementTop: 20,
+            elementBottom: 80,
+            containerTop: -100,
+          })
+        ).toBe(1000 - 100 - 86);
+        expect(
+          computeScrollTop({
+            ...base,
+            viewportHeight: 800,
+            elementTop: 300,
+            elementBottom: 360,
+            containerTop: -100,
+          })
+        ).toBeNull();
+      });
+
+      it('ignores the container without elementBottom (the whole-field fit cannot be checked)', () => {
+        expect(
+          computeScrollTop({ ...field, elementTop: 300, containerTop: -100 })
+        ).toBe(1000 + 300 - 86);
+      });
+    });
     it('never returns a negative scroll position', () => {
       expect(
         computeScrollTop({
@@ -269,55 +349,17 @@ describe('scrollBelowHeader (#1003)', () => {
       expect(window.scrollTo).not.toHaveBeenCalled();
     });
 
-    describe('preferContainer (jump back to a step, #1003)', () => {
-      it('scrolls the container top below the header when the element still fits fully in the viewport', () => {
-        // Container at -100 -> 86: shift 186, element 300..400 -> 114..214.
-        const scrolled = revealBelowHeader(elementAt(300), {
-          force: true,
-          preferContainer: elementAt(-100),
-        });
-        expect(scrolled).toBe(true);
-        expect(window.scrollTo).toHaveBeenCalledWith({
-          top: 1000 - 100 - 86,
-          behavior: 'smooth',
-        });
+    it('preferContainer: measures the container and passes its top to computeScrollTop (jump back to a step, #1003)', () => {
+      // Container at -100 -> 86: shift 186, element 300..400 -> 114..214.
+      const scrolled = revealBelowHeader(elementAt(300), {
+        wholeElement: true,
+        force: true,
+        preferContainer: elementAt(-100),
       });
-
-      it('reveals the element itself when the container position would cut it off', () => {
-        // Container at -500 -> shift 586, element 300..400 -> 886..986 (> 800).
-        revealBelowHeader(elementAt(300), {
-          force: true,
-          preferContainer: elementAt(-500),
-        });
-        expect(window.scrollTo).toHaveBeenCalledWith({
-          top: 1000 + 300 - 86,
-          behavior: 'smooth',
-        });
-      });
-
-      it('accounts for the clamp at the page top when checking the fit', () => {
-        // scrollY 1000, container at -1200: the page can only scroll to 0
-        // (shift -1000), which pushes the element 300..400 to 1300..1400.
-        revealBelowHeader(elementAt(300), {
-          force: true,
-          preferContainer: elementAt(-1200),
-        });
-        expect(window.scrollTo).toHaveBeenCalledWith({
-          top: 1000 + 300 - 86,
-          behavior: 'smooth',
-        });
-      });
-
-      it('jumps instantly to the container when the user prefers reduced motion', () => {
-        mockReducedMotion(true);
-        revealBelowHeader(elementAt(300), {
-          force: true,
-          preferContainer: elementAt(-100),
-        });
-        expect(window.scrollTo).toHaveBeenCalledWith({
-          top: 1000 - 100 - 86,
-          behavior: 'auto',
-        });
+      expect(scrolled).toBe(true);
+      expect(window.scrollTo).toHaveBeenCalledWith({
+        top: 1000 - 100 - 86,
+        behavior: 'smooth',
       });
     });
   });

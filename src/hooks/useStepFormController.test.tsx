@@ -445,7 +445,7 @@ function LazyJumpBackHarness() {
 }
 
 describe('useStepFormController: jump back to a lazily mounted step (#1005)', () => {
-  setupViewport();
+  const scrollTo = setupViewport();
 
   it('waits for the field to mount before focusing it (a lazy section is still loading on the first frame)', async () => {
     render(<LazyJumpBackHarness />);
@@ -456,7 +456,167 @@ describe('useStepFormController: jump back to a lazily mounted step (#1005)', ()
     await waitFor(() => expect(trigger).toHaveFocus());
     expect(trigger).toHaveAttribute('aria-invalid', 'true');
   });
+
+  it('stops polling after REVEAL_MOUNT_TIMEOUT_MS when the field never mounts, and clears the pending reveal', async () => {
+    const realNow = Date.now.bind(Date);
+    let skew = 0;
+    vi.spyOn(Date, 'now').mockImplementation(() => realNow() + skew);
+    const raf = vi.spyOn(window, 'requestAnimationFrame');
+    render(<PollingHarness yearsReady={false} />);
+
+    fireEvent.click(screen.getByRole('button', { name: '完成建立' }));
+
+    await screen.findByRole('heading', { level: 2, name: '職涯背景' });
+    expect(screen.getByTestId('skip-step-reveal')).toHaveTextContent('true');
+    await waitForMoreFrames(raf);
+
+    // Past the 3000ms budget: the next frame gives up waiting.
+    skew = 3001;
+    await waitFor(() =>
+      expect(screen.getByTestId('skip-step-reveal')).toHaveTextContent('false')
+    );
+    const settled = raf.mock.calls.length;
+    await sleepMs(100);
+    expect(raf.mock.calls.length).toBe(settled);
+
+    // The next step change is a normal one: the shell focuses the step title.
+    fireEvent.click(screen.getByRole('button', { name: '上一步' }));
+    await waitFor(() =>
+      expect(
+        screen.getByRole('heading', { level: 2, name: '開始' })
+      ).toHaveFocus()
+    );
+  });
+
+  it('cancels the latest polling frame when the user presses 上一步 while waiting, and never focuses or scrolls to the old field once it mounts', async () => {
+    const raf = vi.spyOn(window, 'requestAnimationFrame');
+    const cancel = vi.spyOn(window, 'cancelAnimationFrame');
+    const { rerender } = render(
+      <PollingHarness yearsReady={false} keepYearsMounted />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: '完成建立' }));
+
+    await screen.findByRole('heading', { level: 2, name: '職涯背景' });
+    await waitForMoreFrames(raf);
+    cancel.mockClear();
+    const latestFrame = raf.mock.results.at(-1)?.value as number;
+
+    fireEvent.click(screen.getByRole('button', { name: '上一步' }));
+
+    expect(cancel).toHaveBeenCalledWith(latestFrame);
+    const intro = await screen.findByRole('heading', {
+      level: 2,
+      name: '開始',
+    });
+    await waitFor(() => expect(intro).toHaveFocus());
+    expect(screen.getByTestId('skip-step-reveal')).toHaveTextContent('false');
+    const framesAfterLeave = raf.mock.calls.length;
+    scrollTo.mockClear();
+
+    // The old step's lazy control finishes loading after the user left.
+    rerender(<PollingHarness yearsReady keepYearsMounted />);
+    const trigger = await screen.findByRole('combobox');
+    await sleepMs(100);
+
+    expect(raf.mock.calls.length).toBe(framesAfterLeave);
+    expect(trigger).not.toHaveFocus();
+    expect(intro).toHaveFocus();
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it('stops polling without act warnings when unmounted while waiting', async () => {
+    const raf = vi.spyOn(window, 'requestAnimationFrame');
+    const consoleError = vi.spyOn(console, 'error');
+    const { unmount } = render(<PollingHarness yearsReady={false} />);
+
+    fireEvent.click(screen.getByRole('button', { name: '完成建立' }));
+
+    await screen.findByRole('heading', { level: 2, name: '職涯背景' });
+    await waitForMoreFrames(raf);
+    unmount();
+    const framesAtUnmount = raf.mock.calls.length;
+    await sleepMs(100);
+
+    expect(raf.mock.calls.length).toBe(framesAtUnmount);
+    expect(consoleError.mock.calls.flat().map(String).join('\n')).not.toMatch(
+      /act\(|not wrapped|unmounted component/
+    );
+  });
 });
+
+const sleepMs = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** Waits until the rAF spy has seen a few more frames (polling is running). */
+async function waitForMoreFrames(raf: { mock: { calls: unknown[] } }) {
+  const before = raf.mock.calls.length;
+  await waitFor(() =>
+    expect(raf.mock.calls.length).toBeGreaterThan(before + 2)
+  );
+}
+
+const POLLING_STEPS: readonly StepDefinition<Values>[] = [
+  { id: 'intro', title: '開始', fields: [] },
+  { id: 'career', title: '職涯背景', fields: ['years'] },
+  { id: 'profile', title: '個人資料', fields: ['name'] },
+];
+
+/**
+ * 完成建立 on the last step jumps back to 職涯背景, whose lazy control only
+ * mounts once `yearsReady` is true. `keepYearsMounted` keeps that field's
+ * wrapper rendered on every step (so it can finish loading after the user
+ * left). Exposes `skipStepReveal` (true while a reveal is pending).
+ */
+function PollingHarness({
+  yearsReady,
+  keepYearsMounted = false,
+}: {
+  yearsReady: boolean;
+  keepYearsMounted?: boolean;
+}) {
+  const form = useForm<Values>({
+    resolver: zodResolver(schema),
+    defaultValues: { name: 'Jack', years: '' },
+  });
+  const controller = useStepFormController({
+    form,
+    steps: POLLING_STEPS,
+    initialIndex: 2,
+    isSaving: false,
+    onSubmit: vi.fn(),
+  });
+  const { currentStep } = controller.stepper;
+  return (
+    <StepForm
+      form={form}
+      controller={controller}
+      steps={POLLING_STEPS}
+      isSubmitting={false}
+    >
+      <p data-testid="skip-step-reveal">{String(controller.skipStepReveal)}</p>
+      {(keepYearsMounted || currentStep.id === 'career') && (
+        <div id="years">
+          {yearsReady ? (
+            <SelectField
+              form={form}
+              name="years"
+              placeholder="請選擇年資"
+              options={[{ value: 'ONE', label: '1 年以下' }]}
+            />
+          ) : (
+            <div>loading</div>
+          )}
+        </div>
+      )}
+      {currentStep.id === 'profile' && (
+        <div id="name">
+          <TextField control={form.control} name="name" />
+        </div>
+      )}
+    </StepForm>
+  );
+}
 
 function mockStepContentTransform(transform: string) {
   const realGetComputedStyle = window.getComputedStyle.bind(window);

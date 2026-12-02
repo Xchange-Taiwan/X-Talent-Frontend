@@ -181,7 +181,9 @@ export function useStepFormController<TValues extends FieldValues>({
     }
     // A lazily loaded section (next/dynamic) can still show its loading
     // placeholder on the first frame, leaving nothing to focus yet: wait for
-    // the control to mount, for at most REVEAL_MOUNT_TIMEOUT_MS.
+    // the control to mount, for at most REVEAL_MOUNT_TIMEOUT_MS. `frame`
+    // always holds the latest request, so leaving the step or unmounting
+    // cancels the frame that is actually pending.
     const startedAt = Date.now();
     let frame = 0;
     const reveal = () => {

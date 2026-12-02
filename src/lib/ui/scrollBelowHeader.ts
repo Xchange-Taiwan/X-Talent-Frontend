@@ -62,22 +62,38 @@ export interface ComputeScrollTopInput {
   elementBottom?: number;
   /** Scroll even when the element is already visible. */
   force?: boolean;
+  /**
+   * `getBoundingClientRect().top` of a container to prefer (e.g. the
+   * stepper card after jumping back to a step). When a scroll is needed,
+   * the container top goes below the header instead if the whole element
+   * (`elementTop`..`elementBottom`) still fits in the viewport from there,
+   * so the step title and progress stay in view (#1003). Needs
+   * `elementBottom`; without it the element itself is revealed.
+   */
+  containerTop?: number;
   scrollY: number;
   viewportHeight: number;
   headerBottom: number;
   offset: number;
 }
 
+/** Window scroll position that puts a viewport `top` at `offset`, clamped at 0. */
+function scrollTopFor(scrollY: number, top: number, offset: number): number {
+  return Math.max(0, scrollY + top - offset);
+}
+
 /**
  * The window scroll position that puts the element's top `offset` px from
  * the top of the viewport, or `null` when its top is already visible below
  * the header (so the page does not jump for no reason). With `force` it
- * always returns the target position.
+ * always returns the target position. With `containerTop`, see
+ * {@link ComputeScrollTopInput.containerTop}.
  */
 export function computeScrollTop({
   elementTop,
   elementBottom,
   force = false,
+  containerTop,
   scrollY,
   viewportHeight,
   headerBottom,
@@ -87,7 +103,16 @@ export function computeScrollTop({
   const bottomVisible =
     elementBottom === undefined || elementBottom <= viewportHeight;
   if (!force && topVisible && bottomVisible) return null;
-  return Math.max(0, scrollY + elementTop - offset);
+  const elementScroll = scrollTopFor(scrollY, elementTop, offset);
+  if (containerTop === undefined || elementBottom === undefined) {
+    return elementScroll;
+  }
+  const containerScroll = scrollTopFor(scrollY, containerTop, offset);
+  const shift = containerScroll - scrollY;
+  const fitsBelowContainer =
+    elementTop - shift >= headerBottom &&
+    elementBottom - shift <= viewportHeight;
+  return fitsBelowContainer ? containerScroll : elementScroll;
 }
 
 /** translateY in px of a CSS transform value (computed or inline). */
@@ -162,7 +187,8 @@ export function getAncestorTranslateY(element: Element): number {
  * With `preferContainer` (e.g. the stepper card after jumping back to a
  * step), a needed scroll puts the container's top below the header instead
  * when the whole element still fits in the viewport from there, so the step
- * title and progress stay in view (#1003).
+ * title and progress stay in view (#1003); the rule itself lives in
+ * computeScrollTop (`containerTop`) and needs `wholeElement`.
  */
 export function revealBelowHeader(
   element: Element | null | undefined,
@@ -181,31 +207,20 @@ export function revealBelowHeader(
   const translateY = getAncestorTranslateY(element);
   const elementTop = rect.top - translateY;
   const elementBottom = rect.bottom - translateY;
-  const headerBottom = getFixedHeaderBottom();
-  const offset = getScrollOffset();
-  let top = computeScrollTop({
+  const top = computeScrollTop({
     elementTop,
     elementBottom: wholeElement ? elementBottom : undefined,
     force,
+    containerTop: preferContainer
+      ? preferContainer.getBoundingClientRect().top -
+        getAncestorTranslateY(preferContainer)
+      : undefined,
     scrollY: window.scrollY,
     viewportHeight: window.innerHeight,
-    headerBottom,
-    offset,
+    headerBottom: getFixedHeaderBottom(),
+    offset: getScrollOffset(),
   });
   if (top === null) return false;
-  if (preferContainer) {
-    const containerTop =
-      preferContainer.getBoundingClientRect().top -
-      getAncestorTranslateY(preferContainer);
-    const containerScroll = Math.max(0, window.scrollY + containerTop - offset);
-    const shift = containerScroll - window.scrollY;
-    if (
-      elementTop - shift >= headerBottom &&
-      elementBottom - shift <= window.innerHeight
-    ) {
-      top = containerScroll;
-    }
-  }
   window.scrollTo({
     top,
     behavior: prefersReducedMotion() ? 'auto' : 'smooth',
