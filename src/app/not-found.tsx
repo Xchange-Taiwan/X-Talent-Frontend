@@ -2,8 +2,7 @@ import { Home, Search } from 'lucide-react';
 import Link from 'next/link';
 
 import StatusRecoveryCard from '@/components/StatusRecoveryCard';
-import { FOCUS_RING_CLASSES } from '@/lib/ui/focusRing';
-import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 
 export default function NotFoundPage() {
   return (
@@ -18,26 +17,20 @@ export default function NotFoundPage() {
         description="您造訪的連結可能已變更或不存在，請返回首頁或前往探索導師。"
         actions={
           <>
-            <Link
-              href="/"
-              className={cn(
-                'bg-brand-500 text-text-white hover:bg-brand-600 inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold transition-colors focus:outline-none',
-                FOCUS_RING_CLASSES
-              )}
-            >
-              <Home className="size-4" aria-hidden="true" />
-              返回首頁
-            </Link>
-            <Link
-              href="/mentor-pool"
-              className={cn(
-                'border-background-border bg-background-white text-text-primary hover:bg-light inline-flex items-center gap-2 rounded-lg border px-5 py-2.5 text-sm font-semibold transition-colors focus:outline-none',
-                FOCUS_RING_CLASSES
-              )}
-            >
-              <Search className="size-4" aria-hidden="true" />
-              探索導師
-            </Link>
+            {/* Shared primary / outline Buttons (#1010): colours, 44px
+                height, 16px radius and the single no-offset focus ring. */}
+            <Button asChild className="gap-2">
+              <Link href="/">
+                <Home className="size-4" aria-hidden="true" />
+                返回首頁
+              </Link>
+            </Button>
+            <Button asChild variant="outline" className="gap-2">
+              <Link href="/mentor-pool">
+                <Search className="size-4" aria-hidden="true" />
+                探索導師
+              </Link>
+            </Button>
           </>
         }
       />

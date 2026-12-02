@@ -43,7 +43,7 @@ const SelectTrigger = React.forwardRef<
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      'bg-background-white ring-offset-background-white flex w-full items-center justify-between px-3 py-2 [&>span]:line-clamp-1',
+      'bg-background-white flex w-full items-center justify-between px-3 py-2 [&>span]:line-clamp-1',
       FORM_CONTROL_SURFACE_CLASSES,
       FORM_CONTROL_HEIGHT_CLASSES,
       FORM_CONTROL_FOCUS_CLASSES,

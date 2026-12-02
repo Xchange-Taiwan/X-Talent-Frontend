@@ -54,3 +54,12 @@ describe('Textarea (Bonny 12/02 Q10, #1010)', () => {
     expect(textarea).not.toHaveAttribute('tracking');
   });
 });
+
+describe('Textarea base classes (#1010)', () => {
+  it('has no unused ring-offset colour (the focus ring has no offset)', () => {
+    render(<Textarea aria-label="內容" />);
+    expect(screen.getByLabelText('內容')).not.toHaveClass(
+      'ring-offset-background-white'
+    );
+  });
+});

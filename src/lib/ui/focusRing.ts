@@ -26,6 +26,17 @@ export const FOCUS_RING_NO_OFFSET_CLASSES =
   'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0 focus-visible:outline-none';
 
 /**
+ * Strong focus-ring colour: recolours any focus ring above to `brand-700`
+ * (`#1A7A7A`, Design Hub `--ds-focus`). Add it after a ring constant when the
+ * default `ring` colour (brand-500) would not stand out:
+ * - form controls (Q10: 2px dark-teal ring on the `#76808F` border);
+ * - elements whose own fill is brand-500, e.g. a checked Checkbox or a selected
+ *   calendar day, where a brand-500 ring would merge into the fill.
+ * Usage: `cn(FOCUS_RING_NO_OFFSET_CLASSES, FOCUS_RING_STRONG_COLOR_CLASSES)`.
+ */
+export const FOCUS_RING_STRONG_COLOR_CLASSES = 'focus-visible:ring-brand-700';
+
+/**
  * Group focus-ring variant.
  * Standard group-focus-visible style.
  * Use on elements nested inside a parent container with the 'group' class.

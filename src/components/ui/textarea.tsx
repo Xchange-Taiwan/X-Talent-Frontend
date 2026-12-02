@@ -36,7 +36,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     return (
       <textarea
         className={cn(
-          'ring-offset-background-white block w-full bg-transparent px-3 py-2',
+          'block w-full bg-transparent px-3 py-2',
           FORM_CONTROL_SURFACE_CLASSES,
           FORM_CONTROL_FOCUS_CLASSES,
           FORM_TEXT_TRACKING_CLASSES[resolvedTracking],

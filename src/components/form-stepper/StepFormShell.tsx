@@ -167,7 +167,9 @@ export function StepFormShell({
             <Button
               type="button"
               variant="ghost"
-              className="text-text-primary h-11 min-w-[88px] shrink-0 rounded-2xl px-4 font-medium focus-visible:ring-offset-0"
+              // Height, 16px radius and the single no-offset focus ring come from
+              // the shared Button (#1010).
+              className="text-text-primary min-w-[88px] shrink-0 px-4 font-medium"
               onClick={onPrev}
               disabled={prevDisabled || isSubmitting}
             >

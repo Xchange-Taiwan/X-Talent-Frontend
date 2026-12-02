@@ -1,6 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import { FOCUS_RING_STRONG_COLOR_CLASSES } from '@/lib/ui/focusRing';
+
 import { Checkbox } from './checkbox';
 
 describe('Checkbox keyboard focus (#1010, found in the #1370 review)', () => {
@@ -17,5 +19,13 @@ describe('Checkbox keyboard focus (#1010, found in the #1370 review)', () => {
     );
     // The old ring colour (ring = brand-500) matched the checked fill.
     expect(checkbox).not.toHaveClass('focus-visible:ring-ring');
+  });
+});
+
+describe('Checkbox focus colour (#1010)', () => {
+  it('uses the shared strong focus colour (FOCUS_RING_STRONG_COLOR_CLASSES)', () => {
+    render(<Checkbox aria-label="同意" />);
+    const box = screen.getByRole('checkbox', { name: '同意' });
+    expect(box).toHaveClass(FOCUS_RING_STRONG_COLOR_CLASSES);
   });
 });

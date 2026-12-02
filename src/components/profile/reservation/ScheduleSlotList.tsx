@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import type { BookingSlot } from '@/lib/profile/bookingAvailability';
 import { formatBookingSlotTime } from '@/lib/profile/scheduleFormatters';
 import { isSlotTaken } from '@/lib/profile/scheduleHelpers';
-import { FOCUS_RING_NO_OFFSET_CLASSES } from '@/lib/ui/focusRing';
 import { cn } from '@/lib/utils';
 
 export type ScheduleSlotListMode = 'interactive' | 'readonly';
@@ -68,11 +67,10 @@ export function ScheduleSlotList({
         {...(mentorId ? { 'data-analytics-param-mentor-id': mentorId } : {})}
         // whitespace-nowrap + px-2 keep "05:00 PM – 05:30 PM" on one line in
         // the 390px two-column grid (#1006). The selected slot is the shared
-        // primary Button (#1010); every slot gets one no-offset focus ring so
-        // no white band shows against the neighbouring slots in the 8px gap.
+        // primary Button (#1010); the single no-offset focus ring comes from
+        // the shared Button too.
         className={cn(
           'h-10 w-full px-2 text-sm whitespace-nowrap tabular-nums',
-          FOCUS_RING_NO_OFFSET_CLASSES,
           taken && BOOKED_SLOT_CLASSES
         )}
       >

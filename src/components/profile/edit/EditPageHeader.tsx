@@ -31,8 +31,7 @@ const SUBMIT_LABEL = '儲存變更';
  * Only the editor's own size / weight (Design Hub `.mp-edit-actions`,
  * 500 weight) is set here. 取消 is the shared ghost with the same radius.
  */
-const CANCEL_BUTTON_COLOR_CLASSES =
-  'text-text-primary focus-visible:ring-offset-0';
+const CANCEL_BUTTON_COLOR_CLASSES = 'text-text-primary';
 
 /** Header buttons: 88x44 on desktop, compact 13px / 48px tall on mobile. */
 const HEADER_BUTTON_SIZE_CLASSES =

@@ -55,6 +55,28 @@ describe('DualTrackSection (#836 A-1 & #970 release gate)', () => {
     expect(cta).toHaveAttribute('href', '/auth/signup');
   });
 
+  it('renders the CTA as the shared primary Button link (#1010)', () => {
+    mockUseResolvedIdentity.mockReturnValue(GUEST_IDENTITY);
+    render(<DualTrackSection />);
+
+    const cta = screen.getByTestId('homepage-cta-dual-track');
+    expect(cta.tagName).toBe('A');
+    expect(cta).toHaveClass(
+      'bg-brand-700',
+      'text-text-white',
+      'rounded-2xl',
+      'h-11',
+      'focus-visible:ring-2',
+      'focus-visible:ring-offset-0'
+    );
+    expect(cta).not.toHaveClass(
+      'bg-brand-500',
+      'text-text-primary',
+      'hover:bg-brand-600',
+      'rounded-lg'
+    );
+  });
+
   it('renders 成為導師 for confirmed Mentee and 探索導師池 for confirmed Mentor, and disables hint-only Mentee link', () => {
     mockUseResolvedIdentity.mockReturnValue(
       authenticatedIdentity('42', { isMentor: false })
@@ -88,9 +110,9 @@ describe('DualTrackSection (#836 A-1 & #970 release gate)', () => {
       avatar: undefined,
     });
     rerender(<DualTrackSection />);
-    expect(screen.getByTestId('homepage-cta-dual-track')).toHaveAttribute(
-      'aria-disabled',
-      'true'
-    );
+    const disabledCta = screen.getByTestId('homepage-cta-dual-track');
+    expect(disabledCta).toHaveAttribute('aria-disabled', 'true');
+    expect(disabledCta).toHaveAttribute('tabindex', '-1');
+    expect(disabledCta).toHaveClass('pointer-events-none', 'opacity-50');
   });
 });

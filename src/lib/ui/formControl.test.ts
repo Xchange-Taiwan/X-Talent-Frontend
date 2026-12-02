@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import { cn } from '@/lib/utils';
 
-import { FOCUS_RING_NO_OFFSET_CLASSES } from './focusRing';
+import {
+  FOCUS_RING_NO_OFFSET_CLASSES,
+  FOCUS_RING_STRONG_COLOR_CLASSES,
+} from './focusRing';
 import {
   FORM_COMBOBOX_TRIGGER_CLASSES,
   FORM_CONTROL_FOCUS_CLASSES,
@@ -124,7 +127,7 @@ describe('shared focus ring and combobox trigger (#1010 AI review)', () => {
     expect(classes).not.toContain('focus-visible:ring-ring');
     // Derived from the shared focus-ring constant, not re-written.
     expect(FORM_CONTROL_FOCUS_CLASSES).toBe(
-      cn(FOCUS_RING_NO_OFFSET_CLASSES, 'focus-visible:ring-brand-700')
+      cn(FOCUS_RING_NO_OFFSET_CLASSES, FOCUS_RING_STRONG_COLOR_CLASSES)
     );
   });
 

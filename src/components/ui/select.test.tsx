@@ -138,3 +138,18 @@ describe('SelectTrigger shared form-control look (Bonny 12/02 Q10, #1010)', () =
     expect(trigger).toHaveClass('h-12', 'w-24', 'text-base');
   });
 });
+
+describe('SelectTrigger base classes (#1010)', () => {
+  it('has no unused ring-offset colour (the focus ring has no offset)', () => {
+    render(
+      <Select>
+        <SelectTrigger>
+          <SelectValue placeholder="請選擇" />
+        </SelectTrigger>
+      </Select>
+    );
+    expect(screen.getByRole('combobox')).not.toHaveClass(
+      'ring-offset-background-white'
+    );
+  });
+});

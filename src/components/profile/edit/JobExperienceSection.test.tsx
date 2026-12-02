@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 
 import { Form } from '@/components/ui/form';
+import { FOCUS_RING_STRONG_COLOR_CLASSES } from '@/lib/ui/focusRing';
 import {
   createProfileFormSchema,
   defaultValues,
@@ -401,9 +402,14 @@ describe('JobExperienceSection', () => {
     expect(checkbox).toHaveClass(
       'focus-visible:ring-2',
       'focus-visible:ring-offset-0',
-      'data-[state=checked]:focus-visible:ring-brand-700'
+      // brand-700 in both states via the shared Checkbox (#1010).
+      FOCUS_RING_STRONG_COLOR_CLASSES
     );
     expect(checkbox).not.toHaveClass('focus-visible:ring-offset-2');
+    // No duplicated checked-only override left on the call site.
+    expect(checkbox).not.toHaveClass(
+      'data-[state=checked]:focus-visible:ring-brand-700'
+    );
   });
 
   it('after removing a card, focuses the previous card’s 調整順序 button', async () => {

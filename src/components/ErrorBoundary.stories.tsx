@@ -29,3 +29,10 @@ export const HealthyChildren: Story = {
 export const RecoveryFallbackState: Story = {
   render: () => <DefaultErrorFallback onRetry={() => {}} />,
 };
+
+/**
+ * 頁面層級（沒有 onRetry）：「重新整理頁面」是共用主要按鈕，「返回首頁」是外框按鈕（#1010）。
+ */
+export const PageLevelFallback: Story = {
+  render: () => <DefaultErrorFallback />,
+};

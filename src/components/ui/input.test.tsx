@@ -86,3 +86,12 @@ describe('Input (Bonny 12/02 Q10, #1010)', () => {
     });
   });
 });
+
+describe('Input base classes (#1010)', () => {
+  it('has no unused ring-offset colour (the focus ring has no offset)', () => {
+    render(<Input aria-label="欄位" />);
+    expect(screen.getByLabelText('欄位')).not.toHaveClass(
+      'ring-offset-background-white'
+    );
+  });
+});

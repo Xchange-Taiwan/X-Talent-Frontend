@@ -72,7 +72,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       <input
         type={type}
         className={cn(
-          'bg-background-white ring-offset-background-white flex w-full px-3 py-2 file:border-0 file:bg-transparent file:text-sm file:font-medium',
+          'bg-background-white flex w-full px-3 py-2 file:border-0 file:bg-transparent file:text-sm file:font-medium',
           FORM_CONTROL_SURFACE_CLASSES,
           FORM_CONTROL_HEIGHT_CLASSES,
           FORM_CONTROL_FOCUS_CLASSES,

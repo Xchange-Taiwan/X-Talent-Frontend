@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CHUNK_RELOAD_STORAGE_KEY } from '@/lib/chunkErrorRecovery';
 import { captureError } from '@/lib/monitoring';
 
-import ErrorBoundary from './ErrorBoundary';
+import ErrorBoundary, { DefaultErrorFallback } from './ErrorBoundary';
 
 vi.mock('@/lib/monitoring', () => ({
   buildBaseEvent: vi.fn((name: string, error: unknown) => ({
@@ -59,6 +59,44 @@ describe('ErrorBoundary', () => {
       'href',
       '/'
     );
+  });
+
+  // #1010: recovery actions use the shared Button (primary + outline), one
+  // no-offset focus ring, 16px radius; no hand-written brand-500 buttons.
+  describe('DefaultErrorFallback actions (#1010)', () => {
+    const primary = ['bg-brand-700', 'text-text-white', 'rounded-2xl'];
+    const outline = ['border', 'bg-background-white', 'rounded-2xl'];
+    const noOldStyles = [
+      'bg-brand-500',
+      'rounded-lg',
+      'hover:bg-light',
+      'focus-visible:ring-offset-2',
+    ];
+
+    it('with onRetry: 重試區塊 is primary, 重新整理頁面 and 返回首頁 are outline', () => {
+      render(<DefaultErrorFallback onRetry={vi.fn()} />);
+      const retry = screen.getByRole('button', { name: '重試區塊' });
+      const reload = screen.getByRole('button', { name: '重新整理頁面' });
+      const home = screen.getByRole('link', { name: '返回首頁' });
+
+      expect(retry).toHaveClass(...primary);
+      expect(reload).toHaveClass(...outline);
+      expect(home).toHaveClass(...outline);
+      for (const el of [retry, reload, home]) {
+        expect(el).toHaveClass('focus-visible:ring-offset-0');
+        for (const cls of noOldStyles) expect(el).not.toHaveClass(cls);
+      }
+    });
+
+    it('without onRetry: 重新整理頁面 becomes the primary action', () => {
+      render(<DefaultErrorFallback />);
+      const reload = screen.getByRole('button', { name: '重新整理頁面' });
+      expect(reload).toHaveClass(...primary);
+      expect(reload).not.toHaveClass('bg-brand-500');
+      expect(
+        screen.queryByRole('button', { name: '重試區塊' })
+      ).not.toBeInTheDocument();
+    });
   });
 
   it('respects explicit null fallback for silent widget-level boundaries', () => {
