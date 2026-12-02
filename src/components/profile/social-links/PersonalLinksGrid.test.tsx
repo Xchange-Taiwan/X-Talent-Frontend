@@ -48,7 +48,9 @@ describe('PersonalLinksGrid', () => {
 
     const nav = screen.getByRole('navigation', { name: '個人連結' });
     expect(nav).toHaveClass(
-      '-ml-3',
+      // Pulled 12px on both sides so the three columns are 224px wide at
+      // 0 / 244 / 488 like the Design Hub (#1006 review).
+      '-mx-3',
       'gap-x-5',
       'gap-y-4',
       'justify-items-start'

@@ -4,6 +4,7 @@ import {
   getSummaryGridClassName,
 } from '@/components/profile/summary-bar/profileSummaryLayout';
 import { Skeleton } from '@/components/ui/skeleton';
+import { isFeedbackEnabled } from '@/lib/featureFlags';
 import { cn } from '@/lib/utils';
 
 import {
@@ -13,9 +14,11 @@ import {
   PROFILE_IDENTITY_CLASS_NAME,
   PROFILE_MAIN_COLUMN_CLASS_NAME,
   PROFILE_PAGE_CONTAINER_CLASS_NAME,
+  PROFILE_SCHEDULE_CARD_CLASS_NAME,
   PROFILE_SIDE_COLUMN_CLASS_NAME,
   PROFILE_TABS_CONTENT_CLASS_NAME,
   PROFILE_TABS_SKELETON_CLASS_NAME,
+  PROFILE_TABS_SKELETON_ITEM_CLASS_NAME,
 } from './profileLayoutClasses';
 
 export function ProfileHeaderSkeleton() {
@@ -64,17 +67,29 @@ export function ProfileTabsSkeleton() {
       aria-hidden="true"
       className={PROFILE_TABS_SKELETON_CLASS_NAME}
     >
-      <Skeleton className="h-4 w-8" />
-      <Skeleton className="h-4 w-12" />
+      <div className={PROFILE_TABS_SKELETON_ITEM_CLASS_NAME}>
+        <Skeleton className="h-4 w-8" />
+      </div>
+      <div className={PROFILE_TABS_SKELETON_ITEM_CLASS_NAME}>
+        <Skeleton className="h-4 w-12" />
+      </div>
     </div>
   );
 }
 
-export function ProfileContentSkeleton() {
+interface ProfileContentSkeletonProps {
+  /** Adds the tabs-to-content gap; only when the tabs placeholder is shown. */
+  withTabs?: boolean;
+}
+
+export function ProfileContentSkeleton({
+  withTabs = false,
+}: ProfileContentSkeletonProps) {
   return (
     <div
+      data-testid="profile-content-skeleton"
       className={cn(
-        PROFILE_TABS_CONTENT_CLASS_NAME,
+        withTabs && PROFILE_TABS_CONTENT_CLASS_NAME,
         'flex w-full flex-col gap-8'
       )}
     >
@@ -114,7 +129,9 @@ export function ProfileContentSkeleton() {
 export function ScheduleSkeleton() {
   return (
     <div className="flex w-full flex-col gap-4">
-      <div className="border-background-border flex w-full flex-col gap-4 rounded-2xl border p-5">
+      <div
+        className={cn(PROFILE_SCHEDULE_CARD_CLASS_NAME, 'flex flex-col gap-4')}
+      >
         <Skeleton className="h-6 w-24" />
         <Skeleton className="h-64 w-full rounded-lg" />
       </div>
@@ -128,7 +145,20 @@ export function ScheduleSkeleton() {
   );
 }
 
-export function ProfilePageSkeleton() {
+interface ProfilePageSkeletonProps {
+  /**
+   * Whether the loaded page will show the 簡介 / 評價 tabs. The role is not
+   * known before the profile loads, so this defaults to the feedback flag
+   * (mentor pages only show tabs when feedback is enabled). A mentee page
+   * with feedback on still shows the placeholder briefly; the summary bar
+   * placeholder stays for the same reason (#1006 review).
+   */
+  withTabs?: boolean;
+}
+
+export function ProfilePageSkeleton({
+  withTabs = isFeedbackEnabled(),
+}: ProfilePageSkeletonProps = {}) {
   // animate-delayed-fade-in stays invisible for the first ~150ms - a fast
   // navigation (page ready before then) never flashes this skeleton at
   // all, only a genuinely slow one fades it in. Used as both the route
@@ -149,8 +179,8 @@ export function ProfilePageSkeleton() {
           className={PROFILE_COLUMNS_CLASS_NAME}
         >
           <div className={PROFILE_MAIN_COLUMN_CLASS_NAME}>
-            <ProfileTabsSkeleton />
-            <ProfileContentSkeleton />
+            {withTabs && <ProfileTabsSkeleton />}
+            <ProfileContentSkeleton withTabs={withTabs} />
           </div>
           <div
             data-testid="profile-side-column"

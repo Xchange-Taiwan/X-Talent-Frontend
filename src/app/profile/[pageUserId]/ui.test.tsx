@@ -68,10 +68,16 @@ vi.mock('@/components/profile/reservation/ScheduleCalendar', () => ({
 }));
 
 import {
+  PROFILE_SCHEDULE_CARD_CLASS_NAME,
+  PROFILE_TABS_CONTENT_CLASS_NAME,
   PROFILE_TABS_ROW_HEIGHT_CLASS_NAME,
   PROFILE_TABS_TRIGGER_CLASS_NAME,
 } from './profileLayoutClasses';
-import { ProfilePageSkeleton, ProfileTabsSkeleton } from './skeleton';
+import {
+  ProfilePageSkeleton,
+  ProfileTabsSkeleton,
+  ScheduleSkeleton,
+} from './skeleton';
 import ProfilePageUI from './ui';
 
 const defaultGuestSession: SessionContextValue = {
@@ -695,7 +701,9 @@ describe('ProfilePageUI & ProfilePageSkeleton - design-hub page widths (#803 / #
   });
 
   it('keeps ProfilePageSkeleton on the same container and columns as the loaded page, with summary bar and tabs placeholders', () => {
-    const { container: skeletonContainer } = render(<ProfilePageSkeleton />);
+    const { container: skeletonContainer } = render(
+      <ProfilePageSkeleton withTabs />
+    );
     const skeletonPage = within(skeletonContainer).getByTestId(
       'profile-page-container'
     );
@@ -732,12 +740,89 @@ describe('ProfilePageUI & ProfilePageSkeleton - design-hub page widths (#803 / #
 
   it('renders summary bar and tabs placeholders while the profile itself is loading', () => {
     render(
-      <ProfilePageUI {...baseProps({ userData: null, userLoading: true })} />
+      <ProfilePageUI
+        {...baseProps({
+          userData: null,
+          userLoading: true,
+          feedbackEnabled: true,
+        })}
+      />
     );
 
     expect(screen.getByTestId('profile-summary-skeleton')).toBeInTheDocument();
     expect(screen.getByTestId('profile-tabs-skeleton')).toBeInTheDocument();
+    expect(screen.getByTestId('profile-content-skeleton')).toHaveClass(
+      ...PROFILE_TABS_CONTENT_CLASS_NAME.split(/\s+/)
+    );
     expect(screen.getByTestId('profile-side-column')).toBeInTheDocument();
+  });
+
+  it('skips the tabs placeholder and its top margin when feedback is disabled, because the loaded page has no tabs (#1006 review)', () => {
+    render(
+      <ProfilePageUI
+        {...baseProps({
+          userData: null,
+          userLoading: true,
+          feedbackEnabled: false,
+        })}
+      />
+    );
+
+    expect(screen.queryByTestId('profile-tabs-skeleton')).toBeNull();
+    const content = screen.getByTestId('profile-content-skeleton');
+    for (const cls of PROFILE_TABS_CONTENT_CLASS_NAME.split(/\s+/)) {
+      expect(content).not.toHaveClass(cls);
+    }
+    // Role is unknown while loading, so the summary placeholder stays (mentors
+    // and filled mentee profiles both show a summary bar).
+    expect(screen.getByTestId('profile-summary-skeleton')).toBeInTheDocument();
+  });
+
+  it('skips the tabs placeholder while loading a profile already known to be a mentee', () => {
+    render(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({ is_mentor: false }),
+          userLoading: true,
+          feedbackEnabled: true,
+        })}
+      />
+    );
+
+    expect(screen.queryByTestId('profile-tabs-skeleton')).toBeNull();
+  });
+
+  it('lets ProfilePageSkeleton drop the tabs placeholder when withTabs is false', () => {
+    render(<ProfilePageSkeleton withTabs={false} />);
+    expect(screen.queryByTestId('profile-tabs-skeleton')).toBeNull();
+    expect(screen.getByTestId('profile-content-skeleton')).not.toHaveClass(
+      'mt-7'
+    );
+  });
+
+  it('shares PROFILE_SCHEDULE_CARD_CLASS_NAME between the booking calendar card and its skeleton', () => {
+    const cardClasses = PROFILE_SCHEDULE_CARD_CLASS_NAME.split(/\s+/);
+    render(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({ is_mentor: true }),
+          isIdentityResolved: true,
+        })}
+      />
+    );
+    const loadedCard = screen
+      .getByTestId('schedule-calendar')
+      .closest('.rounded-2xl');
+    expect(loadedCard).toHaveClass(...cardClasses);
+
+    const { container } = render(<ScheduleSkeleton />);
+    const skeletonCard = container.querySelector('.rounded-2xl');
+    expect(skeletonCard).toHaveClass(
+      ...cardClasses,
+      'flex',
+      'flex-col',
+      'gap-4'
+    );
   });
 });
 
@@ -761,10 +846,17 @@ describe('ProfilePageUI - mentor tabs share layout constants with the skeleton (
       expect(tab).toHaveClass(PROFILE_TABS_ROW_HEIGHT_CLASS_NAME);
     }
 
+    // 8px top padding below md (Design Hub .xt-profile-nav padding 8px 20px).
+    const tabList = screen.getByRole('tablist');
+    expect(tabList).toHaveClass('pt-2', 'md:pt-0', 'px-5', 'md:px-0');
+
     const { container } = render(<ProfileTabsSkeleton />);
-    expect(container.firstElementChild).toHaveClass(
-      PROFILE_TABS_ROW_HEIGHT_CLASS_NAME
-    );
+    const skeletonRow = container.firstElementChild as HTMLElement;
+    expect(skeletonRow).toHaveClass('pt-2', 'md:pt-0', 'px-5', 'md:px-0');
+    expect(skeletonRow.children.length).toBeGreaterThan(0);
+    for (const item of Array.from(skeletonRow.children)) {
+      expect(item).toHaveClass(PROFILE_TABS_ROW_HEIGHT_CLASS_NAME, '-mb-px');
+    }
   });
 });
 

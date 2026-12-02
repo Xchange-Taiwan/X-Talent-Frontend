@@ -37,9 +37,14 @@ export const PROFILE_MAIN_COLUMN_CLASS_NAME = 'w-full min-w-0';
 export const PROFILE_SIDE_COLUMN_CLASS_NAME =
   'w-full min-w-0 md:max-w-[695px] xl:max-w-none';
 
-/** Mentor 簡介 / 評價 tabs: 48px tall, inset 20px below md, 32px above content. */
-export const PROFILE_TABS_LIST_CLASS_NAME =
-  'border-background-border flex h-auto justify-start gap-8 rounded-none border-b bg-transparent p-0 px-5 md:px-0';
+/**
+ * Tabs row spacing shared by the tab list and its skeleton: inset 20px and
+ * 8px from the top below md (Design Hub .xt-profile-nav padding 8px 20px).
+ */
+const PROFILE_TABS_ROW_SPACING_CLASS_NAME = 'px-5 pt-2 md:px-0 md:pt-0';
+
+/** Mentor 簡介 / 評價 tabs: 48px tall triggers, 32px above content (28px below md). */
+export const PROFILE_TABS_LIST_CLASS_NAME = `border-background-border flex h-auto justify-start gap-8 rounded-none border-b bg-transparent p-0 ${PROFILE_TABS_ROW_SPACING_CLASS_NAME}`;
 
 export const PROFILE_TABS_CONTENT_CLASS_NAME = 'mt-7 md:mt-8';
 
@@ -49,5 +54,12 @@ export const PROFILE_TABS_ROW_HEIGHT_CLASS_NAME = 'h-12';
 /** 14px / 500 tab trigger with a 2px brand-700 underline when active. */
 export const PROFILE_TABS_TRIGGER_CLASS_NAME = `text-text-secondary hover:text-text-primary data-[state=active]:border-brand-700 data-[state=active]:text-brand-700 -mb-px ${PROFILE_TABS_ROW_HEIGHT_CLASS_NAME} rounded-none border-b-2 border-transparent bg-transparent px-1 py-0 text-sm leading-5 font-medium shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none`;
 
-/** Tabs row placeholder in the loading skeleton. */
-export const PROFILE_TABS_SKELETON_CLASS_NAME = `border-background-border flex ${PROFILE_TABS_ROW_HEIGHT_CLASS_NAME} items-center gap-8 border-b px-5 md:px-0`;
+/** Tabs row placeholder in the loading skeleton (same box as the tab list). */
+export const PROFILE_TABS_SKELETON_CLASS_NAME = `border-background-border flex gap-8 border-b ${PROFILE_TABS_ROW_SPACING_CLASS_NAME}`;
+
+/** One placeholder tab: same height and -1px overlap as a real trigger. */
+export const PROFILE_TABS_SKELETON_ITEM_CLASS_NAME = `-mb-px flex ${PROFILE_TABS_ROW_HEIGHT_CLASS_NAME} items-center px-1`;
+
+/** Booking calendar card shell, shared by the loaded card and ScheduleSkeleton. */
+export const PROFILE_SCHEDULE_CARD_CLASS_NAME =
+  'border-background-border bg-background-white w-full rounded-2xl border p-5 shadow-sm';

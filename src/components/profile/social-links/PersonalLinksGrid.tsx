@@ -35,9 +35,10 @@ export function PersonalLinksGrid({
   return (
     <nav
       aria-label="個人連結"
-      // -ml-3 cancels each link's 12px inner padding so the icons line up
-      // with the section heading (Design Hub .xt-social-links, #1006).
-      className="-ml-3 grid grid-cols-2 justify-items-start gap-x-5 gap-y-4 sm:grid-cols-3"
+      // -mx-3 cancels each link's 12px inner padding so the icons line up
+      // with the section heading and the columns sit at 0 / 244 / 488 like
+      // the Design Hub .xt-social-links (#1006).
+      className="-mx-3 grid grid-cols-2 justify-items-start gap-x-5 gap-y-4 sm:grid-cols-3"
     >
       {SOCIAL_PLATFORM_KEYS.map((platform) => {
         const entry = platformLabelMap[platform];

@@ -56,6 +56,7 @@ import {
   PROFILE_IDENTITY_CLASS_NAME,
   PROFILE_MAIN_COLUMN_CLASS_NAME,
   PROFILE_PAGE_CONTAINER_CLASS_NAME,
+  PROFILE_SCHEDULE_CARD_CLASS_NAME,
   PROFILE_SIDE_COLUMN_CLASS_NAME,
   PROFILE_TABS_CONTENT_CLASS_NAME,
   PROFILE_TABS_LIST_CLASS_NAME,
@@ -259,6 +260,11 @@ export default function ProfilePageUI({
     canShowMentorOwnerControls || canShowMenteeOwnerControls;
   const hasHeaderActions = canShowMentorBookmark || canShowEditButton;
 
+  // Tabs only render on mentor pages with feedback enabled. While loading the
+  // role is usually unknown, so assume a mentor unless the data already says
+  // mentee; this keeps the content from jumping once the page loads.
+  const showTabsSkeleton = feedbackEnabled && userData?.is_mentor !== false;
+
   return (
     <div>
       <ProfileBanner />
@@ -375,8 +381,8 @@ export default function ProfilePageUI({
           <div className={PROFILE_MAIN_COLUMN_CLASS_NAME}>
             {userLoading ? (
               <>
-                <ProfileTabsSkeleton />
-                <ProfileContentSkeleton />
+                {showTabsSkeleton && <ProfileTabsSkeleton />}
+                <ProfileContentSkeleton withTabs={showTabsSkeleton} />
               </>
             ) : userData ? (
               userData.is_mentor ? (
@@ -507,7 +513,7 @@ export default function ProfilePageUI({
                 <ScheduleSkeleton />
               ) : (
                 <div className="flex w-full flex-col gap-4">
-                  <div className="border-background-border bg-background-white w-full rounded-2xl border p-5 shadow-sm">
+                  <div className={PROFILE_SCHEDULE_CARD_CLASS_NAME}>
                     <div className="border-background-border mb-3 border-b pb-3">
                       <p className="text-text-tertiary mb-1 text-xs font-medium">
                         可預約日期
