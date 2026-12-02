@@ -7,8 +7,9 @@
   :root {
     color-scheme: light;
     /* Fixed site header height: the single source for Header.tsx, the page
-       offset in layout.tsx, the toast offset (toast.tsx) and the scroll
-       offset in src/lib/ui/scrollBelowHeader.ts (#1003). */
+       offset in layout.tsx, the toast offset (toast.tsx), the profile
+       editor's sticky chapter nav (profile/edit/editorLayout.ts) and the
+       scroll offset in src/lib/ui/scrollBelowHeader.ts (#1003). */
     --header-height: 70px;
     --background: var(--color-background-white);
     --foreground: var(--color-text-primary);

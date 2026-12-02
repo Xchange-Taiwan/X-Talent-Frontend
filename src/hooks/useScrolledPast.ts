@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from 'react';
 
-/** Fallback height of the fixed site header (`Header.tsx`, h-[70px]). */
-export const SITE_HEADER_FALLBACK_PX = 70;
+import {
+  DEFAULT_HEADER_HEIGHT_PX,
+  getFixedHeaderBottom,
+} from '@/lib/ui/scrollBelowHeader';
 
 type ScrollEntry = Pick<
   IntersectionObserverEntry,
@@ -20,24 +22,14 @@ export function isScrolledPast(entry: ScrollEntry): boolean {
   return entry.boundingClientRect.bottom <= rootTop + 1;
 }
 
-function readPxVariable(styles: CSSStyleDeclaration, name: string) {
-  const value = Number.parseFloat(styles.getPropertyValue(name));
-  return Number.isFinite(value) ? value : undefined;
-}
-
 /**
  * Height covered by fixed chrome at the top of the viewport: the site header
- * (`--header-height`, 70px when unset) plus the announcement banner
- * (`--banner-height`, set on <html> by AnnouncementBanner).
+ * (`--header-height` from global.css) plus the announcement banner
+ * (`--banner-height`, set on <html> by AnnouncementBanner). Reads them through
+ * the shared scroll helper so there is one header-height fallback (#1003).
  */
-export function readStickyTopOffset(
-  root: HTMLElement = document.documentElement
-): number {
-  const styles = getComputedStyle(root);
-  const header =
-    readPxVariable(styles, '--header-height') ?? SITE_HEADER_FALLBACK_PX;
-  const banner = readPxVariable(styles, '--banner-height') ?? 0;
-  return header + banner;
+export function readStickyTopOffset(): number {
+  return getFixedHeaderBottom();
 }
 
 /**
@@ -46,12 +38,12 @@ export function readStickyTopOffset(
  * resizes or is dismissed).
  */
 function useStickyTopOffset(enabled: boolean): number {
-  const [offset, setOffset] = useState(SITE_HEADER_FALLBACK_PX);
+  const [offset, setOffset] = useState(DEFAULT_HEADER_HEIGHT_PX);
 
   useEffect(() => {
     if (!enabled || typeof document === 'undefined') return;
     const root = document.documentElement;
-    const update = () => setOffset(readStickyTopOffset(root));
+    const update = () => setOffset(readStickyTopOffset());
     update();
 
     if (typeof MutationObserver === 'undefined') return;

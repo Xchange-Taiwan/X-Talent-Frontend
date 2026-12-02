@@ -7,6 +7,13 @@
 /** id of the editor <form>; the header and save-bar submit buttons target it. */
 export const EDIT_PROFILE_FORM_ID = 'edit-profile-form';
 
+/*
+ * The fixed site header height comes from `--header-height` on :root
+ * (src/styles/global.css), the single source shared with Header.tsx,
+ * layout.tsx, toast.tsx and the onboarding stepper (#1003). The offsets
+ * below read it rather than repeating the 70px value.
+ */
+
 /**
  * Chapter targets clear the fixed site header plus the announcement banner.
  * Mobile adds 80px: the sticky horizontal chapter strip is 73px (12px +
@@ -14,7 +21,7 @@ export const EDIT_PROFILE_FORM_ID = 'edit-profile-form';
  * 30px, the same gap the sticky chapter column keeps under the header.
  */
 export const CHAPTER_SCROLL_MARGIN =
-  'scroll-mt-[calc(var(--header-height,70px)_+_80px_+_var(--banner-height,0px))] lg:scroll-mt-[calc(var(--header-height,70px)_+_30px_+_var(--banner-height,0px))]';
+  'scroll-mt-[calc(var(--header-height)_+_80px_+_var(--banner-height,0px))] lg:scroll-mt-[calc(var(--header-height)_+_30px_+_var(--banner-height,0px))]';
 
 /**
  * Sticky top of the chapter nav: right under the fixed site header on
@@ -22,7 +29,7 @@ export const CHAPTER_SCROLL_MARGIN =
  * announcement banner when it shows.
  */
 export const CHAPTER_NAV_STICKY_CLASSES =
-  'sticky top-[calc(var(--header-height,70px)_+_var(--banner-height,0px))] lg:top-[calc(var(--header-height,70px)_+_30px_+_var(--banner-height,0px))]';
+  'sticky top-[calc(var(--header-height)_+_var(--banner-height,0px))] lg:top-[calc(var(--header-height)_+_30px_+_var(--banner-height,0px))]';
 
 /** 1160px frame with 32px side padding (1096px content) on desktop. */
 export const PROFILE_EDIT_SHELL_CLASSES =

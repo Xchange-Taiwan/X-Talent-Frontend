@@ -37,8 +37,8 @@ describe('ProfileEditChapterNav (#959)', () => {
     // The page header is no longer sticky, so the nav sits just under the
     // site header, plus the announcement banner when it shows.
     expect(nav).toHaveClass(
-      'top-[calc(var(--header-height,70px)_+_var(--banner-height,0px))]',
-      'lg:top-[calc(var(--header-height,70px)_+_30px_+_var(--banner-height,0px))]'
+      'top-[calc(var(--header-height)_+_var(--banner-height,0px))]',
+      'lg:top-[calc(var(--header-height)_+_30px_+_var(--banner-height,0px))]'
     );
     // The 2px ring gutter of the scrolling strip is cancelled by a negative
     // margin, so items line up with the content edge (x=85 at 1280).
