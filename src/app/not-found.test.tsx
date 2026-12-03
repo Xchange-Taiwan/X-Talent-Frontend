@@ -10,7 +10,7 @@ describe('NotFoundPage actions (#1010)', () => {
 
     expect(home).toHaveAttribute('href', '/');
     expect(home).toHaveClass(
-      'bg-brand-700',
+      'bg-action-primary',
       'text-text-white',
       'rounded-2xl',
       'h-11',

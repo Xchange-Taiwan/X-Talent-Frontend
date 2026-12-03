@@ -55,7 +55,7 @@ export function GuestActionButtons({
       </Button>
 
       {/* Shared primary colours (#1010); the header keeps its flat hover. */}
-      <Button className="hover:bg-brand-700" asChild>
+      <Button className="hover:bg-action-primary" asChild>
         <Link
           href={signin.href}
           aria-current={signin.isCurrent ? 'page' : undefined}

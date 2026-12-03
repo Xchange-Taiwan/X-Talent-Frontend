@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import React, { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { PRIMARY_ACTIVE_BG_CLASS } from '@/components/ui/button';
 import { useFixedHeaderBottom } from '@/hooks/useFixedHeaderBottom';
 import { useScrolledPast } from '@/hooks/useScrolledPast';
 
@@ -27,7 +28,7 @@ describe('EditPageHeader (#959, #1007)', () => {
     expect(header.firstElementChild).toHaveClass('sm:py-7');
   });
 
-  it('renders 88x44 cancel / save buttons on desktop and wires the handlers', () => {
+  it('renders the Design Hub v25 cancel / save pair (44px, 14px / 400 on every width) and wires the handlers', () => {
     const onBack = vi.fn();
     render(
       <EditPageHeader isSaving={false} onBack={onBack} isMentor={false} />
@@ -35,9 +36,22 @@ describe('EditPageHeader (#959, #1007)', () => {
 
     const cancel = screen.getByRole('button', { name: '取消' });
     const save = screen.getByRole('button', { name: '儲存變更' });
+    // v25 .mp-edit-actions: 44px / 14px / 400 at 390 and 1280; 取消 76 x 44
+    // (16px padding, #474D57), 儲存變更 96 x 44 (shared 20px padding).
     for (const button of [cancel, save]) {
-      expect(button).toHaveClass('sm:h-11', 'sm:min-w-[88px]');
+      expect(button).toHaveClass('h-11', 'text-sm', 'min-w-[76px]');
+      for (const old of [
+        'h-12',
+        'sm:h-11',
+        'text-13',
+        'sm:min-w-[88px]',
+        'font-medium',
+      ]) {
+        expect(button).not.toHaveClass(old);
+      }
     }
+    expect(cancel).toHaveClass('px-4', 'text-text-secondary');
+    expect(save).toHaveClass('px-5', 'font-normal');
     expect(save).toHaveAttribute('type', 'submit');
     expect(save).toHaveAttribute('form', 'edit-profile-form');
     expect(save).toBeEnabled();
@@ -66,25 +80,20 @@ describe('EditPageHeader (#959, #1007)', () => {
   });
 });
 
-// #1010 (Bonny Q1): the save buttons use the shared primary Button - dark
-// teal, white text, 16px radius - instead of the old brand-500 override.
+// #1010 (Design Hub v25): the save buttons use the shared primary Button -
+// light teal, white text, 16px radius - instead of the old brand-500 override.
 describe('EditPageHeader / EditSaveBar primary save button (#1010)', () => {
   function expectSharedPrimary(save: HTMLElement) {
     expect(save).toHaveClass(
-      'bg-brand-700',
+      'bg-action-primary',
       'text-text-white',
       'rounded-2xl',
-      'hover:bg-brand-800',
-      'active:bg-brand-900',
+      'hover:bg-brand-600',
+      PRIMARY_ACTIVE_BG_CLASS,
+      'focus-visible:ring-brand-700',
       'focus-visible:ring-offset-0'
     );
-    for (const old of [
-      'bg-brand-500',
-      'text-text-primary',
-      'hover:bg-brand-600',
-      'focus-visible:ring-brand-700',
-      'rounded-md',
-    ]) {
+    for (const old of ['bg-brand-500', 'text-text-primary', 'rounded-md']) {
       expect(save).not.toHaveClass(old);
     }
   }
@@ -101,7 +110,7 @@ describe('EditPageHeader / EditSaveBar primary save button (#1010)', () => {
     saves.forEach(expectSharedPrimary);
   });
 
-  it('keeps the busy 儲存中 button dark (aria-busy) while saving', () => {
+  it('keeps the busy 儲存中 button in the primary fill (aria-busy) while saving', () => {
     render(
       <>
         <EditPageHeader isSaving={true} onBack={vi.fn()} />
@@ -165,6 +174,12 @@ describe('EditSaveBar (#1007)', () => {
     // Mobile: 取消 fixed 96px, 儲存 fills the rest.
     expect(cancel).toHaveClass('w-24', 'shrink-0');
     expect(save).toHaveClass('flex-1', 'md:flex-none');
+    // v25 save bar: same 44px / 14px / 400 pair, 76px minimum from md.
+    for (const button of [cancel, save]) {
+      expect(button).toHaveClass('h-11', 'text-sm', 'md:min-w-[76px]');
+      expect(button).not.toHaveClass('font-medium');
+      expect(button).not.toHaveClass('md:min-w-[88px]');
+    }
     expect(save).toHaveAttribute('type', 'submit');
     expect(save).toHaveAttribute('form', 'edit-profile-form');
 

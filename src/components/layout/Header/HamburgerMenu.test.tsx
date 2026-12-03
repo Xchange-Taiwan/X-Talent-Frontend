@@ -63,7 +63,7 @@ describe('HamburgerMenu', () => {
 
     const signin = screen.getByRole('link', { name: '登入' });
     const signup = screen.getByRole('link', { name: '註冊' });
-    expect(signin).toHaveClass('bg-brand-700', 'text-text-white', 'w-40');
+    expect(signin).toHaveClass('bg-action-primary', 'text-text-white', 'w-40');
     expect(signup).toHaveClass('border-brand-500', 'text-brand-500', 'w-40');
 
     fireEvent.click(becomeMentorLink);

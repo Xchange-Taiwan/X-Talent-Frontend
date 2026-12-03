@@ -963,9 +963,9 @@ describe('MentorScheduleDialog', () => {
     const headerCloseBtn = screen.getByRole('button', { name: '關閉' });
 
     expect(saveBtn).toBeDisabled();
-    // Busy (#1010): the shared primary keeps its dark fill while saving.
+    // Busy (#1010): the shared primary keeps its normal fill while saving.
     expect(saveBtn).toHaveAttribute('aria-busy', 'true');
-    expect(saveBtn).toHaveClass('aria-busy:disabled:bg-brand-700');
+    expect(saveBtn).toHaveClass('aria-busy:disabled:bg-action-primary');
     expect(cancelBtn).toBeDisabled();
     expect(cancelBtn).not.toHaveAttribute('aria-busy');
 

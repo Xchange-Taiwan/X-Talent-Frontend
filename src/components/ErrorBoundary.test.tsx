@@ -64,7 +64,7 @@ describe('ErrorBoundary', () => {
   // #1010: recovery actions use the shared Button (primary + outline), one
   // no-offset focus ring, 16px radius; no hand-written brand-500 buttons.
   describe('DefaultErrorFallback actions (#1010)', () => {
-    const primary = ['bg-brand-700', 'text-text-white', 'rounded-2xl'];
+    const primary = ['bg-action-primary', 'text-text-white', 'rounded-2xl'];
     const outline = ['border', 'bg-background-white', 'rounded-2xl'];
     const noOldStyles = [
       'bg-brand-500',

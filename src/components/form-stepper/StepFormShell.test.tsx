@@ -251,7 +251,7 @@ describe('StepFormShell', () => {
     expect(title).toHaveAttribute('tabindex', '-1');
   });
 
-  it('uses the onboarding primary button: brand-700 fill, white 14px 400 text, brand-800 hover (#1005)', () => {
+  it('uses the shared primary button: v25 light teal fill, white 14px 400 text, brand-600 hover (#1005, #1010)', () => {
     render(
       <StepFormShell
         steps={steps}
@@ -264,9 +264,9 @@ describe('StepFormShell', () => {
     );
     const next = screen.getByRole('button', { name: '下一步' });
     expect(next).toHaveClass(
-      'bg-brand-700',
+      'bg-action-primary',
       'text-text-white',
-      'hover:bg-brand-800',
+      'hover:bg-brand-600',
       'text-sm',
       'font-normal'
     );
@@ -275,15 +275,15 @@ describe('StepFormShell', () => {
     // offset band (a double ring fails the visual gate).
     expect(next).toHaveClass(
       'focus-visible:ring-2',
-      'focus-visible:ring-ring',
+      'focus-visible:ring-brand-700',
       'focus-visible:ring-offset-0'
     );
     expect(next).not.toHaveClass('focus-visible:ring-offset-2');
-    expect(next).not.toHaveClass('focus-visible:ring-brand-700');
+    expect(next).not.toHaveClass('focus-visible:ring-ring');
     // Same treatment for 完成建立 on the last step.
   });
 
-  it('keeps the saving state readable: full-opacity brand-700 with white text', () => {
+  it('keeps the saving state readable: full-opacity light teal with white text', () => {
     render(
       <StepFormShell
         steps={steps}
@@ -297,12 +297,12 @@ describe('StepFormShell', () => {
     );
     const saving = screen.getByRole('button', { name: /儲存中/ });
     expect(saving).toHaveClass(
-      'bg-brand-700',
+      'bg-action-primary',
       'text-text-white',
       'disabled:opacity-100',
       // Shared primary busy state (#1010): disabled + aria-busy keeps the
-      // dark fill instead of the pale disabled teal.
-      'aria-busy:disabled:bg-brand-700'
+      // normal fill instead of the pale disabled teal.
+      'aria-busy:disabled:bg-action-primary'
     );
     expect(saving).toHaveAttribute('aria-busy', 'true');
   });

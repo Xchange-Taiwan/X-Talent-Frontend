@@ -19,7 +19,7 @@ interface JoinMeetButtonProps {
  * stays owned by each caller since ConfirmedReservationDialog also needs
  * `isPending` to disable its neighboring Cancel button.
  *
- * Brand colour and the busy state (`loading` keeps the dark fill while the
+ * Brand colour and the busy state (`loading` keeps the normal fill while the
  * meet link loads) come from Button's shared `default` variant (#1010) -
  * callers should only pass layout/spacing classes here.
  */

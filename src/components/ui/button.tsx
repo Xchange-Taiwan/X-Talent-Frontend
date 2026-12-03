@@ -2,7 +2,10 @@ import { Slot } from '@radix-ui/react-slot';
 import { cva, type VariantProps } from 'class-variance-authority';
 import * as React from 'react';
 
-import { FOCUS_RING_NO_OFFSET_CLASSES } from '@/lib/ui/focusRing';
+import {
+  FOCUS_RING_NO_OFFSET_CLASSES,
+  FOCUS_RING_STRONG_COLOR_CLASSES,
+} from '@/lib/ui/focusRing';
 import {
   HOVER_DESTRUCTIVE_CTA_CLASSES,
   HOVER_GHOST_CLASSES,
@@ -21,34 +24,51 @@ export const PRIMARY_DISABLED_BG_CLASS =
   'disabled:bg-[color-mix(in_srgb,hsl(var(--color-brand-500))_32%,hsl(var(--color-background-bottom)))]';
 
 /**
- * Primary (`default`) button, Bonny 12/02 Q1 (X-Tracker #1010):
- * - dark teal `#1A7A7A` (brand-700) fill, white 14px Regular text;
- * - hover brand-800, pressed brand-900 (Design Hub `--ds-brand-hover` /
- *   `--ds-brand-active`);
- * - keyboard focus: the shared single no-offset ring (see `buttonVariants`);
- * - disabled: pale teal fill with white text at full opacity (Design Hub),
- *   except while busy (`loading` → `aria-busy`), where the dark fill and
- *   white text stay (even over a caller's own disabled colours) so a
- *   「儲存中...」 label remains readable.
+ * Pressed fill of the primary button: the Design Hub v25
+ * `--ds-action-primary-active`, i.e. 92% of the hover fill (brand-600) mixed
+ * with 8% text-primary (renders about #23989A).
+ */
+export const PRIMARY_ACTIVE_BG_CLASS =
+  'active:bg-[color-mix(in_srgb,hsl(var(--color-brand-600))_92%,hsl(var(--color-text-primary)))]';
+
+/**
+ * Primary (`default`) button, public Design Hub v25 (Bonny 12/03, X-Tracker
+ * #1010; replaces the 12/02 dark teal):
+ * - light teal `#2DC4BF` (`action-primary` token, `--ds-action-primary-bg`)
+ *   fill, white 14px Regular text. White on this fill is about 2.15:1, below
+ *   the 4.5:1 of #984; Bonny asked for it to be recorded, not changed. (The
+ *   Hub's high-contrast mode swaps in the dark teal; not implemented here.)
+ * - hover brand-600 (`--ds-action-primary-hover`), pressed
+ *   `PRIMARY_ACTIVE_BG_CLASS` (`--ds-action-primary-active`);
+ * - keyboard focus: the shared single no-offset ring in brand-700
+ *   (`--ds-focus`, `FOCUS_RING_STRONG_COLOR_CLASSES`): a brand-500 ring would
+ *   vanish next to the light fill (1.06:1); brand-700 is 2.38:1 against the
+ *   fill and 5.11:1 against white;
+ * - disabled: pale teal fill with white text at full opacity
+ *   (`--ds-action-disabled-bg`), except while busy (`loading` →
+ *   `aria-busy`), where the normal fill and white text stay (even over a
+ *   caller's own disabled colours) so a 「儲存中...」 label remains readable.
  * The 16px radius and the 44px / 48px heights come from `shape` / `size`.
  */
 const PRIMARY_BUTTON_CLASSES = cn(
-  'bg-brand-700 text-text-white font-normal',
+  'bg-action-primary text-text-white font-normal',
   HOVER_PRIMARY_CTA_CLASSES,
-  'active:bg-brand-900',
+  PRIMARY_ACTIVE_BG_CLASS,
+  FOCUS_RING_STRONG_COLOR_CLASSES,
   'disabled:opacity-100',
   PRIMARY_DISABLED_BG_CLASS,
-  'aria-busy:disabled:bg-brand-700 aria-busy:disabled:text-text-white'
+  'aria-busy:disabled:bg-action-primary aria-busy:disabled:text-text-white'
 );
 
 /**
  * Keyboard focus of EVERY variant (#1010 visual gate): one 2px `ring`
  * (brand-500) ring straight outside the button, no white offset band, so it
  * never reads as a double ring. The ring sits outside the button, so it shows
- * against the page, not the fill: dark teal (primary), red (destructive),
- * white / grey (outline, secondary) and transparent (ghost, link) all keep it
- * visible. A caller that fills a button with brand-500 itself (e.g. selected
- * calendar days) must darken the ring (`focus-visible:ring-brand-700`).
+ * against the page and the fill: red (destructive), white / grey (outline,
+ * secondary) and transparent (ghost, link) all keep the brand-500 ring
+ * visible. Light teal fills need the darker brand-700 ring
+ * (`FOCUS_RING_STRONG_COLOR_CLASSES`): the primary sets it itself; a caller
+ * that fills a button with brand-500 (e.g. selected calendar days) must too.
  */
 const buttonVariants = cva(
   `inline-flex items-center justify-center text-sm font-medium transition-colors ${FOCUS_RING_NO_OFFSET_CLASSES} disabled:pointer-events-none disabled:opacity-50`,
@@ -126,7 +146,7 @@ export interface ButtonProps
 
   /**
    * Busy state for an in-flight submit / save / fetch: disables the button
-   * and sets `aria-busy`, which keeps the primary's dark fill (not the pale
+   * and sets `aria-busy`, which keeps the primary's normal fill (not the pale
    * disabled fill) so the loading label stays readable. Use plain
    * `disabled` for "cannot act yet" states such as validation errors.
    * @default false

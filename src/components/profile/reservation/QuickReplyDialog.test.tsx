@@ -477,7 +477,7 @@ describe('QuickReplyDialog', () => {
     const rejectBtn = screen.getByTestId('mock-reject-dialog-trigger');
 
     expect(acceptBtn).toBeDisabled();
-    // Busy (#1010): the 接受 primary keeps its dark fill while mutating.
+    // Busy (#1010): the 接受 primary keeps its normal fill while mutating.
     expect(acceptBtn).toHaveAttribute('aria-busy', 'true');
     expect(rejectBtn).toBeDisabled();
   });

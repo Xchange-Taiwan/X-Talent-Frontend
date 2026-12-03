@@ -16,20 +16,20 @@ describe('AuthButton (#1010)', () => {
       'text-15',
       'rounded-2xl',
       'w-full',
-      'bg-brand-700',
+      'bg-action-primary',
       'text-text-white'
     );
   });
 
-  it('while submitting: disabled, aria-busy and still the dark primary fill', () => {
+  it('while submitting: disabled, aria-busy and still the normal primary fill', () => {
     render(<AuthButton isSubmitting>登入</AuthButton>);
     const button = screen.getByRole('button', { name: '登入' });
 
     expect(button).toBeDisabled();
     expect(button).toHaveAttribute('aria-busy', 'true');
     expect(button).toHaveClass(
-      'bg-brand-700',
-      'aria-busy:disabled:bg-brand-700',
+      'bg-action-primary',
+      'aria-busy:disabled:bg-action-primary',
       'aria-busy:disabled:text-text-white'
     );
     // Spinner is shown next to the label.

@@ -65,7 +65,7 @@ describe('JoinMeetButton', () => {
 
     const pendingBtn = screen.getByRole('button', { name: '加入 Google Meet' });
     expect(pendingBtn).toBeDisabled();
-    // Busy (#1010): stays the dark primary while the meet link loads.
+    // Busy (#1010): stays the primary fill while the meet link loads.
     expect(pendingBtn).toHaveAttribute('aria-busy', 'true');
     expect(pendingBtn).toHaveTextContent('載入中...');
     expect(getAnalyticsClickPayloadFromElement(pendingBtn)).toBeNull();

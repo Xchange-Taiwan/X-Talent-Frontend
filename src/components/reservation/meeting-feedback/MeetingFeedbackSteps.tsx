@@ -397,7 +397,7 @@ export function MeetingFeedbackFooter({
               ? onNextFromAttendance
               : undefined
           }
-          // Shared primary Button (#1010); loading keeps the dark fill.
+          // Shared primary Button (#1010); loading keeps the normal fill.
           loading={primaryAction.isLoading}
         >
           {primaryAction.isLoading ? (
@@ -441,7 +441,7 @@ export function MeetingFeedbackFooter({
       <Button
         type="submit"
         disabled={primaryAction.disabled}
-        // Shared primary Button (#1010); loading keeps the dark fill.
+        // Shared primary Button (#1010); loading keeps the normal fill.
         loading={primaryAction.isLoading}
       >
         {primaryAction.isLoading ? (

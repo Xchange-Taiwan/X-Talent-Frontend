@@ -50,7 +50,7 @@ describe('MaintenancePage', () => {
     expect(button).not.toBeDisabled();
     // Shared primary Button (#1010) instead of the old brand-500 override.
     expect(button).toHaveClass(
-      'bg-brand-700',
+      'bg-action-primary',
       'text-text-white',
       'rounded-2xl'
     );

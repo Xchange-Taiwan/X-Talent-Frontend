@@ -62,7 +62,7 @@ function SelectableSlots() {
 }
 
 /**
- * 點選時段會切換已選：已選時段是共用主要按鈕（深青綠白字、`aria-pressed`），
+ * 點選時段會切換已選：已選時段是共用主要按鈕（淺青綠白字、`aria-pressed`），
  * 每個時段的鍵盤焦點都是一圈無 offset 的焦點框（#1010）。用 Tab 看焦點。
  */
 export const InteractiveSelection: Story = {

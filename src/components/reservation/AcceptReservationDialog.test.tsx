@@ -149,7 +149,7 @@ describe('AcceptReservationDialog', () => {
     expect(screen.getByRole('button', { name: '接受' })).toBeDisabled();
   });
 
-  it('marks the confirm 接受 busy (dark primary) while onAccept is pending (#1010)', async () => {
+  it('marks the confirm 接受 busy (primary fill) while onAccept is pending (#1010)', async () => {
     let resolveAccept: (value: unknown) => void = () => {};
     const onAccept = vi.fn(
       () => new Promise((resolve) => (resolveAccept = resolve))
@@ -172,7 +172,7 @@ describe('AcceptReservationDialog', () => {
     });
     expect(confirm).toBeDisabled();
     expect(confirm).toHaveAttribute('aria-busy', 'true');
-    expect(confirm).toHaveClass('aria-busy:disabled:bg-brand-700');
+    expect(confirm).toHaveClass('aria-busy:disabled:bg-action-primary');
 
     await act(async () => {
       resolveAccept({ ok: true });

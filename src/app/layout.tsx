@@ -112,7 +112,7 @@ export default function RootLayout({
       <body id="app">
         <a
           href="#main-content"
-          className="focus:bg-brand-700 focus:text-text-white focus:ring-ring sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:rounded-2xl focus:px-4 focus:py-2 focus:shadow-lg focus:ring-2 focus:ring-offset-0 focus:outline-none"
+          className="focus:bg-action-primary focus:text-text-white focus:ring-brand-700 sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:rounded-2xl focus:px-4 focus:py-2 focus:shadow-lg focus:ring-2 focus:ring-offset-0 focus:outline-none"
         >
           跳至主要內容
         </a>

@@ -133,7 +133,7 @@ describe('OnboardingUI single-page dual-role (#836 A-4 & #970 release gate)', ()
     ).not.toBeInTheDocument();
   });
 
-  it('marks the single-page 提交 button busy while submitting, keeping the shared dark primary (#1010)', () => {
+  it('marks the single-page 提交 button busy while submitting, keeping the shared primary fill (#1010)', () => {
     vi.stubEnv('NEXT_PUBLIC_ENABLE_DUAL_TRACK_V2', 'true');
     const { rerender } = render(<Harness />);
     const submit = screen.getByRole('button', { name: '提交' });
@@ -144,7 +144,10 @@ describe('OnboardingUI single-page dual-role (#836 A-4 & #970 release gate)', ()
     const busy = screen.getByRole('button', { name: /提交中/ });
     expect(busy).toBeDisabled();
     expect(busy).toHaveAttribute('aria-busy', 'true');
-    expect(busy).toHaveClass('bg-brand-700', 'aria-busy:disabled:bg-brand-700');
+    expect(busy).toHaveClass(
+      'bg-action-primary',
+      'aria-busy:disabled:bg-action-primary'
+    );
   });
 
   it('switches immediately between Mentee fields and Mentor dynamic sub-sections on a single page when NEXT_PUBLIC_ENABLE_DUAL_TRACK_V2=true', async () => {

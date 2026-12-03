@@ -57,8 +57,9 @@ export default function MaintenancePage() {
           size="lg"
           onClick={handleReload}
           loading={isReloading}
-          // Shared primary Button (#1010): dark teal, 16px radius, single
-          // no-offset focus ring; loading keeps it dark while reloading.
+          // Shared primary Button (#1010): Design Hub v25 light teal, 16px
+          // radius, single no-offset focus ring; loading keeps the normal fill
+          // while reloading.
           className="gap-2 px-6 shadow-sm"
         >
           <RefreshCw

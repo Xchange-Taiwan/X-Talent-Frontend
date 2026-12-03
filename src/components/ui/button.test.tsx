@@ -1,21 +1,26 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
 
-import { Button, PRIMARY_DISABLED_BG_CLASS } from './button';
+import {
+  Button,
+  PRIMARY_ACTIVE_BG_CLASS,
+  PRIMARY_DISABLED_BG_CLASS,
+} from './button';
 
-describe('default (primary) variant - Bonny 12/02 Q1 (#1010)', () => {
-  test('dark teal #1A7A7A fill, white 14px Regular text, 16px radius', () => {
+describe('default (primary) variant - Design Hub v25, Bonny 12/03 (#1010)', () => {
+  test('light teal #2DC4BF (action-primary) fill, white 14px Regular text, 16px radius', () => {
     render(<Button>主要按鈕</Button>);
     const button = screen.getByRole('button', { name: '主要按鈕' });
 
     expect(button).toHaveClass(
-      'bg-brand-700',
+      'bg-action-primary',
       'text-text-white',
       'text-sm',
       'font-normal',
       'rounded-2xl'
     );
     expect(button).not.toHaveClass(
+      'bg-brand-700',
       'bg-brand-500',
       'text-text-primary',
       'font-medium',
@@ -23,24 +28,32 @@ describe('default (primary) variant - Bonny 12/02 Q1 (#1010)', () => {
     );
   });
 
-  test('hover darkens to brand-800, press to brand-900', () => {
+  test('hover brand-600 (--ds-action-primary-hover), press 92% hover + 8% text (--ds-action-primary-active)', () => {
     render(<Button>主要按鈕</Button>);
     const button = screen.getByRole('button', { name: '主要按鈕' });
 
-    expect(button).toHaveClass('hover:bg-brand-800', 'active:bg-brand-900');
-    expect(button).not.toHaveClass('hover:bg-brand-600');
+    expect(PRIMARY_ACTIVE_BG_CLASS).toBe(
+      'active:bg-[color-mix(in_srgb,hsl(var(--color-brand-600))_92%,hsl(var(--color-text-primary)))]'
+    );
+    expect(button).toHaveClass('hover:bg-brand-600', PRIMARY_ACTIVE_BG_CLASS);
+    expect(button).not.toHaveClass('hover:bg-brand-800', 'active:bg-brand-900');
   });
 
-  test('keyboard focus is one 2px ring-ring ring with no white offset band', () => {
+  test('keyboard focus is one 2px brand-700 (--ds-focus) ring with no white offset band', () => {
     render(<Button>主要按鈕</Button>);
     const button = screen.getByRole('button', { name: '主要按鈕' });
 
+    // brand-500 would sit at 1.06:1 next to the light fill; brand-700 is
+    // 2.38:1 against the fill and 5.11:1 against white.
     expect(button).toHaveClass(
       'focus-visible:ring-2',
-      'focus-visible:ring-ring',
+      'focus-visible:ring-brand-700',
       'focus-visible:ring-offset-0'
     );
-    expect(button).not.toHaveClass('focus-visible:ring-offset-2');
+    expect(button).not.toHaveClass(
+      'focus-visible:ring-ring',
+      'focus-visible:ring-offset-2'
+    );
   });
 
   test('disabled uses the pale teal fill with white text at full opacity', () => {
@@ -54,17 +67,19 @@ describe('default (primary) variant - Bonny 12/02 Q1 (#1010)', () => {
     expect(button).not.toHaveClass('disabled:opacity-50');
   });
 
-  test('a busy (aria-busy) disabled primary keeps the dark fill so 儲存中 stays readable', () => {
+  test('a busy (aria-busy) disabled primary keeps the normal light teal fill so 儲存中 stays readable', () => {
     render(
       <Button disabled aria-busy>
         儲存中...
       </Button>
     );
-    expect(screen.getByRole('button', { name: '儲存中...' })).toHaveClass(
-      'aria-busy:disabled:bg-brand-700'
+    const busy = screen.getByRole('button', { name: '儲存中...' });
+    expect(busy).toHaveClass(
+      'aria-busy:disabled:bg-action-primary',
+      'aria-busy:disabled:text-text-white'
     );
+    expect(busy).not.toHaveClass('aria-busy:disabled:bg-brand-700');
   });
-
   test('pill shape still wins over the 16px radius', () => {
     render(<Button shape="pill">藥丸</Button>);
     const button = screen.getByRole('button', { name: '藥丸' });
@@ -81,11 +96,11 @@ describe('loading prop (#1010 AI review)', () => {
 
     expect(button).toBeDisabled();
     expect(button).toHaveAttribute('aria-busy', 'true');
-    // Busy keeps the dark primary fill and white text, even when a caller
+    // Busy keeps the normal primary fill and white text, even when a caller
     // overrides the plain disabled look.
     expect(button).toHaveClass(
-      'bg-brand-700',
-      'aria-busy:disabled:bg-brand-700',
+      'bg-action-primary',
+      'aria-busy:disabled:bg-action-primary',
       'aria-busy:disabled:text-text-white'
     );
   });
@@ -162,19 +177,13 @@ describe('other variants keep their own colours (#1010)', () => {
     const button = screen.getByRole('button', { name: '外框' });
 
     expect(button).toHaveClass('font-medium');
-    expect(button).not.toHaveClass('bg-brand-700', 'text-text-white');
+    expect(button).not.toHaveClass('bg-action-primary', 'text-text-white');
   });
 
   // Visual gate (#1010): no white-offset double ring on any variant. The
   // ring sits right outside the button; none of these fills is ring-coloured.
-  test.each([
-    'default',
-    'destructive',
-    'outline',
-    'secondary',
-    'ghost',
-    'link',
-  ] as const)(
+  // The primary uses the same ring in brand-700 (tested above).
+  test.each(['destructive', 'outline', 'secondary', 'ghost', 'link'] as const)(
     '%s variant: one 2px ring-ring ring with no offset',
     (variant) => {
       render(<Button variant={variant}>焦點</Button>);

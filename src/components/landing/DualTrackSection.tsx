@@ -93,7 +93,7 @@ export function DualTrackSection({
             className="h-11 w-[140px] shrink-0 rounded-2xl"
           />
         ) : (
-          // Shared primary Button (#1010): dark teal, white text, 44px, 16px
+          // Shared primary Button (#1010): light teal, white text, 44px, 16px
           // radius, single no-offset focus ring. Only layout lives here.
           <Button
             asChild

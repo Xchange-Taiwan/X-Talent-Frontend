@@ -14,7 +14,7 @@ describe('SearchBar search button (#1010)', () => {
     const button = screen.getByRole('button', { name: '搜尋' });
     expect(button).toBeEnabled();
     expect(button).not.toHaveAttribute('aria-busy');
-    expect(button).toHaveClass('bg-brand-700', 'text-text-white');
+    expect(button).toHaveClass('bg-action-primary', 'text-text-white');
 
     await act(async () => {
       fireEvent.click(button);
@@ -22,7 +22,7 @@ describe('SearchBar search button (#1010)', () => {
     expect(onSearch).toHaveBeenCalledWith('前端');
     expect(button).toBeDisabled();
     expect(button).toHaveAttribute('aria-busy', 'true');
-    expect(button).toHaveClass('aria-busy:disabled:bg-brand-700');
+    expect(button).toHaveClass('aria-busy:disabled:bg-action-primary');
 
     await act(async () => {
       finish();

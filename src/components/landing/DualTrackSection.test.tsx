@@ -62,7 +62,7 @@ describe('DualTrackSection (#836 A-1 & #970 release gate)', () => {
     const cta = screen.getByTestId('homepage-cta-dual-track');
     expect(cta.tagName).toBe('A');
     expect(cta).toHaveClass(
-      'bg-brand-700',
+      'bg-action-primary',
       'text-text-white',
       'rounded-2xl',
       'h-11',

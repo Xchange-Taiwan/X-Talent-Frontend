@@ -111,7 +111,7 @@ function RatingPreview({
 }: {
   isEditMode?: boolean;
   hasRemainingQueueCard?: boolean;
-  /** 送出中: the shared primary stays dark (aria-busy), #1010. */
+  /** 送出中: the shared primary keeps its normal fill (aria-busy), #1010. */
   isSubmitting?: boolean;
 }) {
   const form = useMeetingFeedbackForm({
@@ -189,7 +189,7 @@ export const EditModeRating: Story = {
 };
 
 /**
- * 主要按鈕用共用深青綠 Button（#1010）：送出中維持深綠底白字（aria-busy），不是停用的淡色。
+ * 主要按鈕用共用 Button（Design Hub v25 淺青綠，#1010）：送出中維持一般態淺青綠底白字（aria-busy），不是停用的淡色。
  */
 export const Step2RatingSubmitting: Story = {
   render: () => <RatingPreview isSubmitting />,

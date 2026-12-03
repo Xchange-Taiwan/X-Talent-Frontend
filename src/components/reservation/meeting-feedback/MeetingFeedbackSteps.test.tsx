@@ -99,7 +99,7 @@ describe('MeetingFeedbackFooter with footerModel', () => {
   });
 });
 
-// #1010 (Bonny Q1): primary actions use the shared dark-teal Button instead
+// #1010 (Design Hub v25): primary actions use the shared primary Button instead
 // of the old brand-500 / dark-text override.
 describe('MeetingFeedbackFooter primary button (#1010)', () => {
   function renderFooter(
@@ -121,11 +121,11 @@ describe('MeetingFeedbackFooter primary button (#1010)', () => {
 
   function expectSharedPrimary(button: HTMLElement) {
     expect(button).toHaveClass(
-      'bg-brand-700',
+      'bg-action-primary',
       'text-text-white',
       'rounded-2xl',
       'h-11',
-      'hover:bg-brand-800'
+      'hover:bg-brand-600'
     );
     for (const old of [
       'bg-brand-500',
@@ -162,7 +162,7 @@ describe('MeetingFeedbackFooter primary button (#1010)', () => {
     expectSharedPrimary(screen.getByRole('button', { name: '送出回饋' }));
   });
 
-  it('marks the submitting button busy so it stays dark and readable', () => {
+  it('marks the submitting button busy so it keeps the primary fill and stays readable', () => {
     renderFooter(
       resolveMeetingFeedbackFooterModel({
         step: 'rating',

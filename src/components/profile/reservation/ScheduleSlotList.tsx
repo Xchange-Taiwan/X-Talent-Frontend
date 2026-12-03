@@ -55,7 +55,10 @@ export function ScheduleSlotList({
     return (
       <Button
         type="button"
-        variant={isSelected ? 'default' : 'outline'}
+        // A taken slot always shows the grey booked style, even if it is
+        // still the selected one (otherwise it would get the primary's
+        // disabled colour).
+        variant={isSelected && !taken ? 'default' : 'outline'}
         disabled={taken}
         // Toggle state for assistive tech (Design Hub `aria-pressed`); booked
         // slots cannot be picked, so they are plain disabled buttons.
