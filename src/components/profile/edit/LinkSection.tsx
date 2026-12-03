@@ -89,7 +89,6 @@ export const LinksSection = ({
                       autoCorrect="off"
                       spellCheck={false}
                       placeholder={placeholder}
-                      className="min-h-[44px] rounded-lg focus-visible:ring-offset-0"
                       value={field.value ?? ''}
                       onChange={field.onChange}
                       onBlur={field.onBlur}

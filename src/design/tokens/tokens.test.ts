@@ -37,7 +37,7 @@ describe('Design Tokens Configuration', () => {
   describe('Canonical color registry and builders', () => {
     it('exports matching raw HSL and HEX maps for every canonical color token', () => {
       const tokenKeys = Object.keys(colorTokens);
-      expect(tokenKeys.length).toBe(78);
+      expect(tokenKeys.length).toBe(79);
       expect(Object.keys(rawColors)).toEqual(tokenKeys);
       expect(Object.keys(hexColors)).toEqual(tokenKeys);
 
@@ -98,6 +98,16 @@ describe('Design Tokens Configuration', () => {
       );
       expect(getScaleValue(colors, ['status', 'warning', 'text'])).toBe(
         'hsl(var(--color-status-warning-text) / <alpha-value>)'
+      );
+    });
+
+    it('exposes the Design Hub v25 primary action fill as its own token (#1010)', () => {
+      // --ds-action-primary-bg: #2DC4BF, not brand-500 (#2CCBCB).
+      expect(hexColors['action-primary']).toBe('#2DC4BF');
+      expect(rawColors['action-primary']).toBe('178 62.7% 47.3%');
+      expect(hexColors['action-primary']).not.toBe(hexColors['brand-500']);
+      expect(getScaleValue(colors, ['action', 'primary'])).toBe(
+        'hsl(var(--color-action-primary) / <alpha-value>)'
       );
     });
 

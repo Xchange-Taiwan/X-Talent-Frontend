@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs';
 import dayjs from 'dayjs';
 import React, { useState } from 'react';
 
+import { Button } from '@/components/ui/button';
 import {
   type BookingCalendarReader,
   type MentorScheduleEditor,
@@ -226,13 +227,9 @@ const DialogWrapper = ({ reader, schedule }: DialogWrapperProps) => {
   const [open, setOpen] = useState(true);
   return (
     <div>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="bg-brand-500 text-text-white hover:bg-brand-600 rounded px-4 py-2 font-medium transition-colors"
-      >
+      <Button type="button" onClick={() => setOpen(true)}>
         開啟預約設定 (Open Dialog)
-      </button>
+      </Button>
       <MentorScheduleDialog
         reader={reader}
         schedule={schedule}

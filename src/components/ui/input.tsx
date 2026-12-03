@@ -1,6 +1,13 @@
 import * as React from 'react';
 
-import { FOCUS_RING_CLASSES } from '@/lib/ui/focusRing';
+import {
+  FORM_CONTROL_FOCUS_CLASSES,
+  FORM_CONTROL_HEIGHT_CLASSES,
+  FORM_CONTROL_SURFACE_CLASSES,
+  FORM_TEXT_TRACKING_CLASSES,
+  type FormTextTracking,
+  resolveFormTextTracking,
+} from '@/lib/ui/formControl';
 import { cn } from '@/lib/utils';
 
 /**
@@ -33,20 +40,43 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
    * Event handler triggered when the input value changes.
    */
   onChange?: React.ChangeEventHandler<HTMLInputElement>;
+
+  /**
+   * Letter-spacing override. By default Chinese text fields get 5% tracking
+   * and e-mail / URL / phone / password / number / name fields keep normal
+   * spacing (inferred from `type`, `inputMode` and `autoComplete`).
+   */
+  tracking?: FormTextTracking;
 }
 
 /**
  * A standard, stylized Input component for user text, email, password, and file entries.
- * Seamlessly integrates with focus states, disabled states, and responsive styling.
+ * Uses the shared form-control look (Bonny 12/02 Q10, #1010): 16px radius,
+ * #76808F border, #474D57 text, 48px / 16px text on mobile and 44px / 14px
+ * from `md`, one 2px brand-700 focus ring, red border while `aria-invalid`.
+ *
+ * Letter-spacing: Chinese UI text gets 5% (`0.05em`); e-mail / URL / phone /
+ * password / number inputs and name fields (`autoComplete="name"`) keep normal
+ * spacing automatically - see `resolveFormTextTracking`. Pass
+ * `tracking="normal"` for any other English-only field.
  */
 const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ className, type, ...props }, ref) => {
+  ({ className, type, tracking, ...props }, ref) => {
+    const resolvedTracking = resolveFormTextTracking({
+      tracking,
+      type,
+      inputMode: props.inputMode,
+      autoComplete: props.autoComplete,
+    });
     return (
       <input
         type={type}
         className={cn(
-          'border-background-border bg-background-white ring-offset-background-white placeholder:text-text-tertiary flex h-10 w-full rounded-md border px-3 py-2 text-base file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:cursor-not-allowed disabled:opacity-50 md:text-sm',
-          FOCUS_RING_CLASSES,
+          'bg-background-white flex w-full px-3 py-2 file:border-0 file:bg-transparent file:text-sm file:font-medium',
+          FORM_CONTROL_SURFACE_CLASSES,
+          FORM_CONTROL_HEIGHT_CLASSES,
+          FORM_CONTROL_FOCUS_CLASSES,
+          FORM_TEXT_TRACKING_CLASSES[resolvedTracking],
           className
         )}
         ref={ref}

@@ -50,7 +50,7 @@ export default function Page() {
             type="submit"
             shape="pill"
             className="min-w-[135px] px-6"
-            disabled={isSubmitting}
+            loading={isSubmitting}
           >
             {isSubmitting ? '處理中...' : '送出'}
           </Button>

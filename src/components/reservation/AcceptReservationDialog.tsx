@@ -184,7 +184,8 @@ export default function AcceptReservationDialog({
               type="button"
               className="w-full sm:w-auto"
               onClick={() => void handleAccept()}
-              disabled={isSubmitting || disabled || Boolean(replyError)}
+              loading={isSubmitting}
+              disabled={disabled || Boolean(replyError)}
             >
               {isSubmitting && <Loader2 className="mr-2 size-4 animate-spin" />}
               接受

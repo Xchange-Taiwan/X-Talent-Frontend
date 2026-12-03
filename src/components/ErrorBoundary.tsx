@@ -5,10 +5,9 @@ import Link from 'next/link';
 import React from 'react';
 
 import StatusRecoveryCard from '@/components/StatusRecoveryCard';
+import { Button } from '@/components/ui/button';
 import { tryRecoverFromChunkLoadError } from '@/lib/chunkErrorRecovery';
 import { buildBaseEvent, captureError } from '@/lib/monitoring';
-import { FOCUS_RING_CLASSES } from '@/lib/ui/focusRing';
-import { cn } from '@/lib/utils';
 
 interface Props {
   children: React.ReactNode;
@@ -43,44 +42,32 @@ export function DefaultErrorFallback({ onRetry }: { onRetry?: () => void }) {
         }
         title="畫面載入發生異常"
         description="系統處理此頁面時遇到未預期的問題，請重新整理頁面或返回首頁繼續操作。"
+        // Shared Buttons (#1010): the first action is the primary, the others
+        // outline; 44px, 16px radius, single no-offset focus ring. Only layout
+        // (icon gap) is set here.
         actions={
           <>
             {onRetry && (
-              <button
-                type="button"
-                onClick={onRetry}
-                className={cn(
-                  'bg-brand-500 text-text-white hover:bg-brand-600 inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold transition-colors focus:outline-none',
-                  FOCUS_RING_CLASSES
-                )}
-              >
+              <Button type="button" onClick={onRetry} className="gap-2">
                 <RefreshCw className="size-4" aria-hidden="true" />
                 重試區塊
-              </button>
+              </Button>
             )}
-            <button
+            <Button
               type="button"
+              variant={onRetry ? 'outline' : 'default'}
               onClick={handleReload}
-              className={cn(
-                onRetry
-                  ? 'border-background-border bg-background-white text-text-primary hover:bg-light inline-flex items-center gap-2 rounded-lg border px-5 py-2.5 text-sm font-semibold transition-colors focus:outline-none'
-                  : 'bg-brand-500 text-text-white hover:bg-brand-600 inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold transition-colors focus:outline-none',
-                FOCUS_RING_CLASSES
-              )}
+              className="gap-2"
             >
               <RefreshCw className="size-4" aria-hidden="true" />
               重新整理頁面
-            </button>
-            <Link
-              href="/"
-              className={cn(
-                'border-background-border bg-background-white text-text-primary hover:bg-light inline-flex items-center gap-2 rounded-lg border px-5 py-2.5 text-sm font-semibold transition-colors focus:outline-none',
-                FOCUS_RING_CLASSES
-              )}
-            >
-              <Home className="size-4" aria-hidden="true" />
-              返回首頁
-            </Link>
+            </Button>
+            <Button asChild variant="outline" className="gap-2">
+              <Link href="/">
+                <Home className="size-4" aria-hidden="true" />
+                返回首頁
+              </Link>
+            </Button>
           </>
         }
       />

@@ -53,3 +53,29 @@ export const Disabled: Story = {
     </div>
   ),
 };
+
+// 3. Checked + keyboard focus (X-Tracker #1010)
+/**
+ * 已勾選時的鍵盤焦點：以前焦點框和勾選底色同為 #2CCBCB，看不出焦點；
+ * 現在改用深青綠 brand-700（Design Hub `--ds-focus`）2px 單圈。右邊為靜態示意，
+ * 左邊可按 Tab 實際聚焦。
+ */
+export const CheckedFocus: Story = {
+  render: (args) => (
+    <div className="flex items-center gap-6">
+      <div className="flex items-center space-x-2">
+        <Checkbox id="focus-live" {...args} defaultChecked />
+        <Label htmlFor="focus-live">按 Tab 聚焦</Label>
+      </div>
+      <div className="flex items-center space-x-2">
+        <Checkbox
+          id="focus-static"
+          {...args}
+          defaultChecked
+          className="ring-brand-700 ring-2 ring-offset-2"
+        />
+        <Label htmlFor="focus-static">焦點（靜態示意）</Label>
+      </div>
+    </div>
+  ),
+};

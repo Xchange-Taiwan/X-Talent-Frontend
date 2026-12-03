@@ -4,6 +4,7 @@ import { ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
 import React from 'react';
 
+import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useResolvedIdentity } from '@/hooks/user/auth/useResolvedIdentity';
 import type { ResolvedIdentity } from '@/lib/auth/sessionHint';
@@ -13,7 +14,6 @@ import {
   getBecomeMentorHref,
   SIGNUP_HREF,
 } from '@/lib/routes';
-import { FOCUS_RING_NO_OFFSET_CLASSES } from '@/lib/ui/focusRing';
 import { cn } from '@/lib/utils';
 
 export interface ResolvedDualTrackCta {
@@ -90,31 +90,36 @@ export function DualTrackSection({
         {isUnknown || !resolved ? (
           <Skeleton
             data-testid="homepage-cta-dual-track-skeleton"
-            className="h-11 w-[140px] shrink-0 rounded-lg"
+            className="h-11 w-[140px] shrink-0 rounded-2xl"
           />
         ) : (
-          <Link
-            href={resolved.disabled ? '#' : resolved.href}
-            aria-disabled={resolved.disabled}
-            tabIndex={resolved.disabled ? -1 : undefined}
-            onClick={(e) => {
-              if (resolved.disabled) {
-                e.preventDefault();
-              }
-            }}
-            data-testid="homepage-cta-dual-track"
-            data-analytics-click="landing_dual_track_cta"
-            data-analytics-feature="landing"
-            data-analytics-location="dual_track_banner"
+          // Shared primary Button (#1010): light teal, white text, 44px, 16px
+          // radius, single no-offset focus ring. Only layout lives here.
+          <Button
+            asChild
             className={cn(
-              FOCUS_RING_NO_OFFSET_CLASSES,
-              'bg-brand-500 text-text-primary hover:bg-brand-600 inline-flex shrink-0 items-center gap-1.5 rounded-lg px-5 py-3 text-sm font-medium whitespace-nowrap transition-colors',
+              'shrink-0 gap-1.5 whitespace-nowrap',
               resolved.disabled && 'pointer-events-none opacity-50'
             )}
           >
-            <span>{resolved.label}</span>
-            <ArrowUpRight className="size-4" aria-hidden="true" />
-          </Link>
+            <Link
+              href={resolved.disabled ? '#' : resolved.href}
+              aria-disabled={resolved.disabled}
+              tabIndex={resolved.disabled ? -1 : undefined}
+              onClick={(e) => {
+                if (resolved.disabled) {
+                  e.preventDefault();
+                }
+              }}
+              data-testid="homepage-cta-dual-track"
+              data-analytics-click="landing_dual_track_cta"
+              data-analytics-feature="landing"
+              data-analytics-location="dual_track_banner"
+            >
+              <span>{resolved.label}</span>
+              <ArrowUpRight className="size-4" aria-hidden="true" />
+            </Link>
+          </Button>
         )}
       </section>
     </div>

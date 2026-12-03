@@ -3,6 +3,7 @@ import React from 'react';
 import { useForm, UseFormReturn } from 'react-hook-form';
 import * as z from 'zod';
 
+import { Button } from '@/components/ui/button';
 import { Form } from '@/components/ui/form';
 
 interface ProfileStoryWrapperProps<T extends z.ZodTypeAny> {
@@ -32,12 +33,7 @@ export const ProfileStoryWrapper = <T extends z.ZodTypeAny>({
         className="border-background-border bg-background-white max-w-3xl space-y-6 rounded-xl border p-6 shadow-sm"
       >
         {children(form)}
-        <button
-          type="submit"
-          className="bg-brand-500 text-text-white hover:bg-brand-600 rounded-md px-4 py-2 transition-colors"
-        >
-          提交表單
-        </button>
+        <Button type="submit">提交表單</Button>
       </form>
     </Form>
   );

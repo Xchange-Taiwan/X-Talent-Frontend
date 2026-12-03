@@ -47,9 +47,13 @@ export const PROFILE_EDIT_COVER_CLASSES =
 export const PROFILE_EDIT_IDENTITY_CLASSES =
   'grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-2 pt-5 pb-7 sm:gap-x-7 sm:pt-6';
 
-/** Name input: 20px / 500, 52px tall, .02em tracking (16px / 48px mobile). */
+/**
+ * Name input: 20px / 500, 52px tall, .02em tracking (16px / 48px mobile).
+ * `md:h-auto` overrides the shared Input's `md:h-11` (#1010); the min
+ * height sets the size.
+ */
 export const PROFILE_EDIT_NAME_INPUT_CLASSES =
-  'h-auto min-h-[48px] px-2.5 py-2.5 text-base font-medium tracking-[0.02em] sm:min-h-[52px] sm:px-3.5 sm:text-xl md:text-xl';
+  'text-text-primary h-auto md:h-auto min-h-[48px] px-2.5 py-2.5 text-base font-medium tracking-[0.02em] sm:min-h-[52px] sm:px-3.5 sm:text-xl md:text-xl';
 
 /** Inline field titles: 600 (姓名 500), counters in text-secondary. */
 export const PROFILE_EDIT_FIELD_TITLE_CLASSES = 'font-semibold';

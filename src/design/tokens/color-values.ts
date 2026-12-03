@@ -183,6 +183,13 @@ const legacyLandingTokens = {
   },
 } as const satisfies Record<string, ColorTokenDefinition>;
 
+// Shared action tokens from the public Design Hub v25 (Bonny 12/03, #1010).
+// --ds-action-primary-bg is #2DC4BF, a slightly different teal from
+// brand-500 (#2CCBCB), so it gets its own token instead of reusing it.
+const actionTokens = {
+  'action-primary': { hsl: '178 62.7% 47.3%', hex: '#2DC4BF' },
+} as const satisfies Record<string, ColorTokenDefinition>;
+
 export const colorTokenGroups: readonly ColorTokenGroup[] = [
   { comment: 'Color System Tokens', tokens: colorSystemTokens },
   { comment: 'Auth page gradient tokens', tokens: authGradientTokens },
@@ -195,6 +202,7 @@ export const colorTokenGroups: readonly ColorTokenGroup[] = [
     tokens: legacyLandingTokens,
   },
   { comment: 'Profile page tokens', tokens: profilePageTokens },
+  { comment: 'Action tokens (Design Hub v25)', tokens: actionTokens },
 ];
 
 export const colorTokens = {
@@ -203,6 +211,7 @@ export const colorTokens = {
   ...mentorHeroGradientTokens,
   ...legacyLandingTokens,
   ...profilePageTokens,
+  ...actionTokens,
 } as const;
 
 export type ColorTokenKey = keyof typeof colorTokens;

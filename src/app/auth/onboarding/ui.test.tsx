@@ -44,6 +44,7 @@ function Harness({
   initialPositions = [],
   initialSkills = [],
   initialTopics = [],
+  isSubmitting = false,
   onInspectForm,
 }: {
   initialRole?: OnboardingRole;
@@ -51,6 +52,7 @@ function Harness({
   initialPositions?: string[];
   initialSkills?: string[];
   initialTopics?: string[];
+  isSubmitting?: boolean;
   onInspectForm?: (values: ProfileFormInput) => void;
 }) {
   const form = useForm<ProfileFormValues>({
@@ -90,7 +92,7 @@ function Harness({
         wantTopicGroups={SAMPLE_GROUPS}
         onAvatarFileChange={() => {}}
         onSelectPresetAvatar={(code) => form.setValue('avatar', code)}
-        isSubmitting={false}
+        isSubmitting={isSubmitting}
         onSubmit={async () => {
           await form.trigger();
         }}
@@ -129,6 +131,23 @@ describe('OnboardingUI single-page dual-role (#836 A-4 & #970 release gate)', ()
     expect(
       screen.queryByRole('button', { name: '上一步' })
     ).not.toBeInTheDocument();
+  });
+
+  it('marks the single-page 提交 button busy while submitting, keeping the shared primary fill (#1010)', () => {
+    vi.stubEnv('NEXT_PUBLIC_ENABLE_DUAL_TRACK_V2', 'true');
+    const { rerender } = render(<Harness />);
+    const submit = screen.getByRole('button', { name: '提交' });
+    expect(submit).toBeEnabled();
+    expect(submit).not.toHaveAttribute('aria-busy');
+
+    rerender(<Harness isSubmitting />);
+    const busy = screen.getByRole('button', { name: /提交中/ });
+    expect(busy).toBeDisabled();
+    expect(busy).toHaveAttribute('aria-busy', 'true');
+    expect(busy).toHaveClass(
+      'bg-action-primary',
+      'aria-busy:disabled:bg-action-primary'
+    );
   });
 
   it('switches immediately between Mentee fields and Mentor dynamic sub-sections on a single page when NEXT_PUBLIC_ENABLE_DUAL_TRACK_V2=true', async () => {

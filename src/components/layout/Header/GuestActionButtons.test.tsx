@@ -66,11 +66,13 @@ describe('GuestActionButtons', () => {
       'hover:text-brand-500',
       'bg-background-white'
     );
+    // Shared primary colours (#1010) with the header's flat hover.
     expect(signin).toHaveClass(
-      'bg-brand-500',
-      'hover:bg-brand-500',
-      'text-text-primary'
+      'bg-action-primary',
+      'hover:bg-action-primary',
+      'text-text-white'
     );
+    expect(signin).not.toHaveClass('bg-brand-500');
     expect(signin).not.toHaveClass('hover:bg-brand-600');
 
     expect(signup).toHaveAttribute('data-analytics-click', 'header_signup');

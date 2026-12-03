@@ -83,4 +83,6 @@
   --color-selected-border: 173.2 34.4% 74.9%; /* #A9D5D0 */
   --color-social-link: 181.2 68.4% 29.8%; /* #187E80 */
   --color-social-link-unset: 213 10.1% 61.2%; /* #929BA6 */
+  /* Action tokens (Design Hub v25) */
+  --color-action-primary: 178 62.7% 47.3%; /* #2DC4BF */
 }

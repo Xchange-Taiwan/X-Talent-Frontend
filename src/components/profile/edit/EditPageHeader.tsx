@@ -25,14 +25,17 @@ export function getEditPageTitle({
 
 const SUBMIT_LABEL = '儲存變更';
 
-const SAVE_BUTTON_COLOR_CLASSES =
-  'bg-brand-500 text-text-primary hover:bg-brand-600 focus-visible:ring-brand-700 focus-visible:ring-offset-0';
-const CANCEL_BUTTON_COLOR_CLASSES =
-  'text-text-primary focus-visible:ring-offset-0';
-
-/** Header buttons: 88x44 on desktop, compact 13px / 48px tall on mobile. */
-const HEADER_BUTTON_SIZE_CLASSES =
-  'h-12 min-w-0 px-3 text-13 sm:h-11 sm:min-w-[88px] sm:px-4 sm:text-sm';
+/*
+ * 儲存 is the shared primary Button as is (Design Hub v25, #1010): light teal,
+ * white text, 16px radius, single no-offset focus ring, busy state keeps the
+ * normal fill.
+ * Design Hub v25 `.mp-edit-actions`: both buttons are the shared 44px /
+ * 14px / 400 at every width with a 76px minimum (`--ds-action-min-width`);
+ * 取消 is the shared ghost in #474D57 with 16px padding, 儲存變更 keeps the
+ * shared 20px padding (96px wide).
+ */
+const CANCEL_BUTTON_CLASSES = 'text-text-secondary px-4 font-normal';
+const ACTION_MIN_WIDTH_CLASS = 'min-w-[76px]';
 
 /**
  * 取消 / 儲存 pair shared by the page header and the bottom save bar, so both
@@ -63,11 +66,10 @@ function EditPageActions({
         variant="ghost"
         tabIndex={tabIndex}
         className={cn(
-          CANCEL_BUTTON_COLOR_CLASSES,
-          'rounded-md font-medium',
+          CANCEL_BUTTON_CLASSES,
           inHeader
-            ? HEADER_BUTTON_SIZE_CLASSES
-            : 'h-11 w-24 shrink-0 px-4 text-sm md:w-auto md:min-w-[88px]'
+            ? ACTION_MIN_WIDTH_CLASS
+            : 'w-24 shrink-0 md:w-auto md:min-w-[76px]'
         )}
         onClick={onBack}
         disabled={isSaving}
@@ -80,14 +82,14 @@ function EditPageActions({
         variant="default"
         tabIndex={tabIndex}
         className={cn(
-          SAVE_BUTTON_COLOR_CLASSES,
-          'rounded-md font-medium whitespace-nowrap',
+          'whitespace-nowrap',
           inHeader
-            ? HEADER_BUTTON_SIZE_CLASSES
-            : 'h-11 min-w-0 flex-1 px-4 text-sm md:min-w-[88px] md:flex-none'
+            ? ACTION_MIN_WIDTH_CLASS
+            : 'min-w-0 flex-1 md:min-w-[76px] md:flex-none'
         )}
         form={EDIT_PROFILE_FORM_ID}
-        disabled={isSaving || submitDisabled}
+        loading={isSaving}
+        disabled={submitDisabled}
       >
         {isSaving ? (
           <>

@@ -97,7 +97,9 @@ export default function MeetingFeedbackDialog({
       size="sm"
       disabled={disabled}
       className={cn(
-        'bg-brand-500 text-text-primary hover:bg-brand-400 h-8 rounded-md px-3.5 text-xs font-medium sm:h-9 sm:px-4 sm:text-sm',
+        // Primary colours come from the shared Button (#1010); this trigger
+        // keeps its compact list-row size next to the 編輯 button.
+        'h-8 rounded-md px-3.5 text-xs sm:h-9 sm:px-4 sm:text-sm',
         className
       )}
     >

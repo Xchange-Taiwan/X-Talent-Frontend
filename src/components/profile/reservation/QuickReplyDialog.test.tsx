@@ -477,6 +477,8 @@ describe('QuickReplyDialog', () => {
     const rejectBtn = screen.getByTestId('mock-reject-dialog-trigger');
 
     expect(acceptBtn).toBeDisabled();
+    // Busy (#1010): the 接受 primary keeps its normal fill while mutating.
+    expect(acceptBtn).toHaveAttribute('aria-busy', 'true');
     expect(rejectBtn).toBeDisabled();
   });
 
@@ -510,6 +512,8 @@ describe('QuickReplyDialog', () => {
 
     const acceptBtn = screen.getByRole('button', { name: '接受' });
     expect(acceptBtn).toBeDisabled();
+    // A validation error is a plain disabled state, not busy (#1010).
+    expect(acceptBtn).not.toHaveAttribute('aria-busy');
     fireEvent.click(acceptBtn);
     expect(mockAccept).not.toHaveBeenCalled();
   });

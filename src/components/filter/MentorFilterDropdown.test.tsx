@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { FOCUS_RING_CLASSES } from '@/lib/ui/focusRing';
+import { FOCUS_RING_NO_OFFSET_CLASSES } from '@/lib/ui/focusRing';
 
 import MentorFilterDropdown, {
   FilterOptions,
@@ -44,8 +44,8 @@ describe('MentorFilterDropdown', () => {
     expect(triggerBtn).toHaveClass('border-background-border');
     expect(triggerBtn).toHaveClass('bg-background-white');
 
-    // Confirm that FOCUS_RING_CLASSES are integrated
-    for (const cls of FOCUS_RING_CLASSES.split(' ')) {
+    // Confirm the shared Button's single no-offset focus ring (#1010)
+    for (const cls of FOCUS_RING_NO_OFFSET_CLASSES.split(' ')) {
       if (cls) {
         expect(triggerBtn).toHaveClass(cls);
       }

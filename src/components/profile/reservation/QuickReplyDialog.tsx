@@ -144,7 +144,9 @@ export function QuickReplyDialog({
                 size="default"
                 className="w-full sm:w-auto"
                 onClick={handleAccept}
-                disabled={isMutating || Boolean(replyError)}
+                // Busy while accepting; a reply error is plain disabled.
+                loading={isMutating}
+                disabled={Boolean(replyError)}
               >
                 {isMutating && <Loader2 className="mr-2 size-4 animate-spin" />}
                 接受

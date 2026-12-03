@@ -3,8 +3,10 @@ import { expect, test } from 'vitest';
 import { cn } from '../utils';
 import {
   FOCUS_CONTAINER_RING_CLASSES,
+  FOCUS_CONTAINER_RING_NO_OFFSET_CLASSES,
   FOCUS_RING_CLASSES,
   FOCUS_RING_NO_OFFSET_CLASSES,
+  FOCUS_RING_STRONG_COLOR_CLASSES,
   FOCUS_WITHIN_RING_CLASSES,
   FOCUS_WITHIN_RING_NO_OFFSET_CLASSES,
   GROUP_FOCUS_RING_CLASSES,
@@ -57,4 +59,22 @@ test('cn() correctly merges focus ring classes with custom overrides', () => {
   expect(merged).toContain('focus-visible:ring-destructive');
   expect(merged).not.toContain('focus-visible:ring-ring');
   expect(merged).toContain('focus-visible:ring-2');
+});
+
+test('FOCUS_RING_STRONG_COLOR_CLASSES recolours a focus ring to brand-700 (#1010)', () => {
+  expect(FOCUS_RING_STRONG_COLOR_CLASSES).toBe('focus-visible:ring-brand-700');
+  expect(
+    cn(FOCUS_RING_NO_OFFSET_CLASSES, FOCUS_RING_STRONG_COLOR_CLASSES)
+  ).toBe(
+    'focus-visible:ring-2 focus-visible:ring-offset-0 focus-visible:outline-none focus-visible:ring-brand-700'
+  );
+});
+
+test('FOCUS_CONTAINER_RING_NO_OFFSET_CLASSES: one ring on the container, no white offset band (#1010)', () => {
+  const classes = FOCUS_CONTAINER_RING_NO_OFFSET_CLASSES.split(' ');
+  expect(classes).toContain('has-[input:focus-visible]:ring-2');
+  expect(classes).toContain('has-[input:focus-visible]:ring-ring');
+  expect(classes).toContain('has-[input:focus-visible]:ring-offset-0');
+  expect(classes).toContain('has-[input:focus-visible]:outline-none');
+  expect(classes).not.toContain('has-[input:focus-visible]:ring-offset-2');
 });

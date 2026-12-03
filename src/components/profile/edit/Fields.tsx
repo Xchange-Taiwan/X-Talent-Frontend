@@ -31,7 +31,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { INVALID_BORDER_CLASSES } from '@/lib/ui/invalidStyles';
+import { FORM_COMBOBOX_TRIGGER_CLASSES } from '@/lib/ui/formControl';
 import { cn } from '@/lib/utils';
 
 //--------------------------------------------------
@@ -79,10 +79,10 @@ export const TextField = <TFieldValues extends FieldValues>({
             type={type}
             maxLength={maxLength}
             autoComplete={autoComplete}
-            className={cn(
-              'min-h-[44px] rounded-lg focus-visible:border-transparent focus-visible:ring-offset-0',
-              className
-            )}
+            // Size, radius, colours, focus ring and letter-spacing come from
+            // the shared Input (#1010); name fields pass autoComplete="name"
+            // and so keep normal spacing.
+            className={className}
           />
         </FormControl>
         <FormMessage />
@@ -120,10 +120,7 @@ export const TextareaField = <TFieldValues extends FieldValues>({
             value={typeof field.value === 'string' ? field.value : ''}
             placeholder={placeholder}
             rows={rows}
-            className={cn(
-              'focus-visible:border-transparent focus-visible:ring-offset-0',
-              className
-            )}
+            className={className}
           />
         </FormControl>
         <FormMessage />
@@ -167,7 +164,7 @@ export const SelectField = <T extends FieldValues>({
           defaultValue={typeof field.value === 'string' ? field.value : ''}
         >
           <FormControl>
-            <SelectTrigger className="min-h-[44px] rounded-lg focus-visible:ring-offset-0">
+            <SelectTrigger>
               <SelectValue placeholder={placeholder} />
             </SelectTrigger>
           </FormControl>
@@ -246,12 +243,7 @@ export const ComboboxField = <T extends FieldValues>({
                     variant="outline"
                     role="combobox"
                     aria-expanded={open}
-                    className={cn(
-                      'hover:bg-background-white hover:text-text-primary min-h-[44px] w-full justify-between rounded-lg px-3 py-2 text-base font-normal focus-visible:ring-offset-0 disabled:cursor-not-allowed md:text-sm',
-                      // A Button, not SelectTrigger, so it needs the shared
-                      // invalid border itself (#1005).
-                      INVALID_BORDER_CLASSES
-                    )}
+                    className={FORM_COMBOBOX_TRIGGER_CLASSES}
                   >
                     <span className={cn(!selected && 'text-text-tertiary')}>
                       {selected ? selected.label : placeholder}

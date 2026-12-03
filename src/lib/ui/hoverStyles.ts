@@ -18,8 +18,9 @@
 /**
  * Tier 1 - Primary CTA.
  * Solid, high-emphasis actions with a filled brand background (e.g. the
- * default Button variant, primary form submits). Darkens the fill by one
- * token step for a strong, unambiguous hover signal.
+ * default Button variant, primary form submits). Darkens the fill for a
+ * clear hover signal: the light teal primary fill (Design Hub v25, #1010)
+ * goes to brand-600 (`--ds-action-primary-hover`).
  */
 export const HOVER_PRIMARY_CTA_CLASSES = 'hover:bg-brand-600';
 

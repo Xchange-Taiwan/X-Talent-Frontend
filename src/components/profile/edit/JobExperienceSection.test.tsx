@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 
 import { Form } from '@/components/ui/form';
+import { FOCUS_RING_STRONG_COLOR_CLASSES } from '@/lib/ui/focusRing';
 import {
   createProfileFormSchema,
   defaultValues,
@@ -204,14 +205,25 @@ describe('JobExperienceSection', () => {
       screen.getByLabelText('開始年份'),
       screen.getByLabelText('結束年份'),
     ]) {
-      expect(control).toHaveClass('min-h-[44px]', 'rounded-lg');
+      // Shared Q10 field (#1010): 16px radius, #76808F border, 48px mobile /
+      // 44px desktop - no card-only 8px radius / min-height override.
+      expect(control).toHaveClass(
+        'rounded-2xl',
+        'border-text-tertiary',
+        'h-12',
+        'md:h-11'
+      );
+      expect(control).not.toHaveClass('rounded-lg');
+      expect(control).not.toHaveClass('min-h-[44px]');
     }
-    expect(screen.getByLabelText('描述')).toHaveClass(
-      'rounded-lg',
+    const description = screen.getByLabelText('描述');
+    expect(description).toHaveClass(
+      'rounded-2xl',
       'px-3.5',
       'py-3',
       'sm:min-h-40'
     );
+    expect(description).not.toHaveClass('rounded-lg');
 
     // Checked state fills the box with the ring colour, so the focus ring
     // turns brand-700 instead of floating on a white offset gap (#1007 QA;
@@ -391,9 +403,14 @@ describe('JobExperienceSection', () => {
     expect(checkbox).toHaveClass(
       'focus-visible:ring-2',
       'focus-visible:ring-offset-0',
-      'data-[state=checked]:focus-visible:ring-brand-700'
+      // brand-700 in both states via the shared Checkbox (#1010).
+      FOCUS_RING_STRONG_COLOR_CLASSES
     );
     expect(checkbox).not.toHaveClass('focus-visible:ring-offset-2');
+    // No duplicated checked-only override left on the call site.
+    expect(checkbox).not.toHaveClass(
+      'data-[state=checked]:focus-visible:ring-brand-700'
+    );
   });
 
   it('after removing a card, focuses the previous card’s 調整順序 button', async () => {

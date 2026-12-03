@@ -1,7 +1,7 @@
 'use client';
 
 import { PlusIcon, TrashIcon } from '@radix-ui/react-icons';
-import { Check, ChevronsUpDown } from 'lucide-react';
+import { Check, ChevronDown } from 'lucide-react';
 import React, { useRef, useState } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 
@@ -37,13 +37,12 @@ import {
   YEAR_OPTIONS,
 } from '@/hooks/user/profile/useRepeatablePeriodSection';
 import { hasExactMatch, searchSchools } from '@/lib/profile/searchSchools';
-import { INVALID_BORDER_CLASSES } from '@/lib/ui/invalidStyles';
+import { FORM_COMBOBOX_TRIGGER_CLASSES } from '@/lib/ui/formControl';
 import { cn } from '@/lib/utils';
 import type { ProfileFormValues } from '@/schemas/profileSchema';
 
 import {
   EXPERIENCE_CARD_CLASSES,
-  EXPERIENCE_CARD_CONTROL_CLASSES,
   EXPERIENCE_CARD_FIELDS_CLASSES,
   EXPERIENCE_CARD_ITEM_CLASSES,
 } from '../experienceCardLayout';
@@ -95,18 +94,15 @@ export function SchoolComboboxField({
               variant="outline"
               role="combobox"
               aria-expanded={open}
-              className={cn(
-                'w-full justify-between font-normal',
-                EXPERIENCE_CARD_CONTROL_CLASSES,
-                // A Button, not SelectTrigger, so it needs the shared
-                // invalid border itself (#1005).
-                INVALID_BORDER_CLASSES
-              )}
+              // Same trigger as the other comboboxes / selects (#1010):
+              // shared Q10 field look, 12px padding, chevron-down, red
+              // invalid border (#1005).
+              className={FORM_COMBOBOX_TRIGGER_CLASSES}
             >
               <span className={cn(!field.value && 'text-text-tertiary')}>
                 {field.value || '請選擇學校'}
               </span>
-              <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
+              <ChevronDown className="ml-2 size-4 shrink-0 opacity-50" />
             </Button>
           </FormControl>
         }
@@ -212,11 +208,7 @@ export const EducationSection = ({ form, isMentor }: Props) => {
                     <FormItem className={EXPERIENCE_CARD_ITEM_CLASSES}>
                       <FormLabel className={labelClass}>主修</FormLabel>
                       <FormControl>
-                        <Input
-                          {...field}
-                          placeholder="例如：資訊工程學系"
-                          className={EXPERIENCE_CARD_CONTROL_CLASSES}
-                        />
+                        <Input {...field} placeholder="例如：資訊工程學系" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -243,9 +235,7 @@ export const EducationSection = ({ form, isMentor }: Props) => {
                         defaultValue={field.value}
                       >
                         <FormControl>
-                          <SelectTrigger
-                            className={EXPERIENCE_CARD_CONTROL_CLASSES}
-                          >
+                          <SelectTrigger>
                             <SelectValue placeholder="請選擇年份" />
                           </SelectTrigger>
                         </FormControl>
@@ -272,9 +262,7 @@ export const EducationSection = ({ form, isMentor }: Props) => {
                         defaultValue={field.value}
                       >
                         <FormControl>
-                          <SelectTrigger
-                            className={EXPERIENCE_CARD_CONTROL_CLASSES}
-                          >
+                          <SelectTrigger>
                             <SelectValue placeholder="請選擇年份" />
                           </SelectTrigger>
                         </FormControl>

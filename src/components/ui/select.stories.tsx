@@ -81,3 +81,59 @@ export const Invalid: Story = {
     </div>
   ),
 };
+
+// 4. Shared field spec (Bonny 12/02 Q10, X-Tracker #1010)
+/**
+ * 與 Input 共用：16px 圓角、`#76808F` 框線、`#474D57` 字色、桌機 44px／手機 48px，
+ * 一圈 2px 深青綠焦點框（無白色 offset），選項文字字距 5%。第二個為焦點靜態示意。
+ */
+export const FieldSpec: Story = {
+  render: (args) => (
+    <div className="flex w-[280px] flex-col gap-4">
+      <Select {...args} defaultValue="1-3">
+        <SelectTrigger>
+          <SelectValue placeholder="選擇年資範圍" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="1-3">1~3 年</SelectItem>
+          <SelectItem value="3-5">3~5 年</SelectItem>
+        </SelectContent>
+      </Select>
+      <Select {...args}>
+        <SelectTrigger className="ring-brand-700 ring-2 ring-offset-0">
+          <SelectValue placeholder="焦點（靜態示意）" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="a">臺灣</SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
+  ),
+};
+
+/**
+ * 尚未選擇時 placeholder 一律 text-tertiary 灰（#76808F），選好的值是 text-secondary（#474D57），
+ * 「選擇…」不會看起來像已選（#1010）。
+ */
+export const PlaceholderVsValue: Story = {
+  render: (args) => (
+    <div className="flex w-[280px] flex-col gap-4">
+      <Select {...args}>
+        <SelectTrigger aria-label="經驗（未選）">
+          <SelectValue placeholder="選擇工作年資" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="1-3">1~3 年</SelectItem>
+        </SelectContent>
+      </Select>
+      <Select {...args} defaultValue="1-3">
+        <SelectTrigger aria-label="經驗（已選）">
+          <SelectValue placeholder="選擇工作年資" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="1-3">1~3 年</SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
+  ),
+};

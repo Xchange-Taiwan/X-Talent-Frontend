@@ -39,6 +39,13 @@ describe('cn with the custom font sizes (#1007)', () => {
     }
   );
 
+  it('registers the large-button text-15 (15px / 22px, #1010) in the shared scale', () => {
+    expect(fontSizes['15']).toEqual(['15px', { lineHeight: '22px' }]);
+    expect(cn('text-sm text-text-white', 'text-15')).toBe(
+      'text-text-white text-15'
+    );
+  });
+
   it('registers the profile summary value size text-22 (#1006)', () => {
     expect(fontSizes).toHaveProperty('22');
     expect(cn('text-22', 'text-text-white')).toBe('text-22 text-text-white');

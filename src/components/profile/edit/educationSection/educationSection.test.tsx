@@ -317,13 +317,36 @@ describe('EducationSection (#959)', () => {
         'font-medium'
       );
     }
-    expect(screen.getByLabelText('主修')).toHaveClass(
-      'min-h-[44px]',
-      'rounded-lg'
+    // Shared Q10 fields (#1010): 16px radius, #76808F border, 48px / 16px
+    // text on mobile, 44px / 14px from md.
+    for (const label of ['主修', '開始年份', '學校名稱']) {
+      const control = screen.getByLabelText(label);
+      expect(control).toHaveClass(
+        'rounded-2xl',
+        'border-text-tertiary',
+        'h-12',
+        'md:h-11',
+        'text-base',
+        'md:text-sm'
+      );
+      expect(control).not.toHaveClass('rounded-lg');
+      expect(control).not.toHaveClass('min-h-[44px]');
+    }
+  });
+
+  it('renders the 學校名稱 combobox like the other selects (#1010)', () => {
+    render(<Harness />);
+    const trigger = screen.getByRole('combobox', { name: '學校名稱' });
+    // Same 12px side padding, chevron-down and 2px brand-700 ring as the
+    // shared SelectTrigger / ComboboxField.
+    expect(trigger).toHaveClass(
+      'px-3',
+      'focus-visible:ring-brand-700',
+      'focus-visible:ring-offset-0'
     );
-    expect(screen.getByLabelText('開始年份')).toHaveClass(
-      'min-h-[44px]',
-      'rounded-lg'
-    );
+    expect(trigger.querySelector('svg.lucide-chevron-down')).not.toBeNull();
+    expect(trigger.querySelector('svg.lucide-chevrons-up-down')).toBeNull();
+    // Placeholder stays text-tertiary grey.
+    expect(screen.getByText('請選擇學校')).toHaveClass('text-text-tertiary');
   });
 });

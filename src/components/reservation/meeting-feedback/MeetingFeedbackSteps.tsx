@@ -14,7 +14,6 @@ import {
 } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { Tooltip } from '@/components/ui/tooltip';
-import { FOCUS_RING_NO_OFFSET_CLASSES } from '@/lib/ui/focusRing';
 import { cn } from '@/lib/utils';
 import {
   MAX_FEEDBACK_CONTENT_LENGTH,
@@ -184,11 +183,9 @@ export function RatingStepContent({
           rows={5}
           aria-invalid={hasContentError}
           disabled={isSubmitting}
-          className={cn(
-            'resize-none overflow-y-auto text-sm font-normal',
-            FOCUS_RING_NO_OFFSET_CLASSES,
-            'focus-visible:border-ring focus-visible:ring-1'
-          )}
+          // Shared Textarea field style (#1010): 16px text on mobile, 2px
+          // brand-700 focus ring with no offset.
+          className="resize-none overflow-y-auto font-normal"
           {...contentRegistration}
         />
         <div className="flex items-center justify-between gap-2 text-xs">
@@ -339,11 +336,9 @@ export function NotHappenedStepContent({
                 placeholder="說說發生了什麼事…"
                 aria-invalid={hasNoteError}
                 tabIndex={showNoteField ? undefined : -1}
-                className={cn(
-                  'min-h-12 resize-none overflow-y-auto py-1.5 text-sm font-normal',
-                  FOCUS_RING_NO_OFFSET_CLASSES,
-                  'focus-visible:border-ring focus-visible:ring-1'
-                )}
+                // Shared Textarea field style (#1010): 16px text on mobile,
+                // 2px brand-700 ring; the clip above leaves room for it.
+                className="min-h-12 resize-none overflow-y-auto py-1.5 font-normal"
                 {...noteRegistration}
                 disabled={isSubmitting || !showNoteField}
               />
@@ -402,7 +397,8 @@ export function MeetingFeedbackFooter({
               ? onNextFromAttendance
               : undefined
           }
-          className="bg-brand-500 text-text-primary hover:bg-brand-400 rounded-md px-4 disabled:opacity-45"
+          // Shared primary Button (#1010); loading keeps the normal fill.
+          loading={primaryAction.isLoading}
         >
           {primaryAction.isLoading ? (
             <>
@@ -437,7 +433,7 @@ export function MeetingFeedbackFooter({
             ? onCancelEdit
             : onBackToAttendance
         }
-        className="text-text-secondary hover:bg-background-bottom hover:text-text-primary rounded-md px-2.5"
+        className="text-text-secondary hover:bg-background-bottom hover:text-text-primary px-2.5"
       >
         {secondaryAction.label}
       </Button>
@@ -445,7 +441,8 @@ export function MeetingFeedbackFooter({
       <Button
         type="submit"
         disabled={primaryAction.disabled}
-        className="bg-brand-500 text-text-primary hover:bg-brand-400 rounded-md px-4"
+        // Shared primary Button (#1010); loading keeps the normal fill.
+        loading={primaryAction.isLoading}
       >
         {primaryAction.isLoading ? (
           <>
