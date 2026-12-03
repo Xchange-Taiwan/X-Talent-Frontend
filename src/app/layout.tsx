@@ -7,6 +7,7 @@ import AnalyticsBootstrap from '@/components/AnalyticsBootstrap';
 import { AnnouncementBanner } from '@/components/layout/AnnouncementBanner';
 import { Footer } from '@/components/layout/Footer';
 import { Header } from '@/components/layout/Header';
+import { SkipToContentLink } from '@/components/layout/SkipToContentLink';
 import Providers from '@/components/Providers';
 import { Toaster } from '@/components/ui/toaster';
 import {
@@ -110,12 +111,7 @@ export default function RootLayout({
         )}
       </head>
       <body id="app">
-        <a
-          href="#main-content"
-          className="focus:bg-action-primary focus:text-text-white focus:ring-brand-700 sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:rounded-2xl focus:px-4 focus:py-2 focus:shadow-lg focus:ring-2 focus:ring-offset-0 focus:outline-none"
-        >
-          跳至主要內容
-        </a>
+        <SkipToContentLink />
         {/* Google Analytics 4 & Microsoft Clarity — AnalyticsBootstrap initializes
             the typed dataLayer/gtag and clarity.q command queues in a client module
             (no inline script interpolation), loading external scripts via afterInteractive. */}

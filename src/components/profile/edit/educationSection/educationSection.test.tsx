@@ -329,7 +329,8 @@ describe('EducationSection (#959)', () => {
         'text-base',
         'md:text-sm'
       );
-      expect(control).not.toHaveClass('rounded-lg', 'min-h-[44px]');
+      expect(control).not.toHaveClass('rounded-lg');
+      expect(control).not.toHaveClass('min-h-[44px]');
     }
   });
 

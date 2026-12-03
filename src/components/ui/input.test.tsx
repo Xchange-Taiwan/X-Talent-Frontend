@@ -17,7 +17,8 @@ describe('Input (Bonny 12/02 Q10, #1010)', () => {
       'text-text-secondary',
       'bg-background-white'
     );
-    expect(input).not.toHaveClass('rounded-md', 'border-background-border');
+    expect(input).not.toHaveClass('rounded-md');
+    expect(input).not.toHaveClass('border-background-border');
   });
 
   it('is 48px with 16px text on mobile and 44px with 14px text from md', () => {
@@ -37,10 +38,8 @@ describe('Input (Bonny 12/02 Q10, #1010)', () => {
       'focus-visible:ring-brand-700',
       'focus-visible:ring-offset-0'
     );
-    expect(input).not.toHaveClass(
-      'focus-visible:ring-ring',
-      'focus-visible:ring-offset-2'
-    );
+    expect(input).not.toHaveClass('focus-visible:ring-ring');
+    expect(input).not.toHaveClass('focus-visible:ring-offset-2');
   });
 
   it('turns the border red while aria-invalid="true" (hover too)', () => {

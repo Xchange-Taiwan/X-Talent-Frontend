@@ -247,7 +247,8 @@ describe('StepFormShell', () => {
       'font-bold',
       'tracking-wide'
     );
-    expect(title).not.toHaveClass('font-semibold', 'sm:text-3xl');
+    expect(title).not.toHaveClass('font-semibold');
+    expect(title).not.toHaveClass('sm:text-3xl');
     expect(title).toHaveAttribute('tabindex', '-1');
   });
 
@@ -270,7 +271,8 @@ describe('StepFormShell', () => {
       'text-sm',
       'font-normal'
     );
-    expect(next).not.toHaveClass('bg-brand-500', 'text-text-primary');
+    expect(next).not.toHaveClass('bg-brand-500');
+    expect(next).not.toHaveClass('text-text-primary');
     // Keyboard focus: one 2px ring straight outside the button, no white
     // offset band (a double ring fails the visual gate).
     expect(next).toHaveClass(

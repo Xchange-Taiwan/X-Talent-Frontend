@@ -25,7 +25,8 @@ describe('TimeSelectPair triggers (#1010)', () => {
         'w-24',
         'lg:w-28'
       );
-      expect(trigger).not.toHaveClass('md:h-11', 'md:text-sm');
+      expect(trigger).not.toHaveClass('md:h-11');
+      expect(trigger).not.toHaveClass('md:text-sm');
     }
   });
 });

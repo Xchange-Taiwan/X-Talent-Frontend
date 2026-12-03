@@ -70,3 +70,13 @@ export const FOCUS_WITHIN_RING_NO_OFFSET_CLASSES =
  */
 export const FOCUS_CONTAINER_RING_CLASSES =
   'has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-ring has-[input:focus-visible]:ring-offset-2 has-[input:focus-visible]:outline-none';
+
+/**
+ * Focus container ring without offset, using has-[input:focus-visible].
+ * Same trigger as FOCUS_CONTAINER_RING_CLASSES, but one ring right on the
+ * container's border with no white offset band, so it never reads as a double
+ * ring (#1010 visual gate). Recolour with
+ * `has-[input:focus-visible]:ring-brand-700` to match the form controls.
+ */
+export const FOCUS_CONTAINER_RING_NO_OFFSET_CLASSES =
+  'has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-ring has-[input:focus-visible]:ring-offset-0 has-[input:focus-visible]:outline-none';

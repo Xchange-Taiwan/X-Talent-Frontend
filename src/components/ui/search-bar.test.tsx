@@ -31,3 +31,21 @@ describe('SearchBar search button (#1010)', () => {
     expect(button).not.toHaveAttribute('aria-busy');
   });
 });
+
+describe('SearchBar container focus ring (#1010)', () => {
+  it('draws one brand-700 ring around the bar while its input has keyboard focus, with no white offset band', () => {
+    render(<SearchBar onSearch={vi.fn()} />);
+    const container = screen.getAllByRole('textbox', { name: '搜尋' })[0]
+      .parentElement as HTMLElement;
+
+    // One class per assertion: a negated multi-class toHaveClass only fails
+    // when every class is present.
+    expect(container).toHaveClass('has-[input:focus-visible]:ring-2');
+    expect(container).toHaveClass('has-[input:focus-visible]:ring-offset-0');
+    expect(container).toHaveClass('has-[input:focus-visible]:ring-brand-700');
+    expect(container).not.toHaveClass(
+      'has-[input:focus-visible]:ring-offset-2'
+    );
+    expect(container).not.toHaveClass('has-[input:focus-visible]:ring-ring');
+  });
+});

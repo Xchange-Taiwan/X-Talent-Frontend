@@ -69,12 +69,9 @@ describe('DualTrackSection (#836 A-1 & #970 release gate)', () => {
       'focus-visible:ring-2',
       'focus-visible:ring-offset-0'
     );
-    expect(cta).not.toHaveClass(
-      'bg-brand-500',
-      'text-text-primary',
-      'hover:bg-brand-600',
-      'rounded-lg'
-    );
+    expect(cta).not.toHaveClass('bg-brand-500');
+    expect(cta).not.toHaveClass('text-text-primary');
+    expect(cta).not.toHaveClass('rounded-lg');
   });
 
   it('renders 成為導師 for confirmed Mentee and 探索導師池 for confirmed Mentor, and disables hint-only Mentee link', () => {

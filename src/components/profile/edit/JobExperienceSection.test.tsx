@@ -213,7 +213,8 @@ describe('JobExperienceSection', () => {
         'h-12',
         'md:h-11'
       );
-      expect(control).not.toHaveClass('rounded-lg', 'min-h-[44px]');
+      expect(control).not.toHaveClass('rounded-lg');
+      expect(control).not.toHaveClass('min-h-[44px]');
     }
     const description = screen.getByLabelText('描述');
     expect(description).toHaveClass(

@@ -54,7 +54,8 @@ describe('MaintenancePage', () => {
       'text-text-white',
       'rounded-2xl'
     );
-    expect(button).not.toHaveClass('bg-brand-500', 'rounded-lg');
+    expect(button).not.toHaveClass('bg-brand-500');
+    expect(button).not.toHaveClass('rounded-lg');
     expect(button).not.toHaveAttribute('aria-busy');
 
     fireEvent.click(button);

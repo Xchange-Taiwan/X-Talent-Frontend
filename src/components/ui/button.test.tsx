@@ -19,13 +19,11 @@ describe('default (primary) variant - Design Hub v25, Bonny 12/03 (#1010)', () =
       'font-normal',
       'rounded-2xl'
     );
-    expect(button).not.toHaveClass(
-      'bg-brand-700',
-      'bg-brand-500',
-      'text-text-primary',
-      'font-medium',
-      'rounded-md'
-    );
+    expect(button).not.toHaveClass('bg-brand-700');
+    expect(button).not.toHaveClass('bg-brand-500');
+    expect(button).not.toHaveClass('text-text-primary');
+    expect(button).not.toHaveClass('font-medium');
+    expect(button).not.toHaveClass('rounded-md');
   });
 
   test('hover brand-600 (--ds-action-primary-hover), press 92% hover + 8% text (--ds-action-primary-active)', () => {
@@ -36,7 +34,8 @@ describe('default (primary) variant - Design Hub v25, Bonny 12/03 (#1010)', () =
       'active:bg-[color-mix(in_srgb,hsl(var(--color-brand-600))_92%,hsl(var(--color-text-primary)))]'
     );
     expect(button).toHaveClass('hover:bg-brand-600', PRIMARY_ACTIVE_BG_CLASS);
-    expect(button).not.toHaveClass('hover:bg-brand-800', 'active:bg-brand-900');
+    expect(button).not.toHaveClass('hover:bg-brand-800');
+    expect(button).not.toHaveClass('active:bg-brand-900');
   });
 
   test('keyboard focus is one 2px brand-700 (--ds-focus) ring with no white offset band', () => {
@@ -50,10 +49,8 @@ describe('default (primary) variant - Design Hub v25, Bonny 12/03 (#1010)', () =
       'focus-visible:ring-brand-700',
       'focus-visible:ring-offset-0'
     );
-    expect(button).not.toHaveClass(
-      'focus-visible:ring-ring',
-      'focus-visible:ring-offset-2'
-    );
+    expect(button).not.toHaveClass('focus-visible:ring-ring');
+    expect(button).not.toHaveClass('focus-visible:ring-offset-2');
   });
 
   test('disabled uses the pale teal fill with white text at full opacity', () => {
@@ -153,7 +150,8 @@ describe('sizes (#1010)', () => {
     expect(button).toHaveClass('h-12', 'text-15');
     // text-15 is a font size, not a colour: the primary keeps its white text.
     expect(button).toHaveClass('text-text-white');
-    expect(button).not.toHaveClass('h-11', 'text-sm');
+    expect(button).not.toHaveClass('h-11');
+    expect(button).not.toHaveClass('text-sm');
   });
 
   test('sm and icon sizes are unchanged', () => {
@@ -177,7 +175,8 @@ describe('other variants keep their own colours (#1010)', () => {
     const button = screen.getByRole('button', { name: '外框' });
 
     expect(button).toHaveClass('font-medium');
-    expect(button).not.toHaveClass('bg-action-primary', 'text-text-white');
+    expect(button).not.toHaveClass('bg-action-primary');
+    expect(button).not.toHaveClass('text-text-white');
   });
 
   // Visual gate (#1010): no white-offset double ring on any variant. The
@@ -195,10 +194,8 @@ describe('other variants keep their own colours (#1010)', () => {
         'focus-visible:ring-offset-0',
         'focus-visible:outline-none'
       );
-      expect(button).not.toHaveClass(
-        'focus-visible:ring-offset-2',
-        'ring-offset-background-white'
-      );
+      expect(button).not.toHaveClass('focus-visible:ring-offset-2');
+      expect(button).not.toHaveClass('ring-offset-background-white');
     }
   );
 

@@ -17,12 +17,9 @@ describe('NotFoundPage actions (#1010)', () => {
       'focus-visible:ring-2',
       'focus-visible:ring-offset-0'
     );
-    expect(home).not.toHaveClass(
-      'bg-brand-500',
-      'hover:bg-brand-600',
-      'rounded-lg',
-      'focus-visible:ring-offset-2'
-    );
+    expect(home).not.toHaveClass('bg-brand-500');
+    expect(home).not.toHaveClass('rounded-lg');
+    expect(home).not.toHaveClass('focus-visible:ring-offset-2');
   });
 
   it('探索導師 is the shared outline Button link', () => {
@@ -36,10 +33,8 @@ describe('NotFoundPage actions (#1010)', () => {
       'rounded-2xl',
       'focus-visible:ring-offset-0'
     );
-    expect(explore).not.toHaveClass(
-      'rounded-lg',
-      'hover:bg-light',
-      'focus-visible:ring-offset-2'
-    );
+    expect(explore).not.toHaveClass('rounded-lg');
+    expect(explore).not.toHaveClass('hover:bg-light');
+    expect(explore).not.toHaveClass('focus-visible:ring-offset-2');
   });
 });

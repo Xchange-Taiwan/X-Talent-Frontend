@@ -70,11 +70,9 @@ describe('SelectTrigger shared form-control look (Bonny 12/02 Q10, #1010)', () =
       'md:text-sm',
       'tracking-[0.05em]'
     );
-    expect(trigger).not.toHaveClass(
-      'rounded-md',
-      'h-10',
-      'border-background-border'
-    );
+    expect(trigger).not.toHaveClass('rounded-md');
+    expect(trigger).not.toHaveClass('h-10');
+    expect(trigger).not.toHaveClass('border-background-border');
   });
 
   it('focus is one 2px brand-700 ring with no offset band', () => {
@@ -144,7 +142,8 @@ describe('SelectTrigger shared form-control look (Bonny 12/02 Q10, #1010)', () =
       'md:h-12',
       'md:text-base'
     );
-    expect(trigger).not.toHaveClass('md:h-11', 'md:text-sm');
+    expect(trigger).not.toHaveClass('md:h-11');
+    expect(trigger).not.toHaveClass('md:text-sm');
   });
 });
 

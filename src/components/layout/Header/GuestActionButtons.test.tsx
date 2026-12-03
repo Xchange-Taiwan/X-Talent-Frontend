@@ -72,7 +72,8 @@ describe('GuestActionButtons', () => {
       'hover:bg-action-primary',
       'text-text-white'
     );
-    expect(signin).not.toHaveClass('bg-brand-500', 'hover:bg-brand-600');
+    expect(signin).not.toHaveClass('bg-brand-500');
+    expect(signin).not.toHaveClass('hover:bg-brand-600');
 
     expect(signup).toHaveAttribute('data-analytics-click', 'header_signup');
     expect(signin).toHaveAttribute('data-analytics-click', 'header_signin');

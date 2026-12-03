@@ -180,6 +180,7 @@ describe('LinksSection editor labels (#1007)', () => {
       // URLs keep normal letter-spacing (inputMode="url").
       'tracking-normal'
     );
-    expect(input).not.toHaveClass('rounded-lg', 'min-h-[44px]');
+    expect(input).not.toHaveClass('rounded-lg');
+    expect(input).not.toHaveClass('min-h-[44px]');
   });
 });

@@ -267,11 +267,9 @@ describe('invalid select / combobox triggers (#1005)', () => {
         'focus-visible:ring-brand-700',
         'focus-visible:ring-offset-0'
       );
-      expect(trigger).not.toHaveClass(
-        'rounded-lg',
-        'border-background-border',
-        'focus-visible:ring-offset-2'
-      );
+      expect(trigger).not.toHaveClass('rounded-lg');
+      expect(trigger).not.toHaveClass('border-background-border');
+      expect(trigger).not.toHaveClass('focus-visible:ring-offset-2');
     }
   });
 });

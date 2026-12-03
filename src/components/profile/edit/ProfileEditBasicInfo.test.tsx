@@ -108,7 +108,8 @@ describe('ProfileEditBasicInfo field spacing (#1007)', () => {
     // Its own height (min 48 / 52px) and 20px text; the shared Input's
     // md:h-11 / md:text-sm must not survive on desktop.
     expect(input).toHaveClass('h-auto', 'md:h-auto', 'md:text-xl');
-    expect(input).not.toHaveClass('md:h-11', 'md:text-sm');
+    expect(input).not.toHaveClass('md:h-11');
+    expect(input).not.toHaveClass('md:text-sm');
   });
 
   it('keeps the 8px gap under the 姓名 title, as in the design', () => {

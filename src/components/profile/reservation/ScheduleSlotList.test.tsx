@@ -103,7 +103,8 @@ describe('ScheduleSlotList', () => {
       'hover:bg-brand-600',
       'rounded-2xl'
     );
-    expect(selected).not.toHaveClass('bg-brand-500', 'text-text-primary');
+    expect(selected).not.toHaveClass('bg-brand-500');
+    expect(selected).not.toHaveClass('text-text-primary');
 
     expect(unselected).toHaveAttribute('aria-pressed', 'false');
     expect(unselected).not.toHaveClass('bg-action-primary');

@@ -22,7 +22,9 @@ describe('Textarea (Bonny 12/02 Q10, #1010)', () => {
       'tracking-[0.05em]'
     );
     // No fixed single-line height: rows / caller height still decide it.
-    expect(textarea).not.toHaveClass('h-12', 'md:h-11', 'h-10');
+    expect(textarea).not.toHaveClass('h-12');
+    expect(textarea).not.toHaveClass('md:h-11');
+    expect(textarea).not.toHaveClass('h-10');
     expect(textarea).toHaveAttribute('rows', '4');
   });
 
