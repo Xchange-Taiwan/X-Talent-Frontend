@@ -340,6 +340,13 @@ test('complete the 4-step Mentee onboarding → saves default_1 avatar & two pos
   await expect(page.getByTestId('mentee-card-back')).toContainText(
     'X-Talent Mentee'
   );
+  // Jack 12/03: the card footer is 「編輯資料」 (not 「點卡片翻面」).
+  await expect(
+    page
+      .getByTestId('mentee-card-footer')
+      .getByRole('button', { name: '編輯資料' })
+  ).toBeVisible();
+  await expect(page.getByText('點卡片翻面')).toHaveCount(0);
   // #1004 evidence: the completion page with the card at rest on its -1.5deg
   // 2D tilt (motion kept), front and back at 1280 and 390, plus a 1:1 crop
   // of the tilted name/tags. Flips the card and ends on the front face.

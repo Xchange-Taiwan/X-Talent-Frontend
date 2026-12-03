@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { fromPartial } from '@total-typescript/shoehorn';
 import React from 'react';
@@ -58,9 +58,8 @@ describe('MentorWelcomeFlipCard (#961)', () => {
     expect(flipSurface).toHaveAttribute('aria-pressed', 'true');
     expect(frontFace).toHaveAttribute('aria-hidden', 'true');
     expect(backFace).toHaveAttribute('aria-hidden', 'false');
-    expect(screen.getByText('WELCOME TO X-TALENT')).toBeInTheDocument();
-    expect(screen.getByText(/很高興/)).toBeInTheDocument();
-    expect(screen.getByText(/讓經驗成為連結/)).toBeInTheDocument();
+    expect(backFace).toHaveTextContent('歡迎成為X-Talent 導師');
+    expect(screen.queryByText('WELCOME TO X-TALENT')).not.toBeInTheDocument();
 
     // Native <button> keyboard Enter and Space via userEvent (synthesizing real click events)
     flipSurface.focus();
@@ -127,7 +126,7 @@ describe('MentorWelcomeFlipCard layout decisions (#1004)', () => {
     expect(about.className).toContain('line-clamp-2');
   });
 
-  it('renders the location/years separator as its own element and the services line in 11px teal', () => {
+  it('renders the location/years separator as its own element and the services line in 11px purple on one line', () => {
     render(<MentorWelcomeFlipCard userData={mentor} playIntro={false} />);
     const meta = screen.getByTestId('mentor-card-meta');
     const dot = Array.from(meta.querySelectorAll('span')).find(
@@ -140,21 +139,55 @@ describe('MentorWelcomeFlipCard layout decisions (#1004)', () => {
 
     const services = screen.getByText('作品集檢視');
     expect(services.className).toContain('text-11');
-    expect(services.className).toContain('text-welcome-card-service');
+    expect(services.className).toContain('text-welcome-card-mentor-ink');
+    expect(services.className).toContain('truncate');
   });
 
-  it('uses the shared design tag style for skills', () => {
+  it('uses the v76 purple tag style for skills', () => {
     render(<MentorWelcomeFlipCard userData={mentor} playIntro={false} />);
     const tag = screen.getByText('UX Research');
-    expect(tag.className).toContain('bg-welcome-card-tag-bg');
-    expect(tag.className).toContain('text-welcome-card-tag-text');
+    expect(tag.className).toContain('bg-welcome-card-mentor-tint');
+    expect(tag.className).toContain('text-welcome-card-mentor-ink');
     expect(tag.className).toContain('tracking-[0.6px]');
+    expect(tag.className).not.toContain('bg-welcome-card-tag-bg');
   });
 
-  it('does not show the mentee-only flip hint on the mentor card (pending Bonny)', () => {
+  it('shows up to 3 skills on one row with 「+N」 right after the last visible tag (Bonny Q3 / Q5)', () => {
+    render(
+      <MentorWelcomeFlipCard
+        userData={{
+          ...mentor,
+          have_skill: [
+            { subject_group: 'a', subject: 'UI Design' },
+            { subject_group: 'b', subject: 'UX Research' },
+            { subject_group: 'c', subject: '設計系統' },
+            { subject_group: 'd', subject: 'Figma' },
+            { subject_group: 'e', subject: '使用者訪談' },
+          ],
+        }}
+        playIntro={false}
+      />
+    );
+    const row = screen.getByTestId('mentor-card-skills');
+    expect(row.className).toContain('flex-nowrap');
+    expect(row.className).not.toContain('flex-wrap ');
+    expect(screen.queryByText('Figma')).not.toBeInTheDocument();
+    const more = within(row).getByText('+2');
+    const chip = more.closest('[data-testid="welcome-card-more"]')!;
+    expect(row.lastElementChild).toBe(chip);
+    expect(chip.previousElementSibling).toHaveTextContent('設計系統');
+    expect(chip.className).toContain('shrink-0');
+    for (const name of ['UI Design', 'UX Research', '設計系統']) {
+      const tag = within(row).getByText(name);
+      expect(tag.className).toContain('truncate');
+      expect(tag.className).toContain('min-w-0');
+    }
+  });
+
+  it('shows the purple flip hint on the mentor cover (both roles keep the manual flip entry, Bonny Q6)', () => {
     render(<MentorWelcomeFlipCard userData={mentor} playIntro={false} />);
-    expect(
-      screen.queryByTestId('mentor-card-flip-hint')
-    ).not.toBeInTheDocument();
+    expect(screen.getByTestId('mentor-card-flip-hint').className).toContain(
+      'text-welcome-card-mentor-ink'
+    );
   });
 });

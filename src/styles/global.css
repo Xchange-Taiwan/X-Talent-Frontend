@@ -68,7 +68,19 @@
       hsl(var(--color-welcome-card-back-mid)) 66%,
       hsl(var(--color-welcome-card-back-end)) 100%
     );
-    /* Profile page cover strip (Design Hub public-profile, #1006). */
+    /* Mentor card purple (Bonny's mentor site v76, Jack 12/03, #1004). */
+    --bg-welcome-card-mentor-cover: linear-gradient(
+      120deg,
+      hsl(var(--color-welcome-card-mentor-cover-start)) 0%,
+      hsl(var(--color-welcome-card-mentor-cover-mid)) 52%,
+      hsl(var(--color-welcome-card-mentor-cover-end)) 100%
+    );
+    --bg-welcome-card-mentor-back: linear-gradient(
+      150deg,
+      hsl(var(--color-welcome-card-mentor-back-start)) 0%,
+      hsl(var(--color-welcome-card-mentor-back-mid)) 64%,
+      hsl(var(--color-welcome-card-mentor-back-end)) 100%
+    ); /* Profile page cover strip (Design Hub public-profile, #1006). */
     --bg-profile-cover: linear-gradient(
       105deg,
       hsl(var(--color-profile-cover-1)),

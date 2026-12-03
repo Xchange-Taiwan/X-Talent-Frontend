@@ -9,8 +9,13 @@ import type { UserType } from '@/hooks/user/user-data/useUserData';
 import { resolveAvatarDisplayUrl } from '@/lib/avatar/avatarUrl';
 import { splitExperienceDisplay } from '@/lib/mentor/mentorStats';
 import { resolveLocationLabel } from '@/lib/profile/locations';
+import { cn } from '@/lib/utils';
 
-import { WELCOME_CARD_TAG_CLASSES, WelcomeFlipCard } from './WelcomeFlipCard';
+import { WelcomeCardTagRow } from './WelcomeCardTagRow';
+import { WELCOME_CARD_THEMES, WelcomeFlipCard } from './WelcomeFlipCard';
+
+/** Visible skills; the rest collapse into 「+N」 (Bonny Q3 / Q5). */
+const MAX_VISIBLE_SKILLS = 3;
 
 export interface MentorWelcomeFlipCardProps {
   userData: UserType;
@@ -52,7 +57,14 @@ export function MentorWelcomeFlipCard({
     .map((item) => item.subject)
     .filter(Boolean)
     .join(' · ');
-  const skills = (userData.have_skill ?? []).slice(0, 6);
+  const allSkills = (userData.have_skill ?? []).filter((s) =>
+    s.subject?.trim()
+  );
+  const skills = allSkills.slice(0, MAX_VISIBLE_SKILLS).map((skill, idx) => ({
+    key: `${skill.subject_group}-${idx}`,
+    label: skill.subject,
+  }));
+  const hiddenSkillCount = allSkills.length - skills.length;
   const rawYears = userData.years_of_experience?.trim() ?? '';
   const localizedYears = Object.hasOwn(LEGACY_SPAN_MAP, rawYears)
     ? LEGACY_SPAN_MAP[rawYears]
@@ -77,30 +89,30 @@ export function MentorWelcomeFlipCard({
       className={className}
     >
       {userData.about?.trim() && (
-        // Centred per Jack (12/01); Design Hub still shows it left-aligned.
+        // Centred per Jack (12/01, reconfirmed 12/03); v76 shows it left-aligned.
         <p className="text-welcome-card-about mx-6 mt-4 line-clamp-2 max-w-[300px] text-center text-xs leading-5 whitespace-pre-line max-[700px]:mx-5">
           {userData.about}
         </p>
       )}
 
       {servicesSummary && (
-        <p className="text-welcome-card-service text-11 px-5 pt-3 leading-[1.6] font-normal">
+        <p
+          className={cn(
+            'text-11 max-w-full truncate px-5 pt-3 leading-[1.6] font-normal',
+            WELCOME_CARD_THEMES.mentor.ink
+          )}
+        >
           {servicesSummary}
         </p>
       )}
 
-      {skills.length > 0 && (
-        <div className="mx-4 mt-4 flex max-w-[calc(100%-32px)] flex-wrap justify-center gap-1.5">
-          {skills.map((skill, idx) => (
-            <span
-              key={`${skill.subject_group}-${idx}`}
-              className={WELCOME_CARD_TAG_CLASSES}
-            >
-              {skill.subject}
-            </span>
-          ))}
-        </div>
-      )}
+      <WelcomeCardTagRow
+        variant="mentor"
+        data-testid="mentor-card-skills"
+        items={skills}
+        hiddenCount={hiddenSkillCount}
+        className="mx-4 mt-4 max-w-[calc(100%-32px)]"
+      />
 
       {metaParts.length > 0 && (
         <div

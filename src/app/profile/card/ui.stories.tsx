@@ -96,6 +96,7 @@ export const MenteeCompletedView: Story = {
     isMentor: false,
     onGoToMentorPool: () => {},
     onBackToProfile: () => {},
+    onEditProfile: () => {},
   },
 };
 
@@ -114,6 +115,7 @@ export const FreshMenteePresetAvatarCompletedView: Story = {
     isMentor: false,
     onGoToMentorPool: () => {},
     onBackToProfile: () => {},
+    onEditProfile: () => {},
   },
 };
 

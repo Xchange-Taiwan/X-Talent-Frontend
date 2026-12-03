@@ -1,6 +1,7 @@
 'use client';
 
 import { CalendarDays, Check } from 'lucide-react';
+import { useState } from 'react';
 
 import {
   MenteeWelcomeFlipCard,
@@ -29,9 +30,12 @@ const PAGE_CLASSES =
  */
 function CompletionHeading({
   title,
+  isMentor = false,
   className,
 }: {
   title: string;
+  /** v76: the mentor check is purple like the mentor card. */
+  isMentor?: boolean;
   className?: string;
 }) {
   return (
@@ -45,7 +49,12 @@ function CompletionHeading({
       <span
         aria-hidden="true"
         data-testid="completion-check"
-        className="bg-completion-check-bg text-completion-check-icon grid size-8 shrink-0 place-items-center rounded-full"
+        className={cn(
+          'grid size-8 shrink-0 place-items-center rounded-full',
+          isMentor
+            ? 'bg-welcome-card-mentor-tint text-welcome-card-mentor-ink'
+            : 'bg-completion-check-bg text-completion-check-icon'
+        )}
       >
         <Check className="size-[18px]" strokeWidth={2} />
       </span>
@@ -65,12 +74,17 @@ export default function ProfileCardUI({
   onEditProfile,
 }: Props) {
   const resolvedIsMentor = isMentor ?? userData.is_mentor;
+  // Primary CTA that is navigating away: shown busy so it cannot fire twice.
+  const [pendingCta, setPendingCta] = useState<'schedule' | 'mentors' | null>(
+    null
+  );
 
   if (resolvedIsMentor) {
     return (
       <div data-testid="completion-page" className={PAGE_CLASSES}>
         <CompletionHeading
           title="Mentor 資料已建立完成"
+          isMentor
           className="mb-7 max-[700px]:mb-6"
         />
 
@@ -97,9 +111,12 @@ export default function ProfileCardUI({
               開放可預約時段
             </h3>
             <Button
-              variant="default"
-              className="bg-brand-500 text-text-primary hover:bg-brand-600 focus-visible:ring-brand-700 h-10 min-w-[112px] rounded-md px-4 font-medium focus-visible:ring-offset-0 max-sm:col-start-2 max-sm:min-h-11 max-sm:justify-self-start"
-              onClick={onSetupSchedule ?? onBackToProfile}
+              className="min-w-[112px] max-sm:col-start-2 max-sm:justify-self-start"
+              loading={pendingCta === 'schedule'}
+              onClick={() => {
+                setPendingCta('schedule');
+                (onSetupSchedule ?? onBackToProfile)();
+              }}
             >
               設定時段
             </Button>
@@ -127,11 +144,20 @@ export default function ProfileCardUI({
       </p>
 
       <div className="py-8">
-        <MenteeWelcomeFlipCard userData={userData} />
+        <MenteeWelcomeFlipCard
+          userData={userData}
+          onEditProfile={onEditProfile}
+        />
       </div>
 
       <div className="mx-auto flex max-w-[560px] flex-wrap justify-center gap-3">
-        <Button variant="default" onClick={onGoToMentorPool}>
+        <Button
+          loading={pendingCta === 'mentors'}
+          onClick={() => {
+            setPendingCta('mentors');
+            onGoToMentorPool();
+          }}
+        >
           開始尋找導師
         </Button>
         <Button variant="outline" onClick={onBackToProfile}>

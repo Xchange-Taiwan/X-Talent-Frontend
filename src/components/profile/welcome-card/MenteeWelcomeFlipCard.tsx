@@ -10,25 +10,30 @@ import {
   resolveMenteeInterestGroups,
 } from '@/lib/profile/profileProjection';
 
-import { WELCOME_CARD_TAG_CLASSES, WelcomeFlipCard } from './WelcomeFlipCard';
+import { WelcomeCardTagRow } from './WelcomeCardTagRow';
+import { WelcomeFlipCard } from './WelcomeFlipCard';
 
 export interface MenteeWelcomeFlipCardProps {
   userData: UserType;
   defaultFlipped?: boolean;
   /** Back face first, then flip to the front (D-2 intro). Default on. */
   playIntro?: boolean;
+  /** Footer 「編輯資料」 (Jack 12/03), same as the mentor card. */
+  onEditProfile?: () => void;
   className?: string;
 }
 
 /**
  * Mentee completion card (#972, design parity #1004): the D-2 flip card with
  * the learner's role and the interests picked during onboarding (positions,
- * skills, topics; up to 3 each, the rest as "+N").
+ * skills, topics; up to 3 each on one row, the rest as "+N"). Jack 12/03
+ * keeps these three groups instead of Bonny's v8 services line + skills.
  */
 export function MenteeWelcomeFlipCard({
   userData,
   defaultFlipped,
   playIntro,
+  onEditProfile,
   className,
 }: MenteeWelcomeFlipCardProps) {
   const idBase = useId();
@@ -46,42 +51,38 @@ export function MenteeWelcomeFlipCard({
       company={role?.company}
       defaultFlipped={defaultFlipped}
       playIntro={playIntro}
+      onEditProfile={onEditProfile}
       className={className}
     >
       {interestGroups.length > 0 && (
+        // 8px under the role and 6px between groups so all three groups fit
+        // the fixed 490px card next to a two-line role, with room to spare
+        // above the footer divider at 390px (Bonny Q3).
         <div
           data-testid="mentee-card-interests"
-          className="mt-4 w-full space-y-4 px-4"
+          className="mt-2 w-full space-y-1.5 px-4"
         >
           {interestGroups.map((group) => {
             const titleId = `${idBase}-${group.key}`;
             return (
               <div key={group.key} role="group" aria-labelledby={titleId}>
-                {/* Heading style kept as-is: no design yet (pending Bonny). */}
+                {/* Bonny Q4: 12px / 18px, 600, #474D57. */}
                 <p
                   id={titleId}
-                  className="text-text-secondary text-xs font-semibold"
+                  className="text-text-secondary truncate text-xs leading-[18px] font-semibold"
                 >
                   {group.title}
                 </p>
-                <div className="mt-2 flex flex-wrap justify-center gap-1.5">
-                  {group.shown.map((item, index) => (
-                    <span
-                      key={`${item.subject_group}-${index}`}
-                      className={WELCOME_CARD_TAG_CLASSES}
-                    >
-                      {item.subject}
-                    </span>
-                  ))}
-                  {group.hiddenCount > 0 && (
-                    <span className="border-background-border text-text-secondary inline-flex items-center rounded-[20px] border px-[9px] py-1 text-xs leading-4">
-                      <span aria-hidden="true">+{group.hiddenCount}</span>
-                      <span className="sr-only">
-                        還有 {group.hiddenCount} 項
-                      </span>
-                    </span>
-                  )}
-                </div>
+                <WelcomeCardTagRow
+                  variant="mentee"
+                  data-testid="mentee-card-tags"
+                  className="mt-1"
+                  items={group.shown.map((item, index) => ({
+                    key: `${item.subject_group}-${index}`,
+                    label: item.subject,
+                  }))}
+                  hiddenCount={group.hiddenCount}
+                />
               </div>
             );
           })}

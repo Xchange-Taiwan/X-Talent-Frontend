@@ -219,6 +219,57 @@ const welcomeCardTokens = {
     hex: '#177E80',
     tailwindPath: ['welcome-card', 'service'],
   },
+  // Mentor card purple, Bonny's mentor site v76 (Jack 12/03, #1004).
+  'welcome-card-mentor-cover-start': {
+    hsl: '270 50% 96.1%',
+    hex: '#F5F0FA',
+    tailwindPath: ['welcome-card', 'mentor-cover-start'],
+  },
+  'welcome-card-mentor-cover-mid': {
+    hsl: '270 52.2% 91%',
+    hex: '#E8DCF4',
+    tailwindPath: ['welcome-card', 'mentor-cover-mid'],
+  },
+  'welcome-card-mentor-cover-end': {
+    hsl: '271.9 58% 84.1%',
+    hex: '#D8BFEE',
+    tailwindPath: ['welcome-card', 'mentor-cover-end'],
+  },
+  'welcome-card-mentor-back-start': {
+    hsl: '270.4 36.7% 42.2%',
+    hex: '#6C4493',
+    tailwindPath: ['welcome-card', 'mentor-back-start'],
+  },
+  'welcome-card-mentor-back-mid': {
+    hsl: '270 38.7% 29.4%',
+    hex: '#4B2E68',
+    tailwindPath: ['welcome-card', 'mentor-back-mid'],
+  },
+  'welcome-card-mentor-back-end': {
+    hsl: '268.2 40.8% 24.5%',
+    hex: '#3D2558',
+    tailwindPath: ['welcome-card', 'mentor-back-end'],
+  },
+  'welcome-card-mentor-ink': {
+    hsl: '272 41.7% 42.4%',
+    hex: '#6F3F99',
+    tailwindPath: ['welcome-card', 'mentor-ink'],
+  },
+  'welcome-card-mentor-tint': {
+    hsl: '252 100% 95.1%',
+    hex: '#EBE6FF',
+    tailwindPath: ['welcome-card', 'mentor-tint'],
+  },
+  'welcome-card-mentor-orbit': {
+    hsl: '265.5 100% 92.2%',
+    hex: '#E8D7FF',
+    tailwindPath: ['welcome-card', 'mentor-orbit'],
+  },
+  'welcome-card-mentor-back-text': {
+    hsl: '262.5 61.5% 94.9%',
+    hex: '#F0EAFA',
+    tailwindPath: ['welcome-card', 'mentor-back-text'],
+  },
   'completion-check-bg': {
     hsl: '165 53.3% 94.1%',
     hex: '#E8F8F4',

@@ -793,7 +793,9 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
     });
   });
 
-  test('Mentee 完成頁的兩個按鈕導向個人頁與導師列表', async ({ page }) => {
+  test('Mentee 完成頁的編輯資料與兩個按鈕導向編輯頁、個人頁與導師列表', async ({
+    page,
+  }) => {
     await seedProfileUser(page, false);
     await mockDropdowns(page);
     await mockApiRoute(
@@ -804,6 +806,21 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
       }
     );
     await page.goto('/profile/card');
+    // Jack 12/03: the learner card footer is Bonny's 「編輯資料」, not the
+    // old 「點卡片翻面」 hint text.
+    await expect(
+      page.getByRole('button', { name: '顯示學員小卡背面' })
+    ).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByText('點卡片翻面')).toHaveCount(0);
+    await page
+      .getByTestId('mentee-card-footer')
+      .getByRole('button', { name: '編輯資料' })
+      .click();
+    await expect(page).toHaveURL(`/profile/${USER_ID}/edit`, {
+      timeout: 30_000,
+    });
+
+    await page.goto('/profile/card');
     await page.getByRole('button', { name: '前往個人頁' }).click();
     await expect(page).toHaveURL(`/profile/${USER_ID}`, { timeout: 30_000 });
 
@@ -812,7 +829,9 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
     await expect(page).toHaveURL('/mentor-pool', { timeout: 30_000 });
   });
 
-  test('學員長姓名在手機上換行且不會截斷', async ({ page }) => {
+  test('學員長姓名在手機上以「…」截斷，小卡維持固定 490 高 (Bonny Q3)', async ({
+    page,
+  }) => {
     const name = '陳大明亞歷山大安東尼Christopher';
     await page.setViewportSize({ width: 320, height: 844 });
     await seedProfileUser(page, false);
@@ -827,21 +846,32 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
     await page.goto('/profile/card');
     const heading = page.getByRole('heading', { name, exact: true });
     await expect(heading).toBeVisible();
+    // One line ending in an ellipsis; the card keeps its fixed height and
+    // the footer stays in place.
     await expect
       .poll(() =>
         heading.evaluate((node) => {
           const range = document.createRange();
           range.selectNodeContents(node);
-          return new Set(Array.from(range.getClientRects(), (rect) => rect.top))
-            .size;
+          return new Set(
+            Array.from(range.getClientRects(), (rect) => Math.round(rect.top))
+          ).size;
         })
       )
-      .toBeGreaterThan(1);
+      .toBe(1);
+    await expect(heading).toHaveCSS('text-overflow', 'ellipsis');
     await expect
       .poll(() =>
-        heading.evaluate((node) => node.scrollWidth <= node.clientWidth)
+        heading.evaluate((node) => node.scrollWidth > node.clientWidth)
       )
       .toBe(true);
+    await expect
+      .poll(() =>
+        page
+          .getByTestId('mentee-card-front')
+          .evaluate((node) => (node as HTMLElement).offsetHeight)
+      )
+      .toBe(490);
     await captureEvidence(page, 'mentee-card-long-name', { fullPage: true });
   });
 
@@ -905,7 +935,11 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
       'aria-hidden',
       'false'
     );
-    await expect(page.getByText('WELCOME TO X-TALENT')).toBeVisible();
+    // Jack 12/03 (v76): same headline layout as the mentee back face.
+    await expect(page.getByTestId('mentor-card-back')).toContainText(
+      '歡迎成為X-Talent 導師'
+    );
+    await expect(page.getByText('WELCOME TO X-TALENT')).toHaveCount(0);
 
     // Verify native <button> keyboard Space and Enter flip without double-toggle (#961)
     await flipCard.focus();

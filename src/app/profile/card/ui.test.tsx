@@ -61,6 +61,7 @@ function renderCompletion(userData: UserType = mockUserData) {
   const onGoToMentorPool = vi.fn();
   const onBackToProfile = vi.fn();
   const onSetupSchedule = vi.fn();
+  const onEditProfile = vi.fn();
 
   render(
     <ProfileCardUI
@@ -68,6 +69,7 @@ function renderCompletion(userData: UserType = mockUserData) {
       onGoToMentorPool={onGoToMentorPool}
       onBackToProfile={onBackToProfile}
       onSetupSchedule={onSetupSchedule}
+      onEditProfile={onEditProfile}
     />
   );
   // #1004: the card opens on its back face, then flips to the front.
@@ -75,7 +77,7 @@ function renderCompletion(userData: UserType = mockUserData) {
     vi.advanceTimersByTime(2000);
   });
 
-  return { onGoToMentorPool, onBackToProfile, onSetupSchedule };
+  return { onGoToMentorPool, onBackToProfile, onSetupSchedule, onEditProfile };
 }
 
 beforeEach(() => {
@@ -231,11 +233,22 @@ describe('ProfileCardUI design parity (#1004)', () => {
     expect(back).not.toHaveTextContent('很高興');
   });
 
-  it('puts the mentee interest groups 16px under the role', () => {
+  it('puts the mentee interest groups 8px under the role, 6px apart, so all three fit the fixed 490px card', () => {
     renderCompletion();
-    expect(screen.getByTestId('mentee-card-interests').className).toContain(
-      'mt-4'
-    );
+    const interests = screen.getByTestId('mentee-card-interests');
+    expect(interests.className).toContain('mt-2');
+    expect(interests.className).toContain('space-y-1.5');
+  });
+
+  it("gives the learner card Bonny's 「編輯資料」 footer, wired to onEditProfile, and drops 「點卡片翻面」 (Jack 12/03)", () => {
+    const actions = renderCompletion();
+    expect(screen.queryByText('點卡片翻面')).not.toBeInTheDocument();
+    const footer = screen.getByTestId('mentee-card-footer');
+    fireEvent.click(within(footer).getByRole('button', { name: '編輯資料' }));
+    expect(actions.onEditProfile).toHaveBeenCalledOnce();
+    // The page CTAs keep their layout (#1002 still open).
+    expect(screen.getByRole('button', { name: '開始尋找導師' })).toBeVisible();
+    expect(screen.getByRole('button', { name: '前往個人頁' })).toBeVisible();
   });
 
   it('uses the 28px/36px heading with the stacked check on small screens for both completion pages', () => {
@@ -255,8 +268,15 @@ describe('ProfileCardUI design parity (#1004)', () => {
       expect(row.className).toContain('max-[700px]:grid-cols-1');
       expect(row.className).toContain('max-[700px]:gap-3');
       const check = screen.getByTestId('completion-check');
-      expect(check.className).toContain('bg-completion-check-bg');
-      expect(check.className).toContain('text-completion-check-icon');
+      if (isMentor) {
+        // v76: the mentor completion check is purple like the card.
+        expect(check.className).toContain('bg-welcome-card-mentor-tint');
+        expect(check.className).toContain('text-welcome-card-mentor-ink');
+        expect(check.className).not.toContain('bg-completion-check-bg');
+      } else {
+        expect(check.className).toContain('bg-completion-check-bg');
+        expect(check.className).toContain('text-completion-check-icon');
+      }
       const page = screen.getByTestId('completion-page');
       expect(page.className).toContain('pt-8');
       expect(page.className).toContain('max-[700px]:px-5');
@@ -276,14 +296,42 @@ describe('ProfileCardUI design parity (#1004)', () => {
     expect(goToProfile.className).toContain('hover:text-text-secondary');
     expect(goToProfile.className).toContain('max-sm:min-h-11');
 
+    const booking = screen.getByRole('region', { name: '開放可預約時段' });
     const setup = screen.getByRole('button', { name: '設定時段' });
     expect(setup.className).toContain('min-w-[112px]');
-    expect(setup.className).toContain('font-medium');
-    expect(setup.className).toContain('max-sm:min-h-11');
+    // Shared v25 primary Button: no local brand-500 / radius / ring overrides.
+    expect(setup.className).toContain('bg-action-primary');
+    expect(setup.className).toContain('rounded-2xl');
+    expect(setup.className).not.toMatch(
+      /bg-brand-500|rounded-md|text-text-primary|\bh-10\b/
+    );
+    // The 設定時段 row stays teal on v76; only the check turns purple.
+    expect(booking.className).toContain('bg-brand-50/55');
 
-    const booking = screen.getByRole('region', { name: '開放可預約時段' });
     expect(
       booking.querySelector('svg.lucide-calendar-days')
     ).toBeInTheDocument();
+  });
+});
+
+describe('ProfileCardUI primary CTAs use the shared v25 Button (#1010)', () => {
+  it('shows 設定時段 busy (loading) after the click so it cannot fire twice', () => {
+    const actions = renderCompletion({ ...mockUserData, is_mentor: true });
+    const setup = screen.getByRole('button', { name: '設定時段' });
+    fireEvent.click(setup);
+    expect(actions.onSetupSchedule).toHaveBeenCalledOnce();
+    expect(setup).toHaveAttribute('aria-busy', 'true');
+    expect(setup).toBeDisabled();
+    fireEvent.click(setup);
+    expect(actions.onSetupSchedule).toHaveBeenCalledOnce();
+  });
+
+  it('shows 開始尋找導師 busy (loading) after the click on the learner page', () => {
+    const actions = renderCompletion();
+    const find = screen.getByRole('button', { name: '開始尋找導師' });
+    expect(find.className).toContain('bg-action-primary');
+    fireEvent.click(find);
+    expect(actions.onGoToMentorPool).toHaveBeenCalledOnce();
+    expect(find).toHaveAttribute('aria-busy', 'true');
   });
 });

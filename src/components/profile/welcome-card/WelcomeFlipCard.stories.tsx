@@ -12,7 +12,7 @@ const meta: Meta<typeof WelcomeFlipCard> = {
     docs: {
       description: {
         component:
-          '導師卡與學員卡共用的翻面小卡外框（#1004）：封面、徽章、頭像、姓名、職稱兩行、底部按鈕與依身分切換的背面文案。平常只用 2D 旋轉，翻面時才開 3D，傾斜狀態文字保持清晰。',
+          '導師卡與學員卡共用的翻面小卡外框（#1004）：封面、徽章、翻面提示、頭像、姓名、職稱兩行、底部「編輯資料」與背面「歡迎成為 / X-Talent 導師／學員」。Jack 12/03：導師紫（Bonny v76）、學員青綠，固定 490 高。平常只用 2D 旋轉，翻面時才開 3D，傾斜狀態文字保持清晰。',
       },
     },
   },
@@ -33,15 +33,24 @@ export const MentorFront: Story = {
 };
 
 export const MentorBack: Story = {
-  args: { variant: 'mentor', defaultFlipped: true },
+  args: { variant: 'mentor', defaultFlipped: true, onEditProfile: () => {} },
 };
 
 export const MenteeFront: Story = {
-  args: { variant: 'mentee', name: '陳大明 Alex Chen' },
+  args: {
+    variant: 'mentee',
+    name: '陳大明 Alex Chen',
+    onEditProfile: () => {},
+  },
 };
 
 export const MenteeBack: Story = {
-  args: { variant: 'mentee', name: '陳大明 Alex Chen', defaultFlipped: true },
+  args: {
+    variant: 'mentee',
+    name: '陳大明 Alex Chen',
+    defaultFlipped: true,
+    onEditProfile: () => {},
+  },
 };
 
 export const IntroAnimation: Story = {

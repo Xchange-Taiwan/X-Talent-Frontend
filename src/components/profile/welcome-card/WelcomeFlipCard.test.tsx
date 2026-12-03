@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -450,14 +450,22 @@ describe('WelcomeFlipCard content (#1004)', () => {
     expect(company.className).toContain('text-text-tertiary');
   });
 
-  it('shows the mentor welcome copy on the mentor back face', () => {
+  it('shows the 「歡迎成為 / X-Talent 導師」 headline on the mentor back face (Jack 12/03, v76)', () => {
     renderCard({ playIntro: false });
     const back = screen.getByTestId('mentor-card-back');
-    expect(back).toHaveTextContent('WELCOME TO X-TALENT');
-    expect(back).toHaveTextContent('很高興，有你一起。');
-    expect(back).toHaveTextContent('讓經驗成為連結，陪伴下一段成長。');
+    expect(back).toHaveTextContent('歡迎成為X-Talent 導師');
     expect(back).toHaveTextContent('X-Talent Mentor');
-    expect(back).not.toHaveTextContent('歡迎成為');
+    expect(back).not.toHaveTextContent('WELCOME TO X-TALENT');
+    expect(back).not.toHaveTextContent('很高興');
+    expect(back).not.toHaveTextContent('讓經驗成為連結');
+    // Same vertically centred layout as the mentee headline.
+    const headline = within(back).getByText(/歡迎成為/);
+    expect(headline.className).toContain('text-28');
+    expect(headline.parentElement!.className).toContain('justify-center');
+    expect(headline.parentElement!.className).toContain('flex-1');
+    // Footer: role label + flip icon.
+    const footer = within(back).getByText('X-Talent Mentor').parentElement!;
+    expect(footer.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
   });
 
   it('shows the single 「歡迎成為 / X-Talent 學員」 headline on the mentee back face', () => {
@@ -469,22 +477,140 @@ describe('WelcomeFlipCard content (#1004)', () => {
     expect(back).not.toHaveTextContent('很高興');
   });
 
-  it('adds the decorative flip hint on the mentee card only', () => {
+  it('adds the decorative flip hint on both cards in the role colour', () => {
     const { unmount } = renderCard({ variant: 'mentee', playIntro: false });
-    const hint = screen.getByTestId('mentee-card-flip-hint');
-    expect(hint).toHaveAttribute('aria-hidden', 'true');
+    const menteeHint = screen.getByTestId('mentee-card-flip-hint');
+    expect(menteeHint).toHaveAttribute('aria-hidden', 'true');
+    expect(menteeHint.className).toContain('text-welcome-card-ink');
     unmount();
     renderCard({ variant: 'mentor', playIntro: false });
-    expect(
-      screen.queryByTestId('mentor-card-flip-hint')
-    ).not.toBeInTheDocument();
+    const mentorHint = screen.getByTestId('mentor-card-flip-hint');
+    expect(mentorHint).toHaveAttribute('aria-hidden', 'true');
+    expect(mentorHint.className).toContain('text-welcome-card-mentor-ink');
+    expect(mentorHint.className).toContain(
+      'shadow-welcome-card-mentor-portrait'
+    );
   });
 
-  it('renders 編輯資料 as a full-width 40px button (48px on small screens)', () => {
+  it("renders 編輯資料 as Bonny's full-width 44px / 16px-radius button (48px on small screens)", () => {
     renderCard({ playIntro: false, onEditProfile: vi.fn() });
     const edit = screen.getByRole('button', { name: '編輯資料' });
     expect(edit.className).toContain('w-full');
-    expect(edit.className).toContain('h-10');
+    expect(edit.className).toContain('h-11');
+    expect(edit.className).toContain('rounded-2xl');
     expect(edit.className).toContain('max-[700px]:h-12');
+    expect(edit.className).toContain('font-normal');
+  });
+
+  it('never shows the old 「點卡片翻面」 hint text, with or without 編輯資料', () => {
+    const { unmount } = renderCard({ variant: 'mentee', playIntro: false });
+    expect(screen.queryByText('點卡片翻面')).not.toBeInTheDocument();
+    unmount();
+    renderCard({ variant: 'mentee', playIntro: false, onEditProfile: vi.fn() });
+    expect(screen.queryByText('點卡片翻面')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '編輯資料' })).toBeVisible();
+  });
+});
+
+describe('WelcomeFlipCard role colours (Jack 12/03: mentor purple, mentee teal)', () => {
+  it('paints the mentor card with the v76 purple tokens', () => {
+    renderCard({ playIntro: false, onEditProfile: vi.fn() });
+    const front = screen.getByTestId('mentor-card-front');
+    expect(front.className).toContain('shadow-welcome-card-mentor');
+    expect(screen.getByTestId('mentor-card-cover').className).toContain(
+      'bg-welcome-card-mentor-cover'
+    );
+    const badge = screen.getByText('MENTOR');
+    expect(badge.className).toContain('text-welcome-card-mentor-ink');
+    expect(badge.className).toContain('bg-background-white/92');
+    const edit = screen.getByRole('button', { name: '編輯資料' });
+    expect(edit.className).toContain('text-welcome-card-mentor-ink');
+    expect(edit.className).toContain('hover:bg-welcome-card-mentor-tint');
+
+    const back = screen.getByTestId('mentor-card-back');
+    expect(back.className).toContain('bg-welcome-card-mentor-back');
+    expect(back.className).toContain('shadow-welcome-card-mentor');
+    const orbit = screen.getByTestId('mentor-card-orbit');
+    expect(orbit.className).toContain('border-welcome-card-mentor-orbit/32');
+    expect(orbit.className).toContain('shadow-welcome-card-mentor-orbit');
+    const footer = within(back).getByText('X-Talent Mentor').parentElement!;
+    expect(footer.className).toContain('text-welcome-card-mentor-back-text');
+    // v76 draws the card's keyboard focus in the mentor ink.
+    expect(screen.getByTestId('mentor-welcome-flip-card').className).toContain(
+      'focus-visible:ring-welcome-card-mentor-ink'
+    );
+
+    expect(document.body.innerHTML).not.toMatch(
+      /bg-welcome-card-cover\b|bg-welcome-card-back\b|text-welcome-card-ink\b|text-brand-700/
+    );
+  });
+
+  it('keeps the mentee card on the existing teal tokens', () => {
+    renderCard({ variant: 'mentee', playIntro: false, onEditProfile: vi.fn() });
+    const front = screen.getByTestId('mentee-card-front');
+    expect(front.className).toMatch(/shadow-welcome-card(\s|$)/);
+    expect(screen.getByTestId('mentee-card-cover').className).toContain(
+      'bg-welcome-card-cover'
+    );
+    expect(screen.getByText('MENTEE').className).toContain(
+      'text-welcome-card-ink'
+    );
+    const edit = screen.getByRole('button', { name: '編輯資料' });
+    expect(edit.className).toContain('text-brand-700');
+    expect(edit.className).toContain('hover:bg-welcome-card-tag-bg');
+    const back = screen.getByTestId('mentee-card-back');
+    expect(back.className).toContain('bg-welcome-card-back');
+    expect(screen.getByTestId('mentee-card-orbit').className).toContain(
+      'shadow-welcome-card-orbit'
+    );
+    expect(document.body.innerHTML).not.toContain('welcome-card-mentor');
+  });
+});
+
+describe('WelcomeFlipCard fixed height (Bonny Q3)', () => {
+  it('fixes both faces at 490px and keeps the footer outside the clipped content area', () => {
+    for (const variant of ['mentor', 'mentee'] as const) {
+      const { unmount } = renderCard({
+        variant,
+        playIntro: false,
+        onEditProfile: vi.fn(),
+      });
+      const front = screen.getByTestId(`${variant}-card-front`);
+      expect(front.className).toContain('h-[490px]');
+      expect(front.className).not.toContain('min-h-[490px]');
+      const content = screen.getByTestId(`${variant}-card-content`);
+      expect(content.className).toContain('min-h-0');
+      expect(content.className).toContain('overflow-hidden');
+      const footer = screen.getByTestId(`${variant}-card-footer`);
+      expect(footer.className).toContain('shrink-0');
+      expect(footer).toContainElement(
+        screen.getByRole('button', { name: '編輯資料' })
+      );
+      unmount();
+    }
+  });
+
+  it('ends long names and role lines with an ellipsis instead of growing the card', () => {
+    for (const variant of ['mentor', 'mentee'] as const) {
+      const { unmount } = renderCard({
+        variant,
+        playIntro: false,
+        name: '陳大明亞歷山大安東尼Christopher Wellington',
+        jobTitle: 'Principal Staff Senior Software Engineer, Platform',
+        company: 'A Very Long Company Name International Holdings',
+      });
+      expect(screen.getByRole('heading', { level: 2 }).className).toContain(
+        'truncate'
+      );
+      expect(
+        screen.getByText('Principal Staff Senior Software Engineer, Platform')
+          .className
+      ).toContain('line-clamp-1');
+      expect(
+        screen.getByText('at A Very Long Company Name International Holdings')
+          .className
+      ).toContain('line-clamp-1');
+      unmount();
+    }
   });
 });
