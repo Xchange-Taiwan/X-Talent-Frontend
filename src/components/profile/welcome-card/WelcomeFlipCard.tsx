@@ -270,9 +270,10 @@ export function WelcomeFlipCard({
               >
                 <div className="mx-5 mt-4 flex max-w-[calc(100%-40px)] flex-col items-center gap-1">
                   <h2
-                    // Plain concatenation: tailwind-merge would read the
-                    // custom `text-22` size as a colour and drop the colour.
-                    className={`text-text-primary text-22 max-w-full leading-[30px] font-bold max-[700px]:text-xl max-[700px]:leading-[30px] ${config.nameClassName}`}
+                    className={cn(
+                      'text-text-primary text-22 max-w-full leading-[30px] font-bold max-[700px]:text-xl max-[700px]:leading-[30px]',
+                      config.nameClassName
+                    )}
                   >
                     {name}
                   </h2>

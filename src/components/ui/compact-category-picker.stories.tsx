@@ -29,11 +29,13 @@ function ControlledDemo({
   addLabel,
   maxSelected = 10,
   singleSelect = false,
+  variant,
 }: {
   initialValue: string[];
   addLabel: string;
   maxSelected?: number;
   singleSelect?: boolean;
+  variant?: 'default' | 'editor';
 }) {
   const [selected, setSelected] = useState<string[]>(initialValue);
   return (
@@ -46,6 +48,7 @@ function ControlledDemo({
         maxSelected={maxSelected}
         singleSelect={singleSelect}
         searchPlaceholder="搜尋項目"
+        variant={variant}
       />
     </div>
   );
@@ -79,6 +82,22 @@ export const SingleSelectDirection: Story = {
       addLabel="新增職位"
       maxSelected={1}
       singleSelect
+    />
+  ),
+};
+
+/**
+ * Profile editor (#1007): 40px chips, 44px add button, count on its own row.
+ * Deleting a chip with its × keeps keyboard focus in the picker (both
+ * variants): the next chip's ×, else the previous one, else 新增.
+ */
+export const EditorVariant: Story = {
+  name: '編輯頁樣式（editor）',
+  render: () => (
+    <ControlledDemo
+      initialValue={['resume_check', 'portfolio_review']}
+      addLabel="新增職位"
+      variant="editor"
     />
   ),
 };

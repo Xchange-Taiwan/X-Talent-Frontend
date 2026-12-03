@@ -52,11 +52,7 @@ export const Pending: Story = {
         <Button variant="outline" size="sm">
           拒絕
         </Button>
-        <Button
-          variant="default"
-          size="sm"
-          className="bg-brand-500 hover:bg-brand-600"
-        >
+        <Button variant="default" size="sm">
           接受
         </Button>
       </div>

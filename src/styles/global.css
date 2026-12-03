@@ -6,6 +6,11 @@
 @layer base {
   :root {
     color-scheme: light;
+    /* Fixed site header height: the single source for Header.tsx, the page
+       offset in layout.tsx, the toast offset (toast.tsx), the profile
+       editor's sticky chapter nav (profile/edit/editorLayout.ts) and the
+       scroll offset in src/lib/ui/scrollBelowHeader.ts (#1003). */
+    --header-height: 70px;
     --background: var(--color-background-white);
     --foreground: var(--color-text-primary);
 
@@ -62,6 +67,20 @@
       hsl(var(--color-welcome-card-back-start)) 0%,
       hsl(var(--color-welcome-card-back-mid)) 66%,
       hsl(var(--color-welcome-card-back-end)) 100%
+    );
+    /* Profile page cover strip (Design Hub public-profile, #1006). */
+    --bg-profile-cover: linear-gradient(
+      105deg,
+      hsl(var(--color-profile-cover-1)),
+      hsl(var(--color-profile-cover-2)) 52%,
+      hsl(var(--color-profile-cover-3))
+    );
+    /* Profile editor cover (Design Hub mentee-edit, #1007) */
+    --bg-profile-edit-cover: linear-gradient(
+      105deg,
+      hsl(var(--color-auth-gradient-1)),
+      hsl(var(--color-auth-gradient-2)) 56%,
+      hsl(var(--color-auth-gradient-3))
     );
   }
 }

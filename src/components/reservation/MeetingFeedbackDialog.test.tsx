@@ -1381,7 +1381,7 @@ describe('MeetingFeedbackDialog', () => {
       }
     });
 
-    it('uses non-clipping bleed padding and unified offset-0 focus borders on feedback textareas', () => {
+    it('uses non-clipping bleed padding and the shared Q10 field style on feedback textareas (#1010)', () => {
       render(
         <MeetingFeedbackDialog
           defaultOpen
@@ -1393,13 +1393,29 @@ describe('MeetingFeedbackDialog', () => {
 
       fireEvent.click(screen.getByRole('radio', { name: '有進行' }));
       fireEvent.click(screen.getByRole('button', { name: '下一步' }));
-      const ratingTextarea = screen.getByLabelText(/文字回饋/);
-      expect(ratingTextarea).toHaveClass(
+      // Shared Q10 field (#1010): 16px text on mobile / 14px from md, one
+      // 2px brand-700 ring with no offset, no local text-sm / ring-1.
+      const sharedField = [
+        'rounded-2xl',
+        'border-text-tertiary',
+        'text-base',
+        'md:text-sm',
+        'focus-visible:ring-2',
+        'focus-visible:ring-brand-700',
         'focus-visible:ring-offset-0',
+      ];
+      const localOverrides = [
+        'text-sm',
         'focus-visible:border-ring',
-        'focus-visible:ring-1'
-      );
-      expect(ratingTextarea).not.toHaveClass('focus-visible:ring-offset-2');
+        'focus-visible:ring-1',
+        'focus-visible:ring-ring',
+        'focus-visible:ring-offset-2',
+      ];
+      const ratingTextarea = screen.getByLabelText(/文字回饋/);
+      expect(ratingTextarea).toHaveClass(...sharedField);
+      for (const cls of localOverrides) {
+        expect(ratingTextarea).not.toHaveClass(cls);
+      }
 
       fireEvent.click(screen.getByRole('button', { name: '上一步' }));
       fireEvent.click(screen.getByRole('radio', { name: '沒有進行' }));
@@ -1409,13 +1425,18 @@ describe('MeetingFeedbackDialog', () => {
       const clipWrapper = screen.getByTestId('not-happened-note-clip');
       expect(clipWrapper).toHaveClass('-mx-1.5', 'px-1.5', 'overflow-hidden');
 
+      // The clip keeps 2px above / below and 6px at the sides for the ring.
+      expect(clipWrapper.firstElementChild).toHaveClass('pt-0.5', 'pb-0.5');
       const noteTextarea = screen.getByLabelText(/補充說明/);
-      expect(noteTextarea).toHaveClass(
-        'focus-visible:ring-offset-0',
-        'focus-visible:border-ring',
-        'focus-visible:ring-1'
-      );
-      expect(noteTextarea).not.toHaveClass('focus-visible:ring-offset-2');
+      expect(noteTextarea).toHaveClass(...sharedField);
+      for (const cls of localOverrides) {
+        expect(noteTextarea).not.toHaveClass(cls);
+      }
+
+      // 上一步 ghost uses the shared 16px radius (#1010).
+      const back = screen.getByRole('button', { name: '上一步' });
+      expect(back).toHaveClass('rounded-2xl');
+      expect(back).not.toHaveClass('rounded-md');
     });
 
     it('derives initial step via reservationLifecyclePolicy (Mentee RATE -> rating, Mentor -> always attendance)', () => {

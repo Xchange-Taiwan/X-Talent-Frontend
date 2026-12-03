@@ -26,3 +26,14 @@ export const Default: Story = {
     placeholder: '搜尋想精進的領域、導師姓名或產業關鍵字...',
   },
 };
+
+/**
+ * 搜尋中（#1010）：按「搜尋」後 3 秒才完成，期間按鈕是共用主要按鈕的 loading 狀態
+ * （停用 + aria-busy，維持一般態淺青綠、顯示轉圈）。
+ */
+export const SlowSearch: Story = {
+  args: {
+    onSearch: () => new Promise((resolve) => setTimeout(resolve, 3000)),
+    defaultValue: '前端工程師',
+  },
+};

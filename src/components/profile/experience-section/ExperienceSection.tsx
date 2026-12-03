@@ -1,8 +1,8 @@
 'use client';
-import { Briefcase, GraduationCap } from 'lucide-react';
+import { GraduationCap } from 'lucide-react';
 import React from 'react';
 
-import Divider from '@/components/auth/Divider';
+import { BriefcaseBusiness } from '@/components/icon';
 import {
   EducationExperienceMetadata,
   WorkExperienceMetadata,
@@ -41,31 +41,31 @@ const ExperienceItemCard = ({
       : startDate || formattedEnd;
 
   return (
-    <article className="mb-6 flex items-start gap-3.5">
+    <article className="flex items-start gap-4">
       {icon && (
         <span
           aria-hidden="true"
-          className="bg-background-bottom-secondary text-text-secondary mt-0.5 grid size-10 shrink-0 place-items-center rounded-xl"
+          className="border-background-border text-text-secondary grid size-10 shrink-0 place-items-center rounded-lg border bg-transparent"
         >
           {icon}
         </span>
       )}
       <div className="min-w-0 flex-1">
-        <h3 className="text-text-primary text-base font-semibold break-words">
+        <h3 className="text-text-primary text-base leading-[22px] font-medium break-words">
           {title}
         </h3>
         {subtitle && (
-          <p className="text-text-secondary mt-0.5 text-sm break-words">
+          <p className="text-text-secondary mt-1 text-sm leading-5 break-words">
             {subtitle}
           </p>
         )}
         {periodText && (
-          <p className="text-text-tertiary mt-1 text-xs tabular-nums">
+          <p className="text-text-tertiary mt-2 text-xs leading-4 tabular-nums">
             {periodText}
           </p>
         )}
         {description && (
-          <p className="text-text-secondary mt-2.5 text-sm leading-relaxed break-words whitespace-pre-line">
+          <p className="text-text-secondary mt-3 text-sm leading-[22px] break-words whitespace-pre-line">
             {description}
           </p>
         )}
@@ -80,12 +80,10 @@ export type ExperienceSectionProps = {
 
 export const ExperienceSection = ({ items }: ExperienceSectionProps) => {
   return (
-    <section className="flex flex-col gap-3">
+    // Items sit 28px apart without dividers (Design Hub, #1006).
+    <section className="flex flex-col gap-7">
       {items.map((item, idx) => (
-        <div key={idx}>
-          <ExperienceItemCard {...item} />
-          {idx < items.length - 1 && <Divider />}
-        </div>
+        <ExperienceItemCard key={idx} {...item} />
       ))}
     </section>
   );
@@ -129,7 +127,7 @@ export const WorkExperienceSection = ({
         description: experience.description ?? '',
         startDate: experience.job_period_start ?? '',
         endDate: experience.job_period_end ?? '',
-        icon: <Briefcase className="size-5" />,
+        icon: <BriefcaseBusiness className="size-5" />,
       };
     }
   );

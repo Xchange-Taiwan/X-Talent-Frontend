@@ -7,6 +7,7 @@ import AnalyticsBootstrap from '@/components/AnalyticsBootstrap';
 import { AnnouncementBanner } from '@/components/layout/AnnouncementBanner';
 import { Footer } from '@/components/layout/Footer';
 import { Header } from '@/components/layout/Header';
+import { SkipToContentLink } from '@/components/layout/SkipToContentLink';
 import Providers from '@/components/Providers';
 import { Toaster } from '@/components/ui/toaster';
 import {
@@ -110,12 +111,7 @@ export default function RootLayout({
         )}
       </head>
       <body id="app">
-        <a
-          href="#main-content"
-          className="focus:bg-brand-500 focus:text-text-primary focus:ring-ring sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:rounded-md focus:px-4 focus:py-2 focus:shadow-lg focus:ring-2 focus:ring-offset-2 focus:outline-none"
-        >
-          跳至主要內容
-        </a>
+        <SkipToContentLink />
         {/* Google Analytics 4 & Microsoft Clarity — AnalyticsBootstrap initializes
             the typed dataLayer/gtag and clarity.q command queues in a client module
             (no inline script interpolation), loading external scripts via afterInteractive. */}
@@ -132,7 +128,7 @@ export default function RootLayout({
             <main
               id="main-content"
               tabIndex={-1}
-              className="grow pt-[calc(70px_+_var(--banner-height,0px))] focus:outline-none"
+              className="grow pt-[calc(var(--header-height)_+_var(--banner-height,0px))] focus:outline-none"
             >
               {children}
             </main>

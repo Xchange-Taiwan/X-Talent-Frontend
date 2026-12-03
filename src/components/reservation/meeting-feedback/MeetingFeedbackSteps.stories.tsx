@@ -107,9 +107,12 @@ function NotHappenedPreview({
 function RatingPreview({
   isEditMode = false,
   hasRemainingQueueCard = false,
+  isSubmitting = false,
 }: {
   isEditMode?: boolean;
   hasRemainingQueueCard?: boolean;
+  /** 送出中: the shared primary keeps its normal fill (aria-busy), #1010. */
+  isSubmitting?: boolean;
 }) {
   const form = useMeetingFeedbackForm({
     ...DEFAULT_MEETING_FEEDBACK_FORM_VALUES,
@@ -124,6 +127,7 @@ function RatingPreview({
     mode: isEditMode ? 'edit' : 'create',
     role: 'mentee',
     hasRemainingQueueCard,
+    isSubmitting,
     values: {
       meetingHappened: true,
       rating,
@@ -139,7 +143,7 @@ function RatingPreview({
           rating={rating}
           content={content}
           contentFieldId="story-content"
-          isSubmitting={false}
+          isSubmitting={isSubmitting}
           contentRegistration={form.register('content')}
           tooltipDismissSignal={0}
           onMaskTooltipOpenChange={() => {}}
@@ -182,6 +186,13 @@ export const Step2RatingQueueNextSession: Story = {
 
 export const EditModeRating: Story = {
   render: () => <RatingPreview isEditMode />,
+};
+
+/**
+ * 主要按鈕用共用 Button（Design Hub v25 淺青綠，#1010）：送出中維持一般態淺青綠底白字（aria-busy），不是停用的淡色。
+ */
+export const Step2RatingSubmitting: Story = {
+  render: () => <RatingPreview isSubmitting />,
 };
 
 export const Step2NotHappened: Story = {

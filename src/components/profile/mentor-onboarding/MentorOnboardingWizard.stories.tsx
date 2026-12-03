@@ -56,7 +56,7 @@ const filledValues: Partial<ProfileFormValues> = {
   avatar: 'https://i.pravatar.cc/240?img=12',
   agreed_guidelines: true,
   location: 'TWN',
-  years_of_experience: 'THREE_TO_FIVE_YEARS',
+  years_of_experience: 'THREE_TO_FIVE',
   industry: 'software',
   about: '目前在加拿大擔任軟體工程師，可以協助履歷與轉職規劃。',
   have_topic: ['resume_review'],

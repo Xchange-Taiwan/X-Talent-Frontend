@@ -55,14 +55,27 @@ export function ScheduleSlotList({
     return (
       <Button
         type="button"
-        variant={isSelected ? 'default' : 'outline'}
+        // A taken slot always shows the grey booked style, even if it is
+        // still the selected one (otherwise it would get the primary's
+        // disabled colour).
+        variant={isSelected && !taken ? 'default' : 'outline'}
         disabled={taken}
+        // Toggle state for assistive tech (Design Hub `aria-pressed`); booked
+        // slots cannot be picked, so they are plain disabled buttons.
+        aria-pressed={taken ? undefined : isSelected}
         onClick={() => onSelectSlot?.(slot)}
         data-analytics-click="profile_booking_slot_select"
         data-analytics-feature="reservation"
         data-analytics-location="profile_booking_card"
         {...(mentorId ? { 'data-analytics-param-mentor-id': mentorId } : {})}
-        className={cn('h-10 w-full text-sm', taken && BOOKED_SLOT_CLASSES)}
+        // whitespace-nowrap + px-2 keep "05:00 PM – 05:30 PM" on one line in
+        // the 390px two-column grid (#1006). The selected slot is the shared
+        // primary Button (#1010); the single no-offset focus ring comes from
+        // the shared Button too.
+        className={cn(
+          'h-10 w-full px-2 text-sm whitespace-nowrap tabular-nums',
+          taken && BOOKED_SLOT_CLASSES
+        )}
       >
         {formatBookingSlotTime(slot)}
       </Button>

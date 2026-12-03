@@ -93,6 +93,8 @@ const colorSystemTokens = {
   'avatar-background': { hsl: '180 57% 97%', hex: '#F4FCFC' },
   'avatar-border': { hsl: '180 16% 76%', hex: '#B7CBCB' },
   'avatar-overlay': { hsl: '0 0% 44%', hex: '#6F6F6F' },
+  // Mentee avatar dialog preview backdrop (Design Hub mentee-edit, #1007).
+  'avatar-preview-background': { hsl: '159 46% 85%', hex: '#C9EBDF' },
 } as const satisfies Record<string, ColorTokenDefinition>;
 
 const authGradientTokens = {
@@ -239,6 +241,27 @@ const welcomeCardTokens = {
   },
 } as const satisfies Record<string, ColorTokenDefinition>;
 
+// Profile page (/profile/[id]) tokens from the Design Hub public-profile and
+// mentee-profile screens (#1006).
+const profilePageTokens = {
+  'profile-cover-1': { hsl: '190.9 78.6% 94.5%', hex: '#E6F8FC' },
+  'profile-cover-2': { hsl: '221.7 100% 95.5%', hex: '#E8EFFF' },
+  'profile-cover-3': { hsl: '255.8 65.5% 94.3%', hex: '#ECE7FA' },
+  'profile-action-border': { hsl: '218.2 16.4% 86.9%', hex: '#D8DCE3' },
+  'selected-surface': { hsl: '168 41.7% 95.3%', hex: '#EEF8F6' },
+  'selected-border': { hsl: '173.2 34.4% 74.9%', hex: '#A9D5D0' },
+  'social-link': {
+    hsl: '181.2 68.4% 29.8%',
+    hex: '#187E80',
+    tailwindPath: ['social-link', 'DEFAULT'],
+  },
+  'social-link-unset': {
+    hsl: '213 10.1% 61.2%',
+    hex: '#929BA6',
+    tailwindPath: ['social-link', 'unset'],
+  },
+} as const satisfies Record<string, ColorTokenDefinition>;
+
 const legacyLandingTokens = {
   navy: { hsl: '219 59% 22%', hex: '#172E59' },
   'logo-blue': {
@@ -263,6 +286,13 @@ const legacyLandingTokens = {
   },
 } as const satisfies Record<string, ColorTokenDefinition>;
 
+// Shared action tokens from the public Design Hub v25 (Bonny 12/03, #1010).
+// --ds-action-primary-bg is #2DC4BF, a slightly different teal from
+// brand-500 (#2CCBCB), so it gets its own token instead of reusing it.
+const actionTokens = {
+  'action-primary': { hsl: '178 62.7% 47.3%', hex: '#2DC4BF' },
+} as const satisfies Record<string, ColorTokenDefinition>;
+
 export const colorTokenGroups: readonly ColorTokenGroup[] = [
   { comment: 'Color System Tokens', tokens: colorSystemTokens },
   { comment: 'Auth page gradient tokens', tokens: authGradientTokens },
@@ -278,6 +308,8 @@ export const colorTokenGroups: readonly ColorTokenGroup[] = [
     comment: 'Legacy / Landing page specific colors',
     tokens: legacyLandingTokens,
   },
+  { comment: 'Profile page tokens', tokens: profilePageTokens },
+  { comment: 'Action tokens (Design Hub v25)', tokens: actionTokens },
 ];
 
 export const colorTokens = {
@@ -286,6 +318,8 @@ export const colorTokens = {
   ...mentorHeroGradientTokens,
   ...welcomeCardTokens,
   ...legacyLandingTokens,
+  ...profilePageTokens,
+  ...actionTokens,
 } as const;
 
 export type ColorTokenKey = keyof typeof colorTokens;

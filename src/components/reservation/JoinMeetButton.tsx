@@ -19,9 +19,9 @@ interface JoinMeetButtonProps {
  * stays owned by each caller since ConfirmedReservationDialog also needs
  * `isPending` to disable its neighboring Cancel button.
  *
- * Brand color (bg-brand-500/text-text-primary/hover:bg-brand-600) comes
- * from Button's own `default` variant - callers should only pass
- * layout/spacing classes here, not re-specify the brand color.
+ * Brand colour and the busy state (`loading` keeps the normal fill while the
+ * meet link loads) come from Button's shared `default` variant (#1010) -
+ * callers should only pass layout/spacing classes here.
  */
 export function JoinMeetButton({
   onClick,
@@ -35,7 +35,8 @@ export function JoinMeetButton({
   return (
     <Button
       onClick={onClick}
-      disabled={isPending || disabled}
+      loading={isPending}
+      disabled={disabled}
       size={size}
       aria-label="加入 Google Meet"
       data-analytics-click="reservation_join_meet"

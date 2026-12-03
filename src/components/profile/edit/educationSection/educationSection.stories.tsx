@@ -76,6 +76,30 @@ export const Empty: Story = {
   ),
 };
 
+/**
+ * 剛新增的空白教育經歷：「學校名稱」combobox 跟其他下拉一致（手機 48px／16px 字、
+ * 桌機 44px、padding 12、向下箭頭），placeholder 都是 text-tertiary 灰（#1010）。
+ */
+export const NewEntryPlaceholders: Story = {
+  args: {
+    isMentor: false,
+  },
+  render: (args) => (
+    <SectionWithForm
+      isMentor={args.isMentor}
+      initialEducations={[
+        {
+          id: -1,
+          subject: '',
+          school: '',
+          education_period_start: '',
+          education_period_end: 'now',
+        },
+      ]}
+    />
+  ),
+};
+
 export const Filled: Story = {
   args: {
     isMentor: true,
@@ -140,6 +164,28 @@ export const InvalidPeriod: Story = {
           school: '國立臺灣大學',
           education_period_start: '2025',
           education_period_end: '2021',
+        },
+      ]}
+    />
+  ),
+};
+
+export const MissingRequiredFields: Story = {
+  name: '必填未填錯誤狀態（學校下拉紅框，#1005）',
+  args: {
+    isMentor: true,
+  },
+  render: (args) => (
+    <SectionWithForm
+      isMentor={args.isMentor}
+      triggerOnMount
+      initialEducations={[
+        {
+          id: 1,
+          subject: '',
+          school: '',
+          education_period_start: '',
+          education_period_end: '',
         },
       ]}
     />

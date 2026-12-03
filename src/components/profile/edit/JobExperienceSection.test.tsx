@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 
 import { Form } from '@/components/ui/form';
+import { FOCUS_RING_STRONG_COLOR_CLASSES } from '@/lib/ui/focusRing';
 import {
   createProfileFormSchema,
   defaultValues,
@@ -93,6 +94,19 @@ describe('JobExperienceSection', () => {
     expect(screen.getByText('工作經驗')).toBeInTheDocument();
   });
 
+  it('shows the mentee title as plain 「工作經驗」: no 選填 badge, no red * (#1009 Q12)', () => {
+    render(<Harness isMentor={false} />);
+    const title = screen.getByText('工作經驗');
+    expect(title.textContent).toBe('工作經驗');
+    expect(screen.queryByText('選填')).not.toBeInTheDocument();
+  });
+
+  it('keeps the red * on the mentor title, where work experience is required', () => {
+    render(<Harness isMentor />);
+    const title = screen.getByText('工作經驗');
+    expect(title.querySelector('[aria-hidden="true"]')).toHaveTextContent('*');
+  });
+
   it('renders existing work experiences correctly', () => {
     const existing = [
       createMockExperience({
@@ -123,28 +137,102 @@ describe('JobExperienceSection', () => {
     });
   });
 
-  it.each(['job', 'company', 'job_period_start', 'job_period_end'])(
-    'prevents adding a new work experience when %s is incomplete',
-    (field) => {
-      const incomplete = [
-        createMockExperience({
-          job: field === 'job' ? '' : '工程師',
-          company: field === 'company' ? '' : '公司',
-          job_period_start: field === 'job_period_start' ? '' : '2020',
-          job_period_end: field === 'job_period_end' ? '' : '2022',
-          description: '',
-        }),
-      ];
-
-      render(<Harness defaultValue={incomplete} />);
+  it.each([true, false])(
+    'adds a second entry even while the first one is still empty (#1005, isMentor=%s)',
+    async (isMentor) => {
+      render(<Harness defaultValue={[]} isMentor={isMentor} />);
       const addButton = screen.getByRole('button', { name: '新增工作經驗' });
-      fireEvent.click(addButton);
 
-      // Verify that no new item was added
-      const jobFields = screen.getAllByLabelText('職稱');
-      expect(jobFields).toHaveLength(1);
+      fireEvent.click(addButton);
+      await waitFor(() => {
+        expect(screen.getAllByLabelText('職稱')).toHaveLength(1);
+      });
+
+      // The first card is still blank: the prototype adds 'entry 2' anyway.
+      fireEvent.click(addButton);
+      await waitFor(() => {
+        expect(screen.getAllByLabelText('職稱')).toHaveLength(2);
+      });
+      expect(screen.getByText('第 2 筆／共 2 筆')).toBeInTheDocument();
+      // Only the first entry starts as the displayed title.
+      const checkboxes = screen.getAllByRole('checkbox');
+      expect(checkboxes[0]).toBeChecked();
+      expect(checkboxes[1]).not.toBeChecked();
     }
   );
+
+  it('lays the card out with the Design Hub editor metrics (#1007) and an even field rhythm (#1005)', () => {
+    render(
+      <Harness defaultValue={[createMockExperience()]} isMentor={false} />
+    );
+
+    const card = screen.getByTestId('work-experience-card');
+    expect(card).toHaveClass(
+      'bg-background-white',
+      'border-background-border',
+      'shadow-experience-card'
+    );
+
+    // Every field sits in one grid with a single row gap, so the vertical
+    // spacing is the same between all fields at 390px.
+    const grid = screen.getByTestId('work-experience-fields');
+    expect(grid).toHaveClass('grid', 'gap-y-6');
+    for (const item of Array.from(grid.children)) {
+      expect(item.className).not.toMatch(/(^|\s)(md:)?mb-\d/);
+      // Flex gap, not space-y: Radix Select's hidden <select> is the last
+      // child, so space-y added 8px under every select.
+      expect(item).toHaveClass('gap-2');
+      expect(item).not.toHaveClass('space-y-2');
+    }
+
+    for (const name of [
+      '職稱',
+      '公司名稱',
+      '開始年份',
+      '結束年份',
+      '產業',
+      '地點',
+      '描述',
+    ]) {
+      expect(screen.getByText(name, { selector: 'label' })).toHaveClass(
+        'text-13',
+        'font-medium'
+      );
+    }
+    for (const control of [
+      screen.getByLabelText('職稱'),
+      screen.getByLabelText('公司名稱'),
+      screen.getByLabelText('開始年份'),
+      screen.getByLabelText('結束年份'),
+    ]) {
+      // Shared Q10 field (#1010): 16px radius, #76808F border, 48px mobile /
+      // 44px desktop - no card-only 8px radius / min-height override.
+      expect(control).toHaveClass(
+        'rounded-2xl',
+        'border-text-tertiary',
+        'h-12',
+        'md:h-11'
+      );
+      expect(control).not.toHaveClass('rounded-lg');
+      expect(control).not.toHaveClass('min-h-[44px]');
+    }
+    const description = screen.getByLabelText('描述');
+    expect(description).toHaveClass(
+      'rounded-2xl',
+      'px-3.5',
+      'py-3',
+      'sm:min-h-40'
+    );
+    expect(description).not.toHaveClass('rounded-lg');
+
+    // Checked state fills the box with the ring colour, so the focus ring
+    // turns brand-700 instead of floating on a white offset gap (#1007 QA;
+    // see the single-ring test below).
+    expect(screen.getByRole('checkbox')).toHaveClass('size-6');
+    expect(
+      screen.getByText('設為頁面顯示的職稱', { selector: 'label' })
+    ).toHaveClass('text-13', 'font-medium');
+  });
 
   it('checks chronological logical date ranges validation (starts after ends)', async () => {
     const invalidDates = [
@@ -305,6 +393,66 @@ describe('JobExperienceSection', () => {
     });
   });
 
+  // #1007 QA: one ring, no white offset gap, visible on both states; the
+  // checked box is filled with brand-500, so its ring is brand-700.
+  it('gives the 設為頁面顯示的職稱 checkbox a single focus ring that shows when checked too', () => {
+    render(<Harness defaultValue={[createMockExperience()]} />);
+    const checkbox = screen.getByRole('checkbox', {
+      name: '設為頁面顯示的職稱',
+    });
+    expect(checkbox).toHaveClass(
+      'focus-visible:ring-2',
+      'focus-visible:ring-offset-0',
+      // brand-700 in both states via the shared Checkbox (#1010).
+      FOCUS_RING_STRONG_COLOR_CLASSES
+    );
+    expect(checkbox).not.toHaveClass('focus-visible:ring-offset-2');
+    // No duplicated checked-only override left on the call site.
+    expect(checkbox).not.toHaveClass(
+      'data-[state=checked]:focus-visible:ring-brand-700'
+    );
+  });
+
+  it('after removing a card, focuses the previous card’s 調整順序 button', async () => {
+    render(
+      <Harness
+        isMentor={false}
+        defaultValue={[
+          createMockExperience({ id: 1, job: '工程師 A' }),
+          createMockExperience({ id: 2, job: '工程師 B', is_primary: false }),
+          createMockExperience({ id: 3, job: '工程師 C', is_primary: false }),
+        ]}
+      />
+    );
+    fireEvent.click(screen.getAllByRole('button', { name: '移除' })[2]);
+    fireEvent.click(screen.getByRole('button', { name: '確認' }));
+
+    await waitFor(() => {
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: '調整第 2 筆工作經驗順序' })
+      );
+    });
+  });
+
+  it('after removing the first card (or leaving one), focuses 新增工作經驗', async () => {
+    render(
+      <Harness
+        isMentor={false}
+        defaultValue={[
+          createMockExperience({ id: 1, job: '工程師 A' }),
+          createMockExperience({ id: 2, job: '工程師 B', is_primary: false }),
+        ]}
+      />
+    );
+    fireEvent.click(screen.getAllByRole('button', { name: '移除' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: '確認' }));
+
+    await waitFor(() => {
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: '新增工作經驗' })
+      );
+    });
+  });
   it('can reorder items up and down via 調整順序 menu', async () => {
     const existing = [
       createMockExperience({ job: '工程師 A', company: '公司 A' }),
@@ -364,5 +512,71 @@ describe('JobExperienceSection', () => {
       // Only Engineer A should remain
       expect(screen.getByLabelText('職稱')).toHaveValue('工程師 A');
     });
+  });
+});
+
+describe('JobExperienceSection field error spacing (#1007 review)', () => {
+  function ErrorHarness() {
+    const form = useForm<ProfileFormInput, unknown, ProfileFormValues>({
+      defaultValues: {
+        ...defaultValues,
+        is_mentor: false,
+        work_experiences: [createMockExperience()],
+      },
+    });
+    useEffect(() => {
+      form.setError('work_experiences.0.job', { message: '職稱錯誤' });
+      form.setError('work_experiences.0.job_period_start', {
+        message: '開始年份錯誤',
+      });
+      form.setError('work_experiences.0.industry', { message: '產業錯誤' });
+    }, [form]);
+    return (
+      <Form {...form}>
+        <form>
+          <JobExperienceSection
+            industries={[{ subject: '科技業', subject_group: 'TECH' }]}
+            locations={[{ value: 'TWN', text: '台灣' }]}
+            form={form}
+            isMentor={false}
+          />
+        </form>
+      </Form>
+    );
+  }
+
+  it('puts every error 8px under its control, including SelectField (產業)', async () => {
+    render(<ErrorHarness />);
+    const grid = screen.getByTestId('work-experience-fields');
+
+    for (const text of ['職稱錯誤', '開始年份錯誤', '產業錯誤']) {
+      const message = await screen.findByText(text);
+      const item = Array.from(grid.children).find((child) =>
+        child.contains(message)
+      ) as HTMLElement;
+      // Every grid item is a gap-2 flex column...
+      expect(item).toHaveClass('flex', 'flex-col', 'gap-2');
+      // ...and when the message sits in a nested FormItem (SelectField) it
+      // follows the select trigger in that item's own gap-2 flex column, with
+      // no extra margin of its own.
+      if (message.parentElement !== item) {
+        expect(message.parentElement).toHaveClass(
+          'flex',
+          'flex-col',
+          'gap-2',
+          'space-y-0'
+        );
+        expect(message).not.toHaveClass('mt-2');
+        expect(item.className).not.toContain('combobox');
+        const trigger =
+          message.parentElement?.querySelector('[role="combobox"]');
+        expect(trigger).not.toBeNull();
+        expect(
+          trigger!.compareDocumentPosition(message) &
+            Node.DOCUMENT_POSITION_FOLLOWING
+        ).toBeTruthy();
+        expect(message.tagName).toBe('P');
+      }
+    }
   });
 });

@@ -76,9 +76,7 @@ vi.mock('@/hooks/user/tags/useTagCatalog', () => ({
 }));
 
 // Mock the child sections so the form renders with zero issues
-vi.mock('@/components/profile/edit/EditPageHeader', () => ({
-  EditPageHeader: () => <div data-testid="edit-header" />,
-}));
+// EditPageHeader / EditSaveBar render for real: the #1007 layout test checks them.
 vi.mock('@/components/profile/edit/AvatarSection', () => ({
   AvatarSection: ({ id, isMentor }: { id?: string; isMentor?: boolean }) => (
     <div
@@ -86,6 +84,9 @@ vi.mock('@/components/profile/edit/AvatarSection', () => ({
       data-testid="avatar-section"
       data-is-mentor={String(isMentor)}
     />
+  ),
+  AvatarFieldError: ({ className }: { className?: string }) => (
+    <div data-testid="avatar-field-error" className={className} />
   ),
 }));
 vi.mock('@/components/profile/edit/JobExperienceSection', () => ({
@@ -113,19 +114,31 @@ vi.mock('@/components/profile/edit/Fields', () => ({
 vi.mock('@/components/profile/edit/CategoryMultiSelectField', () => ({
   CategoryMultiSelectField: () => <div />,
 }));
-vi.mock('@/components/profile/edit/Section', () => ({
+vi.mock('@/components/profile/edit/Section', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@/components/profile/edit/Section')
+  >()),
   Section: ({
     id,
     title,
     children,
     required = false,
+    titleClassName,
+    headerAction,
   }: {
     id?: string;
     title?: React.ReactNode;
     children: React.ReactNode;
     required?: boolean;
+    titleClassName?: string;
+    headerAction?: React.ReactNode;
   }) => (
-    <div id={id} data-testid={`section-${id}`}>
+    <div
+      id={id}
+      data-testid={`section-${id}`}
+      data-title-class={titleClassName ?? ''}
+    >
+      {headerAction}
       {title && (
         <span data-testid={`section-${id}-title`}>
           {required && '* '}
@@ -143,6 +156,7 @@ vi.mock('@/components/profile/edit/LinkSection', () => ({
 
 import { useFormContext } from 'react-hook-form';
 
+import { EDITOR_CONTENT_SCROLL_MARGIN_CLASSES } from '@/components/profile/edit/editorLayout';
 import * as useProfileEditorSessionModule from '@/hooks/user/profile/useProfileEditorSession';
 import { MENTOR_ONBOARDING_KEY } from '@/lib/routes';
 import type { TagCatalogsByBucket } from '@/types/tagCatalog';
@@ -269,7 +283,7 @@ describe('EditProfileContainer mentor-only section visibility', () => {
     expect(getByTestId('textfield-links.linkedin')).toBeInTheDocument();
     // Later steps are not mounted yet, and the single-page header is gone.
     expect(container.querySelector('#have_topic')).toBeNull();
-    expect(queryByTestId('edit-header')).not.toBeInTheDocument();
+    expect(queryByTestId('edit-page-header')).not.toBeInTheDocument();
   });
 
   it('does not render have_topic/have_skill sections for a plain mentee (not onboarding, not a mentor)', () => {
@@ -284,6 +298,78 @@ describe('EditProfileContainer mentor-only section visibility', () => {
 
     expect(container.querySelector('#have_topic')).toBeNull();
     expect(container.querySelector('#have_skill')).toBeNull();
+  });
+
+  it('lays out the single-page editor per Design Hub mentee-edit (#1007)', () => {
+    mockSearchParamsGet.mockImplementation(() => null);
+
+    const { container, getByTestId } = render(
+      <EditProfileContainer
+        pageUserId="1"
+        initialTagCatalog={{} as unknown as TagCatalogsByBucket}
+      />
+    );
+
+    // Header scrolls with the page; the bottom save bar is mounted after the
+    // editor (hidden until the header leaves the viewport) and submits the
+    // same form.
+    const header = getByTestId('edit-page-header');
+    expect(header).not.toHaveClass('sticky');
+    const saveBar = getByTestId('edit-save-bar');
+    expect(saveBar).toHaveAttribute('data-visible', 'false');
+    expect(
+      header.compareDocumentPosition(saveBar) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(saveBar.querySelector('button[type="submit"]')).toHaveAttribute(
+      'form',
+      'edit-profile-form'
+    );
+    expect(container.querySelector('form#edit-profile-form')).not.toBeNull();
+
+    // 1160px frame minus 32px side padding.
+    const shell = getByTestId('profile-edit-shell');
+    expect(shell).toHaveClass('max-w-[1160px]', 'lg:px-8');
+    expect(shell).not.toHaveClass('w-11/12');
+
+    // Cover: 105deg gradient, 12px radius, 72px (48px on small screens).
+    const cover = getByTestId('profile-edit-cover');
+    expect(cover).toHaveClass('rounded-xl', 'h-12', 'sm:h-[72px]');
+
+    // Avatar and name share one row at every width; the avatar error is its
+    // own full-width row under them so it never overlaps the name input.
+    const identity = getByTestId('profile-edit-identity');
+    expect(identity).toHaveClass('grid', 'grid-cols-[auto_minmax(0,1fr)]');
+    expect(identity).not.toHaveClass('flex-col');
+    const avatarError = getByTestId('avatar-field-error');
+    expect(identity).toContainElement(avatarError);
+    expect(avatarError).toHaveClass('col-span-full');
+
+    // Cover uses the shared background token.
+    expect(cover).toHaveClass('bg-profile-edit-cover');
+
+    // Chapter targets, like every control, clear the header, the
+    // announcement banner and the sticky chapter strip through the content
+    // scroll margins (measured by useEditorScrollMargins).
+    const content = getByTestId('profile-edit-content');
+    expect(content).toContainElement(container.querySelector('#basic-info'));
+    expect(content).toHaveClass(
+      ...EDITOR_CONTENT_SCROLL_MARGIN_CLASSES.split(' ')
+    );
+
+    // Inline titles: 600, 姓名 500; the 姓名 counter in text-secondary.
+    expect(getByTestId('section-name')).toHaveAttribute(
+      'data-title-class',
+      'font-medium'
+    );
+    for (const id of ['location', 'years_of_experience', 'industry']) {
+      expect(getByTestId(`section-${id}`)).toHaveAttribute(
+        'data-title-class',
+        'font-semibold'
+      );
+    }
+    expect(
+      getByTestId('section-name').querySelector('span.tabular-nums')
+    ).toHaveClass('text-text-secondary');
   });
 });
 
@@ -685,7 +771,7 @@ describe('EditProfileContainer isMentorRole logic', () => {
       />
     );
 
-    expect(getByTestId('edit-header')).toBeInTheDocument();
+    expect(getByTestId('edit-page-header')).toBeInTheDocument();
     expect(getByTestId('links-section')).toBeInTheDocument();
     expect(
       queryByRole('progressbar', { name: '資料建立進度' })

@@ -2,22 +2,13 @@
 
 import * as React from 'react';
 
+import { prefersReducedMotion } from '@/lib/ui/reducedMotion';
 import type { Reservation } from '@/types/reservation';
 
 export type QueueMotionState = 'idle' | 'swiping-out' | 'promoting';
 
 export const QUEUE_SWIPE_OUT_MS = 260;
 export const QUEUE_PROMOTE_MS = 360;
-
-export function isReducedMotionPreferred(): boolean {
-  if (
-    typeof window === 'undefined' ||
-    typeof window.matchMedia !== 'function'
-  ) {
-    return false;
-  }
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
 
 function buildQueueList(
   isEditMode: boolean,
@@ -153,7 +144,7 @@ export function useFeedbackQueueMotion({
       const nextIndex = Math.min(clampedIndex + 1, queueItems.length - 1);
       const nextReservation = queueItems[nextIndex] ?? activeReservation;
 
-      if (isReducedMotionPreferred()) {
+      if (prefersReducedMotion()) {
         setQueueIndex(nextIndex);
         onPromoteNextItem(nextReservation, nextIndex);
         setQueueMotionState('idle');

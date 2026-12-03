@@ -4,6 +4,8 @@ const { buildTailwindColors } = require('./src/design/tokens/color-values.ts');
 const shadows = require('./src/design/tokens/shadow.ts');
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const fonts = require('./src/design/tokens/font.ts');
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const { fontSizes } = require('./src/design/tokens/font-size.ts');
 
 const content = ['./src/**/*.{js,jsx,ts,tsx}'];
 
@@ -20,18 +22,7 @@ const theme = {
     fontFamily: {
       'open-sans': fonts.openSans,
     },
-    fontSize: {
-      11: ['11px', { lineHeight: '1' }],
-      13: ['13px', { lineHeight: '1' }],
-      14: ['14px', { lineHeight: '1.4' }],
-      18: ['18px', { lineHeight: '1.4' }],
-      28: ['28px', { lineHeight: '1' }],
-      // Welcome flip card (#1004): MENTOR badge 10px, name 22px.
-      10: ['10px', { lineHeight: '1' }],
-      22: ['22px', { lineHeight: '1.4' }],
-      32: ['32px', { lineHeight: '1.25' }],
-      36: ['36px', { lineHeight: '1.25' }],
-    },
+    fontSize: fontSizes,
     borderRadius: {
       lg: 'var(--radius)',
       md: 'calc(var(--radius) - 2px)',
@@ -44,6 +35,12 @@ const theme = {
       'welcome-card-portrait': shadows.welcomeCardPortrait,
       'welcome-card-cover-rings': shadows.welcomeCardCoverRings,
       'welcome-card-orbit': shadows.welcomeCardOrbit,
+      // Profile editor (Design Hub mentee-edit, #1007)
+      'save-bar': shadows.saveBar,
+      'editor-avatar': shadows.editorAvatar,
+      'editor-avatar-camera': shadows.editorAvatarCamera,
+      'avatar-preview': shadows.avatarPreview,
+      'experience-card': shadows.experienceCard,
     },
     backgroundImage: {
       'auth-card': 'var(--bg-auth-card)',
@@ -51,6 +48,8 @@ const theme = {
       // Welcome flip card (#1004): cover and back-face gradients.
       'welcome-card-cover': 'var(--bg-welcome-card-cover)',
       'welcome-card-back': 'var(--bg-welcome-card-back)',
+      'profile-cover': 'var(--bg-profile-cover)',
+      'profile-edit-cover': 'var(--bg-profile-edit-cover)',
     },
     keyframes: {
       'accordion-down': {

@@ -324,10 +324,10 @@ test.describe('從個人檔案頁建立預約流程', () => {
     const submitButton = page.getByRole('button', { name: '預約時間' });
     await expect(submitButton).toBeDisabled();
 
-    // The textarea keeps input focus, and its focus-visible ring
-    // (FOCUS_RING_NO_OFFSET_CLASSES merged via `cn` on top of the base
-    // Textarea's FOCUS_RING_CLASSES) still renders alongside the error
-    // message rather than being overridden by it.
+    // The textarea keeps input focus, and its focus-visible ring (the shared
+    // Textarea's FORM_CONTROL_FOCUS_CLASSES: one 2px brand-700 ring, no
+    // offset, #1010) still renders alongside the error message rather than
+    // being overridden by it.
     await expect(textarea).toBeFocused();
     await expect(textarea).not.toHaveCSS('box-shadow', 'none');
     await expect(page.getByText('問題字數請勿超過 1000 字')).toBeVisible();

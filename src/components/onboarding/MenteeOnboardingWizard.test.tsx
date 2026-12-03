@@ -27,9 +27,6 @@ vi.mock('@/components/profile/edit/Fields', async (importOriginal) => {
     SelectField: ({ name }: { name: string }) => (
       <div data-testid={`select-${name}`} />
     ),
-    ComboboxField: ({ name }: { name: string }) => (
-      <div data-testid={`combobox-${name}`} />
-    ),
   };
 });
 
@@ -57,7 +54,7 @@ const POSITIONS: Category[] = [
 const completeValues: Partial<ProfileFormValues> = {
   name: '陳大明',
   location: 'TWN',
-  years_of_experience: 'ONE_TO_THREE_YEARS',
+  years_of_experience: 'ONE_TO_THREE',
   want_position: ['fe'],
   want_skill: ['react'],
   want_topic: ['resume'],
@@ -282,6 +279,15 @@ describe('MenteeOnboardingWizard (#993)', () => {
     expect(trackFormValidationFailed).toHaveBeenCalledWith(
       expect.objectContaining({ step: 2, invalidKeys: ['location'] })
     );
+    // Focus lands on the invalid 地區 combobox, not on the step title (#1003).
+    const location = screen.getByRole('combobox');
+    await waitFor(() => expect(location).toHaveFocus());
+    await waitFor(() =>
+      expect(location).toHaveAttribute('aria-invalid', 'true')
+    );
+    expect(screen.getByRole('heading', { level: 2 })).not.toHaveFocus();
+    // The jumped-back step shows the field error it was sent back for.
+    expect(screen.getByText('請選擇地區')).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
   });
 

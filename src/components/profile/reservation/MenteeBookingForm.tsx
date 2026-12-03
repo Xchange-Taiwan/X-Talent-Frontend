@@ -11,8 +11,6 @@ import { useBookingForm } from '@/hooks/user/reservation/useBookingForm';
 import { trackEvent } from '@/lib/analytics';
 import type { BookingSlot } from '@/lib/profile/bookingAvailability';
 import { isSlotTaken } from '@/lib/profile/scheduleHelpers';
-import { FOCUS_RING_NO_OFFSET_CLASSES } from '@/lib/ui/focusRing';
-import { cn } from '@/lib/utils';
 
 import { ScheduleSlotList } from './ScheduleSlotList';
 
@@ -148,8 +146,8 @@ export function MenteeBookingForm({
     );
   }
 
+  // "Cannot book yet" states; submitting is the separate busy state below.
   const isButtonDisabled =
-    isSubmitting ||
     !selectedDate ||
     !selectedSlot ||
     isSlotTaken(selectedSlot) ||
@@ -167,10 +165,8 @@ export function MenteeBookingForm({
           id="booking-question"
           data-clarity-mask="true"
           placeholder="請在此輸入你的問題..."
-          className={cn(
-            'border-background-border h-[156px] w-full rounded-lg',
-            FOCUS_RING_NO_OFFSET_CLASSES
-          )}
+          // Border, radius and focus ring come from the shared Textarea (#1010).
+          className="h-[156px] w-full"
           disabled={isSubmitting}
           {...register('bookingQuestion')}
         />
@@ -191,6 +187,9 @@ export function MenteeBookingForm({
           ? { 'data-analytics-param-mentor-id': normalizedMentorId }
           : {})}
         className="disabled:bg-background-border disabled:text-text-disable w-full rounded-full px-6 py-3 disabled:opacity-100"
+        // Busy (#1010): keeps the primary fill and white text while submitting; the grey
+        // disabled look is only for "cannot book yet".
+        loading={isSubmitting}
         disabled={isButtonDisabled}
       >
         {isSubmitting ? (

@@ -3,6 +3,7 @@ import React from 'react';
 
 import { SectionLayoutProvider } from '@/components/form-layout/sectionLayout';
 
+import { PROFILE_EDIT_FIELD_HEADER_CLASSES } from './editorLayout';
 import { RequiredIndicator } from './RequiredIndicator';
 import { Section, SectionAddButton, SectionEmptyHint } from './Section';
 
@@ -63,8 +64,33 @@ export const CardVariant: Story = {
   ),
 };
 
+/**
+ * `headerClassName` widens the title-to-field gap of one inline section.
+ * The profile editor uses it for 地區 / 經驗 / 產業 (12px mobile, 16px desktop,
+ * Design Hub `.xt-field-heading`); 姓名 and other pages keep 8px (#1007).
+ */
+export const InlineHeaderSpacing: Story = {
+  name: '行內欄位標題間距：預設 8px vs 編輯頁 12/16px（headerClassName, #1007）',
+  render: () => (
+    <div className="grid max-w-[720px] grid-cols-1 gap-6 sm:grid-cols-2">
+      <Section id="story-name" variant="inline" title="姓名（預設 mb-2）">
+        <div className="border-background-border h-11 rounded-lg border" />
+      </Section>
+      <Section
+        id="story-location"
+        variant="inline"
+        title="地區（mb-3 sm:mb-4）"
+        titleClassName="font-semibold"
+        headerClassName={PROFILE_EDIT_FIELD_HEADER_CLASSES}
+      >
+        <div className="border-background-border h-11 rounded-lg border" />
+      </Section>
+    </div>
+  ),
+};
+
 export const OptionAOptional: Story = {
-  name: '方案 A 選填區塊樣式 (variant="option-a", optional)',
+  name: '方案 A 非必填區塊：編輯頁不標「選填」(variant="option-a", optional, #1009 Q12)',
   args: {
     title: '個人連結',
     optional: true,
@@ -72,8 +98,26 @@ export const OptionAOptional: Story = {
   },
   render: (args) => (
     <Section {...args}>
-      <p className="text-text-secondary text-sm">個人連結輸入列區域</p>
+      <p className="text-text-secondary text-sm">
+        個人資料編輯頁只在必填欄位標紅色 <code>*</code>，非必填不加「選填」。
+      </p>
     </Section>
+  ),
+};
+
+export const OptionAOptionalStacked: Story = {
+  name: '方案 A 選填區塊：多步驟頁保留「選填」(stacked, optional)',
+  args: {
+    title: '個人連結',
+    optional: true,
+    variant: 'option-a',
+  },
+  render: (args) => (
+    <SectionLayoutProvider value={{ stacked: true }}>
+      <Section {...args}>
+        <p className="text-text-secondary text-sm">個人連結輸入列區域</p>
+      </Section>
+    </SectionLayoutProvider>
   ),
 };
 

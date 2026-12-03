@@ -14,6 +14,8 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 
+import { useProfileSectionLayout } from './profileSectionLayout';
+
 interface CategoryMultiSelectFieldProps<T extends FieldValues> {
   form: UseFormReturn<T>;
   name: FieldPath<T>;
@@ -35,6 +37,9 @@ export function CategoryMultiSelectField<T extends FieldValues>({
   addLabel,
   searchPlaceholder,
 }: CategoryMultiSelectFieldProps<T>) {
+  // The profile editor uses the Design Hub chip metrics (#1007); the
+  // multi-step wizards keep their own picker look.
+  const { pickerVariant } = useProfileSectionLayout();
   return (
     <FormField
       control={form.control}
@@ -52,6 +57,7 @@ export function CategoryMultiSelectField<T extends FieldValues>({
                 singleSelect={singleSelect}
                 addLabel={addLabel}
                 searchPlaceholder={searchPlaceholder ?? '搜尋'}
+                variant={pickerVariant}
               />
             ) : (
               <CategoryMultiSelect

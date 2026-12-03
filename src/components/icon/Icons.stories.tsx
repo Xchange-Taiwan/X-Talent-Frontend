@@ -46,9 +46,13 @@ export default meta;
 export const AllIcons: StoryObj = {
   name: '所有圖示',
   render: () => {
-    // 排除 __esModule 等非組件屬性，並將圖示區分為 Color 與 Outline 兩組
+    // 排除 __esModule 等非組件屬性，並將圖示區分為 Color 與 Outline 兩組。
+    // lucide 的 createLucideIcon 回傳 forwardRef 物件（非 function），也要一併列出。
     const allEntries = Object.entries(Icons).filter(
-      ([name, value]) => name !== '__esModule' && typeof value === 'function'
+      ([name, value]) =>
+        name !== '__esModule' &&
+        (typeof value === 'function' ||
+          (typeof value === 'object' && value !== null && '$$typeof' in value))
     );
     const colorIcons = allEntries.filter(([name]) => name.endsWith('Color'));
     const outlineIcons = allEntries.filter(([name]) => !name.endsWith('Color'));

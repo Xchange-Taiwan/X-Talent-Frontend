@@ -13,4 +13,10 @@ module.exports = {
   // Soft rings around the welcome card back-face orbit (#C7E6C8).
   welcomeCardOrbit:
     '0 0 0 24px rgba(199, 230, 200, 0.04), 0 0 0 48px rgba(199, 230, 200, 0.035), 0 0 0 72px rgba(199, 230, 200, 0.027)',
+  // Profile editor (Design Hub mentee-edit, #1007)
+  saveBar: '0 -6px 20px rgba(27, 42, 74, 0.05)',
+  editorAvatar: '0 3px 12px rgba(19, 43, 56, 0.063)',
+  editorAvatarCamera: '0 2px 4px rgba(29, 31, 37, 0.08)',
+  avatarPreview: '0 3px 10px rgba(24, 59, 63, 0.094)',
+  experienceCard: '0 2px 5px rgba(19, 43, 56, 0.01)',
 };

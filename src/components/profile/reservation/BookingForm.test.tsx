@@ -405,21 +405,18 @@ describe('BookingForm', () => {
     expect(submitBtn).toBeDisabled();
   });
 
-  it('constrains wrapper max-width at xl breakpoint for two-column desktop layout (#803)', () => {
+  it('fills the profile side column instead of capping its own width, so its right edge lines up with the summary bar (#803 / #1006)', () => {
     const { container, rerender } = render(
       <BookingForm {...defaultProps} isUserDataLoading={true} />
     );
 
     const skeleton = screen.getByTestId('booking-form-skeleton');
-    expect(skeleton).toHaveClass('md:max-w-[695px]', 'xl:max-w-[414px]');
-    expect(skeleton).not.toHaveClass('2xl:max-w-[414px]');
+    expect(skeleton).toHaveClass('w-full');
+    expect(skeleton.className).not.toMatch(/max-w-/);
 
     rerender(<BookingForm {...defaultProps} isUserDataLoading={false} />);
-    expect(container.firstElementChild).toHaveClass(
-      'md:max-w-[695px]',
-      'xl:max-w-[414px]'
-    );
-    expect(container.firstElementChild).not.toHaveClass('2xl:max-w-[414px]');
+    expect(container.firstElementChild).toHaveClass('w-full');
+    expect(container.firstElementChild?.className).not.toMatch(/max-w-/);
   });
 
   it('attaches mentor_id analytics attributes to slot select, sign-in prompt, and booking submit when mentorId is provided (#865)', () => {

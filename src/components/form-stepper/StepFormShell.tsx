@@ -4,6 +4,11 @@ import { Loader2 } from 'lucide-react';
 import { type ReactNode, useEffect, useRef } from 'react';
 
 import { Button } from '@/components/ui/button';
+import {
+  revealBelowHeader,
+  STEP_CONTENT_ATTRIBUTE,
+  STEP_FORM_CARD_ATTRIBUTE,
+} from '@/lib/ui/scrollBelowHeader';
 import { cn } from '@/lib/utils';
 
 export interface StepFormShellStep {
@@ -17,8 +22,6 @@ export interface StepFormShellProps {
   children: ReactNode;
   onPrev: () => void;
   onNext: () => void;
-  /** Small label above the greeting, e.g. 「建立導師資料」. */
-  eyebrow?: ReactNode;
   /** Shown above the step title, e.g. 「Hi Jack」. */
   greeting?: ReactNode;
   prevLabel?: string;
@@ -29,6 +32,13 @@ export interface StepFormShellProps {
   prevDisabled?: boolean;
   /** Hide 上一步 (e.g. the first page of a flow with nothing to go back to). */
   showPrev?: boolean;
+  /**
+   * Set (in the same render as the step change) when the caller moves focus
+   * and scrolls itself for this step change, e.g. 完成建立 jumping back to an
+   * invalid field. The shell then skips its card reveal and title focus
+   * instead of racing the caller's scroll. Only read when the step changes.
+   */
+  skipStepReveal?: boolean;
   className?: string;
 }
 
@@ -44,7 +54,6 @@ export function StepFormShell({
   children,
   onPrev,
   onNext,
-  eyebrow,
   greeting,
   prevLabel = '上一步',
   nextLabel = '下一步',
@@ -52,23 +61,31 @@ export function StepFormShell({
   isSubmitting = false,
   prevDisabled = false,
   showPrev = true,
+  skipStepReveal = false,
   className,
 }: StepFormShellProps) {
   const total = steps.length;
   const current = steps[currentIndex];
   const isLast = currentIndex === total - 1;
+  const cardRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const isFirstRender = useRef(true);
 
-  // Move focus to the new step title so keyboard and screen-reader users
+  // On 下一步 / 上一步, bring the card top (with the progress bar) back into
+  // view just below the fixed header + announcement banner (#1003), and
+  // move focus to the new step title so keyboard and screen-reader users
   // land at the top of the next page instead of on a button that moved.
+  // The focus call must not scroll on its own, or the browser would put the
+  // title under the fixed header again.
   useEffect(() => {
     if (isFirstRender.current) {
       isFirstRender.current = false;
       return;
     }
+    if (skipStepReveal) return;
+    revealBelowHeader(cardRef.current);
     headingRef.current?.focus({ preventScroll: true });
-    headingRef.current?.scrollIntoView?.({ block: 'start' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run per step change only
   }, [currentIndex]);
 
   return (
@@ -78,7 +95,12 @@ export function StepFormShell({
         className
       )}
     >
-      <div className="bg-background-white border-background-border rounded-2xl border p-6 shadow-sm sm:p-10">
+      <div
+        ref={cardRef}
+        data-testid="step-form-card"
+        {...{ [STEP_FORM_CARD_ATTRIBUTE]: '' }}
+        className="bg-background-white border-background-border rounded-2xl border p-6 shadow-sm sm:p-10"
+      >
         <div
           role="progressbar"
           aria-label="資料建立進度"
@@ -111,30 +133,28 @@ export function StepFormShell({
           ))}
         </div>
 
-        {eyebrow && (
-          <p className="text-text-tertiary mb-1 text-xs font-medium">
-            {eyebrow}
-          </p>
-        )}
         {greeting && (
-          <p className="text-brand-700 mb-2 text-base font-medium">
+          <p className="text-brand-700 mb-1 text-center text-sm font-medium">
             {greeting}
           </p>
         )}
         {/*
           Keyed by step so each page re-mounts with a short enter animation
           (fade + slight rise, as in the prototype); skipped for users who
-          prefer reduced motion.
+          prefer reduced motion. STEP_CONTENT_ATTRIBUTE (data-step-content)
+          marks it for getAncestorTranslateY (src/lib/ui/scrollBelowHeader.ts),
+          which subtracts this in-flight slide-in when measuring a reveal.
         */}
         <div
           key={current?.id}
           data-testid="step-form-page"
+          {...{ [STEP_CONTENT_ATTRIBUTE]: '' }}
           className="motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-safe:duration-300"
         >
           <h2
             ref={headingRef}
             tabIndex={-1}
-            className="text-text-primary mb-8 scroll-mt-28 text-2xl font-semibold outline-none sm:text-3xl"
+            className="text-text-primary mb-8 text-center text-2xl font-bold tracking-wide outline-none sm:text-[26.88px]"
           >
             {current?.title}
           </h2>
@@ -147,7 +167,9 @@ export function StepFormShell({
             <Button
               type="button"
               variant="ghost"
-              className="text-text-primary h-11 min-w-[88px] shrink-0 rounded-2xl px-4 font-medium focus-visible:ring-offset-0"
+              // Height, 16px radius and the single no-offset focus ring come from
+              // the shared Button (#1010).
+              className="text-text-primary min-w-[88px] shrink-0 px-4 font-medium"
               onClick={onPrev}
               disabled={prevDisabled || isSubmitting}
             >
@@ -158,13 +180,15 @@ export function StepFormShell({
             type="button"
             variant="default"
             className={cn(
-              'bg-brand-500 text-text-primary hover:bg-brand-600 focus-visible:ring-brand-700 h-11 flex-1 rounded-2xl px-6 font-medium whitespace-nowrap focus-visible:ring-offset-0 sm:min-w-[200px] sm:flex-none',
+              // Fill, text, hover, focus ring, 44px height, 16px radius and
+              // the busy (「儲存中...」) state come from the shared primary
+              // Button (#1005 → site-wide in #1010); only layout lives here.
+              'flex-1 px-6 whitespace-nowrap sm:min-w-[200px] sm:flex-none',
               // Alone in the row: full width on mobile, right-aligned from sm up.
               !showPrev && 'sm:ml-auto'
             )}
             onClick={onNext}
-            disabled={isSubmitting}
-            aria-busy={isSubmitting || undefined}
+            loading={isSubmitting}
           >
             {isSubmitting ? (
               <>

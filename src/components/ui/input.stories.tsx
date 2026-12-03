@@ -52,7 +52,13 @@ export const InputTypes: Story = {
         <label htmlFor="text-input" className="text-sm font-medium">
           純文字輸入 (Text)
         </label>
-        <Input {...args} id="text-input" type="text" placeholder="請輸入姓名" />
+        <Input
+          {...args}
+          id="text-input"
+          type="text"
+          autoComplete="name"
+          placeholder="請輸入姓名"
+        />
       </div>
       <div className="flex flex-col gap-1.5">
         <label htmlFor="email-input" className="text-sm font-medium">
@@ -119,6 +125,70 @@ export const SpecialStates: Story = {
           defaultValue="這是唯讀的內容，不可修改"
         />
       </div>
+    </div>
+  ),
+};
+
+// 4. Shared field spec (Bonny 12/02 Q10, X-Tracker #1010)
+/**
+ * 表單共用輸入框：16px 圓角、`#76808F` 框線、`#474D57` 字色；桌機高 44px、字級 14px，
+ * 手機（< 768px）高 48px、字級 16px。鍵盤焦點是一圈 2px 深青綠（brand-700）框，
+ * 沒有白色 offset；驗證失敗外框變紅（hover 也維持紅色）。
+ *
+ * 字距規則：中文介面文字 5%（0.05em）；英文、姓名、Email、URL 保持正常字距。
+ * 元件會依 `type`（email / url / tel / password / number）、`inputMode`
+ * 與 `autoComplete`（name / email / url…）自動判斷；其他全英文欄位可傳 `tracking="normal"`。
+ *
+ * 「焦點」一列用同樣的 ring class 靜態呈現；在 Storybook 按 Tab 也能看到真正的焦點框。
+ */
+export const FieldSpec: Story = {
+  render: () => (
+    <div className="flex max-w-md flex-col gap-4">
+      {[
+        {
+          label: '一般（中文，字距 5%）',
+          props: { defaultValue: '前端工程師' },
+        },
+        {
+          label: '焦點（靜態示意）',
+          props: {
+            defaultValue: '產品設計',
+            className: 'ring-brand-700 ring-2 ring-offset-0',
+          },
+        },
+        {
+          label: '驗證失敗',
+          props: {
+            defaultValue: '',
+            'aria-invalid': true,
+            placeholder: '必填',
+          },
+        },
+        {
+          label: '停用',
+          props: { defaultValue: '無法修改', disabled: true },
+        },
+        {
+          label: '姓名（autoComplete="name"，正常字距）',
+          props: { defaultValue: 'Bonny Chen', autoComplete: 'name' },
+        },
+        {
+          label: 'Email（type="email"，正常字距）',
+          props: { defaultValue: 'bonny@xchange.tw', type: 'email' },
+        },
+        {
+          label: 'URL（inputMode="url"，正常字距）',
+          props: {
+            defaultValue: 'https://www.linkedin.com/in/bonny',
+            inputMode: 'url' as const,
+          },
+        },
+      ].map(({ label, props }) => (
+        <label key={label} className="flex flex-col gap-1.5">
+          <span className="text-sm font-medium">{label}</span>
+          <Input {...props} />
+        </label>
+      ))}
     </div>
   ),
 };

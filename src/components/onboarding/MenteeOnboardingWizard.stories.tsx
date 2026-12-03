@@ -107,7 +107,7 @@ const filled: Partial<ProfileFormValues> = {
   name: '陳大明',
   avatar: 'default_1',
   location: 'TWN',
-  years_of_experience: 'ONE_TO_THREE_YEARS',
+  years_of_experience: 'ONE_TO_THREE',
   industry: 'software',
   want_position: ['frontend_engineer', 'backend_engineer'],
   want_skill: ['react'],
@@ -126,6 +126,26 @@ export const Step2Career: Story = {
   ),
 };
 
+/**
+ * 地區、工作年資空著按下一步：下拉外框變紅、焦點移到第一個錯誤欄位（#1005）。
+ * 不加錯誤摘要橫幅，錯誤只顯示在各欄位下方。
+ */
+export const Step2CareerValidationErrors: Story = {
+  name: '第 2 步：未選就按下一步（下拉紅框，#1005）',
+  render: () => (
+    <WizardStory
+      initialStepIndex={1}
+      values={{ name: '陳大明', location: '', years_of_experience: '' }}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const button = Array.from(canvasElement.querySelectorAll('button')).find(
+      (b) => b.textContent?.includes('下一步')
+    );
+    button?.click();
+  },
+};
+
 export const Step3Positions: Story = {
   name: '第 3 步：探索職位（可多選，#1000）',
   render: () => (
@@ -139,6 +159,25 @@ export const Step3Positions: Story = {
 export const Step4Preferences: Story = {
   name: '第 4 步：交流偏好（技能、主題不分職位，#1000）',
   render: () => <WizardStory initialStepIndex={3} values={filled} />,
+};
+
+/**
+ * 第 4 步按「完成建立」時，第 2 步的地區是空的：跳回「職涯背景」，地區下拉顯示錯誤、取得焦點，
+ * 並捲到導覽列下方（導覽列 + 公告橫幅 + 16px，#1003 / #1005）。
+ */
+export const JumpBackToInvalidStep: Story = {
+  name: '完成建立：跳回有錯誤的步驟（#1003）',
+  render: () => (
+    <WizardStory initialStepIndex={3} values={{ ...filled, location: '' }} />
+  ),
+  play: async ({ canvasElement }) => {
+    // Wait out the double-click guard after the first render.
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    const button = Array.from(canvasElement.querySelectorAll('button')).find(
+      (b) => b.textContent?.includes('完成建立')
+    );
+    button?.click();
+  },
 };
 
 export const Submitting: Story = {

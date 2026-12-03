@@ -1,7 +1,7 @@
 'use client';
 
 import { Plus, X } from 'lucide-react';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -29,6 +29,12 @@ export interface CompactCategoryPickerProps {
   countText?: string;
   disabled?: boolean;
   className?: string;
+  /**
+   * `editor`: Design Hub profile-editor metrics (#1007): 40px chips with
+   * 400 weight, a 44px add button 16px below them, and the count on its own
+   * row under the button. `default` keeps the multi-step wizard look.
+   */
+  variant?: 'default' | 'editor';
 }
 
 export function CompactCategoryPicker({
@@ -44,7 +50,9 @@ export function CompactCategoryPicker({
   countText,
   disabled = false,
   className,
+  variant = 'default',
 }: CompactCategoryPickerProps): React.ReactElement {
+  const isEditor = variant === 'editor';
   const [open, setOpen] = useState(false);
 
   const labelByValue = useMemo(() => {
@@ -57,8 +65,34 @@ export function CompactCategoryPicker({
     return map;
   }, [categories]);
 
+  // Deleting a chip removes the focused × button; keep keyboard focus in
+  // the picker instead of dropping it to <body> (#1007 QA): the next chip's
+  // ×, else the previous one, else the add button. Focus only, no styling.
+  const chipListRef = useRef<HTMLUListElement | null>(null);
+  const addButtonRef = useRef<HTMLButtonElement | null>(null);
+  const pendingFocusRef = useRef<{ code: string; index: number } | null>(null);
+
+  useEffect(() => {
+    const pending = pendingFocusRef.current;
+    if (!pending) return;
+    pendingFocusRef.current = null;
+    // The parent kept the chip: leave focus where it is.
+    if (value.includes(pending.code)) return;
+    const deleteButtons = Array.from(
+      chipListRef.current?.querySelectorAll<HTMLButtonElement>(
+        'button[data-chip-delete]'
+      ) ?? []
+    );
+    const next =
+      deleteButtons[pending.index] ??
+      deleteButtons[pending.index - 1] ??
+      addButtonRef.current;
+    next?.focus();
+  }, [value]);
+
   const handleRemove = (target: string) => {
     if (disabled) return;
+    pendingFocusRef.current = { code: target, index: value.indexOf(target) };
     onChange(value.filter((item) => item !== target));
   };
 
@@ -76,22 +110,40 @@ export function CompactCategoryPicker({
       : `已選 ${value.length} / ${maxSelected}`;
 
   return (
-    <div className={cn('space-y-2.5', className)}>
+    <div
+      className={cn(
+        // Editor: flex gap, not space-y, because the chip list cancels its 2px
+        // focus-ring padding with a negative margin, which would eat a
+        // space-y margin. The wizards keep the original spacing.
+        isEditor ? 'flex flex-col gap-4' : 'space-y-2.5',
+        className
+      )}
+    >
       {value.length > 0 && (
         <ul
+          ref={chipListRef}
           aria-label="已選項目"
-          className="flex flex-wrap items-center gap-2 p-0.5"
+          className={cn(
+            'flex flex-wrap items-center gap-2 p-0.5',
+            isEditor && '-m-0.5'
+          )}
         >
           {value.map((code) => {
             const label = labelByValue.get(code) ?? code;
             return (
               <li
                 key={code}
-                className="bg-brand-100 text-brand-700 inline-flex min-h-[38px] items-center gap-1 rounded-full py-1 pr-1.5 pl-4 text-sm font-medium"
+                className={cn(
+                  'bg-brand-100 text-brand-700 inline-flex items-center gap-1 text-sm',
+                  isEditor
+                    ? 'min-h-10 rounded-3xl py-1.5 pr-2 pl-4 font-normal'
+                    : 'min-h-[38px] rounded-full py-1 pr-1.5 pl-4 font-medium'
+                )}
               >
                 <span>{label}</span>
                 <button
                   type="button"
+                  data-chip-delete
                   disabled={disabled}
                   aria-label={`刪除${label}`}
                   onClick={() => handleRemove(code)}
@@ -108,16 +160,27 @@ export function CompactCategoryPicker({
         </ul>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div
+        className={cn(
+          isEditor
+            ? 'flex flex-col'
+            : 'flex flex-wrap items-center justify-between gap-3'
+        )}
+      >
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger asChild>
             <Button
+              ref={addButtonRef}
               type="button"
               variant="outline"
               disabled={disabled}
               className={cn(
                 FOCUS_RING_NO_OFFSET_CLASSES,
-                'border-background-border bg-background-white text-text-primary hover:bg-background-bottom min-h-[42px] rounded-md px-3.5 text-sm font-medium'
+                'border-background-border bg-background-white text-text-primary hover:bg-background-bottom rounded-md text-sm font-medium',
+                // Editor: 48px on mobile, 44px from md (Design Hub, #1010).
+                isEditor
+                  ? 'h-12 self-start px-3 md:h-11'
+                  : 'min-h-[42px] px-3.5'
               )}
             >
               <Plus className="mr-1.5 size-4" aria-hidden="true" />
@@ -144,7 +207,14 @@ export function CompactCategoryPicker({
         </Popover>
 
         {resolvedCountText && (
-          <p className="text-text-tertiary text-xs tabular-nums">
+          <p
+            className={cn(
+              'text-xs tabular-nums',
+              isEditor
+                ? 'text-text-secondary mt-2 text-right'
+                : 'text-text-tertiary'
+            )}
+          >
             {resolvedCountText}
           </p>
         )}

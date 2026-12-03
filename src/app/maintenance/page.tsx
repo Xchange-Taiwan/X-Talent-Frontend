@@ -5,8 +5,7 @@ import Image from 'next/image';
 import { useState } from 'react';
 
 import LogoImgUrl from '@/assets/logo.svg';
-import { FOCUS_RING_CLASSES } from '@/lib/ui/focusRing';
-import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 
 export default function MaintenancePage() {
   const [isReloading, setIsReloading] = useState(false);
@@ -54,19 +53,21 @@ export default function MaintenancePage() {
         </p>
 
         {/* Reload button */}
-        <button
+        <Button
+          size="lg"
           onClick={handleReload}
-          disabled={isReloading}
-          className={cn(
-            'bg-brand-500 text-text-white hover:bg-brand-600 inline-flex items-center gap-2 rounded-lg px-6 py-3 font-semibold shadow-sm transition-all focus:outline-none disabled:opacity-50',
-            FOCUS_RING_CLASSES
-          )}
+          loading={isReloading}
+          // Shared primary Button (#1010): Design Hub v25 light teal, 16px
+          // radius, single no-offset focus ring; loading keeps the normal fill
+          // while reloading.
+          className="gap-2 px-6 shadow-sm"
         >
           <RefreshCw
             className={`size-4 ${isReloading ? 'animate-spin' : ''}`}
+            aria-hidden="true"
           />
           {isReloading ? '正在檢查...' : '重新整理試試'}
-        </button>
+        </Button>
 
         {/* Footer / Contact info */}
         <div className="text-text-tertiary mt-16 text-xs">

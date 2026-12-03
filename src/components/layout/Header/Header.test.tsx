@@ -643,7 +643,7 @@ describe('Header', () => {
       const headerRow = container.querySelector('header > div');
       expect(headerRow).toHaveClass(
         'flex',
-        'h-[70px]',
+        'h-[var(--header-height)]',
         'items-center',
         'justify-between'
       );

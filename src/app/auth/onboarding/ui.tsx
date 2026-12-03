@@ -25,8 +25,6 @@ import { totalWorkSpanOptions } from '@/constant/seniority';
 import { isGooglePrefillAvatarUrl } from '@/lib/avatar/avatarUrl';
 import { isDualTrackV2Enabled } from '@/lib/featureFlags';
 import { tagGroupsToCategories } from '@/lib/profile/categoryGrouping';
-import { FOCUS_RING_NO_OFFSET_CLASSES } from '@/lib/ui/focusRing';
-import { cn } from '@/lib/utils';
 import type {
   OnboardingRole,
   ProfileFormValues,
@@ -443,11 +441,10 @@ export default function OnboardingUI({
           <div className="border-background-border flex justify-end border-t pt-8">
             <Button
               type="submit"
-              disabled={isSubmitting}
-              className={cn(
-                FOCUS_RING_NO_OFFSET_CLASSES,
-                'bg-brand-500 text-text-primary hover:bg-brand-600 focus-visible:ring-brand-700 h-11 min-w-[128px] rounded-lg px-6 font-semibold'
-              )}
+              loading={isSubmitting}
+              // Colours, 44px height, radius, focus ring and the busy state
+              // come from the shared primary Button (#1010).
+              className="min-w-[128px] px-6"
             >
               {isSubmitting ? (
                 <>

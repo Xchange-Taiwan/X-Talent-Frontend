@@ -10,11 +10,14 @@ import React from 'react';
 import { useForm } from 'react-hook-form';
 import { describe, expect, it, vi } from 'vitest';
 
+import { SectionLayoutProvider } from '@/components/form-layout/sectionLayout';
 import type { Category } from '@/components/ui/category-multi-select';
 import { Form } from '@/components/ui/form';
 import {
   createProfileFormSchema,
   defaultValues,
+  MENTEE_MAX_WANT_POSITIONS,
+  MENTEE_MAX_WANT_TAGS,
   type ProfileFormInput,
   type ProfileFormValues,
 } from '@/schemas/profileSchema';
@@ -59,6 +62,8 @@ function Harness({
   initialSkills = ['react'],
   initialTopics = ['portfolio_guidance'],
   part,
+  required,
+  requirePreferences,
   onValid = () => undefined,
   onInvalid = () => undefined,
 }: {
@@ -66,6 +71,8 @@ function Harness({
   initialSkills?: string[];
   initialTopics?: string[];
   part?: 'all' | 'positions' | 'preferences';
+  required?: boolean;
+  requirePreferences?: boolean;
   onValid?: () => void;
   onInvalid?: () => void;
 }) {
@@ -93,6 +100,8 @@ function Harness({
           wantSkillCategories={SKILL_CATEGORIES}
           wantTopicCategories={TOPIC_CATEGORIES}
           part={part}
+          required={required}
+          requirePreferences={requirePreferences}
         />
         <output data-testid="flat-positions">{watchedPos.join(',')}</output>
         <output data-testid="flat-skills">{watchedSkill.join(',')}</output>
@@ -206,5 +215,169 @@ describe('MenteePreferenceSection (#1000: skills and topics not bound to positio
     ).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: '新增技能' })).toBeVisible();
     expect(screen.getByRole('button', { name: '新增主題' })).toBeVisible();
+  });
+});
+
+describe('MenteePreferenceSection editor layout (#1007)', () => {
+  it('uses the editor chip / count / label-column metrics on the profile editor', () => {
+    const { container } = render(<Harness />);
+
+    const chip = screen.getByText('前端工程師').closest('li');
+    expect(chip).toHaveClass('min-h-10', 'font-normal');
+    // Counts stay on all three pickers (pending Bonny), each on its own row.
+    for (const count of screen.getAllByText('已選 1 / 10')) {
+      expect(count).toHaveClass('text-right', 'text-text-secondary');
+    }
+
+    for (const id of ['want_skill', 'want_topic']) {
+      const row = container.querySelector(`#${id}`);
+      expect(row).toHaveClass('lg:gap-7');
+      expect(row?.firstElementChild).toHaveClass('lg:w-[164px]');
+      expect(row?.querySelector('p')).toHaveClass('font-semibold');
+    }
+  });
+
+  it('shows 「已選 N / 10」 right-aligned under each of 職位 / 技能 / 主題, counted separately (#1009 Q11)', () => {
+    const { container } = render(
+      <Harness
+        initialPositions={['frontend_engineer', 'backend_engineer']}
+        initialSkills={['react']}
+        initialTopics={[]}
+      />
+    );
+
+    const fieldCount = (root: Element, text: string) => {
+      const count = within(root as HTMLElement).getByText(text);
+      // Under the field: the last line of the picker, right-aligned.
+      expect(count).toHaveClass('text-right', 'text-text-secondary');
+      expect(
+        count.compareDocumentPosition(
+          within(root as HTMLElement)
+            .getAllByRole('button')
+            .at(-1)!
+        )
+      ).toBe(Node.DOCUMENT_POSITION_PRECEDING);
+      return count;
+    };
+
+    fieldCount(positionsSection(), `已選 2 / ${MENTEE_MAX_WANT_POSITIONS}`);
+    fieldCount(
+      container.querySelector('#want_skill')!,
+      `已選 1 / ${MENTEE_MAX_WANT_TAGS}`
+    );
+    fieldCount(
+      container.querySelector('#want_topic')!,
+      `已選 0 / ${MENTEE_MAX_WANT_TAGS}`
+    );
+
+    // Picking a skill moves only the skill count.
+    pick('新增技能', /軟體開發/, 'Go');
+    expect(
+      within(container.querySelector<HTMLElement>('#want_skill')!).getByText(
+        '已選 2 / 10'
+      )
+    ).toBeInTheDocument();
+    expect(
+      within(container.querySelector<HTMLElement>('#want_topic')!).getByText(
+        '已選 0 / 10'
+      )
+    ).toBeInTheDocument();
+    expect(
+      within(positionsSection()).getByText('已選 2 / 10')
+    ).toBeInTheDocument();
+  });
+
+  it('marks only the required lists with a red * in the profile editor (#1009 Q12)', () => {
+    const { container } = render(
+      <Harness required requirePreferences={false} />
+    );
+    const star = (root: Element | null) =>
+      root?.querySelector('.text-status-error-default');
+
+    // Positions are required on the editor (until dual-track v2).
+    expect(star(positionsSection())).toHaveTextContent('*');
+    // Skills and topics can be left empty, so no *.
+    expect(star(container.querySelector('#want_skill'))).toBeNull();
+    expect(star(container.querySelector('#want_topic'))).toBeNull();
+  });
+
+  it('keeps the * on skills and topics where they are required (wizard)', () => {
+    const { container } = render(
+      <SectionLayoutProvider value={{ stacked: true }}>
+        <Harness required />
+      </SectionLayoutProvider>
+    );
+    for (const id of ['want_skill', 'want_topic']) {
+      expect(
+        container
+          .querySelector(`#${id}`)
+          ?.querySelector('.text-status-error-default')
+      ).toHaveTextContent('*');
+    }
+  });
+
+  it('renders 技能 / 主題 as option-a Sections, like 職位: no border on the editor, a stacked Section in a wizard (#1007)', () => {
+    const { container, unmount } = render(<Harness />);
+    for (const id of ['want_skill', 'want_topic']) {
+      const row = container.querySelector(`#${id}`)!;
+      // Same row markup as the 職位 Section (option-a, no top border).
+      expect(row.className).toBe(
+        positionsSection().className.replace(
+          / ?border-background-border border-t pt-8/,
+          ''
+        )
+      );
+      expect(row).not.toHaveClass('border-t');
+      expect(row.lastElementChild).toHaveClass('min-w-0', 'flex-1');
+      expect(row.lastElementChild?.firstElementChild).toHaveClass('space-y-2');
+    }
+    unmount();
+
+    const stacked = render(
+      <SectionLayoutProvider value={{ stacked: true }}>
+        <Harness />
+      </SectionLayoutProvider>
+    );
+    for (const id of ['want_skill', 'want_topic']) {
+      const row = stacked.container.querySelector(`#${id}`)!;
+      expect(row).toHaveAttribute('data-layout', 'stacked');
+      expect(row).toHaveClass('flex', 'flex-col', 'gap-3', 'sm:gap-4');
+      expect(row.querySelector('p')).toHaveClass(
+        'text-text-primary',
+        'text-sm',
+        'font-bold'
+      );
+    }
+  });
+
+  // Round-7 review: 職位 counter -> 技能 title was 28px (outer space-y-7) but
+  // 技能 counter -> 主題 title only 24px (inner space-y-6). The editor keeps
+  // 28px between all three pickers; the wizard step 4 keeps its 24px.
+  it('spaces all three pickers equally (28px) on the editor and keeps 24px in the wizard', () => {
+    const { unmount } = render(<Harness />);
+    expect(positionsSection().parentElement).toHaveClass('space-y-7');
+    const panel = screen.getByTestId('mentee-preference-panel');
+    expect(panel).toHaveClass('space-y-7');
+    expect(panel).not.toHaveClass('space-y-6');
+    unmount();
+
+    render(
+      <SectionLayoutProvider value={{ stacked: true }}>
+        <Harness part="preferences" />
+      </SectionLayoutProvider>
+    );
+    const wizardPanel = screen.getByTestId('mentee-preference-panel');
+    expect(wizardPanel).toHaveClass('space-y-6');
+    expect(wizardPanel).not.toHaveClass('space-y-7');
+  });
+
+  it('keeps the wizard picker look inside a multi-step page', () => {
+    render(
+      <SectionLayoutProvider value={{ stacked: true }}>
+        <Harness />
+      </SectionLayoutProvider>
+    );
+    const chip = screen.getByText('前端工程師').closest('li');
+    expect(chip).toHaveClass('min-h-[38px]', 'font-medium');
   });
 });

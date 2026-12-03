@@ -12,6 +12,7 @@ import {
 } from './hoverStyles';
 
 test('hover style constants export correct Tailwind classes', () => {
+  // Design Hub v25 --ds-action-primary-hover (#1010).
   expect(HOVER_PRIMARY_CTA_CLASSES).toBe('hover:bg-brand-600');
   expect(HOVER_DESTRUCTIVE_CTA_CLASSES).toBe('hover:bg-status-error-active');
 

@@ -40,7 +40,6 @@ function Demo() {
         form={form}
         controller={controller}
         steps={steps}
-        eyebrow="歡迎加入 X-Talent"
         greeting={greeting}
         isSubmitting={false}
       >
