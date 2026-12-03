@@ -16,6 +16,14 @@ const HOUR_OPTIONS = Array.from({ length: 24 }, (_, i) =>
 );
 const MINUTE_OPTIONS = ['00', '15', '30', '45'];
 
+/**
+ * Time select triggers stay 48px / 16px on every width. The shared
+ * SelectTrigger switches to 44px / 14px from md (#1010), so the md: variants
+ * are overridden too.
+ */
+const TIME_SELECT_TRIGGER_CLASSES =
+  'h-12 w-24 text-base md:h-12 md:text-base lg:w-28';
+
 export interface TimeSelectPairProps {
   hourValue: string;
   minuteValue: string;
@@ -32,7 +40,7 @@ export function TimeSelectPair({
   return (
     <div className="flex items-center gap-3">
       <Select value={hourValue} onValueChange={onHourChange}>
-        <SelectTrigger className="h-12 w-24 text-base lg:w-28">
+        <SelectTrigger className={TIME_SELECT_TRIGGER_CLASSES}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent className="min-w-40">
@@ -45,7 +53,7 @@ export function TimeSelectPair({
       </Select>
       <span className="text-text-tertiary text-base">:</span>
       <Select value={minuteValue} onValueChange={onMinuteChange}>
-        <SelectTrigger className="h-12 w-24 text-base lg:w-28">
+        <SelectTrigger className={TIME_SELECT_TRIGGER_CLASSES}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent className="min-w-40">

@@ -126,16 +126,25 @@ describe('SelectTrigger shared form-control look (Bonny 12/02 Q10, #1010)', () =
     );
   });
 
-  it('keeps a caller height override (e.g. the schedule time pickers)', () => {
+  // A caller overriding height / font size must also override the md:
+  // variants, otherwise the shared md:h-11 / md:text-sm win on desktop.
+  it('keeps a caller height override on every width when the md: variants are passed too (e.g. the schedule time pickers)', () => {
     render(
       <Select>
-        <SelectTrigger className="h-12 w-24 text-base">
+        <SelectTrigger className="h-12 w-24 text-base md:h-12 md:text-base">
           <SelectValue placeholder="09:00" />
         </SelectTrigger>
       </Select>
     );
     const trigger = screen.getByRole('combobox');
-    expect(trigger).toHaveClass('h-12', 'w-24', 'text-base');
+    expect(trigger).toHaveClass(
+      'h-12',
+      'w-24',
+      'text-base',
+      'md:h-12',
+      'md:text-base'
+    );
+    expect(trigger).not.toHaveClass('md:h-11', 'md:text-sm');
   });
 });
 

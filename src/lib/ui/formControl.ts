@@ -21,6 +21,14 @@ import { cn } from '@/lib/utils';
  * - Mobile: 16px text (also stops iOS zooming into the field); from `md` up
  *   the design's 14px.
  *
+ * Overriding size: height and font size are responsive (`h-12 md:h-11`,
+ * `text-base md:text-sm`). tailwind-merge only replaces a class with the
+ * same variant, so a caller's `h-12` / `text-base` / `h-auto` leaves the
+ * `md:` default in place and the control shrinks on desktop. A caller that
+ * overrides height or font size must override the `md:` variant too, e.g.
+ * `h-12 md:h-12 text-base md:text-base` (time selects in
+ * `SlotFormControls.tsx`) or `h-auto md:h-auto` (profile-edit name input).
+ *
  * Ref: https://github.com/Xchange-Taiwan/X-Talent-Tracker/issues/1010
  */
 export const FORM_CONTROL_SURFACE_CLASSES = [
@@ -29,13 +37,17 @@ export const FORM_CONTROL_SURFACE_CLASSES = [
   INVALID_BORDER_CLASSES,
 ].join(' ');
 
-/** Single-line controls: 48px tall on mobile, 44px from `md` up. */
+/**
+ * Single-line controls: 48px tall on mobile, 44px from `md` up. Callers that
+ * change the height must also set the `md:` height (see above).
+ */
 export const FORM_CONTROL_HEIGHT_CLASSES = 'h-12 md:h-11';
 
 /**
  * Focus ring for form controls: the shared `FOCUS_RING_NO_OFFSET_CLASSES`
- * (2px, offset 0) recoloured to `brand-700` (`FOCUS_RING_STRONG_COLOR_CLASSES`). Callers that add
- * `focus-visible:ring-offset-0` themselves keep working (it is the same value).
+ * (2px, offset 0) recoloured to `brand-700` (`FOCUS_RING_STRONG_COLOR_CLASSES`).
+ * Callers that add `focus-visible:ring-offset-0` themselves keep working (it
+ * is the same value).
  */
 export const FORM_CONTROL_FOCUS_CLASSES = cn(
   FOCUS_RING_NO_OFFSET_CLASSES,
