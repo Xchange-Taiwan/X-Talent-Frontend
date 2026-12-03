@@ -110,6 +110,9 @@ describe('ProfileEditBasicInfo field spacing (#1007)', () => {
     expect(input).toHaveClass('h-auto', 'md:h-auto', 'md:text-xl');
     expect(input).not.toHaveClass('md:h-11');
     expect(input).not.toHaveClass('md:text-sm');
+    // Design Hub v25 name field: #1D1F25 (text-primary), not the shared #474D57.
+    expect(input).toHaveClass('text-text-primary');
+    expect(input).not.toHaveClass('text-text-secondary');
   });
 
   it('keeps the 8px gap under the 姓名 title, as in the design', () => {

@@ -12,6 +12,8 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { FOCUS_RING_NO_OFFSET_CLASSES } from '@/lib/ui/focusRing';
+import { cn } from '@/lib/utils';
 
 interface AuthFormInputProps<T extends FieldValues> {
   name: Path<T>;
@@ -68,7 +70,10 @@ const AuthFormInput = <T extends FieldValues>({
               <button
                 type="button"
                 onClick={togglePasswordVisibility}
-                className="text-text-tertiary hover:text-text-secondary focus-visible:ring-ring absolute top-1/2 right-1 -translate-y-1/2 rounded-sm p-2 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                className={cn(
+                  'text-text-tertiary hover:text-text-secondary absolute top-1/2 right-1.5 -translate-y-1/2 rounded-xl p-1.5',
+                  FOCUS_RING_NO_OFFSET_CLASSES
+                )}
                 aria-label={showPassword ? '隱藏密碼' : '顯示密碼'}
               >
                 {showPassword ? (

@@ -53,7 +53,7 @@ export const PROFILE_EDIT_IDENTITY_CLASSES =
  * height sets the size.
  */
 export const PROFILE_EDIT_NAME_INPUT_CLASSES =
-  'h-auto md:h-auto min-h-[48px] px-2.5 py-2.5 text-base font-medium tracking-[0.02em] sm:min-h-[52px] sm:px-3.5 sm:text-xl md:text-xl';
+  'text-text-primary h-auto md:h-auto min-h-[48px] px-2.5 py-2.5 text-base font-medium tracking-[0.02em] sm:min-h-[52px] sm:px-3.5 sm:text-xl md:text-xl';
 
 /** Inline field titles: 600 (姓名 500), counters in text-secondary. */
 export const PROFILE_EDIT_FIELD_TITLE_CLASSES = 'font-semibold';

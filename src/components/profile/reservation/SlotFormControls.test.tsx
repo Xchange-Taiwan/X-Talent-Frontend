@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { TimeSelectPair } from './SlotFormControls';
+import { DurationRadio, TimeSelectPair } from './SlotFormControls';
 
 describe('TimeSelectPair triggers (#1010)', () => {
   it('stay 48px / 16px on every width: the shared md:h-11 / md:text-sm defaults are overridden', () => {
@@ -27,6 +27,17 @@ describe('TimeSelectPair triggers (#1010)', () => {
       );
       expect(trigger).not.toHaveClass('md:h-11');
       expect(trigger).not.toHaveClass('md:text-sm');
+    }
+  });
+});
+
+describe('DurationRadio focus ring (#1010 QA)', () => {
+  it('uses the shared single no-offset ring instead of the browser default outline', () => {
+    render(<DurationRadio value={30} onChange={vi.fn()} />);
+    for (const option of screen.getAllByRole('button')) {
+      expect(option).toHaveClass('focus-visible:ring-2');
+      expect(option).toHaveClass('focus-visible:ring-offset-0');
+      expect(option).toHaveClass('focus-visible:outline-none');
     }
   });
 });

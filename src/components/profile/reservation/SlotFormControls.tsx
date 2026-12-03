@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/select';
 import type { SlotDurationMinutes } from '@/lib/profile/bookingAvailability';
 import { DURATION_OPTIONS } from '@/lib/profile/scheduleFormatters';
+import { FOCUS_RING_NO_OFFSET_CLASSES } from '@/lib/ui/focusRing';
 import { cn } from '@/lib/utils';
 
 const HOUR_OPTIONS = Array.from({ length: 24 }, (_, i) =>
@@ -83,6 +84,7 @@ export function DurationRadio({ value, onChange }: DurationRadioProps) {
           onClick={() => onChange(opt)}
           className={cn(
             'flex-1 rounded-lg border px-4 py-2 text-base transition-colors',
+            FOCUS_RING_NO_OFFSET_CLASSES,
             value === opt
               ? 'border-brand-500 bg-brand-500/10 text-brand-500'
               : 'border-background-border bg-background-white hover:bg-background-bottom/50'

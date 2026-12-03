@@ -52,7 +52,7 @@ export const FieldSpec: Story = {
       <Textarea
         rows={4}
         defaultValue={
-          '我是一名正在累積產品設計經驗的設計師，\n想多了解使用者研究與跨部門合作。'
+          '我是一名正在累積產品設計經驗的設計師，想多了解使用者研究與跨部門合作。'
         }
       />
       <Textarea
