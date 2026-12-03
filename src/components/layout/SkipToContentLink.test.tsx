@@ -14,6 +14,10 @@ describe('SkipToContentLink (#1010)', () => {
     expect(link).toHaveClass('focus:fixed');
     expect(link).toHaveClass('focus:top-4');
     expect(link).toHaveClass('focus:left-4');
+    // focus:not-sr-only resets height / padding to auto / 0, so the shared
+    // 44px height and 20px padding are restored on focus.
+    expect(link).toHaveClass('focus:h-11');
+    expect(link).toHaveClass('focus:px-5');
   });
 
   it('takes colour, radius and focus ring from the shared primary Button', () => {
