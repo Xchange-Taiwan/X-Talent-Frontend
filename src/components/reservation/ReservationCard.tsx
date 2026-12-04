@@ -84,7 +84,9 @@ export function ReservationCard({
     const resolvedHistoryHeaderAction =
       headerAction ??
       (cancelledByLabel ? (
-        <HistoryStatusBadge>{cancelledByLabel}</HistoryStatusBadge>
+        <HistoryStatusBadge tone="cancelled">
+          {cancelledByLabel}
+        </HistoryStatusBadge>
       ) : undefined);
 
     return (

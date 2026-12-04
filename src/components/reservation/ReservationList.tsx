@@ -193,9 +193,7 @@ function ReservationItem({
       // #1012: status badge stays top-right; the toggle moves to the card bottom.
       return (
         <HistoryStatusBadge>
-          {historyState.feedbackBlock?.kind === 'mentor-record'
-            ? '已結束'
-            : '已評價'}
+          {historyState.headerAction.badgeLabel}
         </HistoryStatusBadge>
       );
     }
@@ -212,7 +210,9 @@ function ReservationItem({
     }
 
     return (
-      <HistoryStatusBadge>{historyState.headerAction.label}</HistoryStatusBadge>
+      <HistoryStatusBadge tone={reservation.cancelledBy ? 'cancelled' : 'done'}>
+        {historyState.headerAction.label}
+      </HistoryStatusBadge>
     );
   };
 

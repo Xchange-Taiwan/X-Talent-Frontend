@@ -642,11 +642,14 @@ describe('ReservationList', () => {
       expect(toggle).toHaveAttribute('aria-expanded', 'false');
       expect(screen.queryByText('底部展開的回饋')).toBeNull();
 
-      expect(
-        within(
-          screen.getByTestId('header-action-hist-cancelled-1012')
-        ).getByText(/取消/)
-      ).toBeInTheDocument();
+      const cancelledBadge = within(
+        screen.getByTestId('header-action-hist-cancelled-1012')
+      ).getByText(/取消/);
+      expect(cancelledBadge).toBeInTheDocument();
+      expect(cancelledBadge).toHaveClass('bg-background-status-cancelled');
+      expect(within(ratedHeader).getByText('已評價')).toHaveClass(
+        'bg-background-status-done'
+      );
       expect(
         within(
           screen.getByTestId('feedback-toggle-hist-cancelled-1012')

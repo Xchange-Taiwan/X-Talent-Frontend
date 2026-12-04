@@ -473,6 +473,20 @@ describe('ReservationCard', () => {
       expect(card.lastElementChild?.lastElementChild).toBe(row);
     });
 
+    it('renders the cancelled label with the cancelled tone badge (#1012)', () => {
+      render(
+        <ReservationCard
+          item={{ ...mockReservation, cancelledBy: 'MENTOR' }}
+          variant="history"
+          sourceRole="mentee"
+        />
+      );
+      expect(screen.getByRole('status')).toHaveClass(
+        'bg-background-status-cancelled',
+        'rounded-md'
+      );
+    });
+
     it('renders no feedbackToggle row when the slot is omitted (#1012)', () => {
       render(
         <ReservationCard

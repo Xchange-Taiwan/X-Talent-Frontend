@@ -17,7 +17,7 @@ export const EMPTY_FEEDBACK_CONTENT_TEXT = '沒有留下文字回饋。';
 
 export type CollapsibleFeedbackHeaderAction = Extract<
   HistoryHeaderAction,
-  { kind: 'feedback-toggle' | 'unpublicized-toggle' }
+  { kind: 'unpublicized-toggle' }
 >;
 
 export interface ReservationFeedbackHeaderToggleProps {
@@ -33,27 +33,6 @@ export function ReservationFeedbackHeaderToggle({
   onToggle,
   panelId,
 }: ReservationFeedbackHeaderToggleProps) {
-  if (action.kind === 'feedback-toggle') {
-    return (
-      <button
-        type="button"
-        aria-expanded={isExpanded}
-        aria-controls={panelId}
-        onClick={onToggle}
-        className="text-brand-700 hover:bg-brand-50 focus-visible:ring-brand-500 inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none sm:text-sm"
-      >
-        <span>{action.label}</span>
-        <ChevronDown
-          aria-hidden="true"
-          className={cn(
-            'size-4 transition-transform duration-200',
-            isExpanded && 'rotate-180'
-          )}
-        />
-      </button>
-    );
-  }
-
   const tooltipLabel = isExpanded
     ? action.collapseTooltip
     : action.expandTooltip;

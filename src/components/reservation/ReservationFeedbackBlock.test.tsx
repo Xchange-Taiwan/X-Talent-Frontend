@@ -241,7 +241,11 @@ describe('ReservationFeedbackBlock & HeaderToggle', () => {
     it('is a 36px, 14px/500, 16px-radius full-width button with a single no-offset focus ring', () => {
       render(
         <ReservationFeedbackBottomToggle
-          action={{ kind: 'feedback-toggle', label: '查看回饋' }}
+          action={{
+            kind: 'feedback-toggle',
+            label: '查看回饋',
+            badgeLabel: '已評價',
+          }}
           isExpanded={false}
           onToggle={() => {}}
         />

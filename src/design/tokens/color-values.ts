@@ -47,7 +47,9 @@ const colorSystemTokens = {
   'background-border': { hsl: '210 9% 91%', hex: '#E6E8EA' },
   'background-hover': { hsl: '206 31% 96%', hex: '#F2F6F9' },
   // Design Hub v25 .status-badge fill on history reservation cards (#1012).
-  'background-status': { hsl: '210 30% 96%', hex: '#F2F5F8' },
+  'background-status-done': { hsl: '210 30% 96%', hex: '#F2F5F8' },
+  // Design Hub v25 cancelled / declined history badge fill (#1012).
+  'background-status-cancelled': { hsl: '270 17% 95.3%', hex: '#F3F1F5' },
   'brand-50': { hsl: '180 62% 95%', hex: '#EAFAFA' },
   'brand-100': { hsl: '180 62% 90%', hex: '#D5F5F5' },
   'brand-200': { hsl: '180 60% 79%', hex: '#ABEAEA' },

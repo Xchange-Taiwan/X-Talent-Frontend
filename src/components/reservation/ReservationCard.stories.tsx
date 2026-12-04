@@ -249,7 +249,11 @@ export const HistoryMenteeRatedPublic: Story = {
     headerAction: <HistoryStatusBadge>已評價</HistoryStatusBadge>,
     feedbackToggle: (
       <ReservationFeedbackBottomToggle
-        action={{ kind: 'feedback-toggle', label: '查看回饋' }}
+        action={{
+          kind: 'feedback-toggle',
+          label: '查看回饋',
+          badgeLabel: '已評價',
+        }}
         isExpanded={true}
         onToggle={() => {}}
       />
@@ -436,7 +440,11 @@ export const HistoryMentorConfirmedWithPublicRating: Story = {
     headerAction: <HistoryStatusBadge>已評價</HistoryStatusBadge>,
     feedbackToggle: (
       <ReservationFeedbackBottomToggle
-        action={{ kind: 'feedback-toggle', label: '查看紀錄' }}
+        action={{
+          kind: 'feedback-toggle',
+          label: '查看紀錄',
+          badgeLabel: '已評價',
+        }}
         isExpanded={true}
         onToggle={() => {}}
       />
