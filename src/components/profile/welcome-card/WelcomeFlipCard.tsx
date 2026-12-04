@@ -2,15 +2,25 @@
 
 import { RotateCcw } from 'lucide-react';
 import Image, { type StaticImageData } from 'next/image';
-import React, { type ReactNode, useState } from 'react';
+import React, { type ReactNode } from 'react';
 
 import LogoImgUrl from '@/assets/logo.svg';
-import { FOCUS_RING_NO_OFFSET_CLASSES } from '@/lib/ui/focusRing';
+import {
+  FOCUS_RING_NO_OFFSET_CLASSES,
+  FOCUS_RING_STRONG_COLOR_CLASSES,
+} from '@/lib/ui/focusRing';
 import { cn } from '@/lib/utils';
 
-export type WelcomeFlipCardVariant = 'mentor' | 'mentee';
+import {
+  useWelcomeFlipCardMotion,
+  type WelcomeFlipCardPhase,
+} from './useWelcomeFlipCardMotion';
+import {
+  WELCOME_CARD_THEMES,
+  type WelcomeFlipCardVariant,
+} from './welcomeCardTheme';
 
-/** Everything that differs between the D-2 mentor card and the mentee card. */
+/** Everything else that differs between the mentor and the mentee card. */
 const VARIANT_CONFIG: Readonly<
   Record<
     WelcomeFlipCardVariant,
@@ -18,9 +28,10 @@ const VARIANT_CONFIG: Readonly<
       roleLabel: string;
       badge: string;
       backFooter: string;
+      /** Second line of the 「歡迎成為 / X-Talent …」 back headline. */
+      backHeadline: string;
       /** Learners' names and avatars are masked from session replay. */
       maskPersonalData: boolean;
-      nameClassName: string;
     }
   >
 > = {
@@ -28,102 +39,232 @@ const VARIANT_CONFIG: Readonly<
     roleLabel: '導師',
     badge: 'MENTOR',
     backFooter: 'X-Talent Mentor',
+    backHeadline: 'X-Talent 導師',
     maskPersonalData: false,
-    nameClassName: 'truncate',
   },
   mentee: {
     roleLabel: '學員',
     badge: 'MENTEE',
     backFooter: 'X-Talent Mentee',
+    backHeadline: 'X-Talent 學員',
     maskPersonalData: true,
-    nameClassName: '[overflow-wrap:anywhere]',
   },
 };
+
+const FLIP_EASING = 'ease-[cubic-bezier(0.2,0.72,0.16,1)]';
+
+// 2D resting pose. Both faces show the same visual -1.5deg tilt: the back's
+// 3D pose `rotateY(180deg) rotate(1.5deg)` mirrors to -1.5deg on screen, so
+// returning to 2D after a flip never jumps. Hover lifts 3px and straightens;
+// a visible keyboard ring (drawn unrotated) also straightens the card.
+const REST_TRANSFORM =
+  'motion-safe:[transform:rotate(-1.5deg)_translateY(0px)] motion-safe:group-hover:[transform:rotate(0deg)_translateY(-3px)] motion-safe:group-has-[:focus-visible]:[transform:rotate(0deg)_translateY(0px)] motion-reduce:[transform:none]';
+const FRONT_3D_TRANSFORM =
+  '[transform:rotateY(0deg)_rotate(-1.5deg)_translateY(0px)] group-hover:[transform:rotateY(0deg)_rotate(0deg)_translateY(-3px)] group-has-[:focus-visible]:[transform:rotateY(0deg)_rotate(0deg)_translateY(0px)]';
+const BACK_3D_TRANSFORM =
+  '[transform:rotateY(180deg)_rotate(1.5deg)_translateY(0px)] group-hover:[transform:rotateY(180deg)_rotate(0deg)_translateY(-3px)] group-has-[:focus-visible]:[transform:rotateY(180deg)_rotate(0deg)_translateY(0px)]';
+
+export interface WelcomeFlipCardMotionClasses {
+  /** Wrapper around the flip surface and rotator (perspective lives here). */
+  stage: string;
+  rotator: string;
+  front: string;
+  back: string;
+}
+
+/**
+ * Class decisions for each flip phase. Pure so the "3D only while flipping"
+ * rule is unit-testable without a layout engine.
+ */
+export function getWelcomeFlipCardMotionClasses({
+  phase,
+  isFlipped,
+  introPending = false,
+}: {
+  phase: WelcomeFlipCardPhase;
+  isFlipped: boolean;
+  /** Intro is waiting to flip to the front: keep reduced-motion users on it. */
+  introPending?: boolean;
+}): WelcomeFlipCardMotionClasses {
+  const is3D = phase === 'prepare' || phase === 'flipping';
+
+  if (is3D) {
+    return {
+      stage: '[perspective:1400px]',
+      rotator: cn(
+        '[transform-style:preserve-3d]',
+        isFlipped ? BACK_3D_TRANSFORM : FRONT_3D_TRANSFORM,
+        phase === 'flipping'
+          ? cn('transition-transform duration-[550ms]', FLIP_EASING)
+          : 'transition-none'
+      ),
+      front: '[backface-visibility:hidden]',
+      back: '[backface-visibility:hidden] [transform:rotateY(180deg)]',
+    };
+  }
+
+  return {
+    stage: '',
+    rotator: cn(
+      REST_TRANSFORM,
+      phase === 'settle'
+        ? 'transition-none'
+        : // Keyboard focus untilts instantly (duration-0) so the straight ring
+          // never sits on a card that is still turning.
+          'motion-safe:transition-transform motion-safe:duration-[550ms] motion-safe:ease-[cubic-bezier(0.2,0.72,0.16,1)] motion-safe:group-has-[:focus-visible]:duration-0'
+    ),
+    front: cn(
+      isFlipped && 'invisible',
+      introPending && 'motion-reduce:visible'
+    ),
+    back: cn(
+      !isFlipped && 'invisible',
+      introPending && 'motion-reduce:invisible'
+    ),
+  };
+}
 
 export interface WelcomeFlipCardProps {
   variant: WelcomeFlipCardVariant;
   name: string;
   avatarSrc: string | StaticImageData;
-  /** "job\nat company" line under the name; omitted when empty. */
-  roleLine?: string;
+  /** First role line (14px). */
+  jobTitle?: string;
+  /** Second role line, rendered as "at {company}" (12px, muted). */
+  company?: string;
   /** Variant-specific front content rendered under the name and role. */
   children?: ReactNode;
   defaultFlipped?: boolean;
+  /**
+   * Show the back face first and flip to the front after ~0.5s (D-2 intro).
+   * Skipped for `defaultFlipped` and for `prefers-reduced-motion`.
+   */
+  playIntro?: boolean;
   onEditProfile?: () => void;
   className?: string;
 }
 
 /**
- * Shared two-sided welcome card (D-2, #961 / #972): the flip interaction,
- * front frame (logo, badge, avatar, name, footer) and the welcome back face.
- * Each role supplies only its own front content as children.
+ * Shared two-sided welcome card (D-2, #961 / #972 / #1004): the flip
+ * interaction, front frame (cover, badge, avatar, name, footer) and the
+ * welcome back face. Each role supplies only its own front content.
  */
 export function WelcomeFlipCard({
   variant,
   name,
   avatarSrc,
-  roleLine,
+  jobTitle,
+  company,
   children,
   defaultFlipped = false,
+  playIntro = true,
   onEditProfile,
   className,
 }: WelcomeFlipCardProps) {
-  const [isFlipped, setIsFlipped] = useState<boolean>(defaultFlipped);
   const config = VARIANT_CONFIG[variant];
+  const theme = WELCOME_CARD_THEMES[variant];
   const maskAttr = config.maskPersonalData ? 'true' : undefined;
+  const {
+    isFlipped,
+    phase,
+    introPending,
+    rotatorRef,
+    toggle,
+    onRotatorTransitionEnd,
+  } = useWelcomeFlipCardMotion({ defaultFlipped, playIntro });
+
+  const motion = getWelcomeFlipCardMotionClasses({
+    phase,
+    isFlipped,
+    introPending,
+  });
+
+  const primaryRoleLine = jobTitle || company || '';
+  const secondaryRoleLine = jobTitle && company ? `at ${company}` : '';
 
   return (
-    <div className={cn('mx-auto w-full max-w-[368px] p-2', className)}>
-      <div className="group relative isolate [perspective:1200px]">
+    <div className={cn('mx-auto w-[336px] max-w-full p-2', className)}>
+      <div className={cn('group relative isolate', motion.stage)}>
         <button
           type="button"
           data-testid={`${variant}-welcome-flip-card`}
           aria-pressed={isFlipped}
-          aria-label={`顯示${config.roleLabel}小卡背面`}
-          onClick={() => setIsFlipped((prev) => !prev)}
+          aria-label={`顯示${config.roleLabel}小卡${isFlipped ? '正面' : '背面'}`}
+          onClick={toggle}
           className={cn(
             // Ring hugs the card edge (no offset), so the dark back face never
             // shows a white gap between card and ring; forced-colors mode drops
             // box-shadow rings, so it gets a system-colour outline instead.
             FOCUS_RING_NO_OFFSET_CLASSES,
+            theme.cardFocusRing,
             'absolute inset-0 z-0 cursor-pointer rounded-3xl bg-transparent forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-[Highlight] forced-colors:focus-visible:outline-solid'
           )}
         />
         <div
+          ref={rotatorRef}
+          data-testid={`${variant}-card-rotator`}
+          onTransitionEnd={onRotatorTransitionEnd}
           className={cn(
-            'pointer-events-none relative z-10 min-h-[476px] w-full rounded-3xl text-left [transform-style:preserve-3d] motion-safe:transition-transform motion-safe:duration-500',
-            isFlipped
-              ? 'motion-safe:[transform:rotateY(180deg)]'
-              : // Straighten only while the keyboard ring shows (it is drawn
-                // unrotated), so a mouse click doesn't drop the resting tilt.
-                'motion-safe:-rotate-1 motion-safe:group-hover:rotate-0 motion-safe:group-has-[:focus-visible]:rotate-0'
+            'pointer-events-none relative z-10 w-full rounded-3xl text-left',
+            motion.rotator
           )}
         >
           <div
             data-testid={`${variant}-card-front`}
             aria-hidden={isFlipped}
             className={cn(
-              'border-background-border bg-background-white pointer-events-none flex min-h-[476px] w-full flex-col justify-between overflow-hidden rounded-3xl border shadow-lg [backface-visibility:hidden]',
-              isFlipped && 'motion-reduce:invisible'
+              // Fixed 490px (Bonny Q3): the content is clipped above the
+              // footer divider and long text ends in an ellipsis instead.
+              'border-background-white bg-background-white pointer-events-none flex h-[490px] w-full flex-col items-center overflow-hidden rounded-3xl border text-center',
+              theme.faceShadow,
+              motion.front
             )}
           >
-            <div>
-              <div className="from-auth-gradient-1 via-auth-gradient-2/60 to-auth-gradient-3 relative flex h-28 items-start justify-between bg-gradient-to-br px-6 pt-5">
+            <div
+              data-testid={`${variant}-card-content`}
+              className="flex min-h-0 w-full flex-1 flex-col items-center overflow-hidden pb-3"
+            >
+              <div
+                data-testid={`${variant}-card-cover`}
+                className={cn(
+                  "after:border-background-white/69 after:shadow-welcome-card-cover-rings relative h-[104px] w-full shrink-0 after:pointer-events-none after:absolute after:top-[-110px] after:right-[-26px] after:size-[180px] after:rounded-full after:border after:content-['']",
+                  theme.cover
+                )}
+              >
                 <Image
                   src={LogoImgUrl}
                   alt="X-Talent"
-                  width={92}
-                  height={18}
-                  className="h-[18px] w-auto"
+                  width={102}
+                  height={20}
+                  className="absolute top-[22px] left-5 z-[1] h-auto w-[102px]"
                 />
-                <span className="bg-background-white/90 text-text-primary text-11 inline-flex items-center rounded-full px-3 py-1 font-bold tracking-wider uppercase shadow-xs">
+                <span
+                  className={cn(
+                    'text-10 absolute top-5 right-4 z-[1] inline-flex items-center rounded-[20px] px-2 py-1 leading-4 font-bold tracking-[0.1em] uppercase',
+                    theme.badge
+                  )}
+                >
                   {config.badge}
+                </span>
+                <span
+                  data-testid={`${variant}-card-flip-hint`}
+                  aria-hidden="true"
+                  className={cn(
+                    'bg-background-white absolute right-4 bottom-[10px] z-[1] grid size-7 place-items-center rounded-full',
+                    theme.ink,
+                    theme.portraitShadow
+                  )}
+                >
+                  <RotateCcw className="size-4" strokeWidth={1.7} />
                 </span>
               </div>
 
               <div
                 data-clarity-mask={maskAttr}
-                className="border-background-white bg-background-white relative mx-auto -mt-11 size-[84px] overflow-hidden rounded-full border-4 shadow-sm"
+                className={cn(
+                  'border-background-white bg-background-white relative -mt-10 size-[84px] shrink-0 overflow-hidden rounded-full border-4',
+                  theme.portraitShadow
+                )}
               >
                 <Image
                   src={avatarSrc}
@@ -136,29 +277,34 @@ export function WelcomeFlipCard({
 
               <div
                 data-clarity-mask={maskAttr}
-                className="px-6 pt-3 pb-5 text-center"
+                className="flex w-full min-w-0 flex-col items-center"
               >
-                <h2
-                  className={cn(
-                    'text-text-primary text-2xl font-bold',
-                    config.nameClassName
-                  )}
-                >
-                  {name}
-                </h2>
+                <div className="mx-5 mt-4 flex max-w-[calc(100%-40px)] flex-col items-center gap-1">
+                  <h2 className="text-text-primary text-22 max-w-full truncate leading-[30px] font-bold max-[700px]:text-xl max-[700px]:leading-[30px]">
+                    {name}
+                  </h2>
 
-                {roleLine && (
-                  <p className="text-text-secondary mt-1.5 text-xs leading-relaxed font-medium whitespace-pre-line">
-                    {roleLine}
-                  </p>
-                )}
+                  {primaryRoleLine && (
+                    <p className="text-text-secondary mt-1 max-w-full truncate text-sm leading-5 font-normal">
+                      {primaryRoleLine}
+                    </p>
+                  )}
+                  {secondaryRoleLine && (
+                    <p className="text-text-tertiary max-w-full truncate text-xs leading-4 font-normal">
+                      {secondaryRoleLine}
+                    </p>
+                  )}
+                </div>
 
                 {children}
               </div>
             </div>
 
-            <div className="border-background-border border-t px-6 py-3.5 text-center">
-              {onEditProfile ? (
+            {onEditProfile && (
+              <div
+                data-testid={`${variant}-card-footer`}
+                className="border-welcome-card-divider mx-5 w-[calc(100%-40px)] shrink-0 border-t px-5 pt-[10px] pb-4"
+              >
                 <button
                   type="button"
                   tabIndex={isFlipped ? -1 : 0}
@@ -168,71 +314,65 @@ export function WelcomeFlipCard({
                   }}
                   className={cn(
                     FOCUS_RING_NO_OFFSET_CLASSES,
-                    'text-brand-700 hover:text-brand-500 relative z-20 inline-block cursor-pointer rounded-sm px-2 py-0.5 text-xs font-semibold transition-colors',
+                    // --ds-focus (#1A7A7A) on both roles, as on v76 / v8.
+                    FOCUS_RING_STRONG_COLOR_CLASSES,
+                    // Bonny's v76 / v8 card action: 44px (48px at 700px and
+                    // below), 16px radius, 14px Regular in the role colour.
+                    'relative z-20 flex h-11 w-full cursor-pointer items-center justify-center rounded-2xl text-sm leading-5 font-normal transition-colors max-[700px]:h-12',
+                    theme.edit,
                     !isFlipped && 'pointer-events-auto'
                   )}
                 >
                   編輯資料
                 </button>
-              ) : (
-                <span className="text-brand-700 text-xs font-semibold">
-                  點卡片翻面
-                </span>
-              )}
-            </div>
+              </div>
+            )}
           </div>
 
           <div
             data-testid={`${variant}-card-back`}
             aria-hidden={!isFlipped}
             className={cn(
-              'from-brand-800 via-brand-900 to-brand-900 text-text-white pointer-events-none absolute inset-0 flex min-h-[476px] w-full flex-col justify-between overflow-hidden rounded-3xl bg-gradient-to-br p-7 shadow-lg [backface-visibility:hidden] motion-safe:[transform:rotateY(180deg)]',
-              !isFlipped && 'motion-reduce:invisible'
+              'border-background-white text-text-white pointer-events-none absolute inset-0 flex flex-col items-start overflow-hidden rounded-3xl border p-[30px] text-left',
+              theme.back,
+              theme.faceShadow,
+              motion.back
             )}
           >
-            <div
+            <span
               aria-hidden="true"
-              className="border-background-white/10 pointer-events-none absolute top-1/2 -right-24 size-[340px] -translate-y-1/2 rounded-full border-[22px]"
-            />
-            <div
-              aria-hidden="true"
-              className="border-background-white/5 pointer-events-none absolute top-1/2 -right-14 size-[236px] -translate-y-1/2 rounded-full border-[14px]"
+              data-testid={`${variant}-card-orbit`}
+              className={cn(
+                'pointer-events-none absolute top-20 right-[-200px] size-[340px] rounded-full border',
+                theme.orbit
+              )}
             />
 
-            <div className="relative z-10 flex items-center justify-between">
-              <Image
-                src={LogoImgUrl}
-                alt="X-Talent"
-                width={96}
-                height={19}
-                className="h-[19px] w-auto brightness-0 invert"
-              />
-            </div>
+            <Image
+              src={LogoImgUrl}
+              alt="X-Talent"
+              width={124}
+              height={25}
+              className="relative h-auto w-[124px] brightness-0 invert"
+            />
 
-            <div className="relative z-10 my-6 space-y-3">
-              <p className="text-brand-200/80 text-11 font-semibold tracking-widest uppercase">
-                WELCOME TO X-TALENT
-              </p>
-              <p className="sm:text-28 text-2xl leading-snug font-bold">
-                很高興，
+            {/* Both roles: one centred headline (mentee 11/30, mentor v76). */}
+            <div className="relative flex w-full flex-1 flex-col justify-center">
+              <p className="text-28 leading-10 font-bold tracking-[1px]">
+                歡迎成為
                 <br />
-                有你一起。
-              </p>
-              <p className="text-text-white/80 pt-1 text-sm leading-relaxed">
-                讓經驗成為連結，
-                <br />
-                陪伴下一段成長。
+                {config.backHeadline}
               </p>
             </div>
 
-            <div className="border-background-white/15 relative z-10 flex items-center justify-between border-t pt-4">
-              <span className="text-text-white/85 text-xs font-medium tracking-wide">
-                {config.backFooter}
-              </span>
-              <RotateCcw
-                className="text-text-white/75 size-4 shrink-0"
-                aria-hidden="true"
-              />
+            <div
+              className={cn(
+                'border-background-white/14 relative mt-auto flex w-full items-center justify-between border-t pt-4 text-xs leading-4 font-normal',
+                theme.backText
+              )}
+            >
+              <span>{config.backFooter}</span>
+              <RotateCcw className="size-4 shrink-0" aria-hidden="true" />
             </div>
           </div>
         </div>

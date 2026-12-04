@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs';
+import { fn } from 'storybook/test';
 
 import type { UserType } from '@/hooks/user/user-data/useUserData';
 
@@ -64,6 +65,10 @@ const mockMentorUserData: UserType = {
   job_title: 'Senior Frontend Engineer',
   company: 'Google',
   is_mentor: true,
+  about:
+    '在 Google 帶前端團隊六年，熟悉大型產品的效能與設計系統。樂意陪你準備面試、檢視作品集，也聊聊從工程師走向技術主管的路。',
+  location: '臺灣',
+  years_of_experience: '5~10 年',
   want_position: [],
   want_skill: [],
   want_topic: [],
@@ -90,8 +95,9 @@ export const MenteeCompletedView: Story = {
   args: {
     userData: mockMenteeUserData,
     isMentor: false,
-    onGoToMentorPool: () => {},
-    onBackToProfile: () => {},
+    onGoToMentorPool: fn(),
+    onBackToProfile: fn(),
+    onEditProfile: fn(),
   },
 };
 
@@ -108,8 +114,9 @@ export const FreshMenteePresetAvatarCompletedView: Story = {
       personalLinks: [],
     },
     isMentor: false,
-    onGoToMentorPool: () => {},
-    onBackToProfile: () => {},
+    onGoToMentorPool: fn(),
+    onBackToProfile: fn(),
+    onEditProfile: fn(),
   },
 };
 
@@ -117,8 +124,9 @@ export const MentorCompletedView: Story = {
   args: {
     userData: mockMentorUserData,
     isMentor: true,
-    onGoToMentorPool: () => {},
-    onBackToProfile: () => {},
-    onSetupSchedule: () => {},
+    onGoToMentorPool: fn(),
+    onBackToProfile: fn(),
+    onSetupSchedule: fn(),
+    onEditProfile: fn(),
   },
 };

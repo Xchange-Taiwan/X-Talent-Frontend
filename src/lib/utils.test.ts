@@ -54,6 +54,16 @@ describe('cn with the custom font sizes (#1007)', () => {
     );
   });
 
+  it('registers the welcome card badge size text-10 (#1004) so cn() keeps the badge colour', () => {
+    expect(fontSizes['10']).toEqual(['10px', { lineHeight: '1' }]);
+    expect(cn('text-welcome-card-ink text-10', 'text-brand-700')).toBe(
+      'text-10 text-brand-700'
+    );
+    expect(cn('text-text-primary text-22 leading-[30px]')).toBe(
+      'text-text-primary text-22 leading-[30px]'
+    );
+  });
+
   it('keeps responsive overrides and colours apart', () => {
     expect(cn('text-13', 'lg:text-sm', 'text-brand-700')).toBe(
       'text-13 lg:text-sm text-brand-700'

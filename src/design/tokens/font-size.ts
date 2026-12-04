@@ -7,6 +7,8 @@
 export type FontSizeToken = [string, { lineHeight: string }];
 
 export const fontSizes: Readonly<Record<string, FontSizeToken>> = {
+  // Welcome flip card MENTOR badge (#1004).
+  10: ['10px', { lineHeight: '1' }],
   11: ['11px', { lineHeight: '1' }],
   13: ['13px', { lineHeight: '1' }],
   14: ['14px', { lineHeight: '1.4' }],

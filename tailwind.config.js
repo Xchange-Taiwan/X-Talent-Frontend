@@ -31,6 +31,13 @@ const theme = {
     boxShadow: {
       card: shadows.card,
       'card-hover': shadows.cardHover,
+      'welcome-card': shadows.welcomeCard,
+      'welcome-card-portrait': shadows.welcomeCardPortrait,
+      'welcome-card-cover-rings': shadows.welcomeCardCoverRings,
+      'welcome-card-orbit': shadows.welcomeCardOrbit,
+      'welcome-card-mentor': shadows.welcomeCardMentor,
+      'welcome-card-mentor-portrait': shadows.welcomeCardMentorPortrait,
+      'welcome-card-mentor-orbit': shadows.welcomeCardMentorOrbit,
       // Profile editor (Design Hub mentee-edit, #1007)
       'save-bar': shadows.saveBar,
       'editor-avatar': shadows.editorAvatar,
@@ -41,6 +48,11 @@ const theme = {
     backgroundImage: {
       'auth-card': 'var(--bg-auth-card)',
       'mentor-hero': 'var(--bg-mentor-hero)',
+      // Welcome flip card (#1004): cover and back-face gradients.
+      'welcome-card-cover': 'var(--bg-welcome-card-cover)',
+      'welcome-card-back': 'var(--bg-welcome-card-back)',
+      'welcome-card-mentor-cover': 'var(--bg-welcome-card-mentor-cover)',
+      'welcome-card-mentor-back': 'var(--bg-welcome-card-mentor-back)',
       'profile-cover': 'var(--bg-profile-cover)',
       'profile-edit-cover': 'var(--bg-profile-edit-cover)',
     },

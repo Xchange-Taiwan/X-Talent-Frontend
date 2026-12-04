@@ -1,8 +1,12 @@
 import { expect, Page, test } from '@playwright/test';
 
-import { captureEvidence } from '../../helpers/evidence';
+import {
+  captureEvidence,
+  isEvidenceCaptureEnabled,
+} from '../../helpers/evidence';
 import { mockApiRoute } from '../../helpers/route';
 import { seedMockAuthSession } from '../../helpers/session';
+import { captureWelcomeCardAtRestBothViewports } from '../../helpers/welcomeCard';
 import {
   clickWizardNext,
   expectWizardStep,
@@ -323,29 +327,44 @@ test('complete the 4-step Mentee onboarding → saves default_1 avatar & two pos
   await expect(
     page.getByRole('button', { name: '開始尋找導師' })
   ).toBeVisible();
-
-  await captureEvidence(page, 'mentee-onboarding-completed-card', {
-    fullPage: true,
-  });
-  await page.setViewportSize({ width: 390, height: 844 });
-  await captureEvidence(page, 'mentee-onboarding-completed-card-mobile', {
-    fullPage: true,
-  });
-  await page.getByRole('button', { name: '顯示學員小卡背面' }).click();
-  await expect(page.getByTestId('mentee-card-back')).toHaveAttribute(
-    'aria-hidden',
+  // #1004: the card opens on its back face and flips to the front after
+  // ~0.5s; wait for the intro to finish so a click can't land inside it.
+  await expect(page.getByTestId('mentee-welcome-flip-card')).toHaveAttribute(
+    'aria-pressed',
     'false'
   );
-  await expect(page.getByText('X-Talent Mentee')).toBeVisible();
-  await captureEvidence(page, 'mentee-onboarding-completed-card-back-mobile', {
-    fullPage: true,
-  });
-  await page.getByRole('button', { name: '顯示學員小卡背面' }).click();
   await expect(page.getByTestId('mentee-card-front')).toHaveAttribute(
     'aria-hidden',
     'false'
   );
-  await page.setViewportSize({ width: 1280, height: 720 });
+
+  await expect(page.getByTestId('mentee-card-back')).toContainText(
+    'X-Talent Mentee'
+  );
+  // Jack 12/03: the card footer is 「編輯資料」 (not 「點卡片翻面」).
+  await expect(
+    page
+      .getByTestId('mentee-card-footer')
+      .getByRole('button', { name: '編輯資料' })
+  ).toBeVisible();
+  await expect(page.getByText('點卡片翻面')).toHaveCount(0);
+  // #1004 evidence: the completion page with the card at rest on its -1.5deg
+  // 2D tilt (motion kept), front and back at 1280 and 390, plus a 1:1 crop
+  // of the tilted name/tags. Flips the card and ends on the front face.
+  await captureWelcomeCardAtRestBothViewports(
+    page,
+    'mentee-onboarding-completed-card',
+    {
+      flip: page.getByTestId('mentee-welcome-flip-card'),
+      rotator: page.getByTestId('mentee-card-rotator'),
+      back: page.getByTestId('mentee-card-back'),
+      identity: page
+        .getByTestId('mentee-card-front')
+        .locator('h2')
+        .locator('../..'),
+    },
+    isEvidenceCaptureEnabled()
+  );
 
   expect(capturedOnboardingPut?.['want_position']).toEqual([
     'frontend_engineer',

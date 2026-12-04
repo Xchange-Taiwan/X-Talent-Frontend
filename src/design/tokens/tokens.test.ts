@@ -37,7 +37,7 @@ describe('Design Tokens Configuration', () => {
   describe('Canonical color registry and builders', () => {
     it('exports matching raw HSL and HEX maps for every canonical color token', () => {
       const tokenKeys = Object.keys(colorTokens);
-      expect(tokenKeys.length).toBe(79);
+      expect(tokenKeys.length).toBe(106);
       expect(Object.keys(rawColors)).toEqual(tokenKeys);
       expect(Object.keys(hexColors)).toEqual(tokenKeys);
 
@@ -279,6 +279,66 @@ describe('Design Tokens Configuration', () => {
   describe('Shadow values', () => {
     it('should have the shadow-card token defined in shadow.ts', () => {
       expect(shadows.card).toBe('0 2px 12px rgba(0, 0, 0, 0.04)');
+    });
+
+    it('defines the teal three-layer welcome card shadow from the D-2 design (#1004)', () => {
+      expect(shadows.welcomeCard).toBe(
+        '0 2px 4px rgba(23, 58, 65, 0.063), 0 14px 28px -12px rgba(24, 59, 63, 0.22), 0 30px 54px -26px rgba(24, 59, 63, 0.208)'
+      );
+      expect(shadows.welcomeCardPortrait).toBe(
+        '0 3px 6px rgba(23, 58, 65, 0.063)'
+      );
+    });
+  });
+
+  describe('Welcome card tokens (#1004)', () => {
+    it('adds the card back gradient as new tokens without touching brand-800/900', () => {
+      expect(hexColors['welcome-card-back-start']).toBe('#194E55');
+      expect(hexColors['welcome-card-back-mid']).toBe('#123B45');
+      expect(hexColors['welcome-card-back-end']).toBe('#12343D');
+      expect(hexColors['brand-800']).toBe('#125151');
+      expect(hexColors['brand-900']).toBe('#092929');
+      expect(getScaleValue(colors, ['welcome-card', 'back-start'])).toBe(
+        'hsl(var(--color-welcome-card-back-start) / <alpha-value>)'
+      );
+      expect(getScaleValue(colors, ['completion', 'task-icon-bg'])).toBe(
+        'hsl(var(--color-completion-task-icon-bg) / <alpha-value>)'
+      );
+    });
+  });
+
+  describe('Welcome card mentor purple tokens (Jack 12/03, v76)', () => {
+    it('adds the v76 mentor purple as new tokens and leaves the teal card tokens alone', () => {
+      expect(hexColors['welcome-card-mentor-cover-start']).toBe('#F5F0FA');
+      expect(hexColors['welcome-card-mentor-cover-mid']).toBe('#E8DCF4');
+      expect(hexColors['welcome-card-mentor-cover-end']).toBe('#D8BFEE');
+      expect(hexColors['welcome-card-mentor-back-start']).toBe('#6C4493');
+      expect(hexColors['welcome-card-mentor-back-mid']).toBe('#4B2E68');
+      expect(hexColors['welcome-card-mentor-back-end']).toBe('#3D2558');
+      expect(hexColors['welcome-card-mentor-ink']).toBe('#6F3F99');
+      expect(hexColors['welcome-card-mentor-tint']).toBe('#EBE6FF');
+      expect(hexColors['welcome-card-mentor-orbit']).toBe('#E8D7FF');
+      expect(hexColors['welcome-card-mentor-back-text']).toBe('#F0EAFA');
+      expect(hexColors['welcome-card-ink']).toBe('#226C70');
+      // Unused since the 12/03 back copy / purple services line (AI Review).
+      expect(colorTokens).not.toHaveProperty('welcome-card-back-eyebrow');
+      expect(colorTokens).not.toHaveProperty('welcome-card-service');
+      expect(hexColors['welcome-card-back-start']).toBe('#194E55');
+      expect(getScaleValue(colors, ['welcome-card', 'mentor-ink'])).toBe(
+        'hsl(var(--color-welcome-card-mentor-ink) / <alpha-value>)'
+      );
+    });
+
+    it('adds the purple-tinted mentor card, portrait and orbit shadows', () => {
+      expect(shadows.welcomeCardMentor).toBe(
+        '0 2px 4px rgba(72, 54, 83, 0.07), 0 14px 28px -12px rgba(90, 65, 108, 0.216), 0 30px 54px -26px rgba(76, 54, 95, 0.208)'
+      );
+      expect(shadows.welcomeCardMentorPortrait).toBe(
+        '0 3px 6px rgba(72, 54, 83, 0.094)'
+      );
+      expect(shadows.welcomeCardMentorOrbit).toContain(
+        'rgba(232, 215, 255, 0.055)'
+      );
     });
   });
 

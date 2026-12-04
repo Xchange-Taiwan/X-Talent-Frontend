@@ -8,6 +8,10 @@ import { clickEditCancel, clickEditSave } from '../../helpers/profileEdit';
 import { mockApiRoute } from '../../helpers/route';
 import { seedMockAuthSession } from '../../helpers/session';
 import {
+  captureWelcomeCardAtRestBothViewports,
+  expectCardAtRest,
+} from '../../helpers/welcomeCard';
+import {
   clickWizardPrev,
   expectCardTopBelowHeader,
   scrollToBottom,
@@ -34,6 +38,9 @@ interface MakeProfileOptions {
   avatar?: string;
   about?: string;
   includeMentorFields?: boolean;
+  wantPosition?: string[];
+  wantSkill?: string[];
+  wantTopic?: string[];
 }
 
 function makeProfile({
@@ -42,6 +49,9 @@ function makeProfile({
   avatar = '',
   about = '',
   includeMentorFields = false,
+  wantPosition = ['TEST_POS'],
+  wantSkill = ['TEST_SKILL'],
+  wantTopic = ['TEST_TOPIC'],
 }: MakeProfileOptions = {}) {
   const withMentorData = isMentor || includeMentorFields;
   return {
@@ -68,9 +78,9 @@ function makeProfile({
         language: 'zh_TW',
         profession_metadata: { desc: '', icon: '' },
       },
-      want_position: ['TEST_POS'],
-      want_skill: ['TEST_SKILL'],
-      want_topic: ['TEST_TOPIC'],
+      want_position: wantPosition,
+      want_skill: wantSkill,
+      want_topic: wantTopic,
       have_skill: withMentorData ? ['TEST_SKILL'] : [],
       have_topic: withMentorData ? ['TEST_TOPIC'] : [],
       expertises: {
@@ -286,6 +296,119 @@ async function expectRingHugsCard(flip: Locator): Promise<void> {
   );
   expect(visibleLayers).toHaveLength(1);
   expect(visibleLayers[0]).not.toMatch(/rgb\(255, 255, 255\)/);
+}
+
+/** Records every aria-pressed value the welcome card goes through. */
+async function recordFlipStates(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const seen: string[] = [];
+    (
+      window as unknown as { __welcomeCardPressed: string[] }
+    ).__welcomeCardPressed = seen;
+    new MutationObserver(() => {
+      const value = document
+        .querySelector('[data-testid$="-welcome-flip-card"]')
+        ?.getAttribute('aria-pressed');
+      if (value && seen[seen.length - 1] !== value) seen.push(value);
+    }).observe(document, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['aria-pressed'],
+    });
+  });
+}
+
+async function readFlipStates(page: Page): Promise<string[]> {
+  return page.evaluate(
+    () =>
+      (window as unknown as { __welcomeCardPressed?: string[] })
+        .__welcomeCardPressed ?? []
+  );
+}
+
+/** Tag catalog with short positions and long skills (+N layout checks). */
+function makeLongInterestCatalog() {
+  const leaves = (prefix: string, subjects: string[], from: number) =>
+    subjects.map((subject, i) => ({
+      tag_id: from + i,
+      subject_group: `${prefix}_${i}`,
+      subject,
+      language: 'zh_TW',
+    }));
+  const group = (subject_group: string, subject: string, items: unknown[]) => ({
+    groups: [{ subject_group, subject, language: 'zh_TW', leaves: items }],
+  });
+  return {
+    code: '0',
+    msg: 'ok',
+    data: {
+      catalogs: {
+        position: group(
+          'POS_GROUP',
+          '工程職位',
+          leaves('POS', ['前端', '後端', '全端'], 100)
+        ),
+        skill: group(
+          'SKILL_GROUP',
+          '技術能力',
+          leaves(
+            'SKILL',
+            [
+              'React Server Components 進階實作',
+              'TypeScript 型別體操與泛型設計',
+              'Next.js App Router 效能調校',
+              '軟體測試',
+              '效能優化',
+            ],
+            200
+          )
+        ),
+        topic: group(
+          'TOPIC_GROUP',
+          '服務主題',
+          leaves('TOPIC', ['履歷健檢', '模擬面試'], 300)
+        ),
+        industry: group('TECH', '科技業', []),
+      },
+    },
+  };
+}
+
+/**
+ * Bonny Q5 in a real browser: every tag row is one line, at most 3 tags, and
+ * 「+N」 sits on the same row right after the last visible tag, inside the
+ * row. Layout offsets are used because the card is tilted -1.5deg.
+ */
+async function readTagRows(page: Page) {
+  return page
+    .getByTestId('mentee-card-front')
+    .getByTestId('mentee-card-tags')
+    .evaluateAll((rows) =>
+      rows.map((row) => {
+        const el = row as HTMLElement;
+        const tags = Array.from(
+          el.querySelectorAll<HTMLElement>('[data-welcome-tag]')
+        );
+        const chip = el.querySelector<HTMLElement>(
+          '[data-testid="welcome-card-more"]'
+        );
+        const last = tags[tags.length - 1];
+        return {
+          tags: tags.length,
+          more: chip?.textContent?.match(/\+(\d+)/)?.[1] ?? null,
+          sameRow: chip ? chip.offsetTop === last.offsetTop : null,
+          chipAfterLast: chip ? chip.previousElementSibling === last : null,
+          chipInside: chip
+            ? chip.offsetLeft + chip.offsetWidth <=
+              el.offsetLeft + el.clientWidth + 0.5
+            : null,
+          rowLines: new Set(
+            Array.from(el.children, (c) => (c as HTMLElement).offsetTop)
+          ).size,
+        };
+      })
+    );
 }
 
 async function mockDropdowns(page: Page): Promise<void> {
@@ -619,6 +742,7 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
       }
     );
 
+    await recordFlipStates(page);
     await page.goto('/profile/card');
 
     await expect(
@@ -626,6 +750,13 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
     ).toBeVisible({
       timeout: 15_000,
     });
+    // #1004 intro: the card opens on its back face, flips to the front after
+    // ~0.5s and then rests on a plain 2D -1.5deg tilt.
+    const turningLayer = page.getByTestId('mentee-card-rotator');
+    await expect
+      .poll(() => readFlipStates(page), { timeout: 5_000 })
+      .toEqual(['true', 'false']);
+    await expectCardAtRest(turningLayer, '2d:-1.5');
     await expect(page.getByText('接下來，找一位導師聊聊吧。')).toBeVisible();
     await expect(
       page.getByRole('heading', { name: 'Test Mentee' })
@@ -648,42 +779,45 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
       ).toContainText(tag);
     }
 
-    const flip = page.getByRole('button', { name: '顯示學員小卡背面' });
+    const flip = page.getByTestId('mentee-welcome-flip-card');
     const front = page.getByTestId('mentee-card-front');
     const back = page.getByTestId('mentee-card-back');
-    await captureEvidence(page, 'mentee-card-front', { fullPage: true });
-    await flip.click();
-    await expect(back).toHaveAttribute('aria-hidden', 'false');
-    await captureEvidence(page, 'mentee-card-back', { fullPage: true });
-    await flip.click();
-    if (isEvidenceCaptureEnabled()) {
-      const originalViewport = page.viewportSize()!;
-      await page.setViewportSize({ width: 390, height: 844 });
-      await captureEvidence(page, 'mentee-card-front', { fullPage: true });
-      await flip.click();
-      await expect(back).toHaveAttribute('aria-hidden', 'false');
-      await captureEvidence(page, 'mentee-card-back', { fullPage: true });
-      await flip.click();
-      await page.setViewportSize(originalViewport);
-    }
+    // #1004 evidence: front and back at rest on the -1.5deg 2D tilt (motion
+    // kept) at 1280 and 390, plus a 1:1 crop of the tilted name/tags.
+    await captureWelcomeCardAtRestBothViewports(
+      page,
+      'mentee-card',
+      {
+        flip,
+        rotator: turningLayer,
+        back,
+        identity: front.locator('h2').locator('../..'),
+      },
+      isEvidenceCaptureEnabled()
+    );
 
     // Capture the normal focus indicator before switching to forced colors.
     await page.emulateMedia({
       forcedColors: 'none',
       reducedMotion: 'no-preference',
     });
-    // A mouse flip must not leave the card straightened: the resting tilt
-    // returns once the pointer leaves (only keyboard focus straightens it).
-    const turningLayer = front.locator('..');
+    // A mouse flip must not leave the card straightened: once the flip has
+    // finished and the pointer leaves, it rests on the 2D tilt again (only
+    // keyboard focus straightens it).
     await flip.click();
-    await flip.click();
+    await expect(flip).toHaveAttribute('aria-pressed', 'true');
+    // Move off the card so the hover lift doesn't straighten it.
     await page.mouse.move(0, 0);
-    await expect(turningLayer).toHaveCSS('rotate', '-1deg');
+    await expectCardAtRest(turningLayer, '2d:-1.5');
+    await flip.click();
+    await expect(flip).toHaveAttribute('aria-pressed', 'false');
+    await page.mouse.move(0, 0);
+    await expectCardAtRest(turningLayer, '2d:-1.5');
 
     await page.keyboard.press('Tab');
     await page.keyboard.press('Shift+Tab');
     await expect(flip).toBeFocused();
-    await expect(turningLayer).toHaveCSS('rotate', '0deg');
+    await expectCardAtRest(turningLayer, 'none');
     await expectRingHugsCard(flip);
     const focusFrame = flip.locator('../..');
     await focusFrame.evaluate((node) =>
@@ -725,13 +859,33 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
     await flip.press('Enter');
     await expect(flip).toHaveAttribute('aria-pressed', 'false');
     await expect(front).toBeVisible();
+
+    // #1004: with reduced motion the card opens straight on its front face:
+    // no intro flip, no tilt, no 3D context. (The synthetic user's SSR fetch
+    // returns null here, so the card mounts client-side with the real media
+    // query and never reports the back face.)
+    await page.emulateMedia({ forcedColors: 'none', reducedMotion: 'reduce' });
+    await page.reload();
+    await expect(
+      page.getByRole('heading', { name: '學員資料建立完成' })
+    ).toBeVisible({ timeout: 15_000 });
+    await expect(flip).toHaveAttribute('aria-pressed', 'false');
+    expect(await readFlipStates(page)).toEqual(['false']);
+    await expect(turningLayer).toHaveCSS('transform', 'none');
+    await expect(turningLayer).toHaveCSS('transform-style', 'flat');
+    await page.waitForTimeout(1_500);
+    expect(await readFlipStates(page)).toEqual(['false']);
+    await expect(turningLayer).toHaveCSS('transform', 'none');
+
     await page.emulateMedia({
       forcedColors: 'none',
       reducedMotion: 'no-preference',
     });
   });
 
-  test('Mentee 完成頁的兩個按鈕導向個人頁與導師列表', async ({ page }) => {
+  test('Mentee 完成頁的編輯資料與兩個按鈕導向編輯頁、個人頁與導師列表', async ({
+    page,
+  }) => {
     await seedProfileUser(page, false);
     await mockDropdowns(page);
     await mockApiRoute(
@@ -742,6 +896,22 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
       }
     );
     await page.goto('/profile/card');
+    // Jack 12/03: the learner card footer is Bonny's 「編輯資料」, not the
+    // old 「點卡片翻面」 hint text.
+    await expect(page.getByTestId('mentee-welcome-flip-card')).toHaveAttribute(
+      'aria-pressed',
+      'false'
+    );
+    await expect(page.getByText('點卡片翻面')).toHaveCount(0);
+    await page
+      .getByTestId('mentee-card-footer')
+      .getByRole('button', { name: '編輯資料' })
+      .click();
+    await expect(page).toHaveURL(`/profile/${USER_ID}/edit`, {
+      timeout: 30_000,
+    });
+
+    await page.goto('/profile/card');
     await page.getByRole('button', { name: '前往個人頁' }).click();
     await expect(page).toHaveURL(`/profile/${USER_ID}`, { timeout: 30_000 });
 
@@ -750,7 +920,63 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
     await expect(page).toHaveURL('/mentor-pool', { timeout: 30_000 });
   });
 
-  test('學員長姓名在手機上換行且不會截斷', async ({ page }) => {
+  test('學員小卡標籤一列、「+N」緊貼最後一個標籤（390 長標籤收合、1280 短標籤不收合，Bonny Q5）', async ({
+    page,
+  }) => {
+    await seedProfileUser(page, false);
+    await mockDropdowns(page);
+    // Registered last, so it wins over the default catalog mock.
+    await mockApiRoute(page, /\/v1\/users\/zh_TW\/tags\/catalog/, {
+      body: makeLongInterestCatalog(),
+    });
+    await mockApiRoute(
+      page,
+      new RegExp(`/v1/mentors/${USER_ID}/zh_TW/profile`),
+      {
+        body: makeProfile({
+          isMentor: false,
+          wantPosition: ['POS_0', 'POS_1', 'POS_2'],
+          wantSkill: ['SKILL_0', 'SKILL_1', 'SKILL_2', 'SKILL_3', 'SKILL_4'],
+          wantTopic: ['TOPIC_0', 'TOPIC_1'],
+        }),
+      }
+    );
+
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/profile/card');
+      await expect(
+        page.getByTestId('mentee-welcome-flip-card')
+      ).toHaveAttribute('aria-pressed', 'false', { timeout: 15_000 });
+      await expect(
+        page
+          .getByTestId('mentee-card-front')
+          .getByRole('group', { name: '想多了解、加強的技能' })
+      ).toContainText('React Server Components');
+
+      // Fonts settle before the row measures; poll until the layout is final.
+      await expect
+        .poll(async () => (await readTagRows(page))[1]?.more ?? null)
+        .not.toBeNull();
+      const [positions, skills, topics] = await readTagRows(page);
+
+      // Long skills: trailing tags fold into 「+N」 (5 picked, so N >= 2).
+      expect(skills.tags).toBeLessThanOrEqual(3);
+      expect(Number(skills.more)).toBe(5 - skills.tags);
+      expect(skills.sameRow).toBe(true);
+      expect(skills.chipAfterLast).toBe(true);
+      expect(skills.chipInside).toBe(true);
+      expect(skills.rowLines).toBe(1);
+
+      // Short tags are never folded.
+      expect(positions).toMatchObject({ tags: 3, more: null, rowLines: 1 });
+      expect(topics).toMatchObject({ tags: 2, more: null, rowLines: 1 });
+    }
+  });
+
+  test('學員長姓名在手機上以「…」截斷，小卡維持固定 490 高 (Bonny Q3)', async ({
+    page,
+  }) => {
     const name = '陳大明亞歷山大安東尼Christopher';
     await page.setViewportSize({ width: 320, height: 844 });
     await seedProfileUser(page, false);
@@ -765,21 +991,31 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
     await page.goto('/profile/card');
     const heading = page.getByRole('heading', { name, exact: true });
     await expect(heading).toBeVisible();
+    // One line ending in an ellipsis; the card keeps its fixed height and
+    // the footer stays in place.
+    // Layout height, not client rects: the card is tilted -1.5deg, so text
+    // runs on one line report slightly different rotated tops.
     await expect
       .poll(() =>
         heading.evaluate((node) => {
-          const range = document.createRange();
-          range.selectNodeContents(node);
-          return new Set(Array.from(range.getClientRects(), (rect) => rect.top))
-            .size;
+          const el = node as HTMLElement;
+          return el.offsetHeight / parseFloat(getComputedStyle(el).lineHeight);
         })
       )
-      .toBeGreaterThan(1);
+      .toBe(1);
+    await expect(heading).toHaveCSS('text-overflow', 'ellipsis');
     await expect
       .poll(() =>
-        heading.evaluate((node) => node.scrollWidth <= node.clientWidth)
+        heading.evaluate((node) => node.scrollWidth > node.clientWidth)
       )
       .toBe(true);
+    await expect
+      .poll(() =>
+        page
+          .getByTestId('mentee-card-front')
+          .evaluate((node) => (node as HTMLElement).offsetHeight)
+      )
+      .toBe(490);
     await captureEvidence(page, 'mentee-card-long-name', { fullPage: true });
   });
 
@@ -843,7 +1079,11 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
       'aria-hidden',
       'false'
     );
-    await expect(page.getByText('WELCOME TO X-TALENT')).toBeVisible();
+    // Jack 12/03 (v76): same headline layout as the mentee back face.
+    await expect(page.getByTestId('mentor-card-back')).toContainText(
+      '歡迎成為X-Talent 導師'
+    );
+    await expect(page.getByText('WELCOME TO X-TALENT')).toHaveCount(0);
 
     // Verify native <button> keyboard Space and Enter flip without double-toggle (#961)
     await flipCard.focus();
@@ -884,6 +1124,28 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
     await expect(page).toHaveURL(`/profile/${seededMentorId}`, {
       timeout: 15_000,
     });
+
+    // #1004 evidence (last, on a fresh load so the slower evidence settling
+    // never overlaps the navigation checks above): D-2 completion page with
+    // the card at rest on its -1.5deg 2D tilt, front and back, 1280 and 390.
+    await page.goto('/profile/card');
+    await expect(
+      page.getByRole('heading', { name: 'Mentor 資料已建立完成' })
+    ).toBeVisible({ timeout: 15_000 });
+    await captureWelcomeCardAtRestBothViewports(
+      page,
+      'mentor-completion',
+      {
+        flip: flipCard,
+        rotator: page.getByTestId('mentor-card-rotator'),
+        back: page.getByTestId('mentor-card-back'),
+        identity: page
+          .getByTestId('mentor-card-front')
+          .locator('h2')
+          .locator('../..'),
+      },
+      isEvidenceCaptureEnabled()
+    );
   });
 
   test('Mentee 進入 ?mentor-onboarding=true → 透過 UI 補齊所有 Mentor 必填欄位後以 is_mentor=true 送出，並可於 /mentor-pool 搜尋', async ({

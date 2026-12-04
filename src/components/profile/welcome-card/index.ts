@@ -6,8 +6,5 @@ export {
   MentorWelcomeFlipCard,
   type MentorWelcomeFlipCardProps,
 } from './MentorWelcomeFlipCard';
-export {
-  WelcomeFlipCard,
-  type WelcomeFlipCardProps,
-  type WelcomeFlipCardVariant,
-} from './WelcomeFlipCard';
+export { type WelcomeFlipCardVariant } from './welcomeCardTheme';
+export { WelcomeFlipCard, type WelcomeFlipCardProps } from './WelcomeFlipCard';

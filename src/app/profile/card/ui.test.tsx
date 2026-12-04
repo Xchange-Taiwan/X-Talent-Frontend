@@ -1,7 +1,7 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { fromPartial } from '@total-typescript/shoehorn';
 import React from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { UserType } from '@/hooks/user/user-data/useUserData';
 
@@ -61,6 +61,7 @@ function renderCompletion(userData: UserType = mockUserData) {
   const onGoToMentorPool = vi.fn();
   const onBackToProfile = vi.fn();
   const onSetupSchedule = vi.fn();
+  const onEditProfile = vi.fn();
 
   render(
     <ProfileCardUI
@@ -68,11 +69,24 @@ function renderCompletion(userData: UserType = mockUserData) {
       onGoToMentorPool={onGoToMentorPool}
       onBackToProfile={onBackToProfile}
       onSetupSchedule={onSetupSchedule}
+      onEditProfile={onEditProfile}
     />
   );
+  // #1004: the card opens on its back face, then flips to the front.
+  act(() => {
+    vi.advanceTimersByTime(2000);
+  });
 
-  return { onGoToMentorPool, onBackToProfile, onSetupSchedule };
+  return { onGoToMentorPool, onBackToProfile, onSetupSchedule, onEditProfile };
 }
+
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('ProfileCardUI', () => {
   it('welcomes the learner with a two-sided card and the #972 next steps', () => {
@@ -85,12 +99,14 @@ describe('ProfileCardUI', () => {
     expect(
       screen.getByRole('img', { name: 'Avatar of Alice Chen' })
     ).toHaveAttribute('src', '/avatars/default_3.webp');
-    expect(screen.getByText(/Frontend Engineer\s+at XChange/)).toBeVisible();
+    expect(screen.getByText('Frontend Engineer')).toBeVisible();
+    expect(screen.getByText('at XChange')).toBeVisible();
     // #950: the learner's name, avatar and role stay masked from session replay.
     for (const el of [
       screen.getByRole('heading', { name: 'Alice Chen' }),
       screen.getByRole('img', { name: 'Avatar of Alice Chen' }),
-      screen.getByText(/Frontend Engineer\s+at XChange/),
+      screen.getByText('Frontend Engineer'),
+      screen.getByText('at XChange'),
     ]) {
       expect(el.closest('[data-clarity-mask="true"]')).not.toBeNull();
     }
@@ -105,7 +121,7 @@ describe('ProfileCardUI', () => {
     expect(flip).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(flip);
     expect(
-      screen.getByRole('button', { name: '顯示學員小卡背面' })
+      screen.getByRole('button', { name: '顯示學員小卡正面' })
     ).toHaveAttribute('aria-pressed', 'true');
     expect(
       screen.queryByRole('heading', { name: 'Alice Chen' })
@@ -150,7 +166,8 @@ describe('ProfileCardUI', () => {
         { ...older, job_period_end: '2024' },
       ],
     });
-    expect(screen.getByText(/Frontend Engineer\s+at XChange/)).toBeVisible();
+    expect(screen.getByText('Frontend Engineer')).toBeVisible();
+    expect(screen.getByText('at XChange')).toBeVisible();
     expect(screen.queryByText('Designer')).not.toBeInTheDocument();
   });
 
@@ -203,5 +220,118 @@ describe('ProfileCardUI', () => {
     expect(actions.onSetupSchedule).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole('button', { name: '前往導師頁' }));
     expect(actions.onBackToProfile).toHaveBeenCalledOnce();
+  });
+});
+
+describe('ProfileCardUI design parity (#1004)', () => {
+  it('shows the mentee welcome headline on the learner card back and keeps the #972 subtitle', () => {
+    renderCompletion();
+    expect(screen.getByText('接下來，找一位導師聊聊吧。')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: '顯示學員小卡背面' }));
+    const back = screen.getByTestId('mentee-card-back');
+    expect(back).toHaveTextContent('歡迎成為X-Talent 學員');
+    expect(back).not.toHaveTextContent('很高興');
+  });
+
+  it('puts the mentee interest groups 6px under the role, 6px apart, so all three fit the fixed 490px card', () => {
+    renderCompletion();
+    const interests = screen.getByTestId('mentee-card-interests');
+    expect(interests.className).toContain('mt-1.5');
+    expect(interests.className).toContain('space-y-1.5');
+  });
+
+  it("gives the learner card Bonny's 「編輯資料」 footer, wired to onEditProfile, and drops 「點卡片翻面」 (Jack 12/03)", () => {
+    const actions = renderCompletion();
+    expect(screen.queryByText('點卡片翻面')).not.toBeInTheDocument();
+    const footer = screen.getByTestId('mentee-card-footer');
+    fireEvent.click(within(footer).getByRole('button', { name: '編輯資料' }));
+    expect(actions.onEditProfile).toHaveBeenCalledOnce();
+    // The page CTAs keep their layout (#1002 still open).
+    expect(screen.getByRole('button', { name: '開始尋找導師' })).toBeVisible();
+    expect(screen.getByRole('button', { name: '前往個人頁' })).toBeVisible();
+  });
+
+  it('uses the 28px/36px heading with the stacked check on small screens for both completion pages', () => {
+    for (const isMentor of [false, true]) {
+      const { unmount } = render(
+        <ProfileCardUI
+          userData={{ ...mockUserData, is_mentor: isMentor }}
+          onGoToMentorPool={vi.fn()}
+          onBackToProfile={vi.fn()}
+        />
+      );
+      const heading = screen.getByRole('heading', { level: 1 });
+      expect(heading.className).toContain('text-28');
+      expect(heading.className).toContain('leading-9');
+      expect(heading.className).toContain('max-[700px]:text-2xl');
+      const row = screen.getByTestId('completion-heading');
+      expect(row.className).toContain('max-[700px]:grid-cols-1');
+      expect(row.className).toContain('max-[700px]:gap-3');
+      const check = screen.getByTestId('completion-check');
+      if (isMentor) {
+        // v76: the mentor completion check is purple like the card.
+        expect(check.className).toContain('bg-welcome-card-mentor-tint');
+        expect(check.className).toContain('text-welcome-card-mentor-ink');
+        expect(check.className).not.toContain('bg-completion-check-bg');
+      } else {
+        expect(check.className).toContain('bg-completion-check-bg');
+        expect(check.className).toContain('text-completion-check-icon');
+      }
+      const page = screen.getByTestId('completion-page');
+      expect(page.className).toContain('pt-8');
+      expect(page.className).toContain('max-[700px]:px-5');
+      expect(page.className).toContain('max-[700px]:pt-7');
+      unmount();
+    }
+  });
+
+  it('centres 前往導師頁 under the booking row and styles 設定時段 per D-2', () => {
+    renderCompletion({ ...mockUserData, is_mentor: true });
+    const goToProfile = screen.getByRole('button', { name: '前往導師頁' });
+    const footer = goToProfile.parentElement!;
+    expect(footer.className).toContain('justify-center');
+    expect(footer.className).not.toContain('justify-end');
+    expect(footer.className).toContain('mt-6');
+    expect(goToProfile.className).toContain('text-text-tertiary');
+    expect(goToProfile.className).toContain('hover:text-text-secondary');
+    expect(goToProfile.className).toContain('max-sm:min-h-11');
+
+    const booking = screen.getByRole('region', { name: '開放可預約時段' });
+    const setup = screen.getByRole('button', { name: '設定時段' });
+    expect(setup.className).toContain('min-w-[112px]');
+    // Shared v25 primary Button: no local brand-500 / radius / ring overrides.
+    expect(setup.className).toContain('bg-action-primary');
+    expect(setup.className).toContain('rounded-2xl');
+    expect(setup.className).not.toMatch(
+      /bg-brand-500|rounded-md|text-text-primary|\bh-10\b/
+    );
+    // The 設定時段 row stays teal on v76; only the check turns purple.
+    expect(booking.className).toContain('bg-brand-50/55');
+
+    expect(
+      booking.querySelector('svg.lucide-calendar-days')
+    ).toBeInTheDocument();
+  });
+});
+
+describe('ProfileCardUI primary CTAs use the shared v25 Button (#1010)', () => {
+  it('shows 設定時段 busy (loading) after the click so it cannot fire twice', () => {
+    const actions = renderCompletion({ ...mockUserData, is_mentor: true });
+    const setup = screen.getByRole('button', { name: '設定時段' });
+    fireEvent.click(setup);
+    expect(actions.onSetupSchedule).toHaveBeenCalledOnce();
+    expect(setup).toHaveAttribute('aria-busy', 'true');
+    expect(setup).toBeDisabled();
+    fireEvent.click(setup);
+    expect(actions.onSetupSchedule).toHaveBeenCalledOnce();
+  });
+
+  it('shows 開始尋找導師 busy (loading) after the click on the learner page', () => {
+    const actions = renderCompletion();
+    const find = screen.getByRole('button', { name: '開始尋找導師' });
+    expect(find.className).toContain('bg-action-primary');
+    fireEvent.click(find);
+    expect(actions.onGoToMentorPool).toHaveBeenCalledOnce();
+    expect(find).toHaveAttribute('aria-busy', 'true');
   });
 });
