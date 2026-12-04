@@ -102,7 +102,11 @@ describe('resolveHistoryFeedbackState', () => {
     });
 
     expect(state).toEqual({
-      headerAction: { kind: 'feedback-toggle', label: '查看回饋' },
+      headerAction: {
+        kind: 'feedback-toggle',
+        label: '查看回饋',
+        badgeLabel: '已評價',
+      },
       feedbackBlock: {
         kind: 'public-rating',
         label: '我的回饋',
@@ -248,7 +252,11 @@ describe('resolveHistoryFeedbackState', () => {
     });
 
     expect(publicMentorState).toEqual({
-      headerAction: { kind: 'feedback-toggle', label: '查看紀錄' },
+      headerAction: {
+        kind: 'feedback-toggle',
+        label: '查看紀錄',
+        badgeLabel: '已評價',
+      },
       feedbackBlock: {
         kind: 'public-rating',
         label: '學員評價',
@@ -283,7 +291,11 @@ describe('resolveHistoryFeedbackState', () => {
     });
 
     expect(mentorYesMenteeNoState).toEqual({
-      headerAction: { kind: 'feedback-toggle', label: '查看紀錄' },
+      headerAction: {
+        kind: 'feedback-toggle',
+        label: '查看紀錄',
+        badgeLabel: '已結束',
+      },
       feedbackBlock: {
         kind: 'mentor-record',
         attendanceLabel: '已回報：有進行',
@@ -382,7 +394,11 @@ describe('resolveHistoryFeedbackState', () => {
     });
 
     expect(mentorUnansweredPublicRatingState).toEqual({
-      headerAction: { kind: 'feedback-toggle', label: '查看紀錄' },
+      headerAction: {
+        kind: 'feedback-toggle',
+        label: '查看紀錄',
+        badgeLabel: '已評價',
+      },
       feedbackBlock: {
         kind: 'public-rating',
         label: '學員評價',
@@ -407,7 +423,11 @@ describe('resolveHistoryFeedbackState', () => {
       sourceRole: 'mentor',
     });
     expect(contractMentorHappened).toEqual({
-      headerAction: { kind: 'feedback-toggle', label: '查看紀錄' },
+      headerAction: {
+        kind: 'feedback-toggle',
+        label: '查看紀錄',
+        badgeLabel: '已結束',
+      },
       feedbackBlock: {
         kind: 'mentor-record',
         attendanceLabel: '已回報：有進行',

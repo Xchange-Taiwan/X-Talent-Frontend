@@ -19,7 +19,12 @@ export const UNPUBLICIZED_FEEDBACK_NOTICE =
 
 export type HistoryHeaderAction =
   | { kind: 'answer-button' }
-  | { kind: 'feedback-toggle'; label: '查看回饋' | '查看紀錄' }
+  | {
+      kind: 'feedback-toggle';
+      label: '查看回饋' | '查看紀錄';
+      // Top-right status badge text; the toggle itself renders at the card bottom (#1012).
+      badgeLabel: '已評價' | '已結束';
+    }
   | {
       kind: 'unpublicized-toggle';
       badgeLabel: '評價未公開';
@@ -124,7 +129,11 @@ export function resolveHistoryFeedbackState(opts: {
       }
 
       return {
-        headerAction: { kind: 'feedback-toggle', label: '查看回饋' },
+        headerAction: {
+          kind: 'feedback-toggle',
+          label: '查看回饋',
+          badgeLabel: '已評價',
+        },
         feedbackBlock: {
           kind: 'public-rating',
           label: '我的回饋',
@@ -189,7 +198,11 @@ export function resolveHistoryFeedbackState(opts: {
 
   if (ownAttendance === 'happened') {
     return {
-      headerAction: { kind: 'feedback-toggle', label: '查看紀錄' },
+      headerAction: {
+        kind: 'feedback-toggle',
+        label: '查看紀錄',
+        badgeLabel: publicRatingBlock ? '已評價' : '已結束',
+      },
       feedbackBlock: publicRatingBlock
         ? {
             ...publicRatingBlock,
@@ -204,7 +217,11 @@ export function resolveHistoryFeedbackState(opts: {
 
   if (publicRatingBlock) {
     return {
-      headerAction: { kind: 'feedback-toggle', label: '查看紀錄' },
+      headerAction: {
+        kind: 'feedback-toggle',
+        label: '查看紀錄',
+        badgeLabel: '已評價',
+      },
       feedbackBlock: publicRatingBlock,
     };
   }

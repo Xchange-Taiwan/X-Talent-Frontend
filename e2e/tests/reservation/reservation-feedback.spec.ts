@@ -181,6 +181,25 @@ test.describe('Mentee 會談回饋彈窗、歷史紀錄收合面板與版面翻�
     });
     await expect(viewFeedbackBtn).toBeVisible();
     await expect(viewFeedbackBtn).toHaveAttribute('aria-expanded', 'false');
+
+    // #1012: 已評價 badge stays top-right; 查看回饋 is the centred bottom row.
+    const ratedBadge = publicCard
+      .getByRole('status')
+      .filter({ hasText: '已評價' });
+    await expect(ratedBadge).toBeVisible();
+    const badgeBox = await ratedBadge.boundingBox();
+    const toggleBox = await viewFeedbackBtn.boundingBox();
+    const cardBox = await publicCard.boundingBox();
+    expect(badgeBox && toggleBox && cardBox).toBeTruthy();
+    expect(toggleBox!.y).toBeGreaterThan(badgeBox!.y + badgeBox!.height);
+    expect(badgeBox!.x + badgeBox!.width).toBeGreaterThan(
+      cardBox!.x + cardBox!.width / 2
+    );
+    expect(
+      Math.abs(
+        toggleBox!.x + toggleBox!.width / 2 - (cardBox!.x + cardBox!.width / 2)
+      )
+    ).toBeLessThan(4);
     await expect(
       publicCard.getByTestId('reservation-feedback-public')
     ).toHaveCount(0);

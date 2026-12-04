@@ -6,11 +6,13 @@ import * as React from 'react';
 
 import AcceptReservationDialog from '@/components/reservation/AcceptReservationDialog';
 import CancelReservationDialog from '@/components/reservation/CancelReservationDialog';
+import { HistoryStatusBadge } from '@/components/reservation/HistoryStatusBadge';
 import MeetingFeedbackDialog from '@/components/reservation/MeetingFeedbackDialog';
 import RejectReservationDialog from '@/components/reservation/RejectReservationDialog';
 import ReservationConversationDialog from '@/components/reservation/ReservationConversationDialog';
 import {
   ReservationFeedbackBlock,
+  ReservationFeedbackBottomToggle,
   ReservationFeedbackHeaderToggle,
 } from '@/components/reservation/ReservationFeedbackBlock';
 import { Badge } from '@/components/ui/badge';
@@ -187,10 +189,16 @@ function ReservationItem({
       );
     }
 
-    if (
-      historyState.headerAction.kind === 'feedback-toggle' ||
-      historyState.headerAction.kind === 'unpublicized-toggle'
-    ) {
+    if (historyState.headerAction.kind === 'feedback-toggle') {
+      // #1012: status badge stays top-right; the toggle moves to the card bottom.
+      return (
+        <HistoryStatusBadge>
+          {historyState.headerAction.badgeLabel}
+        </HistoryStatusBadge>
+      );
+    }
+
+    if (historyState.headerAction.kind === 'unpublicized-toggle') {
       return (
         <ReservationFeedbackHeaderToggle
           action={historyState.headerAction}
@@ -202,13 +210,21 @@ function ReservationItem({
     }
 
     return (
-      <Badge
-        variant="secondary"
-        role="status"
-        className="text-text-secondary rounded-md font-normal"
-      >
+      <HistoryStatusBadge tone={reservation.cancelledBy ? 'cancelled' : 'done'}>
         {historyState.headerAction.label}
-      </Badge>
+      </HistoryStatusBadge>
+    );
+  };
+
+  const renderHistoryFeedbackToggle = (): React.ReactNode => {
+    if (historyState?.headerAction.kind !== 'feedback-toggle') return null;
+    return (
+      <ReservationFeedbackBottomToggle
+        action={historyState.headerAction}
+        isExpanded={isFeedbackExpanded}
+        panelId={feedbackPanelId}
+        onToggle={() => setIsFeedbackExpanded((prev) => !prev)}
+      />
     );
   };
 
@@ -241,6 +257,7 @@ function ReservationItem({
         disabled={isMutating}
         sourceRole={sourceRole}
         headerAction={renderHistoryHeaderAction()}
+        feedbackToggle={renderHistoryFeedbackToggle()}
         feedbackContent={
           historyState?.feedbackBlock && shouldRenderFeedbackBlock ? (
             <ReservationFeedbackBlock

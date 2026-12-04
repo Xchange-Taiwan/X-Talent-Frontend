@@ -1,10 +1,10 @@
 import { AlertCircle, CalendarDays, Clock } from 'lucide-react';
 import * as React from 'react';
 
+import { HistoryStatusBadge } from '@/components/reservation/HistoryStatusBadge';
 import { JoinMeetButton } from '@/components/reservation/JoinMeetButton';
 import { ReservationIdentityHeader } from '@/components/reservation/ReservationIdentity';
 import { ReservationMessagePreview } from '@/components/reservation/ReservationMessagePreview';
-import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { useReservationMeetLink } from '@/hooks/user/reservation/useReservationMeetLink';
 import { resolveSystemAutoCancelNotice } from '@/lib/reservation/reservationLifecyclePolicy';
@@ -19,6 +19,7 @@ export type ReservationCardVariant = 'upcoming' | 'pending' | 'history';
 export function ReservationCard({
   item,
   headerAction,
+  feedbackToggle,
   feedbackContent,
   actions,
   footer,
@@ -32,6 +33,8 @@ export function ReservationCard({
   item: Reservation;
   // Optional slot rendered in the top-right header next to the name (e.g. History 填寫回饋 button, 查看回饋 toggle, or status badge).
   headerAction?: React.ReactNode;
+  // Optional slot rendered as the last, centred row of a history card (e.g. the 查看回饋 expand/collapse toggle, #1012).
+  feedbackToggle?: React.ReactNode;
   // Optional slot rendered below the message preview for post-meeting rating/unpublicized feedback display.
   feedbackContent?: React.ReactNode;
   actions?: React.ReactNode;
@@ -81,13 +84,9 @@ export function ReservationCard({
     const resolvedHistoryHeaderAction =
       headerAction ??
       (cancelledByLabel ? (
-        <Badge
-          variant="secondary"
-          role="status"
-          className="text-text-secondary rounded-md font-normal"
-        >
+        <HistoryStatusBadge tone="cancelled">
           {cancelledByLabel}
-        </Badge>
+        </HistoryStatusBadge>
       ) : undefined);
 
     return (
@@ -139,6 +138,15 @@ export function ReservationCard({
               {actions ? (
                 <div className="ml-auto flex items-center gap-2">{actions}</div>
               ) : null}
+            </div>
+          ) : null}
+
+          {feedbackToggle ? (
+            <div
+              data-testid="reservation-card-feedback-toggle"
+              className="mt-3 flex w-full justify-center"
+            >
+              {feedbackToggle}
             </div>
           ) : null}
         </CardContent>

@@ -14,6 +14,7 @@ type Story = StoryObj<typeof ProfileBadgeSection>;
 export const MentorExpertise: Story = {
   args: {
     title: '專業能力',
+    tone: 'subtle',
     items: [
       { subject_group: 'fe-react', subject: 'React' },
       { subject_group: 'fe-ts', subject: 'TypeScript' },
@@ -51,6 +52,7 @@ export const MenteeInterestedRoles: Story = {
 export const MenteeSkillEnhancement: Story = {
   args: {
     title: '想多了解、加強的技能',
+    tone: 'brand',
     items: [
       { subject_group: 'want-rn', subject: 'React Native' },
       { subject_group: 'want-sys', subject: 'System Design' },
@@ -62,6 +64,7 @@ export const MenteeSkillEnhancement: Story = {
 export const MenteeTalkTopics: Story = {
   args: {
     title: '想多了解的主題',
+    tone: 'subtle',
     items: [
       { subject_group: 'topic-transition', subject: '轉職經驗分享' },
       { subject_group: 'topic-comm', subject: '團隊溝通技巧' },

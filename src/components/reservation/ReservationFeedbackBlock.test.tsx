@@ -8,6 +8,7 @@ import { UNPUBLICIZED_FEEDBACK_NOTICE } from '@/lib/reservation/resolveHistoryFe
 import {
   EMPTY_FEEDBACK_CONTENT_TEXT,
   ReservationFeedbackBlock,
+  ReservationFeedbackBottomToggle,
   ReservationFeedbackHeaderToggle,
 } from './ReservationFeedbackBlock';
 
@@ -234,5 +235,34 @@ describe('ReservationFeedbackBlock & HeaderToggle', () => {
     expect(
       screen.queryByRole('button', { name: '編輯' })
     ).not.toBeInTheDocument();
+  });
+
+  describe('ReservationFeedbackBottomToggle (#1012)', () => {
+    it('is a 36px, 12px (14px from sm)/500, 16px-radius full-width button with a single no-offset focus ring', () => {
+      render(
+        <ReservationFeedbackBottomToggle
+          action={{
+            kind: 'feedback-toggle',
+            label: '查看回饋',
+            badgeLabel: '已評價',
+          }}
+          isExpanded={false}
+          onToggle={() => {}}
+        />
+      );
+      const btn = screen.getByRole('button', { name: '查看回饋' });
+      expect(btn).toHaveClass(
+        'h-9',
+        'w-full',
+        'text-xs',
+        'sm:text-sm',
+        'font-medium',
+        'rounded-2xl',
+        'focus-visible:ring-2',
+        'focus-visible:ring-offset-0'
+      );
+      expect(btn).not.toHaveClass('rounded-lg');
+      expect(btn).not.toHaveClass('focus-visible:ring-offset-2');
+    });
   });
 });

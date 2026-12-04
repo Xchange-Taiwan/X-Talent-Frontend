@@ -10,13 +10,14 @@ import type {
   HistoryFeedbackBlockModel,
   HistoryHeaderAction,
 } from '@/lib/reservation/resolveHistoryFeedbackState';
+import { FOCUS_RING_NO_OFFSET_CLASSES } from '@/lib/ui/focusRing';
 import { cn } from '@/lib/utils';
 
 export const EMPTY_FEEDBACK_CONTENT_TEXT = '沒有留下文字回饋。';
 
 export type CollapsibleFeedbackHeaderAction = Extract<
   HistoryHeaderAction,
-  { kind: 'feedback-toggle' | 'unpublicized-toggle' }
+  { kind: 'unpublicized-toggle' }
 >;
 
 export interface ReservationFeedbackHeaderToggleProps {
@@ -32,27 +33,6 @@ export function ReservationFeedbackHeaderToggle({
   onToggle,
   panelId,
 }: ReservationFeedbackHeaderToggleProps) {
-  if (action.kind === 'feedback-toggle') {
-    return (
-      <button
-        type="button"
-        aria-expanded={isExpanded}
-        aria-controls={panelId}
-        onClick={onToggle}
-        className="text-brand-700 hover:bg-brand-50 focus-visible:ring-brand-500 inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none sm:text-sm"
-      >
-        <span>{action.label}</span>
-        <ChevronDown
-          aria-hidden="true"
-          className={cn(
-            'size-4 transition-transform duration-200',
-            isExpanded && 'rotate-180'
-          )}
-        />
-      </button>
-    );
-  }
-
   const tooltipLabel = isExpanded
     ? action.collapseTooltip
     : action.expandTooltip;
@@ -94,6 +74,45 @@ export function ReservationFeedbackHeaderToggle({
         </button>
       </Tooltip>
     </div>
+  );
+}
+
+/**
+ * Bottom-of-card 查看回饋 / 查看紀錄 toggle (#1012): centred, full-width tap
+ * target with a chevron, one no-offset focus ring. The status badge stays in
+ * the card header; this only expands/collapses the feedback panel.
+ */
+export function ReservationFeedbackBottomToggle({
+  action,
+  isExpanded,
+  onToggle,
+  panelId,
+}: {
+  action: Extract<HistoryHeaderAction, { kind: 'feedback-toggle' }>;
+  isExpanded: boolean;
+  onToggle: () => void;
+  panelId?: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-expanded={isExpanded}
+      aria-controls={panelId}
+      onClick={onToggle}
+      className={cn(
+        'text-text-primary hover:bg-background-bottom inline-flex h-9 w-full items-center justify-center gap-1 rounded-2xl px-3 text-xs font-medium transition-colors sm:text-sm',
+        FOCUS_RING_NO_OFFSET_CLASSES
+      )}
+    >
+      <span>{action.label}</span>
+      <ChevronDown
+        aria-hidden="true"
+        className={cn(
+          'size-4 transition-transform duration-200',
+          isExpanded && 'rotate-180'
+        )}
+      />
+    </button>
   );
 }
 

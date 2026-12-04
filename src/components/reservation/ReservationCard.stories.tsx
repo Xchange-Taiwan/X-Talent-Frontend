@@ -1,13 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/nextjs';
 import React from 'react';
 
+import { HistoryStatusBadge } from '@/components/reservation/HistoryStatusBadge';
 import MeetingFeedbackDialog from '@/components/reservation/MeetingFeedbackDialog';
 import ReservationConversationDialog from '@/components/reservation/ReservationConversationDialog';
 import {
   ReservationFeedbackBlock,
+  ReservationFeedbackBottomToggle,
   ReservationFeedbackHeaderToggle,
 } from '@/components/reservation/ReservationFeedbackBlock';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { buildReservationFixture } from '@/lib/reservation/reservationProjection';
 import { UNPUBLICIZED_FEEDBACK_NOTICE } from '@/lib/reservation/resolveHistoryFeedbackState';
@@ -38,6 +39,32 @@ const meta: Meta<typeof ReservationCard> = {
 
 export default meta;
 type Story = StoryObj<typeof ReservationCard>;
+
+/**
+ * Mirrors ReservationList: the bottom 查看回饋 / 查看紀錄 toggle owns the
+ * expanded state and shows or hides the feedback panel (#1012).
+ */
+function StatefulHistoryCard(
+  args: React.ComponentProps<typeof ReservationCard>
+) {
+  const [expanded, setExpanded] = React.useState(true);
+  const toggle = React.isValidElement(args.feedbackToggle)
+    ? React.cloneElement(
+        args.feedbackToggle as React.ReactElement<{
+          isExpanded: boolean;
+          onToggle: () => void;
+        }>,
+        { isExpanded: expanded, onToggle: () => setExpanded((prev) => !prev) }
+      )
+    : args.feedbackToggle;
+  return (
+    <ReservationCard
+      {...args}
+      feedbackToggle={toggle}
+      feedbackContent={expanded ? args.feedbackContent : null}
+    />
+  );
+}
 
 // 1. PENDING State: Card variant is 'pending', awaiting reply. Mentor actions (Accept / Reject) are shown.
 export const Pending: Story = {
@@ -95,9 +122,7 @@ export const Reject: Story = {
       cancelledBy: 'MENTOR',
     },
     headerAction: (
-      <Badge variant="secondary" className="px-2 py-1 text-xs">
-        已由導師取消
-      </Badge>
+      <HistoryStatusBadge tone="cancelled">已由導師取消</HistoryStatusBadge>
     ),
   },
 };
@@ -153,6 +178,8 @@ export const HistoryCompleted: Story = {
   args: {
     variant: 'history',
     sourceRole: 'mentor',
+    // Same badge ReservationList renders for a finished session with no feedback.
+    headerAction: <HistoryStatusBadge>已結束</HistoryStatusBadge>,
     item: {
       ...mockReservation,
       dtstart: Math.floor(Date.now() / 1000) - 5 * 24 * 3600,
@@ -225,6 +252,7 @@ export const HistoryMenteeNeedsFeedback: Story = {
 
 // 7. Mentee History - Public Rating Submitted (查看回饋 ⌄ collapsible toggle + 編輯)
 export const HistoryMenteeRatedPublic: Story = {
+  render: (args) => <StatefulHistoryCard {...args} />,
   args: {
     variant: 'history',
     sourceRole: 'mentee',
@@ -243,9 +271,15 @@ export const HistoryMenteeRatedPublic: Story = {
         nextStep: null,
       },
     },
-    headerAction: (
-      <ReservationFeedbackHeaderToggle
-        action={{ kind: 'feedback-toggle', label: '查看回饋' }}
+    // #1012: status badge top-right, toggle as the centred bottom row.
+    headerAction: <HistoryStatusBadge>已評價</HistoryStatusBadge>,
+    feedbackToggle: (
+      <ReservationFeedbackBottomToggle
+        action={{
+          kind: 'feedback-toggle',
+          label: '查看回饋',
+          badgeLabel: '已評價',
+        }}
         isExpanded={true}
         onToggle={() => {}}
       />
@@ -365,11 +399,7 @@ export const HistoryMenteeNotHappened: Story = {
         nextStep: null,
       },
     },
-    headerAction: (
-      <Badge variant="secondary" role="status">
-        未進行
-      </Badge>
-    ),
+    headerAction: <HistoryStatusBadge>未進行</HistoryStatusBadge>,
   },
 };
 
@@ -408,6 +438,7 @@ export const HistoryMentorNeedsConfirmation: Story = {
 
 // 11. Mentor History - Confirmed Session With Public Mentee Rating (#735 查看紀錄 ⌄ + 遮罩姓名 · 分數/10 · 日期)
 export const HistoryMentorConfirmedWithPublicRating: Story = {
+  render: (args) => <StatefulHistoryCard {...args} />,
   args: {
     variant: 'history',
     sourceRole: 'mentor',
@@ -428,9 +459,15 @@ export const HistoryMentorConfirmedWithPublicRating: Story = {
         nextStep: null,
       },
     },
-    headerAction: (
-      <ReservationFeedbackHeaderToggle
-        action={{ kind: 'feedback-toggle', label: '查看紀錄' }}
+    // #1012: status badge top-right, toggle as the centred bottom row.
+    headerAction: <HistoryStatusBadge>已評價</HistoryStatusBadge>,
+    feedbackToggle: (
+      <ReservationFeedbackBottomToggle
+        action={{
+          kind: 'feedback-toggle',
+          label: '查看紀錄',
+          badgeLabel: '已評價',
+        }}
         isExpanded={true}
         onToggle={() => {}}
       />
@@ -473,11 +510,7 @@ export const HistoryMentorNotHappened: Story = {
         nextStep: null,
       },
     },
-    headerAction: (
-      <Badge variant="secondary" role="status">
-        未進行
-      </Badge>
-    ),
+    headerAction: <HistoryStatusBadge>未進行</HistoryStatusBadge>,
   },
 };
 

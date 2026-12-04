@@ -11,6 +11,8 @@
   --color-background-white: 0 0% 100%; /* #FFFFFF */
   --color-background-border: 210 9% 91%; /* #E6E8EA */
   --color-background-hover: 206 31% 96%; /* #F2F6F9 */
+  --color-background-status-done: 210 30% 96%; /* #F2F5F8 */
+  --color-background-status-cancelled: 270 17% 95.3%; /* #F3F1F5 */
   --color-brand-50: 180 62% 95%; /* #EAFAFA */
   --color-brand-100: 180 62% 90%; /* #D5F5F5 */
   --color-brand-200: 180 60% 79%; /* #ABEAEA */
