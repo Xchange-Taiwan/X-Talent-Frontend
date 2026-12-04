@@ -2,7 +2,12 @@
 
 import { type RefObject, useLayoutEffect, useState } from 'react';
 
-import { countTagsThatFit, horizontalChrome, textWidth } from './tagFit';
+import {
+  countTagsThatFit,
+  horizontalChrome,
+  MORE_CHIP_BORDER_X_PX,
+  textWidth,
+} from './tagFit';
 
 const LABEL_SEPARATOR = '\u0000';
 
@@ -36,7 +41,7 @@ export function useFittedTagCount(
       const tagChrome = horizontalChrome(tagStyle);
       const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
       // The chip has the same 12px font and 9px side padding plus a border.
-      const chipChrome = tagChrome + 2;
+      const chipChrome = tagChrome + MORE_CHIP_BORDER_X_PX;
       const next = countTagsThatFit({
         tagWidths: labels.map(
           (label) => Math.ceil(textWidth(label, tagStyle)) + tagChrome

@@ -9,13 +9,15 @@ vi.mock('next/image', () => ({
   ),
 }));
 
-import { WELCOME_CARD_FLIP_FALLBACK_MS } from './useWelcomeFlipCardMotion';
+import {
+  WELCOME_CARD_FLIP_DURATION_MS,
+  WELCOME_CARD_FLIP_FALLBACK_MS,
+  WELCOME_CARD_INTRO_DELAY_MS,
+  type WelcomeFlipCardPhase,
+} from './useWelcomeFlipCardMotion';
 import {
   getWelcomeFlipCardMotionClasses,
-  WELCOME_CARD_FLIP_DURATION_MS,
-  WELCOME_CARD_INTRO_DELAY_MS,
   WelcomeFlipCard,
-  type WelcomeFlipCardPhase,
 } from './WelcomeFlipCard';
 
 /** Class fragments that put the card into a 3D rendering context. */

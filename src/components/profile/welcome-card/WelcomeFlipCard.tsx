@@ -19,16 +19,6 @@ import {
   WELCOME_CARD_THEMES,
   type WelcomeFlipCardVariant,
 } from './welcomeCardTheme';
-export {
-  WELCOME_CARD_FLIP_DURATION_MS,
-  WELCOME_CARD_INTRO_DELAY_MS,
-  type WelcomeFlipCardPhase,
-} from './useWelcomeFlipCardMotion';
-export {
-  WELCOME_CARD_THEMES,
-  type WelcomeCardTheme,
-  type WelcomeFlipCardVariant,
-} from './welcomeCardTheme';
 
 /** Everything else that differs between the mentor and the mentee card. */
 const VARIANT_CONFIG: Readonly<

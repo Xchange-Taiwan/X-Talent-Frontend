@@ -1,4 +1,11 @@
 /**
+ * Border width of the 「+N」 chip, left + right. Must match the `border`
+ * (1px per side) in MORE_CHIP_CLASSES in WelcomeCardTagRow.tsx; tags have no
+ * border, so the chip is this much wider than a tag with the same text.
+ */
+export const MORE_CHIP_BORDER_X_PX = 2;
+
+/**
  * How many leading tags fit on one row next to the 「+N」 chip (Bonny Q5:
  * 「+N」 stays next to the last visible tag). Drops tags from the end until
  * the row fits; always keeps at least one tag, which then truncates.

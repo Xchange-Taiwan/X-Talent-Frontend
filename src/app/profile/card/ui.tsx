@@ -1,7 +1,6 @@
 'use client';
 
 import { CalendarDays, Check } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
   MenteeWelcomeFlipCard,
@@ -11,6 +10,8 @@ import { Button } from '@/components/ui/button';
 import { UserType } from '@/hooks/user/user-data/useUserData';
 import { cn } from '@/lib/utils';
 
+import { usePendingCta } from './usePendingCta';
+
 interface Props {
   userData: UserType;
   isMentor?: boolean;
@@ -19,12 +20,6 @@ interface Props {
   onSetupSchedule?: () => void | Promise<void>;
   onEditProfile?: () => void;
 }
-
-/**
- * A busy primary CTA recovers on its own if navigation never happens (the
- * handler did nothing, or the route change was blocked): after this long.
- */
-export const PENDING_CTA_TIMEOUT_MS = 8000;
 
 /** Page frame shared by both completion pages (D-2, #1004). */
 const PAGE_CLASSES =
@@ -80,37 +75,11 @@ export default function ProfileCardUI({
   onEditProfile,
 }: Props) {
   const resolvedIsMentor = isMentor ?? userData.is_mentor;
-  // Primary CTA that is navigating away: shown busy so it cannot fire twice.
-  // It is always released: right away if the handler throws or its promise
-  // settles, otherwise by a timeout fallback when nothing navigates away.
-  const [pendingCta, setPendingCta] = useState<'schedule' | 'mentors' | null>(
-    null
-  );
-  const pendingTimer = useRef<ReturnType<typeof setTimeout>>();
+  // Primary CTA that is navigating away is shown busy (see usePendingCta).
+  const { pending: pendingCta, run: runCta } = usePendingCta<
+    'schedule' | 'mentors'
+  >();
 
-  useEffect(() => () => clearTimeout(pendingTimer.current), []);
-
-  const runCta = useCallback(
-    (cta: 'schedule' | 'mentors', handler: () => void | Promise<void>) => {
-      const release = () => {
-        clearTimeout(pendingTimer.current);
-        setPendingCta(null);
-      };
-      setPendingCta(cta);
-      clearTimeout(pendingTimer.current);
-      pendingTimer.current = setTimeout(release, PENDING_CTA_TIMEOUT_MS);
-      try {
-        const result = handler();
-        if (result && typeof result.then === 'function') {
-          void result.then(release, release);
-        }
-      } catch (error) {
-        release();
-        throw error;
-      }
-    },
-    []
-  );
   if (resolvedIsMentor) {
     return (
       <div data-testid="completion-page" className={PAGE_CLASSES}>

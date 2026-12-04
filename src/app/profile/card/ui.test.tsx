@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { UserType } from '@/hooks/user/user-data/useUserData';
 
-import ProfileCardUI, { PENDING_CTA_TIMEOUT_MS } from './ui';
+import ProfileCardUI from './ui';
 
 vi.mock('next/image', () => ({
   default: ({ src, alt }: { src: string | { src: string }; alt: string }) => (
@@ -333,81 +333,5 @@ describe('ProfileCardUI primary CTAs use the shared v25 Button (#1010)', () => {
     fireEvent.click(find);
     expect(actions.onGoToMentorPool).toHaveBeenCalledOnce();
     expect(find).toHaveAttribute('aria-busy', 'true');
-  });
-});
-
-describe('ProfileCardUI pending CTA always recovers (AI Review round 2)', () => {
-  const mentor = { ...mockUserData, is_mentor: true };
-
-  function renderWith(
-    onSetupSchedule: () => void | Promise<void>,
-    onGoToMentorPool: () => void | Promise<void> = vi.fn()
-  ) {
-    render(
-      <ProfileCardUI
-        userData={mentor}
-        isMentor
-        onGoToMentorPool={onGoToMentorPool}
-        onBackToProfile={vi.fn()}
-        onSetupSchedule={onSetupSchedule}
-      />
-    );
-    act(() => {
-      vi.advanceTimersByTime(2000);
-    });
-  }
-
-  it('clears the busy state when the handler throws synchronously', () => {
-    const swallow = (event: ErrorEvent) => event.preventDefault();
-    window.addEventListener('error', swallow);
-    try {
-      renderWith(() => {
-        throw new Error('navigation failed');
-      });
-      const setup = screen.getByRole('button', { name: '設定時段' });
-      try {
-        fireEvent.click(setup);
-      } catch {
-        // React may rethrow the handler error; only the button state matters.
-      }
-      expect(setup).not.toHaveAttribute('aria-busy', 'true');
-      expect(setup).toBeEnabled();
-    } finally {
-      window.removeEventListener('error', swallow);
-    }
-  });
-
-  it('clears the busy state once an async handler settles, even if it rejects', async () => {
-    let reject: (reason: Error) => void = () => undefined;
-    renderWith(
-      () =>
-        new Promise<void>((_, rej) => {
-          reject = rej;
-        })
-    );
-    const setup = screen.getByRole('button', { name: '設定時段' });
-    fireEvent.click(setup);
-    expect(setup).toHaveAttribute('aria-busy', 'true');
-    await act(async () => {
-      reject(new Error('nope'));
-      await Promise.resolve();
-    });
-    expect(setup).not.toHaveAttribute('aria-busy', 'true');
-  });
-
-  it('clears the busy state after the fallback timeout when nothing navigates', () => {
-    renderWith(vi.fn());
-    const setup = screen.getByRole('button', { name: '設定時段' });
-    fireEvent.click(setup);
-    expect(setup).toHaveAttribute('aria-busy', 'true');
-    act(() => {
-      vi.advanceTimersByTime(PENDING_CTA_TIMEOUT_MS - 1);
-    });
-    expect(setup).toHaveAttribute('aria-busy', 'true');
-    act(() => {
-      vi.advanceTimersByTime(1);
-    });
-    expect(setup).not.toHaveAttribute('aria-busy', 'true');
-    expect(setup).toBeEnabled();
   });
 });

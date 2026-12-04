@@ -16,7 +16,7 @@ import {
  * padding, 28px tall (D-2 design, #1004). One line only: a tag
  * that still does not fit ends in an ellipsis (Bonny Q3).
  */
-export const WELCOME_CARD_TAG_BASE_CLASSES =
+const WELCOME_CARD_TAG_BASE_CLASSES =
   'inline-block max-w-full min-w-0 shrink truncate rounded-[20px] px-[9px] py-[5px] text-xs leading-[18px] font-normal tracking-[0.6px] whitespace-nowrap';
 
 const MORE_CHIP_CLASSES =
