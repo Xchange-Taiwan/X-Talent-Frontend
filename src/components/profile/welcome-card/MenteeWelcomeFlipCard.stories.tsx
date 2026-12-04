@@ -65,7 +65,7 @@ export const BackFace: Story = {
   args: { userData: mentee, defaultFlipped: true },
 };
 
-/** Production behaviour: back face for ~0.5s, then a 0.95s flip to the front. */
+/** Production behaviour: back face for ~0.5s, then a 0.55s flip to the front. */
 export const WithIntro: Story = { args: { userData: mentee } };
 
 export const WithoutExperienceOrInterests: Story = {

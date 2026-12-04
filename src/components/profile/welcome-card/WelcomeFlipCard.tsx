@@ -5,7 +5,10 @@ import Image, { type StaticImageData } from 'next/image';
 import React, { type ReactNode } from 'react';
 
 import LogoImgUrl from '@/assets/logo.svg';
-import { FOCUS_RING_NO_OFFSET_CLASSES } from '@/lib/ui/focusRing';
+import {
+  FOCUS_RING_NO_OFFSET_CLASSES,
+  FOCUS_RING_STRONG_COLOR_CLASSES,
+} from '@/lib/ui/focusRing';
 import { cn } from '@/lib/utils';
 
 import {
@@ -35,7 +38,10 @@ export interface WelcomeCardTheme {
   back: string;
   orbit: string;
   backText: string;
-  /** Card keyboard focus ring colour ('' keeps the shared brand ring). */
+  /**
+   * Card keyboard focus ring colour: mentor purple (v76), mentee brand-700
+   * (`--ds-focus`), both drawn as one no-offset ring.
+   */
   cardFocusRing: string;
 }
 
@@ -67,7 +73,7 @@ export const WELCOME_CARD_THEMES: Readonly<
     back: 'bg-welcome-card-back',
     orbit: 'border-welcome-card-orbit/26 shadow-welcome-card-orbit',
     backText: 'text-welcome-card-back-text',
-    cardFocusRing: '',
+    cardFocusRing: FOCUS_RING_STRONG_COLOR_CLASSES,
   },
 };
 
@@ -146,7 +152,7 @@ export function getWelcomeFlipCardMotionClasses({
         '[transform-style:preserve-3d]',
         isFlipped ? BACK_3D_TRANSFORM : FRONT_3D_TRANSFORM,
         phase === 'flipping'
-          ? cn('transition-transform duration-[950ms]', FLIP_EASING)
+          ? cn('transition-transform duration-[550ms]', FLIP_EASING)
           : 'transition-none'
       ),
       front: '[backface-visibility:hidden]',
@@ -160,7 +166,7 @@ export function getWelcomeFlipCardMotionClasses({
       REST_TRANSFORM,
       phase === 'settle'
         ? 'transition-none'
-        : 'motion-safe:transition-transform motion-safe:duration-[950ms] motion-safe:ease-[cubic-bezier(0.2,0.72,0.16,1)]'
+        : 'motion-safe:transition-transform motion-safe:duration-[550ms] motion-safe:ease-[cubic-bezier(0.2,0.72,0.16,1)]'
     ),
     front: cn(
       isFlipped && 'invisible',
@@ -363,6 +369,8 @@ export function WelcomeFlipCard({
                   }}
                   className={cn(
                     FOCUS_RING_NO_OFFSET_CLASSES,
+                    // --ds-focus (#1A7A7A) on both roles, as on v76 / v8.
+                    FOCUS_RING_STRONG_COLOR_CLASSES,
                     // Bonny's v76 / v8 card action: 44px (48px at 700px and
                     // below), 16px radius, 14px Regular in the role colour.
                     'relative z-20 flex h-11 w-full cursor-pointer items-center justify-center rounded-2xl text-sm leading-5 font-normal transition-colors max-[700px]:h-12',

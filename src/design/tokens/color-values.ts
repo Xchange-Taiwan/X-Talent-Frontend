@@ -174,11 +174,6 @@ const welcomeCardTokens = {
     hex: '#12343D',
     tailwindPath: ['welcome-card', 'back-end'],
   },
-  'welcome-card-back-eyebrow': {
-    hsl: '157.5 45.5% 82.7%',
-    hex: '#BFE7D8',
-    tailwindPath: ['welcome-card', 'back-eyebrow'],
-  },
   'welcome-card-back-text': {
     hsl: '183 27.8% 85.9%',
     hex: '#D1E4E5',
@@ -213,11 +208,6 @@ const welcomeCardTokens = {
     hsl: '202.9 9% 45.7%',
     hex: '#6A777F',
     tailwindPath: ['welcome-card', 'about'],
-  },
-  'welcome-card-service': {
-    hsl: '181.1 69.5% 29.6%',
-    hex: '#177E80',
-    tailwindPath: ['welcome-card', 'service'],
   },
   // Mentor card purple, Bonny's mentor site v76 (Jack 12/03, #1004).
   'welcome-card-mentor-cover-start': {

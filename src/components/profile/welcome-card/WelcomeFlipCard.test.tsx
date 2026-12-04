@@ -150,12 +150,20 @@ describe('getWelcomeFlipCardMotionClasses (#1004 blur fix, option B)', () => {
     }
   );
 
-  it('animates the flip over 0.95s only in the flipping phase', () => {
-    expect(WELCOME_CARD_FLIP_DURATION_MS).toBe(950);
+  it('animates the flip over 0.55s (latest v76 / v8) only in the flipping phase', () => {
+    expect(WELCOME_CARD_FLIP_DURATION_MS).toBe(550);
+    expect(WELCOME_CARD_FLIP_FALLBACK_MS).toBe(600);
     expect(
       getWelcomeFlipCardMotionClasses({ phase: 'flipping', isFlipped: true })
         .rotator
-    ).toContain('duration-[950ms]');
+    ).toContain('duration-[550ms]');
+    expect(
+      getWelcomeFlipCardMotionClasses({ phase: 'rest', isFlipped: false })
+        .rotator
+    ).toContain('motion-safe:duration-[550ms]');
+    expect(
+      allClasses('flipping', true) + allClasses('rest', false)
+    ).not.toContain('950ms');
     for (const phase of ['prepare', 'settle'] as const) {
       expect(
         getWelcomeFlipCardMotionClasses({ phase, isFlipped: true }).rotator
@@ -612,5 +620,36 @@ describe('WelcomeFlipCard fixed height (Bonny Q3)', () => {
       ).toContain('line-clamp-1');
       unmount();
     }
+  });
+});
+
+describe('WelcomeFlipCard focus rings (AI Review round 1)', () => {
+  it('draws 編輯資料 focus in brand-700 (--ds-focus) on both roles', () => {
+    for (const variant of ['mentor', 'mentee'] as const) {
+      const { unmount } = renderCard({
+        variant,
+        playIntro: false,
+        onEditProfile: vi.fn(),
+      });
+      const edit = screen.getByRole('button', { name: '編輯資料' });
+      expect(edit.className).toContain('focus-visible:ring-brand-700');
+      expect(edit.className).toContain('focus-visible:ring-offset-0');
+      expect(edit.className).not.toContain('focus-visible:ring-ring');
+      unmount();
+    }
+  });
+
+  it('uses brand-700 for the mentee card ring and keeps the mentor card ring purple', () => {
+    const { unmount } = renderCard({ variant: 'mentee', playIntro: false });
+    const mentee = screen.getByTestId('mentee-welcome-flip-card');
+    expect(mentee.className).toContain('focus-visible:ring-brand-700');
+    expect(mentee.className).not.toContain('focus-visible:ring-ring');
+    unmount();
+    renderCard({ variant: 'mentor', playIntro: false });
+    const mentor = screen.getByTestId('mentor-welcome-flip-card');
+    expect(mentor.className).toContain(
+      'focus-visible:ring-welcome-card-mentor-ink'
+    );
+    expect(mentor.className).not.toContain('focus-visible:ring-brand-700');
   });
 });

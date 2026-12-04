@@ -18,7 +18,8 @@ module.exports = {
     '0 2px 4px rgba(72, 54, 83, 0.07), 0 14px 28px -12px rgba(90, 65, 108, 0.216), 0 30px 54px -26px rgba(76, 54, 95, 0.208)',
   welcomeCardMentorPortrait: '0 3px 6px rgba(72, 54, 83, 0.094)',
   welcomeCardMentorOrbit:
-    '0 0 0 24px rgba(232, 215, 255, 0.055), 0 0 0 48px rgba(232, 215, 255, 0.055), 0 0 0 72px rgba(232, 215, 255, 0.055)', // Profile editor (Design Hub mentee-edit, #1007)
+    '0 0 0 24px rgba(232, 215, 255, 0.055), 0 0 0 48px rgba(232, 215, 255, 0.055), 0 0 0 72px rgba(232, 215, 255, 0.055)',
+  // Profile editor (Design Hub mentee-edit, #1007)
   saveBar: '0 -6px 20px rgba(27, 42, 74, 0.05)',
   editorAvatar: '0 3px 12px rgba(19, 43, 56, 0.063)',
   editorAvatarCamera: '0 2px 4px rgba(29, 31, 37, 0.08)',

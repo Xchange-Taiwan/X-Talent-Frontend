@@ -38,6 +38,9 @@ interface MakeProfileOptions {
   avatar?: string;
   about?: string;
   includeMentorFields?: boolean;
+  wantPosition?: string[];
+  wantSkill?: string[];
+  wantTopic?: string[];
 }
 
 function makeProfile({
@@ -46,6 +49,9 @@ function makeProfile({
   avatar = '',
   about = '',
   includeMentorFields = false,
+  wantPosition = ['TEST_POS'],
+  wantSkill = ['TEST_SKILL'],
+  wantTopic = ['TEST_TOPIC'],
 }: MakeProfileOptions = {}) {
   const withMentorData = isMentor || includeMentorFields;
   return {
@@ -72,9 +78,9 @@ function makeProfile({
         language: 'zh_TW',
         profession_metadata: { desc: '', icon: '' },
       },
-      want_position: ['TEST_POS'],
-      want_skill: ['TEST_SKILL'],
-      want_topic: ['TEST_TOPIC'],
+      want_position: wantPosition,
+      want_skill: wantSkill,
+      want_topic: wantTopic,
       have_skill: withMentorData ? ['TEST_SKILL'] : [],
       have_topic: withMentorData ? ['TEST_TOPIC'] : [],
       expertises: {
@@ -319,6 +325,90 @@ async function readFlipStates(page: Page): Promise<string[]> {
       (window as unknown as { __welcomeCardPressed?: string[] })
         .__welcomeCardPressed ?? []
   );
+}
+
+/** Tag catalog with short positions and long skills (+N layout checks). */
+function makeLongInterestCatalog() {
+  const leaves = (prefix: string, subjects: string[], from: number) =>
+    subjects.map((subject, i) => ({
+      tag_id: from + i,
+      subject_group: `${prefix}_${i}`,
+      subject,
+      language: 'zh_TW',
+    }));
+  const group = (subject_group: string, subject: string, items: unknown[]) => ({
+    groups: [{ subject_group, subject, language: 'zh_TW', leaves: items }],
+  });
+  return {
+    code: '0',
+    msg: 'ok',
+    data: {
+      catalogs: {
+        position: group(
+          'POS_GROUP',
+          '工程職位',
+          leaves('POS', ['前端', '後端', '全端'], 100)
+        ),
+        skill: group(
+          'SKILL_GROUP',
+          '技術能力',
+          leaves(
+            'SKILL',
+            [
+              'React Server Components 進階實作',
+              'TypeScript 型別體操與泛型設計',
+              'Next.js App Router 效能調校',
+              '軟體測試',
+              '效能優化',
+            ],
+            200
+          )
+        ),
+        topic: group(
+          'TOPIC_GROUP',
+          '服務主題',
+          leaves('TOPIC', ['履歷健檢', '模擬面試'], 300)
+        ),
+        industry: group('TECH', '科技業', []),
+      },
+    },
+  };
+}
+
+/**
+ * Bonny Q5 in a real browser: every tag row is one line, at most 3 tags, and
+ * 「+N」 sits on the same row right after the last visible tag, inside the
+ * row. Layout offsets are used because the card is tilted -1.5deg.
+ */
+async function readTagRows(page: Page) {
+  return page
+    .getByTestId('mentee-card-front')
+    .getByTestId('mentee-card-tags')
+    .evaluateAll((rows) =>
+      rows.map((row) => {
+        const el = row as HTMLElement;
+        const tags = Array.from(
+          el.querySelectorAll<HTMLElement>('[data-welcome-tag]')
+        );
+        const chip = el.querySelector<HTMLElement>(
+          '[data-testid="welcome-card-more"]'
+        );
+        const last = tags[tags.length - 1];
+        return {
+          tags: tags.length,
+          more: chip?.textContent?.match(/\+(\d+)/)?.[1] ?? null,
+          sameRow: chip ? chip.offsetTop === last.offsetTop : null,
+          chipAfterLast: chip ? chip.previousElementSibling === last : null,
+          chipInside: chip
+            ? chip.offsetLeft + chip.offsetWidth <=
+              el.offsetLeft + el.clientWidth + 0.5
+            : null,
+          rowLines: new Set(
+            Array.from(el.children, (c) => (c as HTMLElement).offsetTop)
+          ).size,
+        };
+      })
+    );
 }
 
 async function mockDropdowns(page: Page): Promise<void> {
@@ -829,6 +919,60 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
     await expect(page).toHaveURL('/mentor-pool', { timeout: 30_000 });
   });
 
+  test('學員小卡標籤一列、「+N」緊貼最後一個標籤（390 長標籤收合、1280 短標籤不收合，Bonny Q5）', async ({
+    page,
+  }) => {
+    await seedProfileUser(page, false);
+    await mockDropdowns(page);
+    // Registered last, so it wins over the default catalog mock.
+    await mockApiRoute(page, /\/v1\/users\/zh_TW\/tags\/catalog/, {
+      body: makeLongInterestCatalog(),
+    });
+    await mockApiRoute(
+      page,
+      new RegExp(`/v1/mentors/${USER_ID}/zh_TW/profile`),
+      {
+        body: makeProfile({
+          isMentor: false,
+          wantPosition: ['POS_0', 'POS_1', 'POS_2'],
+          wantSkill: ['SKILL_0', 'SKILL_1', 'SKILL_2', 'SKILL_3', 'SKILL_4'],
+          wantTopic: ['TOPIC_0', 'TOPIC_1'],
+        }),
+      }
+    );
+
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/profile/card');
+      await expect(
+        page.getByRole('button', { name: '顯示學員小卡背面' })
+      ).toHaveAttribute('aria-pressed', 'false', { timeout: 15_000 });
+      await expect(
+        page
+          .getByTestId('mentee-card-front')
+          .getByRole('group', { name: '想多了解、加強的技能' })
+      ).toContainText('React Server Components');
+
+      // Fonts settle before the row measures; poll until the layout is final.
+      await expect
+        .poll(async () => (await readTagRows(page))[1]?.more ?? null)
+        .not.toBeNull();
+      const [positions, skills, topics] = await readTagRows(page);
+
+      // Long skills: trailing tags fold into 「+N」 (5 picked, so N >= 2).
+      expect(skills.tags).toBeLessThanOrEqual(3);
+      expect(Number(skills.more)).toBe(5 - skills.tags);
+      expect(skills.sameRow).toBe(true);
+      expect(skills.chipAfterLast).toBe(true);
+      expect(skills.chipInside).toBe(true);
+      expect(skills.rowLines).toBe(1);
+
+      // Short tags are never folded.
+      expect(positions).toMatchObject({ tags: 3, more: null, rowLines: 1 });
+      expect(topics).toMatchObject({ tags: 2, more: null, rowLines: 1 });
+    }
+  });
+
   test('學員長姓名在手機上以「…」截斷，小卡維持固定 490 高 (Bonny Q3)', async ({
     page,
   }) => {
@@ -848,14 +992,13 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
     await expect(heading).toBeVisible();
     // One line ending in an ellipsis; the card keeps its fixed height and
     // the footer stays in place.
+    // Layout height, not client rects: the card is tilted -1.5deg, so text
+    // runs on one line report slightly different rotated tops.
     await expect
       .poll(() =>
         heading.evaluate((node) => {
-          const range = document.createRange();
-          range.selectNodeContents(node);
-          return new Set(
-            Array.from(range.getClientRects(), (rect) => Math.round(rect.top))
-          ).size;
+          const el = node as HTMLElement;
+          return el.offsetHeight / parseFloat(getComputedStyle(el).lineHeight);
         })
       )
       .toBe(1);

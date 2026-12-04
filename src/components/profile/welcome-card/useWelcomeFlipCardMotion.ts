@@ -14,8 +14,8 @@ import { useMediaQuery } from '@/hooks/useMediaQuery';
 
 /** How long the back face shows before the intro flips to the front. */
 export const WELCOME_CARD_INTRO_DELAY_MS = 500;
-/** Flip animation length (D-2 design: 0.95s). */
-export const WELCOME_CARD_FLIP_DURATION_MS = 950;
+/** Flip animation length (latest v76 / v8 computed transition: 0.55s). */
+export const WELCOME_CARD_FLIP_DURATION_MS = 550;
 /**
  * Ends a flip when `transitionend` never fires (background tab, interrupted).
  * Restarts whenever the flip reverses mid-flight.
@@ -29,7 +29,7 @@ const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
  * turns (`prepare` → `flipping`); at `rest` it is a plain 2D rotation so the
  * tilted text is rasterised crisply (#1004, option B).
  * - `prepare`: 3D start pose, no transition (committed for one style flush)
- * - `flipping`: 3D end pose with the 0.95s transition
+ * - `flipping`: 3D end pose with the 0.55s transition
  * - `settle`: back to the 2D pose, transition off for one style flush
  */
 export type WelcomeFlipCardPhase = 'rest' | 'prepare' | 'flipping' | 'settle';

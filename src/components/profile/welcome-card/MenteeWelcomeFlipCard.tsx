@@ -55,12 +55,12 @@ export function MenteeWelcomeFlipCard({
       className={className}
     >
       {interestGroups.length > 0 && (
-        // 8px under the role and 6px between groups so all three groups fit
-        // the fixed 490px card next to a two-line role, with room to spare
-        // above the footer divider at 390px (Bonny Q3).
+        // 6px under the role, 6px between groups and 2px under each heading
+        // so all three groups of 28px tags fit the fixed 490px card next to
+        // a two-line role, 8px clear of the footer divider at 390px (Q3).
         <div
           data-testid="mentee-card-interests"
-          className="mt-2 w-full space-y-1.5 px-4"
+          className="mt-1.5 w-full space-y-1.5 px-4"
         >
           {interestGroups.map((group) => {
             const titleId = `${idBase}-${group.key}`;
@@ -76,7 +76,7 @@ export function MenteeWelcomeFlipCard({
                 <WelcomeCardTagRow
                   variant="mentee"
                   data-testid="mentee-card-tags"
-                  className="mt-1"
+                  className="mt-0.5"
                   items={group.shown.map((item, index) => ({
                     key: `${item.subject_group}-${index}`,
                     label: item.subject,

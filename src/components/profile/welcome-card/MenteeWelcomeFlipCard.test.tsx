@@ -78,6 +78,8 @@ describe('MenteeWelcomeFlipCard (Jack 12/03)', () => {
     const topics = screen.getByRole('group', { name: '想多了解的主題' });
     const row = within(topics).getByTestId('mentee-card-tags');
     expect(row.className).toContain('flex-nowrap');
+    // 2px under the 18px heading keeps three 28px tag rows inside 490px.
+    expect(row.className).toContain('mt-0.5');
     const more = within(row).getByText('+2');
     const chip = more.closest('[data-testid="welcome-card-more"]')!;
     expect(row.lastElementChild).toBe(chip);

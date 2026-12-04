@@ -80,7 +80,8 @@
       hsl(var(--color-welcome-card-mentor-back-start)) 0%,
       hsl(var(--color-welcome-card-mentor-back-mid)) 64%,
       hsl(var(--color-welcome-card-mentor-back-end)) 100%
-    ); /* Profile page cover strip (Design Hub public-profile, #1006). */
+    );
+    /* Profile page cover strip (Design Hub public-profile, #1006). */
     --bg-profile-cover: linear-gradient(
       105deg,
       hsl(var(--color-profile-cover-1)),

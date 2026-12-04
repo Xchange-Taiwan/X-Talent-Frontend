@@ -37,7 +37,7 @@ describe('Design Tokens Configuration', () => {
   describe('Canonical color registry and builders', () => {
     it('exports matching raw HSL and HEX maps for every canonical color token', () => {
       const tokenKeys = Object.keys(colorTokens);
-      expect(tokenKeys.length).toBe(108);
+      expect(tokenKeys.length).toBe(106);
       expect(Object.keys(rawColors)).toEqual(tokenKeys);
       expect(Object.keys(hexColors)).toEqual(tokenKeys);
 
@@ -320,6 +320,9 @@ describe('Design Tokens Configuration', () => {
       expect(hexColors['welcome-card-mentor-orbit']).toBe('#E8D7FF');
       expect(hexColors['welcome-card-mentor-back-text']).toBe('#F0EAFA');
       expect(hexColors['welcome-card-ink']).toBe('#226C70');
+      // Unused since the 12/03 back copy / purple services line (AI Review).
+      expect(colorTokens).not.toHaveProperty('welcome-card-back-eyebrow');
+      expect(colorTokens).not.toHaveProperty('welcome-card-service');
       expect(hexColors['welcome-card-back-start']).toBe('#194E55');
       expect(getScaleValue(colors, ['welcome-card', 'mentor-ink'])).toBe(
         'hsl(var(--color-welcome-card-mentor-ink) / <alpha-value>)'

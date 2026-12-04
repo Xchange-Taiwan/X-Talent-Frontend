@@ -10,15 +10,16 @@ import {
 } from './WelcomeFlipCard';
 
 /**
- * Tag chip shared by both cards (mentor skills, mentee interests): 12px 400,
- * .6px tracking, 5px 9px padding (D-2 design, #1004). One line only: a tag
+ * Tag chip shared by both cards (mentor skills, mentee interests): 12px / 18px
+ * 400 (Bonny v76 / v8 `--ds-profile-tag-line-height`), .6px tracking, 5px 9px
+ * padding, 28px tall (D-2 design, #1004). One line only: a tag
  * that still does not fit ends in an ellipsis (Bonny Q3).
  */
 export const WELCOME_CARD_TAG_BASE_CLASSES =
-  'inline-block max-w-full min-w-0 shrink truncate rounded-[20px] px-[9px] py-[5px] text-xs leading-4 font-normal tracking-[0.6px] whitespace-nowrap';
+  'inline-block max-w-full min-w-0 shrink truncate rounded-[20px] px-[9px] py-[5px] text-xs leading-[18px] font-normal tracking-[0.6px] whitespace-nowrap';
 
 const MORE_CHIP_CLASSES =
-  'border-background-border text-text-secondary inline-flex shrink-0 items-center rounded-[20px] border px-[9px] py-1 text-xs leading-4';
+  'border-background-border text-text-secondary inline-flex shrink-0 items-center rounded-[20px] border px-[9px] py-1 text-xs leading-[18px]';
 
 /**
  * How many leading tags fit on one row next to the 「+N」 chip (Bonny Q5:

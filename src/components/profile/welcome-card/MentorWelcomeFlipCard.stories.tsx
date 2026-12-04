@@ -13,7 +13,7 @@ const meta: Meta<typeof MentorWelcomeFlipCard> = {
     docs: {
       description: {
         component:
-          'D-2 導師小卡（#961 / #1004）。Jack 12/03：配色改 Bonny 導師站 v76 的紫色（封面、徽章、服務、技能、編輯資料、背面），背面「歡迎成為 / X-Talent 導師」，「關於我」維持置中。卡片固定 320 × 490（含 focus ring 留白共 336 寬），內容過長時以「…」截斷、技能最多 3 個加 +N，底部按鈕位置固定。平常是 2D 傾斜 -1.5°，只有翻面那 0.95 秒啟用 3D；系統開啟「減少動態」時不傾斜、不播開場。',
+          'D-2 導師小卡（#961 / #1004）。Jack 12/03：配色改 Bonny 導師站 v76 的紫色（封面、徽章、服務、技能、編輯資料、背面），背面「歡迎成為 / X-Talent 導師」，「關於我」維持置中。卡片固定 320 × 490（含 focus ring 留白共 336 寬），內容過長時以「…」截斷、技能最多 3 個加 +N，底部按鈕位置固定。平常是 2D 傾斜 -1.5°，只有翻面那 0.55 秒啟用 3D；系統開啟「減少動態」時不傾斜、不播開場。',
       },
     },
   },
@@ -66,7 +66,7 @@ export const BackFace: Story = {
   },
 };
 
-/** Production behaviour: back face for ~0.5s, then a 0.95s flip to the front. */
+/** Production behaviour: back face for ~0.5s, then a 0.55s flip to the front. */
 export const WithIntro: Story = {
   args: {
     userData: sampleMentor,
