@@ -2,7 +2,8 @@ import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { countTagsThatFit, WelcomeCardTagRow } from './WelcomeCardTagRow';
+import { countTagsThatFit } from './tagFit';
+import { WelcomeCardTagRow } from './WelcomeCardTagRow';
 
 const chipWidth = (hidden: number) => 20 + String(hidden).length * 7;
 

@@ -12,7 +12,8 @@ import { resolveLocationLabel } from '@/lib/profile/locations';
 import { cn } from '@/lib/utils';
 
 import { WelcomeCardTagRow } from './WelcomeCardTagRow';
-import { WELCOME_CARD_THEMES, WelcomeFlipCard } from './WelcomeFlipCard';
+import { WELCOME_CARD_THEMES } from './welcomeCardTheme';
+import { WelcomeFlipCard } from './WelcomeFlipCard';
 
 /** Visible skills; the rest collapse into 「+N」 (Bonny Q3 / Q5). */
 const MAX_VISIBLE_SKILLS = 3;

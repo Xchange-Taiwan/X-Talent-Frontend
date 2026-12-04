@@ -1,7 +1,7 @@
 'use client';
 
 import { CalendarDays, Check } from 'lucide-react';
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
   MenteeWelcomeFlipCard,
@@ -14,11 +14,17 @@ import { cn } from '@/lib/utils';
 interface Props {
   userData: UserType;
   isMentor?: boolean;
-  onGoToMentorPool: () => void;
-  onBackToProfile: () => void;
-  onSetupSchedule?: () => void;
+  onGoToMentorPool: () => void | Promise<void>;
+  onBackToProfile: () => void | Promise<void>;
+  onSetupSchedule?: () => void | Promise<void>;
   onEditProfile?: () => void;
 }
+
+/**
+ * A busy primary CTA recovers on its own if navigation never happens (the
+ * handler did nothing, or the route change was blocked): after this long.
+ */
+export const PENDING_CTA_TIMEOUT_MS = 8000;
 
 /** Page frame shared by both completion pages (D-2, #1004). */
 const PAGE_CLASSES =
@@ -75,10 +81,36 @@ export default function ProfileCardUI({
 }: Props) {
   const resolvedIsMentor = isMentor ?? userData.is_mentor;
   // Primary CTA that is navigating away: shown busy so it cannot fire twice.
+  // It is always released: right away if the handler throws or its promise
+  // settles, otherwise by a timeout fallback when nothing navigates away.
   const [pendingCta, setPendingCta] = useState<'schedule' | 'mentors' | null>(
     null
   );
+  const pendingTimer = useRef<ReturnType<typeof setTimeout>>();
 
+  useEffect(() => () => clearTimeout(pendingTimer.current), []);
+
+  const runCta = useCallback(
+    (cta: 'schedule' | 'mentors', handler: () => void | Promise<void>) => {
+      const release = () => {
+        clearTimeout(pendingTimer.current);
+        setPendingCta(null);
+      };
+      setPendingCta(cta);
+      clearTimeout(pendingTimer.current);
+      pendingTimer.current = setTimeout(release, PENDING_CTA_TIMEOUT_MS);
+      try {
+        const result = handler();
+        if (result && typeof result.then === 'function') {
+          void result.then(release, release);
+        }
+      } catch (error) {
+        release();
+        throw error;
+      }
+    },
+    []
+  );
   if (resolvedIsMentor) {
     return (
       <div data-testid="completion-page" className={PAGE_CLASSES}>
@@ -113,10 +145,9 @@ export default function ProfileCardUI({
             <Button
               className="min-w-[112px] max-sm:col-start-2 max-sm:justify-self-start"
               loading={pendingCta === 'schedule'}
-              onClick={() => {
-                setPendingCta('schedule');
-                (onSetupSchedule ?? onBackToProfile)();
-              }}
+              onClick={() =>
+                runCta('schedule', onSetupSchedule ?? onBackToProfile)
+              }
             >
               設定時段
             </Button>
@@ -153,10 +184,7 @@ export default function ProfileCardUI({
       <div className="mx-auto flex max-w-[560px] flex-wrap justify-center gap-3">
         <Button
           loading={pendingCta === 'mentors'}
-          onClick={() => {
-            setPendingCta('mentors');
-            onGoToMentorPool();
-          }}
+          onClick={() => runCta('mentors', onGoToMentorPool)}
         >
           開始尋找導師
         </Button>
