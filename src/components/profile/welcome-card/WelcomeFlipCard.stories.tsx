@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs';
+import { fn } from 'storybook/test';
 
 import defaultAvatar from '@/assets/default-avatar.png';
 
@@ -29,18 +30,18 @@ export default meta;
 type Story = StoryObj<typeof WelcomeFlipCard>;
 
 export const MentorFront: Story = {
-  args: { variant: 'mentor', onEditProfile: () => {} },
+  args: { variant: 'mentor', onEditProfile: fn() },
 };
 
 export const MentorBack: Story = {
-  args: { variant: 'mentor', defaultFlipped: true, onEditProfile: () => {} },
+  args: { variant: 'mentor', defaultFlipped: true, onEditProfile: fn() },
 };
 
 export const MenteeFront: Story = {
   args: {
     variant: 'mentee',
     name: '陳大明 Alex Chen',
-    onEditProfile: () => {},
+    onEditProfile: fn(),
   },
 };
 
@@ -49,10 +50,10 @@ export const MenteeBack: Story = {
     variant: 'mentee',
     name: '陳大明 Alex Chen',
     defaultFlipped: true,
-    onEditProfile: () => {},
+    onEditProfile: fn(),
   },
 };
 
 export const IntroAnimation: Story = {
-  args: { variant: 'mentor', playIntro: true, onEditProfile: () => {} },
+  args: { variant: 'mentor', playIntro: true, onEditProfile: fn() },
 };

@@ -779,7 +779,7 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
       ).toContainText(tag);
     }
 
-    const flip = page.getByRole('button', { name: '顯示學員小卡背面' });
+    const flip = page.getByTestId('mentee-welcome-flip-card');
     const front = page.getByTestId('mentee-card-front');
     const back = page.getByTestId('mentee-card-back');
     // #1004 evidence: front and back at rest on the -1.5deg 2D tilt (motion
@@ -898,9 +898,10 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
     await page.goto('/profile/card');
     // Jack 12/03: the learner card footer is Bonny's 「編輯資料」, not the
     // old 「點卡片翻面」 hint text.
-    await expect(
-      page.getByRole('button', { name: '顯示學員小卡背面' })
-    ).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByTestId('mentee-welcome-flip-card')).toHaveAttribute(
+      'aria-pressed',
+      'false'
+    );
     await expect(page.getByText('點卡片翻面')).toHaveCount(0);
     await page
       .getByTestId('mentee-card-footer')
@@ -945,7 +946,7 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
       await page.setViewportSize({ width, height: 900 });
       await page.goto('/profile/card');
       await expect(
-        page.getByRole('button', { name: '顯示學員小卡背面' })
+        page.getByTestId('mentee-welcome-flip-card')
       ).toHaveAttribute('aria-pressed', 'false', { timeout: 15_000 });
       await expect(
         page

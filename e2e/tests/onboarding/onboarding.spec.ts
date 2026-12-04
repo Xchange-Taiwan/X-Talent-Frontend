@@ -329,9 +329,10 @@ test('complete the 4-step Mentee onboarding → saves default_1 avatar & two pos
   ).toBeVisible();
   // #1004: the card opens on its back face and flips to the front after
   // ~0.5s; wait for the intro to finish so a click can't land inside it.
-  await expect(
-    page.getByRole('button', { name: '顯示學員小卡背面' })
-  ).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByTestId('mentee-welcome-flip-card')).toHaveAttribute(
+    'aria-pressed',
+    'false'
+  );
   await expect(page.getByTestId('mentee-card-front')).toHaveAttribute(
     'aria-hidden',
     'false'
@@ -354,7 +355,7 @@ test('complete the 4-step Mentee onboarding → saves default_1 avatar & two pos
     page,
     'mentee-onboarding-completed-card',
     {
-      flip: page.getByRole('button', { name: '顯示學員小卡背面' }),
+      flip: page.getByTestId('mentee-welcome-flip-card'),
       rotator: page.getByTestId('mentee-card-rotator'),
       back: page.getByTestId('mentee-card-back'),
       identity: page

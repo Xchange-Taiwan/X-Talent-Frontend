@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs';
+import { fn } from 'storybook/test';
 
 import type { UserType } from '@/hooks/user/user-data/useUserData';
 
@@ -58,7 +59,7 @@ const mentee: UserType = {
 };
 
 export const FrontFace: Story = {
-  args: { userData: mentee, playIntro: false, onEditProfile: () => {} },
+  args: { userData: mentee, playIntro: false, onEditProfile: fn() },
 };
 
 export const BackFace: Story = {
@@ -71,6 +72,7 @@ export const WithIntro: Story = { args: { userData: mentee } };
 export const WithoutExperienceOrInterests: Story = {
   args: {
     playIntro: false,
+    onEditProfile: fn(),
     userData: {
       ...mentee,
       avatar: '',
@@ -88,7 +90,7 @@ export const ManyInterests: Story = {
   name: '每類最多顯示 3 個，其餘以 +N 表示',
   args: {
     playIntro: false,
-    onEditProfile: () => {},
+    onEditProfile: fn(),
     userData: {
       ...mentee,
       want_position: [
@@ -115,7 +117,7 @@ export const ManyInterests: Story = {
 export const LongName: Story = {
   args: {
     playIntro: false,
-    onEditProfile: () => {},
+    onEditProfile: fn(),
     userData: { ...mentee, name: '陳大明亞歷山大安東尼Christopher' },
   },
 };
@@ -125,7 +127,7 @@ export const LongContentTruncated: Story = {
   name: '長內容截斷（固定 490 高）',
   args: {
     playIntro: false,
-    onEditProfile: () => {},
+    onEditProfile: fn(),
     userData: {
       ...mentee,
       name: '陳大明亞歷山大安東尼Christopher Wellington',

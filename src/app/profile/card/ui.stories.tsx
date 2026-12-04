@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs';
+import { fn } from 'storybook/test';
 
 import type { UserType } from '@/hooks/user/user-data/useUserData';
 
@@ -94,9 +95,9 @@ export const MenteeCompletedView: Story = {
   args: {
     userData: mockMenteeUserData,
     isMentor: false,
-    onGoToMentorPool: () => {},
-    onBackToProfile: () => {},
-    onEditProfile: () => {},
+    onGoToMentorPool: fn(),
+    onBackToProfile: fn(),
+    onEditProfile: fn(),
   },
 };
 
@@ -113,9 +114,9 @@ export const FreshMenteePresetAvatarCompletedView: Story = {
       personalLinks: [],
     },
     isMentor: false,
-    onGoToMentorPool: () => {},
-    onBackToProfile: () => {},
-    onEditProfile: () => {},
+    onGoToMentorPool: fn(),
+    onBackToProfile: fn(),
+    onEditProfile: fn(),
   },
 };
 
@@ -123,9 +124,9 @@ export const MentorCompletedView: Story = {
   args: {
     userData: mockMentorUserData,
     isMentor: true,
-    onGoToMentorPool: () => {},
-    onBackToProfile: () => {},
-    onSetupSchedule: () => {},
-    onEditProfile: () => {},
+    onGoToMentorPool: fn(),
+    onBackToProfile: fn(),
+    onSetupSchedule: fn(),
+    onEditProfile: fn(),
   },
 };

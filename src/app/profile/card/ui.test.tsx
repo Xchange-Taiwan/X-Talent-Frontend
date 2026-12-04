@@ -121,7 +121,7 @@ describe('ProfileCardUI', () => {
     expect(flip).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(flip);
     expect(
-      screen.getByRole('button', { name: '顯示學員小卡背面' })
+      screen.getByRole('button', { name: '顯示學員小卡正面' })
     ).toHaveAttribute('aria-pressed', 'true');
     expect(
       screen.queryByRole('heading', { name: 'Alice Chen' })

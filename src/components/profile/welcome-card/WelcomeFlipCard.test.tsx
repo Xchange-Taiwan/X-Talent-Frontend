@@ -615,11 +615,11 @@ describe('WelcomeFlipCard fixed height (Bonny Q3)', () => {
       expect(
         screen.getByText('Principal Staff Senior Software Engineer, Platform')
           .className
-      ).toContain('line-clamp-1');
+      ).toContain('truncate');
       expect(
         screen.getByText('at A Very Long Company Name International Holdings')
           .className
-      ).toContain('line-clamp-1');
+      ).toContain('truncate');
       unmount();
     }
   });
@@ -654,4 +654,49 @@ describe('WelcomeFlipCard focus rings (AI Review round 1)', () => {
     );
     expect(mentor.className).not.toContain('focus-visible:ring-brand-700');
   });
+});
+
+describe('WelcomeFlipCard QA lows (cold-start QA)', () => {
+  it('shows the full 「…」 on long role lines: truncate, not line-clamp', () => {
+    renderCard({
+      name: 'N',
+      jobTitle: 'Title',
+      company: 'Company',
+      playIntro: false,
+    });
+    for (const text of ['Title', 'at Company', 'N']) {
+      const el = screen.getByText(text);
+      expect(el.className).toContain('truncate');
+      expect(el.className).not.toContain('line-clamp');
+      expect(el.className).not.toContain('overflow-wrap');
+    }
+  });
+
+  it('untilts instantly on keyboard focus so the ring always matches the card', () => {
+    const rest = getWelcomeFlipCardMotionClasses({
+      phase: 'rest',
+      isFlipped: false,
+    }).rotator;
+    expect(rest).toContain('motion-safe:group-has-[:focus-visible]:duration-0');
+    // Reduced motion keeps its own flat, untransitioned pose.
+    expect(rest).toContain('motion-reduce:[transform:none]');
+  });
+
+  it.each([
+    ['mentor', '導師'],
+    ['mentee', '學員'],
+  ] as const)(
+    'switches the %s flip label with the state and keeps aria-pressed',
+    (variant, role) => {
+      renderCard({ variant, playIntro: false });
+      const flip = screen.getByTestId(`${variant}-welcome-flip-card`);
+      expect(flip).toHaveAttribute('aria-label', `顯示${role}小卡背面`);
+      expect(flip).toHaveAttribute('aria-pressed', 'false');
+      fireEvent.click(flip);
+      expect(flip).toHaveAttribute('aria-label', `顯示${role}小卡正面`);
+      expect(flip).toHaveAttribute('aria-pressed', 'true');
+      fireEvent.click(flip);
+      expect(flip).toHaveAttribute('aria-label', `顯示${role}小卡背面`);
+    }
+  );
 });

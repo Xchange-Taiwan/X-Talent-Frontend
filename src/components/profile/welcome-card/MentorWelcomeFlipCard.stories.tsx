@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs';
+import { fn } from 'storybook/test';
 
 import defaultAvatar from '@/assets/default-avatar.png';
 import type { UserType } from '@/hooks/user/user-data/useUserData';
@@ -54,7 +55,7 @@ export const FrontFace: Story = {
     userData: sampleMentor,
     defaultFlipped: false,
     playIntro: false,
-    onEditProfile: () => {},
+    onEditProfile: fn(),
   },
 };
 
@@ -62,7 +63,7 @@ export const BackFace: Story = {
   args: {
     userData: sampleMentor,
     defaultFlipped: true,
-    onEditProfile: () => {},
+    onEditProfile: fn(),
   },
 };
 
@@ -70,7 +71,7 @@ export const BackFace: Story = {
 export const WithIntro: Story = {
   args: {
     userData: sampleMentor,
-    onEditProfile: () => {},
+    onEditProfile: fn(),
   },
 };
 
@@ -87,7 +88,7 @@ export const LongContentTruncated: Story = {
   name: '長內容截斷（固定 490 高）',
   args: {
     playIntro: false,
-    onEditProfile: () => {},
+    onEditProfile: fn(),
     userData: {
       ...sampleMentor,
       name: 'Zahra Mirzakhani-Ahmadi Christopher Wellington',

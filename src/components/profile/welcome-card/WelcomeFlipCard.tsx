@@ -109,7 +109,9 @@ export function getWelcomeFlipCardMotionClasses({
       REST_TRANSFORM,
       phase === 'settle'
         ? 'transition-none'
-        : 'motion-safe:transition-transform motion-safe:duration-[550ms] motion-safe:ease-[cubic-bezier(0.2,0.72,0.16,1)]'
+        : // Keyboard focus untilts instantly (duration-0) so the straight ring
+          // never sits on a card that is still turning.
+          'motion-safe:transition-transform motion-safe:duration-[550ms] motion-safe:ease-[cubic-bezier(0.2,0.72,0.16,1)] motion-safe:group-has-[:focus-visible]:duration-0'
     ),
     front: cn(
       isFlipped && 'invisible',
@@ -187,7 +189,7 @@ export function WelcomeFlipCard({
           type="button"
           data-testid={`${variant}-welcome-flip-card`}
           aria-pressed={isFlipped}
-          aria-label={`顯示${config.roleLabel}小卡背面`}
+          aria-label={`顯示${config.roleLabel}小卡${isFlipped ? '正面' : '背面'}`}
           onClick={toggle}
           className={cn(
             // Ring hugs the card edge (no offset), so the dark back face never
@@ -283,12 +285,12 @@ export function WelcomeFlipCard({
                   </h2>
 
                   {primaryRoleLine && (
-                    <p className="text-text-secondary mt-1 line-clamp-1 max-w-full text-sm leading-5 font-normal [overflow-wrap:anywhere]">
+                    <p className="text-text-secondary mt-1 max-w-full truncate text-sm leading-5 font-normal">
                       {primaryRoleLine}
                     </p>
                   )}
                   {secondaryRoleLine && (
-                    <p className="text-text-tertiary line-clamp-1 max-w-full text-xs leading-4 font-normal [overflow-wrap:anywhere]">
+                    <p className="text-text-tertiary max-w-full truncate text-xs leading-4 font-normal">
                       {secondaryRoleLine}
                     </p>
                   )}
