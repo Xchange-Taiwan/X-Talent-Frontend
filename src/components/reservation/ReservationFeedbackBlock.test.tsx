@@ -238,7 +238,7 @@ describe('ReservationFeedbackBlock & HeaderToggle', () => {
   });
 
   describe('ReservationFeedbackBottomToggle (#1012)', () => {
-    it('is a 36px, 14px/500, 16px-radius full-width button with a single no-offset focus ring', () => {
+    it('is a 36px, 12px (14px from sm)/500, 16px-radius full-width button with a single no-offset focus ring', () => {
       render(
         <ReservationFeedbackBottomToggle
           action={{
@@ -254,13 +254,13 @@ describe('ReservationFeedbackBlock & HeaderToggle', () => {
       expect(btn).toHaveClass(
         'h-9',
         'w-full',
-        'text-sm',
+        'text-xs',
+        'sm:text-sm',
         'font-medium',
         'rounded-2xl',
         'focus-visible:ring-2',
         'focus-visible:ring-offset-0'
       );
-      expect(btn).not.toHaveClass('text-xs');
       expect(btn).not.toHaveClass('rounded-lg');
       expect(btn).not.toHaveClass('focus-visible:ring-offset-2');
     });
