@@ -24,7 +24,7 @@ describe('ProfileBadgeSection', () => {
     expect(screen.getByText('TypeScript')).toBeInTheDocument();
   });
 
-  it('renders a 14px/500 h3 subheading with 40px brand chips and 30px outlined subtle chips spaced 8px apart (#1006)', () => {
+  it('renders a 14px/500 h3 subheading with brand and subtle chips both 12px / min 30px spaced 8px apart (#1006, #1012)', () => {
     const items = [{ subject_group: 'g-1', subject: '履歷健檢' }];
     const { rerender } = render(
       <ProfileBadgeSection
@@ -44,13 +44,19 @@ describe('ProfileBadgeSection', () => {
 
     const brandChip = screen.getByText('履歷健檢');
     expect(brandChip).toHaveClass(
-      'min-h-10',
-      'px-[18px]',
-      'py-2.5',
+      'min-h-[30px]',
+      'px-3',
+      'py-[5px]',
+      'text-xs',
+      'leading-[18px]',
+      'rounded-[20px]',
       'font-normal',
       'bg-brand-100',
       'text-brand-700'
     );
+    expect(brandChip).not.toHaveClass('min-h-10');
+    expect(brandChip).not.toHaveClass('text-sm');
+    expect(brandChip).not.toHaveClass('px-[18px]');
     expect(brandChip.parentElement).toHaveClass('gap-2');
 
     rerender(

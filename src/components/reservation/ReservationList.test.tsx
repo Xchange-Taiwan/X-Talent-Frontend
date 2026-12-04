@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -162,6 +163,7 @@ vi.mock('@/lib/analytics', async (importOriginal) => {
 vi.mock('./ReservationCard', () => ({
   ReservationCard: ({
     headerAction,
+    feedbackToggle,
     feedbackContent,
     actions,
     footer,
@@ -169,6 +171,7 @@ vi.mock('./ReservationCard', () => ({
     profileHref,
   }: {
     headerAction?: React.ReactNode;
+    feedbackToggle?: React.ReactNode;
     feedbackContent?: React.ReactNode;
     actions?: React.ReactNode;
     footer?: React.ReactNode;
@@ -182,6 +185,7 @@ vi.mock('./ReservationCard', () => ({
       <div data-testid={`header-action-${item.id}`}>{headerAction}</div>
       {item.name}
       {feedbackContent}
+      <div data-testid={`feedback-toggle-${item.id}`}>{feedbackToggle}</div>
       {footer}
       <div data-testid={`bottom-actions-${item.id}`}>{actions}</div>
     </div>
@@ -578,6 +582,144 @@ describe('ReservationList', () => {
       expect(
         screen.queryByRole('button', { name: /刪除/ })
       ).not.toBeInTheDocument();
+    });
+
+    it('puts the 已評價 / 已取消 badges in the header slot and 查看回饋 in the bottom feedbackToggle slot (#1012)', () => {
+      render(
+        <ReservationList
+          items={[
+            {
+              ...mockReservation,
+              id: 'hist-rated-1012',
+              name: 'Rated Mentor',
+              feedback: {
+                meetingHappened: true,
+                rating: {
+                  rating: 10,
+                  content: '底部展開的回饋',
+                  createdAt: 1760000000,
+                  updatedAt: 1760000000,
+                  authorName: '王＊明',
+                  isPublic: true,
+                },
+                nextStep: null,
+              },
+            },
+            {
+              ...mockReservation,
+              id: 'hist-cancelled-1012',
+              name: 'Cancelled Mentor',
+              cancelledBy: 'MENTOR',
+            } as Reservation,
+          ]}
+          variant="history"
+          sourceRole="mentee"
+          myUserId="user-123"
+        />
+      );
+
+      const ratedHeader = screen.getByTestId('header-action-hist-rated-1012');
+      expect(within(ratedHeader).getByText('已評價')).toHaveAttribute(
+        'role',
+        'status'
+      );
+      expect(
+        within(ratedHeader).queryByRole('button', { name: '查看回饋' })
+      ).not.toBeInTheDocument();
+
+      const bottom = screen.getByTestId('feedback-toggle-hist-rated-1012');
+      const toggle = within(bottom).getByRole('button', { name: '查看回饋' });
+      expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      expect(toggle).toHaveAttribute('aria-controls');
+      expect(screen.queryByText('底部展開的回饋')).toBeNull();
+
+      fireEvent.click(toggle);
+      expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      expect(screen.getByText('底部展開的回饋')).toBeInTheDocument();
+      expect(within(ratedHeader).getByText('已評價')).toBeInTheDocument();
+
+      fireEvent.click(toggle);
+      expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      expect(screen.queryByText('底部展開的回饋')).toBeNull();
+
+      expect(
+        within(
+          screen.getByTestId('header-action-hist-cancelled-1012')
+        ).getByText(/取消/)
+      ).toBeInTheDocument();
+      expect(
+        within(
+          screen.getByTestId('feedback-toggle-hist-cancelled-1012')
+        ).queryByRole('button')
+      ).toBeNull();
+    });
+
+    it('keeps 填寫回饋 in the header and leaves the bottom feedbackToggle slot empty for action cards (#1012)', () => {
+      render(
+        <ReservationList
+          items={[
+            {
+              ...mockReservation,
+              id: 'hist-answer-1012',
+              feedback: {
+                meetingHappened: null,
+                rating: null,
+                nextStep: 'ANSWER',
+              },
+            },
+          ]}
+          variant="history"
+          sourceRole="mentee"
+          myUserId="user-123"
+        />
+      );
+      expect(
+        within(screen.getByTestId('header-action-hist-answer-1012')).getByRole(
+          'button',
+          { name: '填寫回饋' }
+        )
+      ).toBeInTheDocument();
+      expect(
+        screen.getByTestId('feedback-toggle-hist-answer-1012')
+      ).toBeEmptyDOMElement();
+    });
+
+    it('shows 已評價 + bottom 查看紀錄 on Mentor history cards with a public rating (#1012)', () => {
+      render(
+        <ReservationList
+          items={[
+            {
+              ...mockReservation,
+              id: 'hist-mentor-1012',
+              feedback: {
+                meetingHappened: true,
+                rating: {
+                  rating: 9,
+                  content: '導師端評價',
+                  createdAt: 1760000000,
+                  updatedAt: 1760000000,
+                  authorName: '王＊明',
+                  isPublic: true,
+                },
+                nextStep: null,
+              },
+            },
+          ]}
+          variant="history"
+          sourceRole="mentor"
+          myUserId="user-456"
+        />
+      );
+      expect(
+        within(screen.getByTestId('header-action-hist-mentor-1012')).getByText(
+          '已評價'
+        )
+      ).toBeInTheDocument();
+      expect(
+        within(
+          screen.getByTestId('feedback-toggle-hist-mentor-1012')
+        ).getByRole('button', { name: '查看紀錄' })
+      ).toBeInTheDocument();
     });
 
     it('never renders 編輯 or 刪除 buttons on Mentor history cards even after expanding 查看紀錄 (#731, #735)', () => {

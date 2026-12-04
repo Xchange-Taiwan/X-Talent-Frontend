@@ -5,6 +5,7 @@ import MeetingFeedbackDialog from '@/components/reservation/MeetingFeedbackDialo
 import ReservationConversationDialog from '@/components/reservation/ReservationConversationDialog';
 import {
   ReservationFeedbackBlock,
+  ReservationFeedbackBottomToggle,
   ReservationFeedbackHeaderToggle,
 } from '@/components/reservation/ReservationFeedbackBlock';
 import { Badge } from '@/components/ui/badge';
@@ -243,8 +244,18 @@ export const HistoryMenteeRatedPublic: Story = {
         nextStep: null,
       },
     },
+    // #1012: status badge top-right, toggle as the centred bottom row.
     headerAction: (
-      <ReservationFeedbackHeaderToggle
+      <Badge
+        variant="secondary"
+        role="status"
+        className="text-text-secondary rounded-md font-normal"
+      >
+        已評價
+      </Badge>
+    ),
+    feedbackToggle: (
+      <ReservationFeedbackBottomToggle
         action={{ kind: 'feedback-toggle', label: '查看回饋' }}
         isExpanded={true}
         onToggle={() => {}}
@@ -428,8 +439,18 @@ export const HistoryMentorConfirmedWithPublicRating: Story = {
         nextStep: null,
       },
     },
+    // #1012: status badge top-right, toggle as the centred bottom row.
     headerAction: (
-      <ReservationFeedbackHeaderToggle
+      <Badge
+        variant="secondary"
+        role="status"
+        className="text-text-secondary rounded-md font-normal"
+      >
+        已評價
+      </Badge>
+    ),
+    feedbackToggle: (
+      <ReservationFeedbackBottomToggle
         action={{ kind: 'feedback-toggle', label: '查看紀錄' }}
         isExpanded={true}
         onToggle={() => {}}

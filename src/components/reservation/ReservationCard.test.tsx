@@ -444,5 +444,46 @@ describe('ReservationCard', () => {
       expect(screen.getByText('預先傳入標籤')).toBeInTheDocument();
       expect(resolveReservationViewer).not.toHaveBeenCalled();
     });
+
+    it('renders the feedbackToggle slot as a centred row at the card bottom, below feedbackContent, with the header badge kept top-right (#1012)', () => {
+      render(
+        <ReservationCard
+          item={mockReservation}
+          variant="history"
+          sourceRole="mentee"
+          headerAction={<span role="status">已評價</span>}
+          feedbackContent={<div data-testid="panel">回饋內容</div>}
+          feedbackToggle={<button type="button">查看回饋</button>}
+        />
+      );
+
+      const card = screen.getByTestId('reservation-card');
+      const row = screen.getByTestId('reservation-card-feedback-toggle');
+      expect(row).toHaveClass('flex', 'justify-center');
+      expect(row).toContainElement(
+        screen.getByRole('button', { name: '查看回饋' })
+      );
+      expect(screen.getByText('已評價')).toBeInTheDocument();
+      expect(row.contains(screen.getByText('已評價'))).toBe(false);
+
+      const panel = screen.getByTestId('panel');
+      expect(
+        panel.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+      expect(card.lastElementChild?.lastElementChild).toBe(row);
+    });
+
+    it('renders no feedbackToggle row when the slot is omitted (#1012)', () => {
+      render(
+        <ReservationCard
+          item={mockReservation}
+          variant="history"
+          sourceRole="mentee"
+        />
+      );
+      expect(
+        screen.queryByTestId('reservation-card-feedback-toggle')
+      ).toBeNull();
+    });
   });
 });

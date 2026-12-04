@@ -10,6 +10,7 @@ import type {
   HistoryFeedbackBlockModel,
   HistoryHeaderAction,
 } from '@/lib/reservation/resolveHistoryFeedbackState';
+import { FOCUS_RING_NO_OFFSET_CLASSES } from '@/lib/ui/focusRing';
 import { cn } from '@/lib/utils';
 
 export const EMPTY_FEEDBACK_CONTENT_TEXT = '沒有留下文字回饋。';
@@ -94,6 +95,45 @@ export function ReservationFeedbackHeaderToggle({
         </button>
       </Tooltip>
     </div>
+  );
+}
+
+/**
+ * Bottom-of-card 查看回饋 / 查看紀錄 toggle (#1012): centred, full-width tap
+ * target with a chevron, one no-offset focus ring. The status badge stays in
+ * the card header; this only expands/collapses the feedback panel.
+ */
+export function ReservationFeedbackBottomToggle({
+  action,
+  isExpanded,
+  onToggle,
+  panelId,
+}: {
+  action: Extract<HistoryHeaderAction, { kind: 'feedback-toggle' }>;
+  isExpanded: boolean;
+  onToggle: () => void;
+  panelId?: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-expanded={isExpanded}
+      aria-controls={panelId}
+      onClick={onToggle}
+      className={cn(
+        'text-text-primary hover:bg-background-bottom inline-flex h-9 w-full items-center justify-center gap-1 rounded-lg px-3 text-xs font-medium transition-colors',
+        FOCUS_RING_NO_OFFSET_CLASSES
+      )}
+    >
+      <span>{action.label}</span>
+      <ChevronDown
+        aria-hidden="true"
+        className={cn(
+          'size-4 transition-transform duration-200',
+          isExpanded && 'rotate-180'
+        )}
+      />
+    </button>
   );
 }
 

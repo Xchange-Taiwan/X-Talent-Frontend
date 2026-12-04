@@ -39,8 +39,8 @@ export function ProfileBadgeSection({
               className={cn(
                 'inline-flex items-center font-normal',
                 tone === 'brand'
-                  ? // Primary chip: services / skills to improve (#1006).
-                    'bg-brand-100 text-brand-700 min-h-10 rounded-3xl px-[18px] py-2.5 text-sm leading-5'
+                  ? // Brand chip: services / skills to improve (#1006). Sized like the subtle chip: 12px text, 30px min height (#1012, Design Hub v25).
+                    'border-brand-100 bg-brand-100 text-brand-700 min-h-[30px] rounded-[20px] border px-3 py-[5px] text-xs leading-[18px]'
                   : // Secondary chip: expertise / topics (#1006).
                     'border-background-border bg-background-white text-text-secondary h-[30px] rounded-[20px] border px-3 py-[5px] text-xs leading-[18px]'
               )}

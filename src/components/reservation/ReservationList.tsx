@@ -11,6 +11,7 @@ import RejectReservationDialog from '@/components/reservation/RejectReservationD
 import ReservationConversationDialog from '@/components/reservation/ReservationConversationDialog';
 import {
   ReservationFeedbackBlock,
+  ReservationFeedbackBottomToggle,
   ReservationFeedbackHeaderToggle,
 } from '@/components/reservation/ReservationFeedbackBlock';
 import { Badge } from '@/components/ui/badge';
@@ -187,10 +188,22 @@ function ReservationItem({
       );
     }
 
-    if (
-      historyState.headerAction.kind === 'feedback-toggle' ||
-      historyState.headerAction.kind === 'unpublicized-toggle'
-    ) {
+    if (historyState.headerAction.kind === 'feedback-toggle') {
+      // #1012: status badge stays top-right; the toggle moves to the card bottom.
+      return (
+        <Badge
+          variant="secondary"
+          role="status"
+          className="text-text-secondary rounded-md font-normal"
+        >
+          {historyState.feedbackBlock?.kind === 'mentor-record'
+            ? '已結束'
+            : '已評價'}
+        </Badge>
+      );
+    }
+
+    if (historyState.headerAction.kind === 'unpublicized-toggle') {
       return (
         <ReservationFeedbackHeaderToggle
           action={historyState.headerAction}
@@ -209,6 +222,18 @@ function ReservationItem({
       >
         {historyState.headerAction.label}
       </Badge>
+    );
+  };
+
+  const renderHistoryFeedbackToggle = (): React.ReactNode => {
+    if (historyState?.headerAction.kind !== 'feedback-toggle') return null;
+    return (
+      <ReservationFeedbackBottomToggle
+        action={historyState.headerAction}
+        isExpanded={isFeedbackExpanded}
+        panelId={feedbackPanelId}
+        onToggle={() => setIsFeedbackExpanded((prev) => !prev)}
+      />
     );
   };
 
@@ -241,6 +266,7 @@ function ReservationItem({
         disabled={isMutating}
         sourceRole={sourceRole}
         headerAction={renderHistoryHeaderAction()}
+        feedbackToggle={renderHistoryFeedbackToggle()}
         feedbackContent={
           historyState?.feedbackBlock && shouldRenderFeedbackBlock ? (
             <ReservationFeedbackBlock

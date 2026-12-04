@@ -498,7 +498,8 @@ test.describe('Mentee 送出回饋後通知 Mentor 與評價未公開面板 (#73
     await expect(
       publicCard.getByRole('button', { name: '查看回饋' })
     ).toBeVisible();
-    await expect(publicCard.getByRole('status')).toHaveCount(0);
+    // #1012: the 已評價 badge now sits top-right next to the bottom 查看回饋 toggle.
+    await expect(publicCard.getByRole('status')).toHaveText('已評價');
 
     const unpublicizedCard = page.locator('[data-reservation-id="101"]');
     await expect(unpublicizedCard.getByRole('status')).toHaveText('評價未公開');
