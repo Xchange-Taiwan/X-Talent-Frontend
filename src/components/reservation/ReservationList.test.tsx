@@ -722,6 +722,48 @@ describe('ReservationList', () => {
       ).toBeInTheDocument();
     });
 
+    it('shows 已結束 (not 已評價) for a mentor attendance-only record and toggles 查看紀錄 at the bottom (#1012)', () => {
+      render(
+        <ReservationList
+          items={[
+            {
+              ...mockReservation,
+              id: 'hist-mentor-record-1012',
+              feedback: {
+                meetingHappened: true,
+                rating: null,
+                myMeetingHappened: true,
+                nextStep: null,
+              },
+            },
+          ]}
+          variant="history"
+          sourceRole="mentor"
+          myUserId="user-456"
+        />
+      );
+      const status = within(
+        screen.getByTestId('header-action-hist-mentor-record-1012')
+      ).getByRole('status');
+      expect(status).toHaveTextContent('已結束');
+      expect(status).not.toHaveTextContent('已評價');
+
+      const toggle = within(
+        screen.getByTestId('feedback-toggle-hist-mentor-record-1012')
+      ).getByRole('button', { name: '查看紀錄' });
+      expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      expect(
+        screen.queryByTestId('reservation-feedback-mentor-record')
+      ).toBeNull();
+      fireEvent.click(toggle);
+      expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      expect(
+        screen.getByTestId('reservation-feedback-mentor-record')
+      ).toBeInTheDocument();
+      fireEvent.click(toggle);
+      expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    });
+
     it('never renders 編輯 or 刪除 buttons on Mentor history cards even after expanding 查看紀錄 (#731, #735)', () => {
       render(
         <ReservationList

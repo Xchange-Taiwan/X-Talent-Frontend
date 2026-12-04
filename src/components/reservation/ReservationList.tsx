@@ -6,6 +6,7 @@ import * as React from 'react';
 
 import AcceptReservationDialog from '@/components/reservation/AcceptReservationDialog';
 import CancelReservationDialog from '@/components/reservation/CancelReservationDialog';
+import { HistoryStatusBadge } from '@/components/reservation/HistoryStatusBadge';
 import MeetingFeedbackDialog from '@/components/reservation/MeetingFeedbackDialog';
 import RejectReservationDialog from '@/components/reservation/RejectReservationDialog';
 import ReservationConversationDialog from '@/components/reservation/ReservationConversationDialog';
@@ -191,15 +192,11 @@ function ReservationItem({
     if (historyState.headerAction.kind === 'feedback-toggle') {
       // #1012: status badge stays top-right; the toggle moves to the card bottom.
       return (
-        <Badge
-          variant="secondary"
-          role="status"
-          className="text-text-secondary rounded-md font-normal"
-        >
+        <HistoryStatusBadge>
           {historyState.feedbackBlock?.kind === 'mentor-record'
             ? '已結束'
             : '已評價'}
-        </Badge>
+        </HistoryStatusBadge>
       );
     }
 
@@ -215,13 +212,7 @@ function ReservationItem({
     }
 
     return (
-      <Badge
-        variant="secondary"
-        role="status"
-        className="text-text-secondary rounded-md font-normal"
-      >
-        {historyState.headerAction.label}
-      </Badge>
+      <HistoryStatusBadge>{historyState.headerAction.label}</HistoryStatusBadge>
     );
   };
 

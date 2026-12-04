@@ -121,7 +121,7 @@ export function ReservationFeedbackBottomToggle({
       aria-controls={panelId}
       onClick={onToggle}
       className={cn(
-        'text-text-primary hover:bg-background-bottom inline-flex h-9 w-full items-center justify-center gap-1 rounded-lg px-3 text-xs font-medium transition-colors',
+        'text-text-primary hover:bg-background-bottom inline-flex h-9 w-full items-center justify-center gap-1 rounded-2xl px-3 text-sm font-medium transition-colors',
         FOCUS_RING_NO_OFFSET_CLASSES
       )}
     >

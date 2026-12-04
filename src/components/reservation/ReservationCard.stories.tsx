@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs';
 import React from 'react';
 
+import { HistoryStatusBadge } from '@/components/reservation/HistoryStatusBadge';
 import MeetingFeedbackDialog from '@/components/reservation/MeetingFeedbackDialog';
 import ReservationConversationDialog from '@/components/reservation/ReservationConversationDialog';
 import {
@@ -245,15 +246,7 @@ export const HistoryMenteeRatedPublic: Story = {
       },
     },
     // #1012: status badge top-right, toggle as the centred bottom row.
-    headerAction: (
-      <Badge
-        variant="secondary"
-        role="status"
-        className="text-text-secondary rounded-md font-normal"
-      >
-        已評價
-      </Badge>
-    ),
+    headerAction: <HistoryStatusBadge>已評價</HistoryStatusBadge>,
     feedbackToggle: (
       <ReservationFeedbackBottomToggle
         action={{ kind: 'feedback-toggle', label: '查看回饋' }}
@@ -440,15 +433,7 @@ export const HistoryMentorConfirmedWithPublicRating: Story = {
       },
     },
     // #1012: status badge top-right, toggle as the centred bottom row.
-    headerAction: (
-      <Badge
-        variant="secondary"
-        role="status"
-        className="text-text-secondary rounded-md font-normal"
-      >
-        已評價
-      </Badge>
-    ),
+    headerAction: <HistoryStatusBadge>已評價</HistoryStatusBadge>,
     feedbackToggle: (
       <ReservationFeedbackBottomToggle
         action={{ kind: 'feedback-toggle', label: '查看紀錄' }}

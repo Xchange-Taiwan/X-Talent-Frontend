@@ -1,10 +1,10 @@
 import { AlertCircle, CalendarDays, Clock } from 'lucide-react';
 import * as React from 'react';
 
+import { HistoryStatusBadge } from '@/components/reservation/HistoryStatusBadge';
 import { JoinMeetButton } from '@/components/reservation/JoinMeetButton';
 import { ReservationIdentityHeader } from '@/components/reservation/ReservationIdentity';
 import { ReservationMessagePreview } from '@/components/reservation/ReservationMessagePreview';
-import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { useReservationMeetLink } from '@/hooks/user/reservation/useReservationMeetLink';
 import { resolveSystemAutoCancelNotice } from '@/lib/reservation/reservationLifecyclePolicy';
@@ -84,13 +84,7 @@ export function ReservationCard({
     const resolvedHistoryHeaderAction =
       headerAction ??
       (cancelledByLabel ? (
-        <Badge
-          variant="secondary"
-          role="status"
-          className="text-text-secondary rounded-md font-normal"
-        >
-          {cancelledByLabel}
-        </Badge>
+        <HistoryStatusBadge>{cancelledByLabel}</HistoryStatusBadge>
       ) : undefined);
 
     return (
