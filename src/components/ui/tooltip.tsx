@@ -158,21 +158,26 @@ export function Tooltip({
       className={cn('relative inline-flex items-center', wrapperClassName)}
     >
       {triggerElement}
-      {isOpen ? (
-        <div
-          ref={tooltipRef}
-          id={tooltipId}
-          role="tooltip"
-          data-testid={testId}
-          className={cn(
-            'bg-text-primary text-text-white pointer-events-none absolute z-30 rounded-md px-3 py-2 text-xs leading-relaxed shadow-md',
-            placementClasses,
-            contentClassName
-          )}
-        >
-          {content}
-        </div>
-      ) : null}
+      {/*
+        Closing hides the bubble instead of unmounting it (#1011). Inside a
+        Radix Dialog, removing a node while focus is between the trigger's
+        blur and the next element's focus makes the focus trap pull focus
+        back to the dialog, so Tab could never leave the trigger.
+      */}
+      <div
+        ref={tooltipRef}
+        id={tooltipId}
+        role="tooltip"
+        hidden={!isOpen}
+        data-testid={testId}
+        className={cn(
+          'bg-text-primary text-text-white pointer-events-none absolute z-30 rounded-md px-3 py-2 text-xs leading-relaxed shadow-md',
+          placementClasses,
+          contentClassName
+        )}
+      >
+        {content}
+      </div>
     </span>
   );
 }

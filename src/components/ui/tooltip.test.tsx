@@ -18,7 +18,7 @@ describe('Tooltip', () => {
     );
 
     const trigger = screen.getByRole('button', { name: '觸發按鈕' });
-    expect(screen.queryByTestId('demo-tooltip')).not.toBeInTheDocument();
+    expect(screen.getByTestId('demo-tooltip')).not.toBeVisible();
 
     fireEvent.mouseEnter(trigger);
     const bubble = screen.getByTestId('demo-tooltip');
@@ -27,13 +27,13 @@ describe('Tooltip', () => {
     expect(bubble).not.toHaveAttribute('style');
 
     fireEvent.mouseLeave(trigger);
-    expect(screen.queryByTestId('demo-tooltip')).not.toBeInTheDocument();
+    expect(screen.getByTestId('demo-tooltip')).not.toBeVisible();
 
     fireEvent.focus(trigger);
-    expect(screen.getByTestId('demo-tooltip')).toBeInTheDocument();
+    expect(screen.getByTestId('demo-tooltip')).toBeVisible();
 
     fireEvent.blur(trigger);
-    expect(screen.queryByTestId('demo-tooltip')).not.toBeInTheDocument();
+    expect(screen.getByTestId('demo-tooltip')).not.toBeVisible();
   });
 
   it('supports pinOnClick without inverting open state on first click after hover', () => {
@@ -50,24 +50,24 @@ describe('Tooltip', () => {
 
     // Desktop sequence: mouseEnter -> click -> mouseLeave keeps tooltip open
     fireEvent.mouseEnter(trigger);
-    expect(screen.getByTestId('pin-tooltip')).toBeInTheDocument();
+    expect(screen.getByTestId('pin-tooltip')).toBeVisible();
 
     fireEvent.click(trigger);
-    expect(screen.getByTestId('pin-tooltip')).toBeInTheDocument();
+    expect(screen.getByTestId('pin-tooltip')).toBeVisible();
 
     fireEvent.mouseLeave(trigger);
-    expect(screen.getByTestId('pin-tooltip')).toBeInTheDocument();
+    expect(screen.getByTestId('pin-tooltip')).toBeVisible();
 
     // Outside pointerDown unpins and closes
     fireEvent.pointerDown(screen.getByRole('button', { name: '外部區域' }));
-    expect(screen.queryByTestId('pin-tooltip')).not.toBeInTheDocument();
+    expect(screen.getByTestId('pin-tooltip')).not.toBeVisible();
 
     // Clicking trigger directly pins open; second click closes immediately
     fireEvent.click(trigger);
-    expect(screen.getByTestId('pin-tooltip')).toBeInTheDocument();
+    expect(screen.getByTestId('pin-tooltip')).toBeVisible();
 
     fireEvent.click(trigger);
-    expect(screen.queryByTestId('pin-tooltip')).not.toBeInTheDocument();
+    expect(screen.getByTestId('pin-tooltip')).not.toBeVisible();
   });
 
   it('closes cleanly on Escape (stopping propagation while open) or dismissSignal', () => {
@@ -109,9 +109,7 @@ describe('Tooltip', () => {
     try {
       const allowed = fireEvent.keyDown(trigger, { key: 'Escape' });
       expect(allowed).toBe(false);
-      expect(
-        screen.queryByTestId('dismissable-tooltip')
-      ).not.toBeInTheDocument();
+      expect(screen.getByTestId('dismissable-tooltip')).not.toBeVisible();
       expect(onDocumentKeyDown).not.toHaveBeenCalled();
 
       // Once closed, subsequent Escape is not swallowed by Tooltip
@@ -123,9 +121,49 @@ describe('Tooltip', () => {
 
     // Re-open and dismiss via dismissSignal
     fireEvent.click(trigger);
-    expect(screen.getByTestId('dismissable-tooltip')).toBeInTheDocument();
+    expect(screen.getByTestId('dismissable-tooltip')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: '強制關閉提示' }));
-    expect(screen.queryByTestId('dismissable-tooltip')).not.toBeInTheDocument();
+    expect(screen.getByTestId('dismissable-tooltip')).not.toBeVisible();
+  });
+
+  // #1011: a Radix Dialog focus trap pulls focus back to the dialog when a
+  // node is removed while focus is between two elements (the trigger's blur
+  // and the next element's focus). Closing must therefore only hide the
+  // bubble, never unmount it, so Tab can leave the trigger.
+  it('closes by hiding the bubble instead of removing it, so blur during Tab removes no DOM nodes (#1011)', async () => {
+    render(
+      <div>
+        <Tooltip content="姓名遮罩說明" testId="kept-tooltip">
+          <button type="button">資訊</button>
+        </Tooltip>
+        <button type="button">下一個</button>
+      </div>
+    );
+
+    const trigger = screen.getByRole('button', { name: '資訊' });
+    const bubble = screen.getByTestId('kept-tooltip');
+    expect(bubble).toHaveAttribute('hidden');
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    expect(trigger).not.toHaveAttribute('aria-describedby');
+
+    fireEvent.focus(trigger);
+    expect(screen.getByRole('tooltip')).toBe(bubble);
+    expect(trigger).toHaveAttribute('aria-describedby', bubble.id);
+
+    const removed: Node[] = [];
+    const observer = new MutationObserver((records) => {
+      records.forEach((r) => removed.push(...Array.from(r.removedNodes)));
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+
+    fireEvent.blur(trigger);
+    await Promise.resolve();
+    observer.disconnect();
+
+    expect(removed).toEqual([]);
+    expect(screen.getByTestId('kept-tooltip')).toBe(bubble);
+    expect(bubble).not.toBeVisible();
+    expect(trigger).not.toHaveAttribute('aria-describedby');
   });
 
   it('positions horizontal right/left tooltips with vertical alignment classes and no inline styles', () => {

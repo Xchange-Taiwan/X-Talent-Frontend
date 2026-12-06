@@ -13,6 +13,12 @@ import { cn } from '@/lib/utils';
 
 export type CalendarVariant = 'default' | 'profile';
 
+/**
+ * Whether the day button should draw the today mark. Passed by context because
+ * react-day-picker renders `DayButton` itself (#1011).
+ */
+const CalendarTodayStyleContext = React.createContext(true);
+
 function Calendar({
   className,
   classNames,
@@ -34,6 +40,7 @@ function Calendar({
   const isProfile = variant === 'profile';
 
   return (
+    <CalendarTodayStyleContext.Provider value={showTodayStyle}>
     <DayPicker
       showOutsideDays={showOutsideDays}
       className={cn(
@@ -184,12 +191,9 @@ function Calendar({
           defaultClassNames.range_end
         ),
 
-        today: cn(
-          showTodayStyle
-            ? 'rounded-full border border-brand-500 text-brand-500'
-            : '',
-          defaultClassNames.today
-        ),
+        // The today mark is drawn on the round day button (CalendarDayButton),
+        // not on this 42x32 cell, whose rounded border was an ellipse (#1011).
+        today: cn(defaultClassNames.today),
 
         outside: cn(
           'text-text-tertiary aria-selected:text-text-tertiary',
@@ -251,6 +255,7 @@ function Calendar({
       }}
       {...props}
     />
+    </CalendarTodayStyleContext.Provider>
   );
 }
 
@@ -261,6 +266,7 @@ function CalendarDayButton({
   ...props
 }: React.ComponentProps<typeof DayButton>) {
   const defaultClassNames = getDefaultClassNames();
+  const showTodayStyle = React.useContext(CalendarTodayStyleContext);
 
   const ref = React.useRef<HTMLButtonElement>(null);
 
@@ -351,6 +357,13 @@ function CalendarDayButton({
           '[&>span]:text-xs',
           '[&>span]:opacity-70',
         ].join(' '),
+
+        // Today mark: same circle as the button. Skipped on the selected day
+        // so only the selected circle shows (#1011).
+        showTodayStyle &&
+          modifiers.today &&
+          !modifiers.selected &&
+          'border border-brand-500 text-brand-500',
 
         isAvailable &&
           !modifiers.selected &&

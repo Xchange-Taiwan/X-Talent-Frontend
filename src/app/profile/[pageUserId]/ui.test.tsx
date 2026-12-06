@@ -962,7 +962,7 @@ describe('ProfilePageUI - profile header (#1006)', () => {
 });
 
 describe('ProfilePageUI - multiline text whitespace preservation (#857)', () => {
-  it('applies whitespace-pre-line and break-words to about, personal_statement, and work experience description', () => {
+  it('applies whitespace-pre-line and break-words to about and work experience description, and keeps personal_statement off the page', () => {
     const multilineAbout = '第一段自我介紹\n1. 產品策略\n2. 系統架構';
     const multilineStatement = '給導生的話第一行\n1. 請先準備問題\n2. 歡迎交流';
     const multilineJobDesc = '負責核心系統研發\n1. 帶領團隊重構\n2. 提升效能';
@@ -1006,13 +1006,9 @@ describe('ProfilePageUI - multiline text whitespace preservation (#857)', () => 
     );
     expect(aboutParagraph?.textContent).toBe(multilineAbout);
 
-    const statementHeading = screen.getByText('給導生的話');
-    const statementParagraph = statementHeading.nextElementSibling;
-    expect(statementParagraph).toHaveClass(
-      'whitespace-pre-line',
-      'break-words'
-    );
-    expect(statementParagraph?.textContent).toBe(multilineStatement);
+    // 給導生的話 is no longer shown on the mentor page (#1009 Q8, Evan 12/05).
+    expect(screen.queryByText('給導生的話')).not.toBeInTheDocument();
+    expect(screen.queryByText(/給導生的話第一行/)).not.toBeInTheDocument();
 
     const jobTitleHeading = screen.getByRole('heading', {
       name: 'Senior Engineer',
@@ -1149,7 +1145,7 @@ describe('ProfilePageUI - mentor summary bar and feedback tabs (#736)', () => {
     );
   });
 
-  it('renders 關於我 with #hashtag (without empty bio paragraph) and keeps mt-10 on 給導生的話 when mentor about is empty, and hides 關於我 when industry contains only # and whitespace (#736)', () => {
+  it('renders 關於我 with #hashtag (without empty bio paragraph) when mentor about is empty, and hides 關於我 when industry contains only # and whitespace (#736)', () => {
     const { rerender } = render(
       <ProfilePageUI
         {...baseProps({
@@ -1171,9 +1167,7 @@ describe('ProfilePageUI - mentor summary bar and feedback tabs (#736)', () => {
     expect(hashtagEl).toHaveTextContent('#設計及創意相關業');
     expect(hashtagEl).not.toHaveClass('mb-3');
     expect(hashtagEl.nextElementSibling).toBeNull();
-
-    const statementHeading = within(aboutPanel).getByText('給導生的話');
-    expect(statementHeading.parentElement).toHaveClass('mt-10');
+    expect(within(aboutPanel).queryByText('給導生的話')).not.toBeInTheDocument();
 
     rerender(
       <ProfilePageUI
@@ -1193,8 +1187,7 @@ describe('ProfilePageUI - mentor summary bar and feedback tabs (#736)', () => {
       within(aboutPanel).queryByTestId('mentor-industry-hashtag')
     ).not.toBeInTheDocument();
     expect(within(aboutPanel).queryByText('關於我')).not.toBeInTheDocument();
-    const updatedStatementHeading = within(aboutPanel).getByText('給導生的話');
-    expect(updatedStatementHeading.parentElement).not.toHaveClass('mt-10');
+    expect(within(aboutPanel).queryByText('給導生的話')).not.toBeInTheDocument();
   });
 
   it('hides both rating and completed 1-on-1 cells when both are 0 and shows empty state in 評價 0 tab (#736)', async () => {
@@ -1831,9 +1824,8 @@ describe('ProfilePageUI - divider lines between profile blocks (#1009 Q8)', () =
     );
 
     expect(screen.queryByText('關於我')).not.toBeInTheDocument();
-    const statementBlock = screen.getByText('給導生的話').parentElement;
-    expect(statementBlock).not.toHaveClass('mt-10');
-    expect(blockOf('服務與專長')).toHaveClass('border-t');
+    expect(screen.queryByText('給導生的話')).not.toBeInTheDocument();
+    expect(blockOf('服務與專長')).not.toHaveClass('border-t');
     expect(blockOf('個人連結')).toHaveClass('border-t');
   });
 
@@ -1886,7 +1878,7 @@ describe('ProfilePageUI - divider lines between profile blocks (#1009 Q8)', () =
     expect(blockOf('個人連結')).not.toHaveClass('border-t');
   });
 
-  it('keeps 給導生的話 as-is (no divider of its own, pending PM) while still counting it as a block before 服務與專長', () => {
+  it('never renders 給導生的話 and does not count a saved personal_statement as a block (#1009 Q8, Evan 12/05)', () => {
     const { rerender } = render(
       <ProfilePageUI
         {...baseProps({
@@ -1901,10 +1893,9 @@ describe('ProfilePageUI - divider lines between profile blocks (#1009 Q8)', () =
       />
     );
 
-    const statementBlock = screen.getByText('給導生的話').parentElement;
-    expect(statementBlock).not.toHaveClass('border-t');
-    expect(statementBlock).not.toHaveClass('mt-10');
-    expect(blockOf('服務與專長')).toHaveClass('border-t');
+    expect(screen.queryByText('給導生的話')).not.toBeInTheDocument();
+    expect(screen.queryByText('歡迎帶著作品集來交流')).not.toBeInTheDocument();
+    expect(blockOf('服務與專長')).not.toHaveClass('border-t');
 
     rerender(
       <ProfilePageUI
@@ -1919,9 +1910,8 @@ describe('ProfilePageUI - divider lines between profile blocks (#1009 Q8)', () =
       />
     );
 
-    const statementAfterAbout = screen.getByText('給導生的話').parentElement;
-    expect(statementAfterAbout).toHaveClass('mt-10');
-    expect(statementAfterAbout).not.toHaveClass('border-t');
+    expect(screen.queryByText('給導生的話')).not.toBeInTheDocument();
+    expect(blockOf('關於我')).not.toHaveClass('border-t');
     expect(blockOf('個人連結')).toHaveClass('border-t');
   });
 

@@ -13,12 +13,8 @@ export const PROFILE_SECTION_DIVIDER_CLASS_NAME =
 export const PROFILE_SECTION_HEADING_CLASS_NAME =
   'text-text-primary mb-5 text-lg leading-[26px] font-bold md:text-xl md:leading-7';
 
-export interface ProfileSectionDividers {
-  /** Class for the next rendered block: none for the first, the divider after. */
-  (): string | undefined;
-  /** Counts a block that keeps its own spacing (no divider) as rendered. */
-  markRendered(): void;
-}
+/** Class for the next rendered block: none for the first, the divider after. */
+export type ProfileSectionDividers = () => string | undefined;
 
 /**
  * Divider lines sit only between consecutive rendered blocks (#1009 Q8,
@@ -28,15 +24,11 @@ export interface ProfileSectionDividers {
  */
 export function createProfileSectionDividers(): ProfileSectionDividers {
   let renderedBefore = false;
-  const next = (() => {
+  return () => {
     const className = renderedBefore
       ? PROFILE_SECTION_DIVIDER_CLASS_NAME
       : undefined;
     renderedBefore = true;
     return className;
-  }) as ProfileSectionDividers;
-  next.markRendered = () => {
-    renderedBefore = true;
   };
-  return next;
 }
