@@ -61,18 +61,32 @@ describe('MentorProfileContent (#1006)', () => {
     expect(blockOf('個人連結')).toHaveClass('border-t');
   });
 
-  it('keeps 給導生的話 without a divider and with mt-10 only after 關於我 (pending PM)', () => {
+  it('never shows 給導生的話 or its saved text, even when personal_statement is filled (#1009 Q8, Evan 12/05)', () => {
     render(
       <MentorProfileContent
         userData={buildMentor({ personal_statement: '歡迎交流' })}
+        industryHashtag="#軟體"
+        personalLinks={[]}
+      />
+    );
+
+    expect(screen.queryByText('給導生的話')).not.toBeInTheDocument();
+    expect(screen.queryByText('歡迎交流')).not.toBeInTheDocument();
+    expect(
+      screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+    ).toEqual(['關於我', '服務與專長', '個人連結']);
+  });
+
+  it('does not count a saved personal_statement as a block, so the first visible block has no divider', () => {
+    render(
+      <MentorProfileContent
+        userData={buildMentor({ about: '', personal_statement: '歡迎交流' })}
         industryHashtag={null}
         personalLinks={[]}
       />
     );
 
-    const statement = screen.getByText('給導生的話').parentElement;
-    expect(statement).toHaveClass('mt-10');
-    expect(statement).not.toHaveClass('border-t');
-    expect(blockOf('服務與專長')).toHaveClass('border-t');
+    expect(blockOf('服務與專長')).not.toHaveClass('border-t');
+    expect(blockOf('個人連結')).toHaveClass('border-t');
   });
 });

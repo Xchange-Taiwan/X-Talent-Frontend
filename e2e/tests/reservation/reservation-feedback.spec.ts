@@ -360,6 +360,22 @@ test.describe('Mentee 會談回饋彈窗、歷史紀錄收合面板與版面翻�
     await expect(dialog.getByText('為本次會議評分')).toBeVisible();
 
     const maskInfoBtn = dialog.getByRole('button', { name: '姓名遮罩說明' });
+
+    // #1011: keyboard Tab passes the ⓘ trigger (its tooltip shows on focus)
+    // and moves on to the stars and the comment box instead of bouncing back
+    // to the dialog container.
+    await maskInfoBtn.focus();
+    await expect(
+      dialog.getByTestId('feedback-name-masking-tooltip')
+    ).toBeVisible();
+    await page.keyboard.press('Tab');
+    await expect(dialog.getByRole('radio', { name: '10 分' })).toBeFocused();
+    await expect(
+      dialog.getByTestId('feedback-name-masking-tooltip')
+    ).toBeHidden();
+    await page.keyboard.press('Tab');
+    await expect(dialog.getByLabel(/文字回饋/)).toBeFocused();
+
     await maskInfoBtn.hover();
     const maskTooltip = dialog.getByTestId('feedback-name-masking-tooltip');
     await expect(maskTooltip).toBeVisible();

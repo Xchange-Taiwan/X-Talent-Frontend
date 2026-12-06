@@ -22,9 +22,13 @@ export interface MentorProfileContentProps {
 }
 
 /**
- * Mentor 簡介 content (#1006): 關於我, 給導生的話, 服務與專長, 工作經驗,
- * 教育經歷 and 個人連結, with dividers only between rendered blocks.
+ * Mentor 簡介 content (#1006): 關於我, 服務與專長, 工作經驗, 教育經歷 and
+ * 個人連結, with dividers only between rendered blocks.
  * Mirrors MenteeProfileContent.
+ *
+ * 給導生的話 (`personal_statement`) is intentionally not shown (#1009 Q8,
+ * Evan 12/05): the saved text stays in the profile data, but the public page
+ * neither renders it nor merges it into 關於我.
  */
 export function MentorProfileContent({
   userData,
@@ -35,7 +39,6 @@ export function MentorProfileContent({
     userData.about,
     industryHashtag
   );
-  const hasPersonalStatement = Boolean(userData.personal_statement);
   const hasBadgeSection = Boolean(
     userData.have_topic?.length || userData.have_skill?.length
   );
@@ -45,9 +48,6 @@ export function MentorProfileContent({
   // Dividers only between consecutive rendered blocks (#1009 Q8).
   const nextSpacing = createProfileSectionDividers();
   const aboutClassName = hasAboutSection ? nextSpacing() : undefined;
-  // 給導生的話 keeps its own mt-10 spacing (no divider) until PM decides
-  // (#1009 Q8); it still counts as a block before the next divider.
-  if (hasPersonalStatement) nextSpacing.markRendered();
   const badgeClassName = hasBadgeSection ? nextSpacing() : undefined;
   const workClassName = hasWork ? nextSpacing() : undefined;
   const educationClassName = hasEducation ? nextSpacing() : undefined;
@@ -62,16 +62,6 @@ export function MentorProfileContent({
           hashtagTestId="mentor-industry-hashtag"
           className={aboutClassName}
         />
-      )}
-
-      {/* 給導生的話 is not in the Design Hub yet; kept as-is pending Bonny (#1006). */}
-      {hasPersonalStatement && (
-        <div className={hasAboutSection ? 'mt-10' : undefined}>
-          <p className="mb-4 text-xl font-bold">給導生的話</p>
-          <p className="text-text-tertiary text-sm break-words whitespace-pre-line">
-            {userData.personal_statement}
-          </p>
-        </div>
       )}
 
       {hasBadgeSection && (

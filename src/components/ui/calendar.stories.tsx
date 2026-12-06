@@ -50,3 +50,34 @@ export const Default: Story = {
 export const ProfileVariant: Story = {
   render: (args) => <CalendarProfileDemo {...args} />,
 };
+
+const STORY_TODAY = new Date(2026, 11, 5);
+
+// 3. Today mark (#1011): one round mark on the day button; none when today is selected
+export const TodayMark: Story = {
+  name: '今天標記：正圓、已選今天時只剩選取圓（#1011）',
+  render: (args) => (
+    <div className="flex flex-wrap gap-6">
+      {[undefined, STORY_TODAY].map((selected) => (
+        <div
+          key={selected ? 'selected' : 'unselected'}
+          className="bg-background-white w-fit rounded-lg border p-4 shadow"
+        >
+          <p className="text-text-tertiary mb-2 text-sm">
+            {selected ? '今天＝已選日期' : '今天未選取'}
+          </p>
+          <Calendar
+            {...args}
+            className="[--calendar-width:18rem]"
+            variant="profile"
+            mode="single"
+            today={STORY_TODAY}
+            defaultMonth={STORY_TODAY}
+            selected={selected}
+            onSelect={() => {}}
+          />
+        </div>
+      ))}
+    </div>
+  ),
+};

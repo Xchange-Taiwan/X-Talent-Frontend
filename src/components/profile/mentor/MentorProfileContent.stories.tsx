@@ -78,7 +78,7 @@ function renderMentor(mentor: UserType) {
 }
 
 export const Filled: Story = {
-  name: '完整簡介：關於我、給導生的話、服務與專長、經歷、個人連結',
+  name: '完整簡介：關於我、服務與專長、經歷、個人連結（不顯示給導生的話）',
   render: () => renderMentor(sampleMentor),
 };
 
@@ -103,5 +103,20 @@ export const WhitespaceOnlyAbout: Story = {
       about: '  \n\t  ',
       industry: '',
       personal_statement: '',
+    }),
+};
+
+/**
+ * 給導生的話 is not shown even when the mentor saved one (#1009 Q8, Evan
+ * 12/05). The text stays in the data; 服務與專長 is the first visible block.
+ */
+export const SavedPersonalStatementHidden: Story = {
+  name: '已填給導生的話：公開頁不顯示，也不併入關於我（#1009 Q8）',
+  render: () =>
+    renderMentor({
+      ...sampleMentor,
+      about: '',
+      industry: '',
+      personal_statement: '歡迎帶著作品集或想聊的職涯問題來交流。',
     }),
 };

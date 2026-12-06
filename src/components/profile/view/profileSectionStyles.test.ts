@@ -14,13 +14,6 @@ describe('createProfileSectionDividers (#1009 Q8)', () => {
     expect(next()).toBe(PROFILE_SECTION_DIVIDER_CLASS_NAME);
   });
 
-  it('lets a block count as rendered without taking a divider, so the block after it still gets one', () => {
-    const next = createProfileSectionDividers();
-
-    next.markRendered();
-    expect(next()).toBe(PROFILE_SECTION_DIVIDER_CLASS_NAME);
-  });
-
   it('starts every page render from scratch', () => {
     createProfileSectionDividers()();
     expect(createProfileSectionDividers()()).toBeUndefined();

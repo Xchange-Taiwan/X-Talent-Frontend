@@ -110,8 +110,8 @@ describe('MeetingFeedbackDialog', () => {
 
     // No permanent gray masking banner until ⓘ tooltip is triggered
     expect(
-      screen.queryByTestId('feedback-name-masking-tooltip')
-    ).not.toBeInTheDocument();
+      screen.getByTestId('feedback-name-masking-tooltip')
+    ).not.toBeVisible();
 
     const maskInfoBtn = screen.getByRole('button', { name: '姓名遮罩說明' });
     fireEvent.mouseEnter(maskInfoBtn);
@@ -126,8 +126,8 @@ describe('MeetingFeedbackDialog', () => {
     expect(maskTooltip).not.toHaveAttribute('style');
     fireEvent.mouseLeave(maskInfoBtn);
     expect(
-      screen.queryByTestId('feedback-name-masking-tooltip')
-    ).not.toBeInTheDocument();
+      screen.getByTestId('feedback-name-masking-tooltip')
+    ).not.toBeVisible();
 
     expect(screen.getByTestId('meeting-rating-value')).toHaveTextContent(
       '10 / 10'
@@ -614,21 +614,17 @@ describe('MeetingFeedbackDialog', () => {
     const maskInfoBtn = screen.getByRole('button', { name: '姓名遮罩說明' });
     // Hover opens tooltip -> first click pins it instead of closing -> mouseLeave keeps it open
     fireEvent.mouseEnter(maskInfoBtn);
-    expect(
-      screen.getByTestId('feedback-name-masking-tooltip')
-    ).toBeInTheDocument();
+    expect(screen.getByTestId('feedback-name-masking-tooltip')).toBeVisible();
     fireEvent.click(maskInfoBtn);
     fireEvent.mouseLeave(maskInfoBtn);
-    expect(
-      screen.getByTestId('feedback-name-masking-tooltip')
-    ).toBeInTheDocument();
+    expect(screen.getByTestId('feedback-name-masking-tooltip')).toBeVisible();
 
     // First Escape dismisses ONLY the tooltip while keeping dialog open and preserving draft
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     await waitFor(() => {
       expect(
-        screen.queryByTestId('feedback-name-masking-tooltip')
-      ).not.toBeInTheDocument();
+        screen.getByTestId('feedback-name-masking-tooltip')
+      ).not.toBeVisible();
     });
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(screen.getByTestId('meeting-rating-value')).toHaveTextContent(
