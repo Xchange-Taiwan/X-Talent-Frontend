@@ -4,6 +4,7 @@ import { captureEvidence } from '../../helpers/evidence';
 import { mockApiRoute } from '../../helpers/route';
 import { seedMockAuthSession } from '../../helpers/session';
 import {
+  checkFirstPosition,
   clickWizardNext,
   clickWizardPrev,
   expectCardTopBelowHeader,
@@ -47,7 +48,10 @@ const EMPTY_INTERESTS = {
 
 async function gotoOnboarding(
   page: Page,
-  { withBanner = false }: { withBanner?: boolean } = {}
+  {
+    withBanner = false,
+    catalog = WIZARD_TAG_CATALOG,
+  }: { withBanner?: boolean; catalog?: unknown } = {}
 ): Promise<void> {
   await seedMockAuthSession(page, {
     id: '1',
@@ -62,7 +66,7 @@ async function gotoOnboarding(
     body: MOCK_INDUSTRIES,
   });
   await mockApiRoute(page, /\/v1\/users\/zh_TW\/tags\/catalog/, {
-    body: WIZARD_TAG_CATALOG,
+    body: catalog,
   });
   await mockApiRoute(page, /\/v1\/users\/zh_TW\/interests/, {
     body: EMPTY_INTERESTS,
@@ -100,7 +104,7 @@ async function walkStepsAndBack(page: Page, evidencePrefix: string) {
   await captureEvidence(page, `${evidencePrefix}-after-next`);
 
   // Step 3: pick a position, then → 4 (the longest page)
-  await pickFirstCategoryOption(page, '新增職位');
+  await checkFirstPosition(page);
   await scrollToBottom(page);
   await clickWizardNext(page);
   await expectCardTopBelowHeader(page, '交流偏好');
@@ -353,7 +357,7 @@ test.describe('完成建立 jumps back to an invalid step (#1003, #1005)', () =>
       await page.getByRole('option', { name: '1 年以下' }).click();
       await clickWizardNext(page);
       await expectWizardStep(page, '探索職位');
-      await pickFirstCategoryOption(page, '新增職位');
+      await checkFirstPosition(page);
       await clickWizardNext(page);
       await expectWizardStep(page, '交流偏好');
       await pickFirstCategoryOption(page, '新增技能');
@@ -412,6 +416,96 @@ test.describe('完成建立 jumps back to an invalid step (#1003, #1005)', () =>
       await captureEvidence(
         page,
         `stepper-jump-back-${label.replace(/\W+/g, '-')}`
+      );
+    });
+  }
+});
+
+/** WIZARD_TAG_CATALOG with the real position catalog's size (6 groups, 40
+ * positions), so the step-3 list is long enough to scroll (#1014). */
+const POSITION_GROUP_SIZES = [4, 3, 6, 5, 7, 15];
+const LONG_POSITION_CATALOG = {
+  ...WIZARD_TAG_CATALOG,
+  data: {
+    ...WIZARD_TAG_CATALOG.data,
+    catalogs: {
+      ...WIZARD_TAG_CATALOG.data.catalogs,
+      position: {
+        kind: 'position',
+        groups: POSITION_GROUP_SIZES.map((size, g) => ({
+          language: 'zh_TW',
+          subject_group: `group_${g}`,
+          subject: `職位分組 ${g + 1}`,
+          leaves: Array.from({ length: size }, (_, i) => ({
+            tag_id: 1000 + g * 100 + i,
+            language: 'zh_TW',
+            subject_group: `position_${g}_${i}`,
+            subject: `職位 ${g + 1}-${i + 1}`,
+          })),
+        })),
+      },
+    },
+  },
+};
+
+test.describe('探索職位 on-page checklist (#1014)', () => {
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 1366, height: 768 },
+    { width: 1366, height: 900 },
+  ]) {
+    test(`${viewport.width}x${viewport.height}: only the list scrolls, 下一步 stays on screen, and a focused checkbox stays inside the list`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await gotoOnboarding(page, { catalog: LONG_POSITION_CATALOG });
+      await clickWizardNext(page);
+      await expectWizardStep(page, '職涯背景');
+      await page.getByText('請選擇您的年資區間').click();
+      await page.getByRole('option', { name: '1 年以下' }).click();
+      await clickWizardNext(page);
+      await expectWizardStep(page, '探索職位');
+
+      const list = page.getByTestId('inline-category-checklist');
+      await expect(list.getByRole('checkbox')).toHaveCount(40);
+      const sizes = await list.evaluate((el) => ({
+        scrollHeight: el.scrollHeight,
+        clientHeight: el.clientHeight,
+      }));
+      expect(sizes.scrollHeight).toBeGreaterThan(sizes.clientHeight);
+
+      // Scroll the list to its end: 下一步 must still be fully on screen.
+      await list.evaluate((el) => {
+        el.scrollTop = el.scrollHeight;
+      });
+      const next = page.getByRole('button', { name: '下一步', exact: true });
+      const nextBox = await next.boundingBox();
+      expect(nextBox).not.toBeNull();
+      expect(nextBox!.y + nextBox!.height).toBeLessThanOrEqual(viewport.height);
+
+      // Keyboard focus on the last checkbox: its row (and focus ring) stays
+      // inside the list's visible box.
+      const last = list.getByRole('checkbox').last();
+      await last.focus();
+      await page.keyboard.press('Shift+Tab');
+      await page.keyboard.press('Tab');
+      await expect(last).toBeFocused();
+      const inside = await last.evaluate((el) => {
+        const listEl = el.closest('[data-testid="inline-category-checklist"]')!;
+        const box = listEl.getBoundingClientRect();
+        const r = el.getBoundingClientRect();
+        const ring = 4; // ring-2 + ring-offset-2
+        return (
+          r.top - ring >= box.top &&
+          r.bottom + ring <= box.bottom &&
+          r.left - ring >= box.left &&
+          r.right + ring <= box.right
+        );
+      });
+      expect(inside).toBe(true);
+      await captureEvidence(
+        page,
+        `onboarding-step3-checklist-${viewport.width}x${viewport.height}`
       );
     });
   }

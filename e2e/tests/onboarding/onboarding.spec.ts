@@ -307,15 +307,14 @@ test('complete the 4-step Mentee onboarding → saves the picked preset avatar &
   await expectWizardStep(page, '探索職位');
   await clickWizardNext(page);
   await expect(page.getByText('請至少選擇一個職位')).toBeVisible();
-  await page.getByRole('button', { name: '新增職位' }).click();
-  const positionPopover = page.locator('[data-radix-popper-content-wrapper]');
-  await positionPopover
-    .locator('.max-h-80 button[type="button"]')
-    .first()
-    .click();
-  await positionPopover.getByRole('checkbox', { name: /前端工程師/ }).click();
-  await positionPopover.getByRole('checkbox', { name: /後端工程師/ }).click();
-  await page.keyboard.press('Escape');
+  // Positions are listed on the page as grouped checkboxes (#1014).
+  await expect(
+    page.getByRole('button', { name: '新增職位' })
+  ).not.toBeAttached();
+  const positionList = page.getByTestId('inline-category-checklist');
+  await positionList.getByRole('checkbox', { name: /前端工程師/ }).click();
+  await positionList.getByRole('checkbox', { name: /後端工程師/ }).click();
+  await captureEvidence(page, 'onboarding-wizard-step3-positions-checklist');
   await expect(
     page
       .getByTestId('mentee-section-preferences')

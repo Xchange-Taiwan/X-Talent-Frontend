@@ -261,9 +261,15 @@ describe('MenteeOnboardingWizard (#993)', () => {
     );
     fireEvent.click(await screen.findByRole('button', { name: '下一步' }));
     expect(await screen.findByText('請至少選擇一個職位')).toBeInTheDocument();
+    const alert = screen.getByRole('alert');
     for (const box of screen.getAllByRole('checkbox')) {
       expect(box).toHaveAttribute('aria-invalid', 'true');
+      expect(box).toHaveAttribute('aria-describedby', alert.id);
     }
+    // The step controller moves focus to the first position checkbox.
+    await waitFor(() =>
+      expect(screen.getByRole('checkbox', { name: '前端工程師' })).toHaveFocus()
+    );
 
     fireEvent.click(screen.getByRole('checkbox', { name: '後端工程師' }));
     await waitFor(() =>

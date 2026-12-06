@@ -43,6 +43,18 @@ export async function pickFirstCategoryOption(
   await page.keyboard.press('Escape');
 }
 
+/**
+ * Mentee onboarding step 3 (探索職位) lists positions on the page as grouped
+ * checkboxes (#1014): checks the first one.
+ */
+export async function checkFirstPosition(page: Page): Promise<void> {
+  await page
+    .getByTestId('inline-category-checklist')
+    .getByRole('checkbox')
+    .first()
+    .click();
+}
+
 /** Minimal /tags/catalog body with one position, skill and topic, so the
  * onboarding pickers have something to choose. */
 export const WIZARD_TAG_CATALOG = {

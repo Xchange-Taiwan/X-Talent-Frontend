@@ -6,6 +6,26 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
 import type { Category } from '@/types/category';
 
+import { toggleLimitedSelection } from './category-selection';
+
+/**
+ * Scrolls only the list (never the window) so the row holding the focused
+ * checkbox is fully visible. Keyboard Tab does this natively, but the step
+ * controller focuses the first invalid checkbox with `preventScroll`, which
+ * would otherwise leave it above the visible part of a scrolled list.
+ */
+function keepFocusedRowInView(list: HTMLElement, target: HTMLElement) {
+  const row = target.closest('li');
+  if (!row) return;
+  const box = list.getBoundingClientRect();
+  const rect = row.getBoundingClientRect();
+  if (rect.top < box.top) {
+    list.scrollTop -= box.top - rect.top;
+  } else if (rect.bottom > box.bottom) {
+    list.scrollTop += rect.bottom - box.bottom;
+  }
+}
+
 export interface InlineCategoryChecklistProps {
   categories: Category[];
   value: string[];
@@ -47,12 +67,8 @@ export function InlineCategoryChecklist({
   const groups = categories.filter((category) => category.options.length > 0);
 
   const toggle = (optionValue: string) => {
-    if (selectedSet.has(optionValue)) {
-      onChange(value.filter((v) => v !== optionValue));
-      return;
-    }
-    if (limitReached) return;
-    onChange([...value, optionValue]);
+    if (!selectedSet.has(optionValue) && limitReached) return;
+    onChange(toggleLimitedSelection(value, optionValue, maxSelected));
   };
 
   if (groups.length === 0) {
@@ -64,10 +80,17 @@ export function InlineCategoryChecklist({
   return (
     <div
       data-testid="inline-category-checklist"
+      onFocus={(event) =>
+        keepFocusedRowInView(event.currentTarget, event.target as HTMLElement)
+      }
       className={cn(
-        // Phones: about half the screen, so the card's buttons stay visible
-        // under the list at 390 × 844. Wider screens: up to 520px.
-        'max-h-[50vh] overflow-y-auto overscroll-contain sm:max-h-[min(56vh,520px)]',
+        // The list takes the screen height left over by the fixed 70px site
+        // header and the rest of the step card (progress bar, title, field
+        // label, 上一步 / 下一步, card padding): about 410px on phones and
+        // 470px from `sm` up. That keeps the buttons on screen without
+        // scrolling the page (#996), e.g. at 390 × 844, 1366 × 768 and
+        // 1366 × 900. Very short screens keep a usable minimum height.
+        'max-h-[max(240px,calc(100dvh_-_410px))] overflow-y-auto overscroll-contain sm:max-h-[max(280px,calc(100dvh_-_470px))]',
         className
       )}
     >
@@ -98,7 +121,9 @@ export function InlineCategoryChecklist({
                           'text-text-primary flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl px-3 py-2 text-base leading-6 transition-colors',
                           checked && 'bg-brand-50 text-brand-700',
                           !checked && !disabled && 'hover:bg-background-bottom',
-                          disabled && 'cursor-not-allowed opacity-50'
+                          // Only the text dims here; the Checkbox dims itself
+                          // (disabled:opacity-50), so the box is not faded twice.
+                          disabled && 'text-text-disable cursor-not-allowed'
                         )}
                       >
                         <Checkbox

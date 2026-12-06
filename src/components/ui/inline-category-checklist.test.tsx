@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -146,6 +147,59 @@ describe('InlineCategoryChecklist (#1014)', () => {
     expect(
       screen.queryByRole('group', { name: '空分組' })
     ).not.toBeInTheDocument();
+  });
+
+  it('moves through the checkboxes with Tab and toggles with Space', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<Controlled onChange={onChange} />);
+    await user.tab();
+    expect(screen.getByRole('checkbox', { name: '前端工程師' })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('checkbox', { name: '後端工程師' })).toHaveFocus();
+    await user.keyboard(' ');
+    expect(onChange).toHaveBeenLastCalledWith(['be']);
+  });
+
+  it('scrolls only the list to show a focused row that sits above or below its visible part', () => {
+    render(<Controlled />);
+    const list = screen.getByTestId('inline-category-checklist');
+    const firstRow = screen
+      .getByRole('checkbox', { name: '前端工程師' })
+      .closest('li')!;
+    const lastRow = screen
+      .getByRole('checkbox', { name: '產品經理' })
+      .closest('li')!;
+    const rect = (top: number, bottom: number) =>
+      ({ top, bottom, height: bottom - top }) as DOMRect;
+    list.getBoundingClientRect = () => rect(100, 400);
+
+    // Row scrolled out above the list (e.g. focused by the step controller
+    // with preventScroll after an empty 下一步).
+    list.scrollTop = 200;
+    firstRow.getBoundingClientRect = () => rect(-60, -16);
+    fireEvent.focusIn(screen.getByRole('checkbox', { name: '前端工程師' }));
+    expect(list.scrollTop).toBe(40);
+
+    // Row below the list.
+    list.scrollTop = 0;
+    lastRow.getBoundingClientRect = () => rect(420, 464);
+    fireEvent.focusIn(screen.getByRole('checkbox', { name: '產品經理' }));
+    expect(list.scrollTop).toBe(64);
+
+    // A visible row does not move the list.
+    list.scrollTop = 10;
+    firstRow.getBoundingClientRect = () => rect(150, 194);
+    fireEvent.focusIn(screen.getByRole('checkbox', { name: '前端工程師' }));
+    expect(list.scrollTop).toBe(10);
+  });
+
+  it('dims a locked row only once: the text, while the Checkbox fades itself', () => {
+    render(<Controlled initial={['fe']} maxSelected={1} />);
+    const lockedBox = screen.getByRole('checkbox', { name: '後端工程師' });
+    const lockedRow = lockedBox.closest('label')!;
+    expect(lockedRow.className).not.toContain('opacity-50');
+    expect(lockedRow.className).toContain('text-text-disable');
   });
 
   it('marks every checkbox invalid when the field has an error', () => {
