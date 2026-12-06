@@ -45,7 +45,8 @@ export interface MenteeOnboardingWizardProps {
 
 /**
  * Registration onboarding for Mentees as a four-step wizard (#993):
- * 個人資料 → 職涯背景 → 探索職位 → 交流偏好. It renders the same onboarding form
+ * 個人資料 → 職涯背景 → 探索職位 → 交流偏好. 探索職位 lists every position as
+ * grouped checkboxes on the page (#1014). It renders the same onboarding form
  * and submit handler as the single page, so the saved data, redirect to the
  * completion card and validation rules are unchanged.
  */
@@ -189,6 +190,9 @@ export function MenteeOnboardingWizard({
           wantTopicCategories={wantTopicCategories}
           required
           part={currentStep.id === 'positions' ? 'positions' : 'preferences'}
+          // Step 3 lists every position on the page as grouped checkboxes
+          // (#996 / #1014); step 4 keeps the 「＋新增」 pickers.
+          positionPicker="checklist"
         />
       )}
     </StepForm>

@@ -223,6 +223,63 @@ describe('MenteeOnboardingWizard (#993)', () => {
     expect(await screen.findByText('請至少選擇一個職位')).toBeInTheDocument();
   });
 
+  it('lists positions on 探索職位 as grouped checkboxes, with no 新增職位 popover (#1014)', async () => {
+    render(
+      <Harness
+        initialStepIndex={2}
+        values={{ ...completeValues, want_position: [] }}
+      />
+    );
+    expect(await heading('探索職位')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: '新增職位' })
+    ).not.toBeInTheDocument();
+    const group = screen.getByRole('group', { name: '軟體開發' });
+    expect(group).toBeInTheDocument();
+    expect(screen.getByText('已選 0 / 10')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('checkbox', { name: '前端工程師' }));
+    expect(await screen.findByText('已選 1 / 10')).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: '前端工程師' })).toBeChecked();
+    // 上一步 / 下一步 stay outside the scrollable list.
+    const list = screen.getByTestId('inline-category-checklist');
+    expect(list).not.toContainElement(
+      screen.getByRole('button', { name: '下一步' })
+    );
+  });
+
+  it('clears the 探索職位 error once a position is checked and moves on to 交流偏好 (#1014)', async () => {
+    const formRef: { current: UseFormReturn<ProfileFormValues> | null } = {
+      current: null,
+    };
+    render(
+      <Harness
+        initialStepIndex={2}
+        values={{ ...completeValues, want_position: [] }}
+        formRef={formRef}
+      />
+    );
+    fireEvent.click(await screen.findByRole('button', { name: '下一步' }));
+    expect(await screen.findByText('請至少選擇一個職位')).toBeInTheDocument();
+    for (const box of screen.getAllByRole('checkbox')) {
+      expect(box).toHaveAttribute('aria-invalid', 'true');
+    }
+
+    fireEvent.click(screen.getByRole('checkbox', { name: '後端工程師' }));
+    await waitFor(() =>
+      expect(screen.queryByText('請至少選擇一個職位')).not.toBeInTheDocument()
+    );
+    expect(formRef.current?.getValues('want_position')).toEqual(['be']);
+
+    fireEvent.click(screen.getByRole('button', { name: '下一步' }));
+    expect(await heading('交流偏好')).toBeInTheDocument();
+    // Step 4 keeps the 「＋新增」 pickers.
+    expect(screen.getByRole('button', { name: '新增技能' })).toBeVisible();
+    expect(
+      screen.queryByTestId('inline-category-checklist')
+    ).not.toBeInTheDocument();
+  });
+
   it('shows skills and topics on 交流偏好 without per-position tabs (#1000)', async () => {
     render(<Harness initialStepIndex={3} values={completeValues} />);
     expect(await heading('交流偏好')).toBeInTheDocument();
@@ -386,9 +443,8 @@ describe('MenteeOnboardingWizard (#993)', () => {
     fireEvent.click(screen.getByRole('button', { name: '上一步' }));
     expect(await heading('探索職位')).toBeInTheDocument();
 
-    // Add 後端工程師 next to 前端工程師, then drop 前端工程師.
-    fireEvent.click(screen.getByRole('button', { name: '新增職位' }));
-    fireEvent.click(screen.getByRole('button', { name: /軟體開發/ }));
+    // Add 後端工程師 next to 前端工程師, then drop 前端工程師 (on-page
+    // checkboxes since #1014).
     fireEvent.click(screen.getByRole('checkbox', { name: /後端工程師/ }));
     await waitFor(() =>
       expect(formRef.current?.getValues('want_position')).toEqual(['fe', 'be'])
@@ -399,9 +455,7 @@ describe('MenteeOnboardingWizard (#993)', () => {
     expect(formRef.current?.getValues('want_skill')).toEqual(['fe']);
     expect(formRef.current?.getValues('want_topic')).toEqual(['fe']);
 
-    fireEvent.keyDown(document.activeElement ?? document.body, {
-      key: 'Escape',
-    });
+    // Wait out STEP_SETTLE_MS after 上一步 so 下一步 is not read as a double click.
     await new Promise((resolve) => setTimeout(resolve, 400));
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
     expect(await heading('交流偏好')).toBeInTheDocument();

@@ -1,0 +1,166 @@
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { useState } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+
+import type { Category } from '@/types/category';
+
+import { InlineCategoryChecklist } from './inline-category-checklist';
+
+const CATEGORIES: Category[] = [
+  {
+    key: 'software',
+    label: '軟體開發',
+    options: [
+      { value: 'fe', label: '前端工程師' },
+      { value: 'be', label: '後端工程師' },
+      { value: 'data', label: '資料工程師' },
+    ],
+  },
+  {
+    key: 'design',
+    label: '產品設計',
+    options: [
+      { value: 'uiux', label: 'UI/UX 設計師' },
+      { value: 'pm', label: '產品經理' },
+    ],
+  },
+];
+
+function Controlled({
+  initial = [],
+  maxSelected = 10,
+  onChange,
+  categories = CATEGORIES,
+}: {
+  initial?: string[];
+  maxSelected?: number;
+  onChange?: (next: string[]) => void;
+  categories?: Category[];
+}) {
+  const [value, setValue] = useState<string[]>(initial);
+  return (
+    <InlineCategoryChecklist
+      categories={categories}
+      value={value}
+      maxSelected={maxSelected}
+      onChange={(next) => {
+        setValue(next);
+        onChange?.(next);
+      }}
+    />
+  );
+}
+
+describe('InlineCategoryChecklist (#1014)', () => {
+  it('lists every option on the page, grouped under its category, without a button to open', () => {
+    render(<Controlled />);
+    const software = screen.getByRole('group', { name: '軟體開發' });
+    const design = screen.getByRole('group', { name: '產品設計' });
+    expect(within(software).getAllByRole('checkbox')).toHaveLength(3);
+    expect(within(design).getAllByRole('checkbox')).toHaveLength(2);
+    expect(
+      within(design).getByRole('checkbox', { name: '產品經理' })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('adds options in click order and removes them when unchecked', () => {
+    const onChange = vi.fn();
+    render(<Controlled onChange={onChange} />);
+    fireEvent.click(screen.getByRole('checkbox', { name: '產品經理' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: '前端工程師' }));
+    expect(onChange).toHaveBeenLastCalledWith(['pm', 'fe']);
+    expect(screen.getByRole('checkbox', { name: '產品經理' })).toBeChecked();
+
+    fireEvent.click(screen.getByRole('checkbox', { name: '產品經理' }));
+    expect(onChange).toHaveBeenLastCalledWith(['fe']);
+    expect(
+      screen.getByRole('checkbox', { name: '產品經理' })
+    ).not.toBeChecked();
+  });
+
+  it('toggles from a click on the row label, not just the box', () => {
+    const onChange = vi.fn();
+    render(<Controlled onChange={onChange} />);
+    fireEvent.click(screen.getByText('後端工程師'));
+    expect(onChange).toHaveBeenLastCalledWith(['be']);
+  });
+
+  it('locks unchecked options at the limit and unlocks them after one is removed', () => {
+    render(<Controlled initial={['fe', 'be']} maxSelected={2} />);
+    expect(screen.getByRole('checkbox', { name: '資料工程師' })).toBeDisabled();
+    expect(screen.getByRole('checkbox', { name: '產品經理' })).toBeDisabled();
+    // Already-checked options stay enabled so they can be removed.
+    const fe = screen.getByRole('checkbox', { name: '前端工程師' });
+    expect(fe).toBeEnabled();
+
+    fireEvent.click(fe);
+    expect(screen.getByRole('checkbox', { name: '資料工程師' })).toBeEnabled();
+  });
+
+  it('never reports more than maxSelected values', () => {
+    const onChange = vi.fn();
+    render(
+      <InlineCategoryChecklist
+        categories={CATEGORIES}
+        value={['fe', 'be']}
+        maxSelected={2}
+        onChange={onChange}
+      />
+    );
+    fireEvent.click(screen.getByText('產品經理'));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('keeps already-selected values that are not in the catalog when toggling others', () => {
+    const onChange = vi.fn();
+    render(<Controlled initial={['legacy']} onChange={onChange} />);
+    fireEvent.click(screen.getByRole('checkbox', { name: '前端工程師' }));
+    expect(onChange).toHaveBeenLastCalledWith(['legacy', 'fe']);
+  });
+
+  it('puts the groups in one scrollable list so the page buttons stay below it', () => {
+    render(<Controlled />);
+    const list = screen.getByTestId('inline-category-checklist');
+    expect(list.className).toContain('overflow-y-auto');
+    expect(list).toContainElement(
+      screen.getByRole('group', { name: '軟體開發' })
+    );
+  });
+
+  it('shows an empty message and no checkboxes when there are no options', () => {
+    render(<Controlled categories={[]} />);
+    expect(screen.getByText('目前沒有可選擇的項目')).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  });
+
+  it('skips categories that have no options', () => {
+    render(
+      <Controlled
+        categories={[
+          ...CATEGORIES,
+          { key: 'empty', label: '空分組', options: [] },
+        ]}
+      />
+    );
+    expect(
+      screen.queryByRole('group', { name: '空分組' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('marks every checkbox invalid when the field has an error', () => {
+    render(
+      <InlineCategoryChecklist
+        categories={CATEGORIES}
+        value={[]}
+        onChange={vi.fn()}
+        invalid
+        describedBy="err-id"
+      />
+    );
+    for (const box of screen.getAllByRole('checkbox')) {
+      expect(box).toHaveAttribute('aria-invalid', 'true');
+      expect(box).toHaveAttribute('aria-describedby', 'err-id');
+    }
+  });
+});
