@@ -1167,7 +1167,9 @@ describe('ProfilePageUI - mentor summary bar and feedback tabs (#736)', () => {
     expect(hashtagEl).toHaveTextContent('#設計及創意相關業');
     expect(hashtagEl).not.toHaveClass('mb-3');
     expect(hashtagEl.nextElementSibling).toBeNull();
-    expect(within(aboutPanel).queryByText('給導生的話')).not.toBeInTheDocument();
+    expect(
+      within(aboutPanel).queryByText('給導生的話')
+    ).not.toBeInTheDocument();
 
     rerender(
       <ProfilePageUI
@@ -1187,7 +1189,9 @@ describe('ProfilePageUI - mentor summary bar and feedback tabs (#736)', () => {
       within(aboutPanel).queryByTestId('mentor-industry-hashtag')
     ).not.toBeInTheDocument();
     expect(within(aboutPanel).queryByText('關於我')).not.toBeInTheDocument();
-    expect(within(aboutPanel).queryByText('給導生的話')).not.toBeInTheDocument();
+    expect(
+      within(aboutPanel).queryByText('給導生的話')
+    ).not.toBeInTheDocument();
   });
 
   it('hides both rating and completed 1-on-1 cells when both are 0 and shows empty state in 評價 0 tab (#736)', async () => {

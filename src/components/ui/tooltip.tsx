@@ -173,7 +173,11 @@ export function Tooltip({
         className={cn(
           'bg-text-primary text-text-white pointer-events-none absolute z-30 rounded-md px-3 py-2 text-xs leading-relaxed shadow-md',
           placementClasses,
-          contentClassName
+          contentClassName,
+          // Last so tailwind-merge drops any display class in contentClassName
+          // (e.g. `flex`); the closed bubble stays hidden even without the
+          // preflight `[hidden] { display: none !important }` rule.
+          !isOpen && 'hidden'
         )}
       >
         {content}

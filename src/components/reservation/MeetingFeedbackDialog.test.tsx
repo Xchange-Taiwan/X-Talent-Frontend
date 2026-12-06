@@ -109,7 +109,9 @@ describe('MeetingFeedbackDialog', () => {
     expect(screen.getByText('為本次會議評分')).toBeInTheDocument();
 
     // No permanent gray masking banner until ⓘ tooltip is triggered
-    expect(screen.getByTestId('feedback-name-masking-tooltip')).not.toBeVisible();
+    expect(
+      screen.getByTestId('feedback-name-masking-tooltip')
+    ).not.toBeVisible();
 
     const maskInfoBtn = screen.getByRole('button', { name: '姓名遮罩說明' });
     fireEvent.mouseEnter(maskInfoBtn);
@@ -123,7 +125,9 @@ describe('MeetingFeedbackDialog', () => {
     );
     expect(maskTooltip).not.toHaveAttribute('style');
     fireEvent.mouseLeave(maskInfoBtn);
-    expect(screen.getByTestId('feedback-name-masking-tooltip')).not.toBeVisible();
+    expect(
+      screen.getByTestId('feedback-name-masking-tooltip')
+    ).not.toBeVisible();
 
     expect(screen.getByTestId('meeting-rating-value')).toHaveTextContent(
       '10 / 10'
@@ -618,7 +622,9 @@ describe('MeetingFeedbackDialog', () => {
     // First Escape dismisses ONLY the tooltip while keeping dialog open and preserving draft
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     await waitFor(() => {
-      expect(screen.getByTestId('feedback-name-masking-tooltip')).not.toBeVisible();
+      expect(
+        screen.getByTestId('feedback-name-masking-tooltip')
+      ).not.toBeVisible();
     });
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(screen.getByTestId('meeting-rating-value')).toHaveTextContent(

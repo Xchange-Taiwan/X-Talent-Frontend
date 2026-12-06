@@ -166,6 +166,22 @@ describe('Tooltip', () => {
     expect(trigger).not.toHaveAttribute('aria-describedby');
   });
 
+  it('keeps a closed bubble hidden even when contentClassName sets a display class', () => {
+    render(
+      <Tooltip content="提示" contentClassName="flex" testId="flex-tooltip">
+        <button type="button">觸發</button>
+      </Tooltip>
+    );
+
+    const bubble = screen.getByTestId('flex-tooltip');
+    expect(bubble).toHaveClass('hidden');
+    expect(bubble).not.toHaveClass('flex');
+
+    fireEvent.focus(screen.getByRole('button', { name: '觸發' }));
+    expect(bubble).toHaveClass('flex');
+    expect(bubble).not.toHaveClass('hidden');
+  });
+
   it('positions horizontal right/left tooltips with vertical alignment classes and no inline styles', () => {
     render(
       <div>

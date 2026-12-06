@@ -41,220 +41,223 @@ function Calendar({
 
   return (
     <CalendarTodayStyleContext.Provider value={showTodayStyle}>
-    <DayPicker
-      showOutsideDays={showOutsideDays}
-      className={cn(
-        [
-          'group/calendar',
+      <DayPicker
+        showOutsideDays={showOutsideDays}
+        className={cn(
+          [
+            'group/calendar',
 
-          // Calendar width is controlled by ScheduleCalendar.
-          'w-[var(--calendar-width)]',
-          'max-w-full',
-          'mx-auto',
+            // Calendar width is controlled by ScheduleCalendar.
+            'w-[var(--calendar-width)]',
+            'max-w-full',
+            'mx-auto',
 
-          'bg-background-white',
-          'p-3',
+            'bg-background-white',
+            'p-3',
 
-          // Fallback values.
-          '[--calendar-width:100%]',
-          '[--cell-size:2rem]',
-          '[--calendar-day-font-size:0.875rem]',
-          '[--calendar-weekday-font-size:0.8rem]',
-          '[--calendar-caption-font-size:0.875rem]',
-          '[--calendar-chevron-size:1rem]',
+            // Fallback values.
+            '[--calendar-width:100%]',
+            '[--cell-size:2rem]',
+            '[--calendar-day-font-size:0.875rem]',
+            '[--calendar-weekday-font-size:0.8rem]',
+            '[--calendar-caption-font-size:0.875rem]',
+            '[--calendar-chevron-size:1rem]',
 
-          '[[data-slot=card-content]_&]:bg-transparent',
-          '[[data-slot=popover-content]_&]:bg-transparent',
-        ].join(' '),
-        String.raw`rtl:**:[.rdp-button\_next>svg]:rotate-180`,
-        String.raw`rtl:**:[.rdp-button\_previous>svg]:rotate-180`,
-        className
-      )}
-      captionLayout={captionLayout}
-      formatters={{
-        formatMonthDropdown: (date) =>
-          isProfile
-            ? date.toLocaleString('default', { month: 'long' })
-            : date.toLocaleString('default', { month: 'short' }),
-        formatWeekdayName: (date) =>
-          isProfile
-            ? date.toLocaleString('default', { weekday: 'narrow' })
-            : date.toLocaleString('default', { weekday: 'short' }),
-        ...formatters,
-      }}
-      classNames={{
-        root: cn(defaultClassNames.root),
+            '[[data-slot=card-content]_&]:bg-transparent',
+            '[[data-slot=popover-content]_&]:bg-transparent',
+          ].join(' '),
+          String.raw`rtl:**:[.rdp-button\_next>svg]:rotate-180`,
+          String.raw`rtl:**:[.rdp-button\_previous>svg]:rotate-180`,
+          className
+        )}
+        captionLayout={captionLayout}
+        formatters={{
+          formatMonthDropdown: (date) =>
+            isProfile
+              ? date.toLocaleString('default', { month: 'long' })
+              : date.toLocaleString('default', { month: 'short' }),
+          formatWeekdayName: (date) =>
+            isProfile
+              ? date.toLocaleString('default', { weekday: 'narrow' })
+              : date.toLocaleString('default', { weekday: 'short' }),
+          ...formatters,
+        }}
+        classNames={{
+          root: cn(defaultClassNames.root),
 
-        months: cn(
-          'relative flex w-full flex-col gap-4 md:flex-row',
-          defaultClassNames.months
-        ),
+          months: cn(
+            'relative flex w-full flex-col gap-4 md:flex-row',
+            defaultClassNames.months
+          ),
 
-        month: cn('flex w-full flex-col gap-4', defaultClassNames.month),
+          month: cn('flex w-full flex-col gap-4', defaultClassNames.month),
 
-        nav: cn(
-          isProfile
-            ? 'absolute top-0 right-0 flex items-center justify-end gap-1'
-            : 'absolute inset-x-0 top-0 flex w-full items-center justify-between gap-1',
-          defaultClassNames.nav
-        ),
+          nav: cn(
+            isProfile
+              ? 'absolute top-0 right-0 flex items-center justify-end gap-1'
+              : 'absolute inset-x-0 top-0 flex w-full items-center justify-between gap-1',
+            defaultClassNames.nav
+          ),
 
-        button_previous: cn(
-          buttonVariants({ variant: buttonVariant }),
-          '!h-[var(--cell-size)] !w-[var(--cell-size)] p-0 select-none aria-disabled:opacity-50',
-          defaultClassNames.button_previous
-        ),
+          button_previous: cn(
+            buttonVariants({ variant: buttonVariant }),
+            '!h-[var(--cell-size)] !w-[var(--cell-size)] p-0 select-none aria-disabled:opacity-50',
+            defaultClassNames.button_previous
+          ),
 
-        button_next: cn(
-          buttonVariants({ variant: buttonVariant }),
-          '!h-[var(--cell-size)] !w-[var(--cell-size)] p-0 select-none aria-disabled:opacity-50',
-          defaultClassNames.button_next
-        ),
+          button_next: cn(
+            buttonVariants({ variant: buttonVariant }),
+            '!h-[var(--cell-size)] !w-[var(--cell-size)] p-0 select-none aria-disabled:opacity-50',
+            defaultClassNames.button_next
+          ),
 
-        month_caption: cn(
-          isProfile
-            ? 'flex h-[var(--cell-size)] w-full items-center justify-start'
-            : 'flex h-[var(--cell-size)] w-full items-center justify-center px-[var(--cell-size)]',
-          defaultClassNames.month_caption
-        ),
+          month_caption: cn(
+            isProfile
+              ? 'flex h-[var(--cell-size)] w-full items-center justify-start'
+              : 'flex h-[var(--cell-size)] w-full items-center justify-center px-[var(--cell-size)]',
+            defaultClassNames.month_caption
+          ),
 
-        dropdowns: cn(
-          isProfile
-            ? 'flex h-[var(--cell-size)] items-center justify-start gap-1 text-[length:var(--calendar-caption-font-size)] font-medium text-text-secondary'
-            : 'flex h-[var(--cell-size)] w-full items-center justify-center gap-1.5 text-[length:var(--calendar-caption-font-size)] font-medium',
-          defaultClassNames.dropdowns
-        ),
+          dropdowns: cn(
+            isProfile
+              ? 'flex h-[var(--cell-size)] items-center justify-start gap-1 text-[length:var(--calendar-caption-font-size)] font-medium text-text-secondary'
+              : 'flex h-[var(--cell-size)] w-full items-center justify-center gap-1.5 text-[length:var(--calendar-caption-font-size)] font-medium',
+            defaultClassNames.dropdowns
+          ),
 
-        dropdown_root: cn(
-          isProfile
-            ? 'relative inline-flex items-center gap-0.5 rounded-md px-1 py-0.5 text-sm font-semibold text-text-primary hover:bg-background-bottom-secondary'
-            : // Reconciled with standard ring-2 and ring-ring focus styles for visual consistency across the app
-              'relative rounded-md border border-background-border shadow-sm has-focus:border-ring has-focus:ring-2 has-focus:ring-ring',
-          defaultClassNames.dropdown_root
-        ),
+          dropdown_root: cn(
+            isProfile
+              ? 'relative inline-flex items-center gap-0.5 rounded-md px-1 py-0.5 text-sm font-semibold text-text-primary hover:bg-background-bottom-secondary'
+              : // Reconciled with standard ring-2 and ring-ring focus styles for visual consistency across the app
+                'relative rounded-md border border-background-border shadow-sm has-focus:border-ring has-focus:ring-2 has-focus:ring-ring',
+            defaultClassNames.dropdown_root
+          ),
 
-        dropdown: cn(
-          'absolute inset-0 bg-background-white opacity-0',
-          defaultClassNames.dropdown
-        ),
+          dropdown: cn(
+            'absolute inset-0 bg-background-white opacity-0',
+            defaultClassNames.dropdown
+          ),
 
-        caption_label: cn(
-          isProfile
-            ? 'font-medium text-text-secondary select-none'
-            : 'font-medium select-none',
-          captionLayout === 'label'
-            ? 'text-[length:var(--calendar-caption-font-size)]'
-            : isProfile
-              ? 'flex h-8 items-center gap-1 rounded-md text-[length:var(--calendar-caption-font-size)] [&>svg]:size-3.5 [&>svg]:text-text-tertiary'
-              : 'flex h-8 items-center gap-1 rounded-md pr-1 pl-2 text-[length:var(--calendar-caption-font-size)] [&>svg]:size-3.5 [&>svg]:text-text-tertiary',
-          defaultClassNames.caption_label
-        ),
+          caption_label: cn(
+            isProfile
+              ? 'font-medium text-text-secondary select-none'
+              : 'font-medium select-none',
+            captionLayout === 'label'
+              ? 'text-[length:var(--calendar-caption-font-size)]'
+              : isProfile
+                ? 'flex h-8 items-center gap-1 rounded-md text-[length:var(--calendar-caption-font-size)] [&>svg]:size-3.5 [&>svg]:text-text-tertiary'
+                : 'flex h-8 items-center gap-1 rounded-md pr-1 pl-2 text-[length:var(--calendar-caption-font-size)] [&>svg]:size-3.5 [&>svg]:text-text-tertiary',
+            defaultClassNames.caption_label
+          ),
 
-        weekdays: cn(
-          'grid w-full grid-cols-7 gap-1',
-          defaultClassNames.weekdays
-        ),
+          weekdays: cn(
+            'grid w-full grid-cols-7 gap-1',
+            defaultClassNames.weekdays
+          ),
 
-        weekday: cn(
-          isProfile
-            ? 'flex h-[var(--cell-size)] items-center justify-center rounded-md text-[length:var(--calendar-weekday-font-size)] font-semibold text-text-primary select-none'
-            : 'flex h-[var(--cell-size)] items-center justify-center rounded-md text-[length:var(--calendar-weekday-font-size)] font-normal text-text-tertiary select-none',
-          defaultClassNames.weekday
-        ),
+          weekday: cn(
+            isProfile
+              ? 'flex h-[var(--cell-size)] items-center justify-center rounded-md text-[length:var(--calendar-weekday-font-size)] font-semibold text-text-primary select-none'
+              : 'flex h-[var(--cell-size)] items-center justify-center rounded-md text-[length:var(--calendar-weekday-font-size)] font-normal text-text-tertiary select-none',
+            defaultClassNames.weekday
+          ),
 
-        week: cn('mt-2 grid w-full grid-cols-7 gap-1', defaultClassNames.week),
+          week: cn(
+            'mt-2 grid w-full grid-cols-7 gap-1',
+            defaultClassNames.week
+          ),
 
-        week_number_header: cn(
-          'w-[var(--cell-size)] select-none',
-          defaultClassNames.week_number_header
-        ),
+          week_number_header: cn(
+            'w-[var(--cell-size)] select-none',
+            defaultClassNames.week_number_header
+          ),
 
-        week_number: cn(
-          'text-[length:var(--calendar-weekday-font-size)] text-text-tertiary select-none',
-          defaultClassNames.week_number
-        ),
+          week_number: cn(
+            'text-[length:var(--calendar-weekday-font-size)] text-text-tertiary select-none',
+            defaultClassNames.week_number
+          ),
 
-        day: cn(
-          'group/day relative flex h-[var(--cell-size)] min-w-0 items-center justify-center p-0 text-center select-none [&:first-child[data-selected=true]_button]:rounded-l-full [&:last-child[data-selected=true]_button]:rounded-r-full',
-          defaultClassNames.day
-        ),
+          day: cn(
+            'group/day relative flex h-[var(--cell-size)] min-w-0 items-center justify-center p-0 text-center select-none [&:first-child[data-selected=true]_button]:rounded-l-full [&:last-child[data-selected=true]_button]:rounded-r-full',
+            defaultClassNames.day
+          ),
 
-        range_start: cn(
-          'rounded-l-md bg-background-bottom',
-          defaultClassNames.range_start
-        ),
+          range_start: cn(
+            'rounded-l-md bg-background-bottom',
+            defaultClassNames.range_start
+          ),
 
-        range_middle: cn('rounded-none', defaultClassNames.range_middle),
+          range_middle: cn('rounded-none', defaultClassNames.range_middle),
 
-        range_end: cn(
-          'rounded-r-md bg-background-bottom',
-          defaultClassNames.range_end
-        ),
+          range_end: cn(
+            'rounded-r-md bg-background-bottom',
+            defaultClassNames.range_end
+          ),
 
-        // The today mark is drawn on the round day button (CalendarDayButton),
-        // not on this 42x32 cell, whose rounded border was an ellipse (#1011).
-        today: cn(defaultClassNames.today),
+          // The today mark is drawn on the round day button (CalendarDayButton),
+          // not on this 42x32 cell, whose rounded border was an ellipse (#1011).
+          today: defaultClassNames.today,
 
-        outside: cn(
-          'text-text-tertiary aria-selected:text-text-tertiary',
-          defaultClassNames.outside
-        ),
+          outside: cn(
+            'text-text-tertiary aria-selected:text-text-tertiary',
+            defaultClassNames.outside
+          ),
 
-        disabled: cn(
-          'text-text-tertiary opacity-50',
-          defaultClassNames.disabled
-        ),
+          disabled: cn(
+            'text-text-tertiary opacity-50',
+            defaultClassNames.disabled
+          ),
 
-        hidden: cn('invisible', defaultClassNames.hidden),
+          hidden: cn('invisible', defaultClassNames.hidden),
 
-        ...classNames,
-      }}
-      components={{
-        Root: ({ className, rootRef, ...props }) => {
-          return (
-            <div
-              data-slot="calendar"
-              data-variant={variant}
-              ref={rootRef}
-              className={cn(className)}
-              {...props}
-            />
-          );
-        },
+          ...classNames,
+        }}
+        components={{
+          Root: ({ className, rootRef, ...props }) => {
+            return (
+              <div
+                data-slot="calendar"
+                data-variant={variant}
+                ref={rootRef}
+                className={cn(className)}
+                {...props}
+              />
+            );
+          },
 
-        Chevron: ({ className, orientation, ...props }) => {
-          const iconClassName = cn(
-            'h-[var(--calendar-chevron-size)] w-[var(--calendar-chevron-size)]',
-            className
-          );
+          Chevron: ({ className, orientation, ...props }) => {
+            const iconClassName = cn(
+              'h-[var(--calendar-chevron-size)] w-[var(--calendar-chevron-size)]',
+              className
+            );
 
-          if (orientation === 'left') {
-            return <ChevronLeftIcon className={iconClassName} {...props} />;
-          }
+            if (orientation === 'left') {
+              return <ChevronLeftIcon className={iconClassName} {...props} />;
+            }
 
-          if (orientation === 'right') {
-            return <ChevronRightIcon className={iconClassName} {...props} />;
-          }
+            if (orientation === 'right') {
+              return <ChevronRightIcon className={iconClassName} {...props} />;
+            }
 
-          return <ChevronDownIcon className={iconClassName} {...props} />;
-        },
+            return <ChevronDownIcon className={iconClassName} {...props} />;
+          },
 
-        DayButton: CalendarDayButton,
+          DayButton: CalendarDayButton,
 
-        WeekNumber: ({ children, ...props }) => {
-          return (
-            <td {...props}>
-              <div className="flex h-[var(--cell-size)] w-[var(--cell-size)] items-center justify-center text-center">
-                {children}
-              </div>
-            </td>
-          );
-        },
+          WeekNumber: ({ children, ...props }) => {
+            return (
+              <td {...props}>
+                <div className="flex h-[var(--cell-size)] w-[var(--cell-size)] items-center justify-center text-center">
+                  {children}
+                </div>
+              </td>
+            );
+          },
 
-        ...components,
-      }}
-      {...props}
-    />
+          ...components,
+        }}
+        {...props}
+      />
     </CalendarTodayStyleContext.Provider>
   );
 }
@@ -363,7 +366,7 @@ function CalendarDayButton({
         showTodayStyle &&
           modifiers.today &&
           !modifiers.selected &&
-          'border border-brand-500 text-brand-500',
+          'border-brand-500 text-brand-500 border',
 
         isAvailable &&
           !modifiers.selected &&
