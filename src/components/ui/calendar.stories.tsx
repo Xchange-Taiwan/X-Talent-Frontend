@@ -68,6 +68,7 @@ export const TodayMark: Story = {
           </p>
           <Calendar
             {...args}
+            className="[--calendar-width:18rem]"
             variant="profile"
             mode="single"
             today={STORY_TODAY}
