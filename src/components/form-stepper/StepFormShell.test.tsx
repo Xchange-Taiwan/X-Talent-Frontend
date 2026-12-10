@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { UserRound } from 'lucide-react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { StepFormShell } from './StepFormShell';
@@ -44,16 +45,186 @@ describe('StepFormShell', () => {
       'data-state',
       'upcoming'
     );
-    // Completed, current and upcoming segments are visually distinct.
+    // Prototype (#1015): finished and current segments share one fill,
+    // upcoming ones are the border grey.
     expect(screen.getByTestId('step-segment-identity')).toHaveClass(
-      'bg-brand-200'
+      'bg-brand-500'
     );
     expect(screen.getByTestId('step-segment-basic')).toHaveClass(
-      'bg-brand-600'
+      'bg-brand-500'
     );
     expect(screen.getByTestId('step-segment-links')).toHaveClass(
       'bg-background-border'
     );
+  });
+
+  describe('progress bar matches the Bonny 12/09 prototype (#1015)', () => {
+    it('draws 4px segments with an 8px gap and a 200ms colour transition that reduced motion turns off', () => {
+      render(
+        <StepFormShell
+          steps={steps}
+          currentIndex={1}
+          onPrev={vi.fn()}
+          onNext={vi.fn()}
+        >
+          <p>content</p>
+        </StepFormShell>
+      );
+      const segment = screen.getByTestId('step-segment-basic');
+      expect(segment).toHaveClass(
+        'h-1',
+        'flex-1',
+        'rounded-full',
+        'transition-colors',
+        'duration-200',
+        'motion-reduce:transition-none'
+      );
+      expect(segment.parentElement).toHaveClass('flex', 'gap-2');
+    });
+
+    it('shows the compact caption with the step count above the segments', () => {
+      render(
+        <StepFormShell
+          steps={[
+            { id: 'a', title: '個人資料', progressLabel: '頭像與姓名' },
+            { id: 'b', title: '職涯背景', progressLabel: '年資與產業' },
+          ]}
+          currentIndex={1}
+          onPrev={vi.fn()}
+          onNext={vi.fn()}
+        >
+          <p>content</p>
+        </StepFormShell>
+      );
+      const caption = screen.getByTestId('step-progress-caption');
+      expect(caption).toHaveTextContent('年資與產業');
+      expect(caption).toHaveTextContent('2 / 2');
+      expect(caption).toHaveClass('text-13', 'font-medium');
+    });
+
+    it('lists every step in the desktop stepper: number box, done check, current icon', () => {
+      render(
+        <StepFormShell
+          steps={[
+            { id: 'a', title: '個人資料', label: '個人資料' },
+            { id: 'b', title: '職涯背景', label: '職涯背景' },
+            { id: 'c', title: '探索職位', label: '探索職位' },
+          ]}
+          currentIndex={1}
+          onPrev={vi.fn()}
+          onNext={vi.fn()}
+        >
+          <p>content</p>
+        </StepFormShell>
+      );
+      const done = screen.getByTestId('step-stepper-a');
+      const current = screen.getByTestId('step-stepper-b');
+      const upcoming = screen.getByTestId('step-stepper-c');
+      expect(done).toHaveAttribute('data-state', 'complete');
+      expect(current).toHaveAttribute('data-state', 'current');
+      expect(current).toHaveAttribute('aria-current', 'step');
+      expect(upcoming).toHaveAttribute('data-state', 'upcoming');
+      expect(done).not.toHaveAttribute('aria-current');
+
+      const box = (el: HTMLElement) =>
+        el.querySelector('[data-testid="step-stepper-number"]') as HTMLElement;
+      for (const el of [done, current, upcoming]) {
+        expect(box(el)).toHaveClass('size-7', 'rounded-lg');
+      }
+      expect(box(done)).toHaveClass('bg-brand-500', 'text-text-white');
+      expect(box(done).querySelector('svg')).not.toBeNull();
+      expect(box(current)).toHaveClass('bg-brand-500', 'text-text-white');
+      expect(box(upcoming)).toHaveClass(
+        'bg-background-bottom',
+        'text-text-secondary'
+      );
+      expect(box(upcoming)).toHaveTextContent('3');
+      expect(current).toHaveClass('text-brand-700', 'font-medium');
+      expect(upcoming).toHaveClass('text-text-secondary');
+    });
+
+    it('shows a step icon in the current stepper box when the step has one', () => {
+      render(
+        <StepFormShell
+          steps={[
+            { id: 'a', title: '一', icon: UserRound },
+            { id: 'b', title: '二' },
+          ]}
+          currentIndex={0}
+          onPrev={vi.fn()}
+          onNext={vi.fn()}
+        >
+          <p>content</p>
+        </StepFormShell>
+      );
+      const box = screen
+        .getByTestId('step-stepper-a')
+        .querySelector('[data-testid="step-stepper-number"]') as HTMLElement;
+      expect(box.querySelector('svg')).not.toBeNull();
+      expect(box).not.toHaveTextContent('1');
+    });
+
+    it('switches between the stepper (wide card) and the segments (narrow card) with a container query', () => {
+      render(
+        <StepFormShell
+          steps={steps}
+          currentIndex={0}
+          onPrev={vi.fn()}
+          onNext={vi.fn()}
+        >
+          <p>content</p>
+        </StepFormShell>
+      );
+      const stepper = screen.getByTestId('step-stepper');
+      expect(stepper).toHaveClass('hidden', '@3xl:flex');
+      const compact = screen.getByTestId('step-progress-compact');
+      expect(compact).toHaveClass('@3xl:hidden');
+      expect(screen.getByTestId('step-progress-rail')).toHaveClass(
+        'h-[72px]',
+        '@3xl:h-[84px]',
+        '@3xl:border-b'
+      );
+    });
+  });
+
+  describe('card width matches the prototype (#1015)', () => {
+    it('uses one 928px (58rem) card for every step, with a 672px (42rem) content column', () => {
+      const { rerender } = render(
+        <StepFormShell
+          steps={steps}
+          currentIndex={0}
+          onPrev={vi.fn()}
+          onNext={vi.fn()}
+        >
+          <p>content</p>
+        </StepFormShell>
+      );
+      for (const index of [0, 1, 2]) {
+        rerender(
+          <StepFormShell
+            steps={steps}
+            currentIndex={index}
+            onPrev={vi.fn()}
+            onNext={vi.fn()}
+          >
+            <p>content</p>
+          </StepFormShell>
+        );
+        const card = screen.getByTestId('step-form-card');
+        expect(card).toHaveClass(
+          'max-w-[58rem]',
+          'rounded-2xl',
+          'border',
+          'shadow-onboarding-card'
+        );
+        expect(card).toHaveClass('px-[clamp(24px,5.5vw,48px)]');
+        expect(card).not.toHaveClass('max-w-[760px]');
+        expect(screen.getByTestId('step-form-page')).toHaveClass(
+          'max-w-2xl',
+          'mx-auto'
+        );
+      }
+    });
   });
 
   it('re-mounts the page content with an enter animation on step change', () => {
@@ -68,7 +239,11 @@ describe('StepFormShell', () => {
       </StepFormShell>
     );
     const first = screen.getByTestId('step-form-page');
-    expect(first).toHaveClass('motion-safe:animate-in');
+    // Step change (#1015): 140ms opacity crossfade, only when motion is OK.
+    expect(first).toHaveClass('motion-safe:animate-step-crossfade');
+    expect(first).not.toHaveClass('animate-step-crossfade');
+    expect(first).not.toHaveClass('motion-safe:animate-in');
+    expect(first).not.toHaveClass('motion-safe:slide-in-from-bottom-2');
 
     rerender(
       <StepFormShell

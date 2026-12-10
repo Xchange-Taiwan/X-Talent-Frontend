@@ -181,10 +181,11 @@ export function MentorOnboardingWizard({
 
       {currentStep.id === 'basic' && (
         <>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">
+          {/* Prototype (#1015): avatar and text stay side by side on mobile. */}
+          <div className="flex items-center gap-4 sm:gap-7">
             <AvatarSection
               id="avatarFile"
-              variant="compact"
+              variant="onboarding"
               control={form.control}
               name="avatarFile"
               isMentor

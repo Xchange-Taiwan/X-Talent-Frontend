@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import React from 'react';
 import { useForm, type UseFormReturn } from 'react-hook-form';
 import { describe, expect, it, vi } from 'vitest';
@@ -75,8 +75,12 @@ describe('StepForm', () => {
     );
     const section = container.querySelector('#work');
     expect(section).toHaveAttribute('data-layout', 'stacked');
-    // Only the step heading shows 「工作經驗」, not the section label too.
-    expect(screen.getAllByText('工作經驗')).toHaveLength(1);
+    // The step heading shows 「工作經驗」; the section does not repeat it.
+    // (The progress bar also names the step, outside the section.)
+    expect(
+      screen.getByRole('heading', { level: 2, name: '工作經驗' })
+    ).toBeInTheDocument();
+    expect(within(section as HTMLElement).queryByText('工作經驗')).toBeNull();
   });
 
   it('shows the greeting from step 2 only, and hides 上一步 when it cannot go back', () => {

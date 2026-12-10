@@ -26,6 +26,13 @@ interface AvatarUploadProps<T extends FieldValues> {
   avatarUrl?: string;
   onFileChange?: (file: File) => void;
   compact?: boolean;
+  /**
+   * Onboarding wizard look (Bonny 12/09 prototype, #1015): a 3px white ring
+   * with the editor shadow instead of the grey 2px border, and a 28px camera
+   * badge tucked 1px inside the corner. Only meaningful together with
+   * `compact`; the profile editor keeps the default look.
+   */
+  onboarding?: boolean;
   /** Render the field error under the avatar (default `true`). */
   showError?: boolean;
 }
@@ -36,6 +43,7 @@ const AvatarUpload = <T extends FieldValues>({
   avatarUrl,
   onFileChange,
   compact = false,
+  onboarding = false,
   showError = true,
 }: AvatarUploadProps<T>) => {
   const { field, fieldState } = useController({ control, name });
@@ -84,14 +92,20 @@ const AvatarUpload = <T extends FieldValues>({
     >
       <div className="relative inline-block">
         <div
-          className={`group bg-avatar-background relative flex cursor-pointer items-center justify-center overflow-hidden rounded-full border-2 ${
+          className={`group bg-avatar-background relative flex cursor-pointer items-center justify-center overflow-hidden rounded-full ${
+            compact && onboarding ? 'border-[3px]' : 'border-2'
+          } ${
             compact
-              ? 'size-16 shadow-xs sm:size-[88px]'
+              ? `size-16 sm:size-[88px] ${
+                  onboarding ? 'shadow-editor-avatar' : 'shadow-xs'
+                }`
               : 'size-36 lg:h-[150px] lg:w-[150px]'
           } ${
             errorMessage
               ? 'border-status-error-default'
-              : 'border-avatar-border'
+              : compact && onboarding
+                ? 'border-background-white'
+                : 'border-avatar-border'
           } ${compact ? FOCUS_RING_NO_OFFSET_CLASSES : FOCUS_RING_CLASSES}`}
           onClick={() => fileInputRef.current?.click()}
           onKeyDown={(e) => {
@@ -141,7 +155,11 @@ const AvatarUpload = <T extends FieldValues>({
           <span
             aria-hidden="true"
             onClick={() => fileInputRef.current?.click()}
-            className="border-background-border bg-background-white text-text-secondary hover:text-text-primary absolute right-0 bottom-0 grid size-8 cursor-pointer place-items-center rounded-full border shadow-xs transition-colors"
+            className={`border-background-border bg-background-white text-text-secondary hover:text-text-primary absolute grid cursor-pointer place-items-center rounded-full border transition-colors ${
+              onboarding
+                ? 'shadow-editor-avatar-camera right-px bottom-px size-7'
+                : 'right-0 bottom-0 size-8 shadow-xs'
+            }`}
           >
             <Camera className="size-4" />
           </span>

@@ -44,6 +44,7 @@ const theme = {
       'editor-avatar-camera': shadows.editorAvatarCamera,
       'avatar-preview': shadows.avatarPreview,
       'experience-card': shadows.experienceCard,
+      'onboarding-card': shadows.onboardingCard,
     },
     backgroundImage: {
       'auth-card': 'var(--bg-auth-card)',
@@ -85,6 +86,12 @@ const theme = {
         from: { opacity: '0', transform: 'translateY(5px)' },
         to: { opacity: '1', transform: 'translateY(0)' },
       },
+      // Onboarding step change (#1015): the new page fades from 55% to 100%
+      // in 140ms, no movement. Applied with motion-safe: only.
+      'step-crossfade': {
+        from: { opacity: '0.55' },
+        to: { opacity: '1' },
+      },
       'feedback-card-out': {
         from: { opacity: '1', transform: 'translateX(0) rotate(0deg)' },
         to: { opacity: '0', transform: 'translateX(-100px) rotate(-8deg)' },
@@ -109,6 +116,7 @@ const theme = {
         'feedback-dialog-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1)',
       'feedback-step-in':
         'feedback-step-in 240ms cubic-bezier(0.22, 0.75, 0.25, 1) both',
+      'step-crossfade': 'step-crossfade 140ms ease-out',
       'feedback-card-out':
         'feedback-card-out 260ms cubic-bezier(0.22, 0.75, 0.25, 1) forwards',
       'feedback-card-promote':

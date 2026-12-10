@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import React from 'react';
 import { useForm, type UseFormReturn } from 'react-hook-form';
@@ -15,8 +16,8 @@ vi.mock('@/lib/analytics', () => ({
 }));
 
 vi.mock('@/components/profile/edit/AvatarSection', () => ({
-  AvatarSection: ({ id }: { id?: string }) => (
-    <div id={id} data-testid="avatar-section" />
+  AvatarSection: ({ id, variant }: { id?: string; variant?: string }) => (
+    <div id={id} data-variant={variant} data-testid="avatar-section" />
   ),
 }));
 vi.mock('@/components/profile/edit/CategoryMultiSelectField', () => ({
@@ -162,6 +163,36 @@ describe('MentorOnboardingWizard (#992)', () => {
     );
   });
 
+  it('shows the prototype progress bar (#1015): six named steps and a compact caption', async () => {
+    render(<Harness />);
+    await heading('身分資料');
+    const stepper = screen.getByTestId('step-stepper');
+    for (const name of [
+      '姓名與 LinkedIn',
+      '基本資料',
+      '服務與專長',
+      '工作經驗',
+      '教育經歷',
+      '個人連結',
+    ]) {
+      expect(within(stepper).getByText(name)).toBeInTheDocument();
+    }
+    expect(screen.getByTestId('step-progress-caption')).toHaveTextContent(
+      '姓名與 LinkedIn'
+    );
+    expect(screen.getByTestId('step-progress-caption')).toHaveTextContent(
+      '1 / 6'
+    );
+  });
+
+  it('uses the onboarding avatar look on 基本資料 (#1015)', async () => {
+    render(<Harness initialStepIndex={1} />);
+    await heading('基本資料');
+    expect(screen.getByTestId('avatar-section')).toHaveAttribute(
+      'data-variant',
+      'onboarding'
+    );
+  });
   it('blocks 下一步 until 姓名 and LinkedIn are valid, and reports the failed step', async () => {
     render(<Harness />);
     fireEvent.click(await screen.findByRole('button', { name: '下一步' }));

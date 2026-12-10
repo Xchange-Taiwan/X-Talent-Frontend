@@ -4,11 +4,14 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import { useSession } from 'next-auth/react';
 import React from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { PRESET_AVATAR_URLS } from '@/lib/avatar/avatarUrl';
 
 import { AvatarFieldError, AvatarSection } from './AvatarSection';
 
@@ -20,13 +23,16 @@ vi.mock('@/components/ui/avatar-upload', () => ({
   default: ({
     avatarUrl,
     showError,
+    onboarding,
   }: {
     avatarUrl: string;
     showError?: boolean;
+    onboarding?: boolean;
   }) => (
     <div
       data-testid="avatar-upload-url"
       data-show-error={String(showError ?? true)}
+      data-onboarding={String(onboarding ?? false)}
     >
       {avatarUrl}
     </div>
@@ -380,7 +386,11 @@ describe('AvatarSection mentee dialog focus (#1007 QA)', () => {
     });
   });
 
-  function MenteeHarness({ variant }: { variant: 'default' | 'compact' }) {
+  function MenteeHarness({
+    variant,
+  }: {
+    variant: 'default' | 'compact' | 'onboarding';
+  }) {
     const methods = useForm<TestFormValues>({
       defaultValues: { avatar: '', avatarFile: undefined },
     });
@@ -401,6 +411,8 @@ describe('AvatarSection mentee dialog focus (#1007 QA)', () => {
     ['取消', 'default'],
     ['儲存頭像', 'default'],
     ['Escape', 'compact'],
+    ['Escape', 'onboarding'],
+    ['取消', 'onboarding'],
   ] as const)(
     'returns focus to 「編輯頭像」 after closing with %s (%s)',
     async (how, variant) => {
@@ -426,4 +438,160 @@ describe('AvatarSection mentee dialog focus (#1007 QA)', () => {
       });
     }
   );
+});
+
+describe('AvatarSection onboarding variant (#1015, Bonny 12/09 prototype)', () => {
+  beforeEach(() => {
+    vi.mocked(useSession).mockReturnValue({
+      data: null,
+      status: 'unauthenticated',
+      update: vi.fn(),
+    });
+  });
+
+  function OnboardingMentee({
+    onSelectPresetAvatar = vi.fn(),
+    onReady,
+  }: {
+    onSelectPresetAvatar?: (url: string) => void;
+    onReady?: (methods: ReturnType<typeof useForm<TestFormValues>>) => void;
+  }) {
+    const methods = useForm<TestFormValues>({
+      defaultValues: { avatar: '', avatarFile: undefined },
+    });
+    React.useEffect(() => {
+      onReady?.(methods);
+    }, [methods, onReady]);
+    return (
+      <FormProvider {...methods}>
+        <AvatarSection
+          control={methods.control}
+          name="avatarFile"
+          isMentor={false}
+          variant="onboarding"
+          id="avatarFile"
+          hint="可上傳照片，或點擊頭像選擇預設插畫。"
+          onSelectPresetAvatar={onSelectPresetAvatar}
+        />
+      </FormProvider>
+    );
+  }
+
+  it('Mentee: one trigger holds the 92px ring avatar, 個人頭像, the outlined 編輯頭像 pill and the hint', () => {
+    render(<OnboardingMentee />);
+
+    const trigger = screen.getByRole('button', { name: '編輯頭像' });
+    expect(trigger).toHaveAttribute('aria-haspopup', 'dialog');
+    expect(trigger).toHaveTextContent('個人頭像');
+    expect(trigger).toHaveAccessibleDescription(
+      '可上傳照片，或點擊頭像選擇預設插畫。'
+    );
+    // 3px white ring + card shadow; 76px on mobile, 92px from sm.
+    expect(screen.getByTestId('onboarding-avatar-image')).toHaveClass(
+      'size-[76px]',
+      'sm:size-[92px]',
+      'border-[3px]',
+      'border-background-white',
+      'rounded-full'
+    );
+    // 44px tall, 16px radius, 1px brand outline, brand text, 20px side padding.
+    expect(screen.getByTestId('onboarding-avatar-pill')).toHaveClass(
+      'h-11',
+      'rounded-2xl',
+      'border',
+      'border-brand-600',
+      'text-brand-700',
+      'px-5'
+    );
+    expect(trigger).toHaveClass('gap-[13px]', 'sm:gap-[22px]');
+  });
+
+  it('Mentee: the trigger is a real button with a full focus ring and room around it so the ring is not clipped', () => {
+    render(<OnboardingMentee />);
+    const trigger = screen.getByRole('button', { name: '編輯頭像' });
+    expect(trigger.tagName).toBe('BUTTON');
+    expect(trigger).toHaveClass(
+      'focus-visible:ring-2',
+      'focus-visible:ring-ring',
+      '-m-1',
+      'p-1',
+      'rounded-2xl'
+    );
+    expect(trigger).not.toHaveAttribute('tabindex', '-1');
+  });
+
+  it('Mentee: the dialog offers 上傳照片 and the six presets, and saving a preset still calls onSelectPresetAvatar', async () => {
+    const onSelectPresetAvatar = vi.fn();
+    render(<OnboardingMentee onSelectPresetAvatar={onSelectPresetAvatar} />);
+
+    fireEvent.click(screen.getByRole('button', { name: '編輯頭像' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(
+      within(dialog).getByRole('button', { name: '編輯個人頭像' })
+    ).toBeInTheDocument();
+    expect(
+      dialog.querySelector('input[type="file"][aria-label="選擇個人照片"]')
+    ).not.toBeNull();
+    const presets = within(dialog)
+      .getAllByRole('button')
+      .filter((b) => /^預設頭像 \d$/.test(b.getAttribute('aria-label') ?? ''));
+    expect(presets).toHaveLength(6);
+
+    fireEvent.click(within(dialog).getByRole('button', { name: '預設頭像 3' }));
+    expect(
+      within(dialog).getByRole('button', { name: '預設頭像 3' })
+    ).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(within(dialog).getByRole('button', { name: '儲存頭像' }));
+
+    expect(onSelectPresetAvatar).toHaveBeenCalledTimes(1);
+    expect(onSelectPresetAvatar).toHaveBeenCalledWith(PRESET_AVATAR_URLS[2]);
+  });
+
+  it('Mentee: an upload failure error shows under the trigger without widening it', () => {
+    let formMethods: ReturnType<typeof useForm<TestFormValues>> | undefined;
+    render(
+      <OnboardingMentee
+        onReady={(m) => {
+          formMethods = m;
+        }}
+      />
+    );
+    act(() => {
+      formMethods?.setError('avatarFile', {
+        type: 'manual',
+        message: '頭像上傳失敗，請重新選擇。',
+      });
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      '頭像上傳失敗，請重新選擇。'
+    );
+  });
+
+  it('Mentor: passes the onboarding look to the avatar upload', () => {
+    function OnboardingMentor() {
+      const methods = useForm<TestFormValues>({
+        defaultValues: { avatar: '', avatarFile: undefined },
+      });
+      return (
+        <FormProvider {...methods}>
+          <AvatarSection
+            control={methods.control}
+            name="avatarFile"
+            isMentor
+            variant="onboarding"
+            id="avatarFile"
+          />
+        </FormProvider>
+      );
+    }
+    const { container } = render(<OnboardingMentor />);
+    expect(container.querySelector('#avatarFile')).toHaveClass(
+      'w-[68px]',
+      'sm:w-[92px]'
+    );
+    expect(screen.getByTestId('avatar-upload-url')).toHaveAttribute(
+      'data-onboarding',
+      'true'
+    );
+  });
 });

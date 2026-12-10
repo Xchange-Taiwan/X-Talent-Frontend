@@ -1,15 +1,60 @@
 import type { Meta, StoryObj } from '@storybook/nextjs';
+import {
+  Briefcase,
+  GraduationCap,
+  Link2,
+  MapPin,
+  Stars,
+  UserRound,
+} from 'lucide-react';
 import { useState } from 'react';
 
 import { StepFormShell } from './StepFormShell';
 
+// Names, captions and icons follow Bonny's 12/09 mentor prototype (#1015).
 const steps = [
-  { id: 'identity', title: '身分資料' },
-  { id: 'basic', title: '基本資料' },
-  { id: 'expertise', title: '服務與專長' },
-  { id: 'work', title: '工作經驗' },
-  { id: 'education', title: '教育經歷' },
-  { id: 'links', title: '個人連結' },
+  {
+    id: 'identity',
+    title: '身分資料',
+    label: '姓名與 LinkedIn',
+    progressLabel: '姓名與 LinkedIn',
+    icon: UserRound,
+  },
+  {
+    id: 'basic',
+    title: '基本資料',
+    label: '基本資料',
+    progressLabel: '頭像與個人簡介',
+    icon: MapPin,
+  },
+  {
+    id: 'expertise',
+    title: '服務與專長',
+    label: '服務與專長',
+    progressLabel: '交流主題與技能',
+    icon: Stars,
+  },
+  {
+    id: 'work',
+    title: '工作經驗',
+    label: '工作經驗',
+    progressLabel: '職稱與公司',
+    icon: Briefcase,
+  },
+  {
+    id: 'education',
+    title: '教育經歷',
+    label: '教育經歷',
+    progressLabel: '學校與科系',
+    icon: GraduationCap,
+  },
+  {
+    id: 'links',
+    title: '個人連結',
+    label: '個人連結',
+    progressLabel: '社群與網站',
+    icon: Link2,
+  },
 ];
 
 const meta: Meta<typeof StepFormShell> = {
@@ -68,8 +113,24 @@ export const Submitting: Story = {
   render: () => <Interactive initialIndex={5} isSubmitting />,
 };
 
+/**
+ * 卡片寬 928px（所有步驟一致）、內容欄 672px、進度條為帶步驟名稱的編號列
+ * （卡片寬 >= 768px）。換步動畫是整頁 140ms 淡入（55% → 100%），系統設定
+ * 減少動態時不播（#1015）。
+ */
+export const Desktop1280: Story = {
+  name: '桌機 1280px：編號進度列、928px 卡片（#1015）',
+  parameters: { viewport: { defaultViewport: 'desktop' } },
+  render: () => (
+    <div className="mx-auto w-[1280px]">
+      <Interactive initialIndex={1} />
+    </div>
+  ),
+};
+
+/** 卡片寬 < 768px：進度條為「圖示＋簡短名稱＋ n / N」加 4px 細段（#1015）。 */
 export const Mobile390: Story = {
-  name: '手機 390px',
+  name: '手機 390px：細段進度條',
   parameters: { viewport: { defaultViewport: 'mobile1' } },
   render: () => (
     <div className="mx-auto w-[390px]">

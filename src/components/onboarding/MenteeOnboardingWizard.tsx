@@ -100,28 +100,26 @@ export function MenteeOnboardingWizard({
     >
       {currentStep.id === 'profile' && (
         <>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">
-            <AvatarSection
-              id="avatarFile"
-              variant="compact"
-              control={form.control}
-              name="avatarFile"
-              isMentor={false}
-              userName={
-                typeof watchedName === 'string' && watchedName
-                  ? watchedName
-                  : undefined
-              }
-              onFileChange={onAvatarFileChange}
-              onSelectPresetAvatar={onSelectPresetAvatar}
-            />
-            <div className="space-y-1">
-              <p className="text-text-primary text-sm font-bold">個人頭像</p>
-              <p className="text-text-tertiary text-xs leading-relaxed">
-                可上傳照片，或點擊頭像選擇預設插畫。
-              </p>
-            </div>
-          </div>
+          {/*
+            Bonny 12/09 prototype (#1015): the avatar, 個人頭像, the outlined
+            編輯頭像 pill and the hint are one trigger that opens the dialog with
+            上傳照片 and the preset illustrations.
+          */}
+          <AvatarSection
+            id="avatarFile"
+            variant="onboarding"
+            control={form.control}
+            name="avatarFile"
+            isMentor={false}
+            userName={
+              typeof watchedName === 'string' && watchedName
+                ? watchedName
+                : undefined
+            }
+            hint="可上傳照片，或點擊頭像選擇預設插畫。"
+            onFileChange={onAvatarFileChange}
+            onSelectPresetAvatar={onSelectPresetAvatar}
+          />
           <Section
             id="name"
             variant="inline"

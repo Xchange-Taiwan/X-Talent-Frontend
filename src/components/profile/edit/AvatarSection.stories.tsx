@@ -229,3 +229,102 @@ export const CompactMenteeAvatarUploadFailed: Story = {
   parameters: { nextAuth: { user: { avatar: '' } } },
   render: () => <MenteeAvatarUploadFailedStory variant="compact" />,
 };
+
+const ONBOARDING_HINT = '可上傳照片，或點擊頭像選擇預設插畫。';
+
+/**
+ * 學員新手引導第 1 步（#1015）：頭像、「個人頭像」、外框「編輯頭像」按鈕和提示
+ * 是同一個按鈕，點下去開對話框，裡面有「上傳照片」和 6 款預設插畫。
+ */
+export const OnboardingMentee: Story = {
+  name: '新手引導：學員頭像選擇（桌機，#1015）',
+  parameters: { nextAuth: { user: { avatar: 'default_2' } } },
+  render: () => (
+    <ProfileStoryWrapper defaultValues={{ avatar: 'default_2' }}>
+      {(form) => (
+        <AvatarSection
+          variant="onboarding"
+          control={form.control}
+          name="avatarFile"
+          isMentor={false}
+          hint={ONBOARDING_HINT}
+          onSelectPresetAvatar={(url) =>
+            form.setValue('avatar', url, { shouldDirty: true })
+          }
+        />
+      )}
+    </ProfileStoryWrapper>
+  ),
+};
+
+export const OnboardingMenteeMobile390: Story = {
+  name: '新手引導：學員頭像選擇（手機 390px，76px 頭像）',
+  parameters: {
+    viewport: { defaultViewport: 'mobile1' },
+    nextAuth: { user: { avatar: 'default_2' } },
+  },
+  render: () => (
+    <div className="w-[300px] p-5">
+      <ProfileStoryWrapper defaultValues={{ avatar: 'default_2' }}>
+        {(form) => (
+          <AvatarSection
+            variant="onboarding"
+            control={form.control}
+            name="avatarFile"
+            isMentor={false}
+            hint={ONBOARDING_HINT}
+            onSelectPresetAvatar={(url) =>
+              form.setValue('avatar', url, { shouldDirty: true })
+            }
+          />
+        )}
+      </ProfileStoryWrapper>
+    </div>
+  ),
+};
+
+export const OnboardingMenteeUploadFailed: Story = {
+  name: '新手引導：學員頭像上傳失敗（#1015、#981）',
+  parameters: { nextAuth: { user: { avatar: '' } } },
+  render: () => (
+    <ProfileStoryWrapper defaultValues={{ avatar: '/avatars/default_2.webp' }}>
+      {(form) => (
+        <>
+          <SimulateAvatarUploadFailure setError={form.setError} />
+          <AvatarSection
+            variant="onboarding"
+            control={form.control}
+            name="avatarFile"
+            isMentor={false}
+            hint={ONBOARDING_HINT}
+            onSelectPresetAvatar={(url) =>
+              form.setValue('avatar', url, { shouldDirty: true })
+            }
+          />
+        </>
+      )}
+    </ProfileStoryWrapper>
+  ),
+};
+
+export const OnboardingMentor: Story = {
+  name: '新手引導：導師頭像（3px 白外圈 + 28px 相機徽章，#1015）',
+  parameters: { nextAuth: { user: { avatar: '' } } },
+  render: () => (
+    <ProfileStoryWrapper
+      defaultValues={{
+        avatar:
+          'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=150&h=150&q=80',
+      }}
+    >
+      {(form) => (
+        <AvatarSection
+          variant="onboarding"
+          control={form.control}
+          name="avatarFile"
+          isMentor={true}
+        />
+      )}
+    </ProfileStoryWrapper>
+  ),
+};

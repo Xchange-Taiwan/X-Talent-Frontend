@@ -199,3 +199,75 @@ describe('AvatarUpload showError (#1007 review)', () => {
     expect(trigger).toHaveClass('border-status-error-default');
   });
 });
+
+describe('AvatarUpload onboarding look (#1015, Bonny 12/09 prototype)', () => {
+  function Onboarding({ onboarding }: { onboarding: boolean }) {
+    const { control } = useForm<TestFormValues>({
+      defaultValues: { avatar: null },
+    });
+    return (
+      <AvatarUpload
+        control={control}
+        name="avatar"
+        compact
+        onboarding={onboarding}
+      />
+    );
+  }
+
+  it('draws a 3px white ring with the editor shadow and a 28px camera badge 1px inside the corner', () => {
+    const { container } = render(<Onboarding onboarding />);
+    const trigger = screen.getByRole('button', { name: '點擊上傳或更換頭像' });
+    expect(trigger).toHaveClass(
+      'size-16',
+      'sm:size-[88px]',
+      'border-[3px]',
+      'border-background-white',
+      'shadow-editor-avatar'
+    );
+    expect(trigger).not.toHaveClass('border-avatar-border', 'border-2');
+
+    const badge = container.querySelector('span[aria-hidden="true"]');
+    expect(badge).toHaveClass(
+      'size-7',
+      'right-px',
+      'bottom-px',
+      'shadow-editor-avatar-camera'
+    );
+    expect(badge).not.toHaveClass('size-8');
+  });
+
+  it('keeps the red ring when the avatar has an error', async () => {
+    function WithError() {
+      const { control, setError } = useForm<TestFormValues>({
+        defaultValues: { avatar: null },
+      });
+      React.useEffect(() => {
+        setError('avatar', { type: 'manual', message: '請上傳真人照片' });
+      }, [setError]);
+      return (
+        <AvatarUpload control={control} name="avatar" compact onboarding />
+      );
+    }
+    render(<WithError />);
+    await screen.findByText('請上傳真人照片');
+    expect(
+      screen.getByRole('button', { name: '點擊上傳或更換頭像' })
+    ).toHaveClass('border-[3px]', 'border-status-error-default');
+  });
+
+  it('leaves the profile editor look (grey 2px border, 32px badge) unchanged', () => {
+    const { container } = render(<Onboarding onboarding={false} />);
+    const trigger = screen.getByRole('button', { name: '點擊上傳或更換頭像' });
+    expect(trigger).toHaveClass(
+      'border-2',
+      'border-avatar-border',
+      'shadow-xs'
+    );
+    expect(container.querySelector('span[aria-hidden="true"]')).toHaveClass(
+      'size-8',
+      'right-0',
+      'bottom-0'
+    );
+  });
+});

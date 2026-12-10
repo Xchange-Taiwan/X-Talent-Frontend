@@ -25,4 +25,6 @@ module.exports = {
   editorAvatarCamera: '0 2px 4px rgba(29, 31, 37, 0.08)',
   avatarPreview: '0 3px 10px rgba(24, 59, 63, 0.094)',
   experienceCard: '0 2px 5px rgba(19, 43, 56, 0.01)',
+  // Onboarding wizard card (Bonny 12/09 prototype, #1015).
+  onboardingCard: '0 2px 8px rgba(29, 31, 37, 0.06)',
 };

@@ -129,6 +129,29 @@ export const Step2Basic: Story = {
   ),
 };
 
+/** Bonny 12/09 原型（#1015）：手機 390px 為圖示加簡短名稱加 4px 細段。 */
+export const Step1IdentityMobile390: Story = {
+  name: '第 1 步：身分資料（手機 390px）',
+  parameters: { viewport: { defaultViewport: 'mobile1' } },
+  render: () => (
+    <div className="mx-auto w-[390px]">
+      <WizardStory />
+    </div>
+  ),
+};
+
+export const Step2BasicMobile390: Story = {
+  name: '第 2 步：基本資料（手機 390px，64px 頭像與文字同列）',
+  parameters: { viewport: { defaultViewport: 'mobile1' } },
+  render: () => (
+    <div className="mx-auto w-[390px]">
+      <WizardStory
+        initialStepIndex={1}
+        values={{ name: 'Jack', avatar: 'default_1' }}
+      />
+    </div>
+  ),
+};
 export const Step3Expertise: Story = {
   name: '第 3 步：服務與專長',
   render: () => <WizardStory initialStepIndex={2} values={filledValues} />,
