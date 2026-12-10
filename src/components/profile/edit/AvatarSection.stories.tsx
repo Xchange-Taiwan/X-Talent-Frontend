@@ -264,7 +264,7 @@ export const OnboardingMenteeMobile390: Story = {
     nextAuth: { user: { avatar: 'default_2' } },
   },
   render: () => (
-    <div className="w-[300px] p-5">
+    <div className="border-background-border bg-background-white box-border w-[350px] rounded-2xl border p-6">
       <ProfileStoryWrapper defaultValues={{ avatar: 'default_2' }}>
         {(form) => (
           <AvatarSection

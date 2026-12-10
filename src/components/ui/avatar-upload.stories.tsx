@@ -15,8 +15,7 @@ type Story = StoryObj<typeof AvatarUpload>;
 
 const AvatarUploadWrapper = (args: {
   avatarUrl?: string;
-  compact?: boolean;
-  onboarding?: boolean;
+  appearance?: 'default' | 'compact' | 'onboarding';
   errorMessage?: string;
 }) => {
   const { control, setError } = useForm({
@@ -34,8 +33,7 @@ const AvatarUploadWrapper = (args: {
       control={control}
       name="avatar"
       avatarUrl={args.avatarUrl}
-      compact={args.compact}
-      onboarding={args.onboarding}
+      appearance={args.appearance}
     />
   );
 };
@@ -59,7 +57,7 @@ export const CompactOptionA: Story = {
   render: (args) => <AvatarUploadWrapper {...args} />,
   args: {
     avatarUrl: '/avatars/default_1.webp',
-    compact: true,
+    appearance: 'compact',
   },
 };
 
@@ -69,7 +67,7 @@ export const CompactWithError: Story = {
     <div className="flex items-center gap-6">
       <AvatarUploadWrapper
         avatarUrl="/avatars/default_1.webp"
-        compact
+        appearance="compact"
         errorMessage="請上傳真人照片，預設頭像僅供預覽"
       />
       <p className="text-text-primary text-sm font-bold">真人頭像</p>
@@ -83,8 +81,7 @@ export const OnboardingCompact: Story = {
   render: (args) => <AvatarUploadWrapper {...args} />,
   args: {
     avatarUrl: '/avatars/default_1.webp',
-    compact: true,
-    onboarding: true,
+    appearance: 'onboarding',
   },
 };
 
@@ -98,8 +95,7 @@ export const OnboardingCompactMobile390: Story = {
   ),
   args: {
     avatarUrl: '/avatars/default_1.webp',
-    compact: true,
-    onboarding: true,
+    appearance: 'onboarding',
   },
 };
 
@@ -108,8 +104,7 @@ export const OnboardingCompactWithError: Story = {
   render: () => (
     <div className="flex items-center gap-7">
       <AvatarUploadWrapper
-        compact
-        onboarding
+        appearance="onboarding"
         errorMessage="請上傳真人照片，預設頭像僅供預覽"
       />
       <p className="text-text-primary text-sm font-medium">個人頭像</p>

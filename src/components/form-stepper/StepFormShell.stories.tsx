@@ -1,61 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/nextjs';
-import {
-  Briefcase,
-  GraduationCap,
-  Link2,
-  MapPin,
-  Stars,
-  UserRound,
-} from 'lucide-react';
 import { useState } from 'react';
+
+import { MENTEE_ONBOARDING_STEPS } from '@/components/onboarding/menteeOnboardingSteps';
+import { MENTOR_ONBOARDING_STEPS } from '@/components/profile/mentor-onboarding/mentorOnboardingSteps';
 
 import { StepFormShell } from './StepFormShell';
 
-// Names, captions and icons follow Bonny's 12/09 mentor prototype (#1015).
-const steps = [
-  {
-    id: 'identity',
-    title: '身分資料',
-    label: '姓名與 LinkedIn',
-    progressLabel: '姓名與 LinkedIn',
-    icon: UserRound,
-  },
-  {
-    id: 'basic',
-    title: '基本資料',
-    label: '基本資料',
-    progressLabel: '頭像與個人簡介',
-    icon: MapPin,
-  },
-  {
-    id: 'expertise',
-    title: '服務與專長',
-    label: '服務與專長',
-    progressLabel: '交流主題與技能',
-    icon: Stars,
-  },
-  {
-    id: 'work',
-    title: '工作經驗',
-    label: '工作經驗',
-    progressLabel: '職稱與公司',
-    icon: Briefcase,
-  },
-  {
-    id: 'education',
-    title: '教育經歷',
-    label: '教育經歷',
-    progressLabel: '學校與科系',
-    icon: GraduationCap,
-  },
-  {
-    id: 'links',
-    title: '個人連結',
-    label: '個人連結',
-    progressLabel: '社群與網站',
-    icon: Link2,
-  },
-];
+// The real onboarding step lists (names, captions, icons: Bonny's 12/09
+// prototypes, #1015), so the stories can't drift from the wizards.
+const steps = MENTOR_ONBOARDING_STEPS;
 
 const meta: Meta<typeof StepFormShell> = {
   title: '基礎元件/表單/StepFormShell',
@@ -177,7 +130,7 @@ export const WithoutPrev: Story = {
   render: () => (
     <div className="bg-background-bottom min-h-screen">
       <StepFormShell
-        steps={steps.slice(0, 4)}
+        steps={MENTEE_ONBOARDING_STEPS}
         currentIndex={0}
         showPrev={false}
         onPrev={() => {}}

@@ -3,7 +3,7 @@
 import { Camera } from 'lucide-react';
 import Image from 'next/image';
 import { useSession } from 'next-auth/react';
-import React, { type ReactNode, useId, useRef, useState } from 'react';
+import React, { type ReactNode, useRef, useState } from 'react';
 import {
   Control,
   FieldValues,
@@ -24,6 +24,7 @@ import { FOCUS_RING_NO_OFFSET_CLASSES } from '@/lib/ui/focusRing';
 import { cn } from '@/lib/utils';
 
 import { MenteeAvatarDialog } from './MenteeAvatarDialog';
+import { OnboardingAvatarTrigger } from './OnboardingAvatarTrigger';
 import { Section } from './Section';
 
 function MenteeAvatarTriggerButton({
@@ -113,7 +114,20 @@ export function AvatarFieldError<T extends FieldValues>({
   );
 }
 
-interface AvatarSectionProps<T extends FieldValues> {
+/**
+ * Which look the avatar has. `onboarding` is the registration wizard look
+ * (Bonny 12/09 prototype, #1015) and comes in two forms that cannot be mixed:
+ * Mentee (a single trigger button with `hint`, opening the preset / upload
+ * dialog) and Mentor (`isMentor`, the compact upload avatar with the
+ * prototype's ring and camera badge). The profile editor keeps
+ * `default` / `card` / `compact`.
+ */
+type AvatarSectionVariantProps =
+  | { variant?: 'default' | 'card' | 'compact'; hint?: never }
+  | { variant: 'onboarding'; isMentor: true; hint?: never }
+  | { variant: 'onboarding'; isMentor?: false; hint?: ReactNode };
+
+interface AvatarSectionBaseProps<T extends FieldValues> {
   control: Control<T>;
   name: Path<T>;
   avatarUrlField?: Path<T>;
@@ -121,16 +135,6 @@ interface AvatarSectionProps<T extends FieldValues> {
   onSelectPresetAvatar?: (presetUrl: string) => void;
   userName?: string;
   isMentor?: boolean;
-  /**
-   * `onboarding` is the registration wizard look (Bonny 12/09 prototype,
-   * #1015). Mentee: a card-style trigger (avatar, 個人頭像, an outlined
-   * 編輯頭像 pill and the `hint`) that opens the preset / upload dialog.
-   * Mentor: the compact avatar with the prototype's ring and camera badge.
-   * The profile editor keeps `compact` / `default`.
-   */
-  variant?: 'default' | 'card' | 'compact' | 'onboarding';
-  /** Mentee `onboarding` only: the small line under the 編輯頭像 pill. */
-  hint?: ReactNode;
   id?: string;
   /**
    * Render the field error next to the avatar (default). Pass `false` when
@@ -138,6 +142,9 @@ interface AvatarSectionProps<T extends FieldValues> {
    */
   inlineError?: boolean;
 }
+
+type AvatarSectionProps<T extends FieldValues> = AvatarSectionBaseProps<T> &
+  AvatarSectionVariantProps;
 
 export const AvatarSection = <T extends FieldValues>({
   control,
@@ -152,7 +159,6 @@ export const AvatarSection = <T extends FieldValues>({
   id,
   inlineError = true,
 }: AvatarSectionProps<T>) => {
-  const hintId = useId();
   const { data: session } = useSession();
   const [presetDialogOpen, setPresetDialogOpen] = useState(false);
   // The button that opened the mentee dialog; focus returns to it on close.
@@ -225,58 +231,12 @@ export const AvatarSection = <T extends FieldValues>({
       <>
         {variant === 'onboarding' ? (
           <div id={id} className="flex flex-col gap-2">
-            {/*
-              The whole block is one button (prototype): the avatar, the label,
-              the outlined 編輯頭像 pill and the hint all open the dialog. The
-              p-1 / -m-1 gutter keeps the 2px focus ring inside the card.
-            */}
-            <button
-              type="button"
-              aria-label="編輯頭像"
-              aria-haspopup="dialog"
-              aria-describedby={hint ? hintId : undefined}
-              data-testid="onboarding-avatar-trigger"
+            <OnboardingAvatarTrigger
+              src={effectiveDisplayUrl}
+              userName={userName}
+              hint={hint}
               onClick={openDialog}
-              className={cn(
-                FOCUS_RING_NO_OFFSET_CLASSES,
-                '-m-1 grid w-fit cursor-pointer grid-cols-[auto_1fr] items-center gap-[13px] rounded-2xl p-1 text-left sm:gap-[22px]'
-              )}
-            >
-              <span
-                data-testid="onboarding-avatar-image"
-                className="border-background-white shadow-onboarding-card relative block size-[76px] shrink-0 overflow-hidden rounded-full border-[3px] sm:size-[92px]"
-              >
-                <Image
-                  src={effectiveDisplayUrl}
-                  alt={userName ? `${userName} 的個人頭像` : '個人頭像'}
-                  fill
-                  sizes="92px"
-                  loading="eager"
-                  unoptimized={shouldUnoptimizeAvatarSrc(effectiveDisplayUrl)}
-                  className="object-cover"
-                />
-              </span>
-              <span className="flex flex-col items-start gap-[11px]">
-                <strong className="text-text-primary text-sm font-medium">
-                  個人頭像
-                </strong>
-                <span
-                  data-testid="onboarding-avatar-pill"
-                  className="border-brand-600 bg-background-white text-brand-700 inline-flex h-11 items-center gap-2 rounded-2xl border px-5 text-sm font-normal"
-                >
-                  <Camera className="size-4" aria-hidden="true" />
-                  編輯頭像
-                </span>
-                {hint && (
-                  <span
-                    id={hintId}
-                    className="text-text-tertiary text-13 leading-relaxed"
-                  >
-                    {hint}
-                  </span>
-                )}
-              </span>
-            </button>
+            />
             {menteeError}
           </div>
         ) : variant === 'compact' ? (
@@ -332,6 +292,7 @@ export const AvatarSection = <T extends FieldValues>({
         )}
 
         <MenteeAvatarDialog
+          appearance={variant === 'onboarding' ? 'onboarding' : 'default'}
           open={presetDialogOpen}
           onOpenChange={setPresetDialogOpen}
           returnFocusRef={dialogOpenerRef}
@@ -360,8 +321,8 @@ export const AvatarSection = <T extends FieldValues>({
             (avatarUrl || resolveAvatarDisplayUrl(undefined, true))
           }
           onFileChange={onFileChange}
-          compact
-          onboarding={variant === 'onboarding'}
+          appearance={variant === 'onboarding' ? 'onboarding' : 'compact'}
+
           showError={inlineError}
         />
       </div>

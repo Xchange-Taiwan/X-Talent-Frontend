@@ -49,6 +49,13 @@ type AvatarDraft =
 const FOOTER_BUTTON_CLASSES = 'h-11 sm:h-10';
 
 export interface MenteeAvatarDialogProps {
+  /**
+   * `onboarding` is the registration wizard look (Bonny 12/09 prototype,
+   * #1015): a visible 上傳照片 button under the preview (the preview itself
+   * only shows its camera on hover, so touch users could not find upload),
+   * 44px footer buttons and a teal 取消. The profile editor keeps `default`.
+   */
+  appearance?: 'default' | 'onboarding';
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /**
@@ -65,6 +72,7 @@ export interface MenteeAvatarDialogProps {
 }
 
 export function MenteeAvatarDialog({
+  appearance = 'default',
   open,
   onOpenChange,
   returnFocusRef,
@@ -81,6 +89,7 @@ export function MenteeAvatarDialog({
   const [fileError, setFileError] = useState<string | null>(null);
   const wasOpenRef = useRef(false);
   const titleRef = useRef<HTMLHeadingElement | null>(null);
+  const isOnboarding = appearance === 'onboarding';
 
   useEffect(() => {
     if (open && !wasOpenRef.current) {
@@ -235,6 +244,20 @@ export function MenteeAvatarDialog({
                     </span>
                   </span>
                 </button>
+                {isOnboarding && (
+                  <div className="mt-3 flex justify-center">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      data-testid="avatar-dialog-upload"
+                      className="h-11 gap-2 rounded-2xl px-5 text-sm font-normal"
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      <Camera className="size-4" aria-hidden="true" />
+                      上傳照片
+                    </Button>
+                  </div>
+                )}
                 {fileError && (
                   <p
                     role="alert"
@@ -290,7 +313,10 @@ export function MenteeAvatarDialog({
               <Button
                 type="button"
                 variant="outline"
-                className={FOOTER_BUTTON_CLASSES}
+                className={cn(
+                  isOnboarding ? 'h-11' : FOOTER_BUTTON_CLASSES,
+                  isOnboarding && 'border-brand-600 text-brand-700'
+                )}
                 onClick={() => onOpenChange(false)}
               >
                 取消
@@ -298,7 +324,7 @@ export function MenteeAvatarDialog({
               <Button
                 type="button"
                 variant="default"
-                className={FOOTER_BUTTON_CLASSES}
+                className={isOnboarding ? 'h-11' : FOOTER_BUTTON_CLASSES}
                 onClick={handleConfirmSave}
               >
                 儲存頭像

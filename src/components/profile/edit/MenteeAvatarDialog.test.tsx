@@ -296,4 +296,45 @@ describe('MenteeAvatarDialog at 390 (#1007 review)', () => {
     expect(close).toHaveClass('top-4', 'right-4', 'h-11', 'w-4', 'sm:h-4');
     expect(screen.getAllByRole('button', { name: '關閉' })).toHaveLength(1);
   });
+
+  describe('appearance (#1015)', () => {
+    const baseProps = {
+      open: true,
+      onOpenChange: vi.fn(),
+      currentAvatarUrl: '',
+      userName: '林小英',
+      onSavePreset: vi.fn(),
+      onSaveCustomFile: vi.fn(),
+    };
+
+    it('default (profile editor): no 上傳照片 button and neutral 取消, unchanged', () => {
+      render(<MenteeAvatarDialog {...baseProps} />);
+      expect(screen.queryByTestId('avatar-dialog-upload')).toBeNull();
+      expect(screen.queryByRole('button', { name: '上傳照片' })).toBeNull();
+      expect(screen.getByRole('button', { name: '取消' })).not.toHaveClass(
+        'border-brand-600'
+      );
+    });
+
+    it('onboarding: a visible 上傳照片 button with a camera icon opens the file picker; 取消 is teal outline', () => {
+      render(<MenteeAvatarDialog {...baseProps} appearance="onboarding" />);
+      const upload = screen.getByRole('button', { name: '上傳照片' });
+      expect(upload).toHaveClass('h-11');
+      expect(upload.querySelector('svg')).not.toBeNull();
+
+      const input = screen.getByLabelText('選擇個人照片') as HTMLInputElement;
+      const clickSpy = vi.spyOn(input, 'click');
+      fireEvent.click(upload);
+      expect(clickSpy).toHaveBeenCalledTimes(1);
+
+      expect(screen.getByRole('button', { name: '取消' })).toHaveClass(
+        'border-brand-600',
+        'text-brand-700',
+        'h-11'
+      );
+      expect(screen.getByRole('button', { name: '儲存頭像' })).toHaveClass(
+        'h-11'
+      );
+    });
+  });
 });

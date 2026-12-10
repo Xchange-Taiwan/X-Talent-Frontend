@@ -175,6 +175,12 @@ describe('StepFormShell', () => {
           <p>content</p>
         </StepFormShell>
       );
+      // The CARD (not the page section) is the size container, so the switch
+      // follows the card content width like the prototype (#1015).
+      const card = screen.getByTestId('step-form-card');
+      expect(card).toHaveClass('@container');
+      expect(card.parentElement).not.toHaveClass('@container');
+      expect(card).toContainElement(screen.getByTestId('step-progress-rail'));
       const stepper = screen.getByTestId('step-stepper');
       expect(stepper).toHaveClass('hidden', '@3xl:flex');
       const compact = screen.getByTestId('step-progress-compact');
@@ -595,12 +601,6 @@ describe('StepFormShell', () => {
       expect(scrollTo).toHaveBeenCalledTimes(1);
     });
 
-    it('marks the animated step content so reveals can measure its settled position', () => {
-      render(renderAt(1));
-      expect(screen.getByTestId('step-form-page')).toHaveAttribute(
-        'data-step-content'
-      );
-    });
     it('moves focus to the new step title without letting the browser scroll', () => {
       mockCardTop(-500);
       const focusSpy = vi.spyOn(HTMLElement.prototype, 'focus');

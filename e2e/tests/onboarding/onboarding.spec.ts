@@ -240,7 +240,7 @@ test('個人資料 step with empty name → 下一步 shows inline validation er
   await expectWizardStep(page, '個人資料');
 });
 
-test('complete the 4-step Mentee onboarding → saves default_1 avatar & two positions and redirects to /profile/card completion screen (#973, #993)', async ({
+test('complete the 4-step Mentee onboarding → saves the picked preset avatar & two positions and redirects to /profile/card completion screen (#973, #993)', async ({
   page,
 }) => {
   await gotoOnboarding(page);
@@ -277,6 +277,22 @@ test('complete the 4-step Mentee onboarding → saves default_1 avatar & two pos
   // Step 1: 個人資料
   await expectWizardStep(page, '個人資料');
   await page.fill('input[name="name"]', 'Test User');
+
+  // #1015: the avatar is one 編輯頭像 button that opens the preset / upload
+  // dialog. Pick 預設頭像 3, save, and the dialog closes with focus back on it.
+  const avatarTrigger = page.getByTestId('onboarding-avatar-trigger');
+  await avatarTrigger.click();
+  const avatarDialog = page.getByRole('dialog');
+  await expect(avatarDialog).toBeVisible();
+  await expect(
+    avatarDialog.getByRole('button', { name: '上傳照片' })
+  ).toBeVisible();
+  await avatarDialog.getByRole('button', { name: '預設頭像 3' }).click();
+  await captureEvidence(page, 'onboarding-mentee-avatar-dialog');
+  await avatarDialog.getByRole('button', { name: '儲存頭像' }).click();
+  await expect(avatarDialog).toBeHidden();
+  await expect(avatarTrigger).toBeFocused();
+
   await captureEvidence(page, 'onboarding-wizard-step1-profile');
   await clickWizardNext(page);
 
@@ -366,6 +382,8 @@ test('complete the 4-step Mentee onboarding → saves default_1 avatar & two pos
     isEvidenceCaptureEnabled()
   );
 
+  // The preset picked in the dialog is what gets saved (#1015).
+  expect(capturedOnboardingPut?.['avatar']).toBe('default_3');
   expect(capturedOnboardingPut?.['want_position']).toEqual([
     'frontend_engineer',
     'backend_engineer',

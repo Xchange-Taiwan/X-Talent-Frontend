@@ -27,4 +27,7 @@ module.exports = {
   experienceCard: '0 2px 5px rgba(19, 43, 56, 0.01)',
   // Onboarding wizard card (Bonny 12/09 prototype, #1015).
   onboardingCard: '0 2px 8px rgba(29, 31, 37, 0.06)',
+  // Mentee onboarding avatar ring: same value as the card today, but its own
+  // token so the two can change independently (prototype, #1015).
+  onboardingAvatar: '0 2px 8px rgba(29, 31, 37, 0.06)',
 };

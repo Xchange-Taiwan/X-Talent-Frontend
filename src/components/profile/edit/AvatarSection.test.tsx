@@ -15,6 +15,34 @@ import { PRESET_AVATAR_URLS } from '@/lib/avatar/avatarUrl';
 
 import { AvatarFieldError, AvatarSection } from './AvatarSection';
 
+vi.mock('next/dynamic', () => ({
+  default: () => {
+    const MockAvatarCropModal = ({
+      isOpen,
+      onSave,
+      onClose,
+    }: {
+      isOpen: boolean;
+      onSave: (blob: Blob) => void;
+      onClose: () => void;
+    }) =>
+      isOpen ? (
+        <div data-testid="mock-crop-modal">
+          <button
+            type="button"
+            onClick={() => {
+              onSave(new Blob(['cropped'], { type: 'image/png' }));
+              onClose();
+            }}
+          >
+            完成裁切
+          </button>
+        </div>
+      ) : null;
+    return MockAvatarCropModal;
+  },
+}));
+
 vi.mock('next-auth/react', () => ({
   useSession: vi.fn(),
 }));
@@ -23,16 +51,16 @@ vi.mock('@/components/ui/avatar-upload', () => ({
   default: ({
     avatarUrl,
     showError,
-    onboarding,
+    appearance,
   }: {
     avatarUrl: string;
     showError?: boolean;
-    onboarding?: boolean;
+    appearance?: string;
   }) => (
     <div
       data-testid="avatar-upload-url"
       data-show-error={String(showError ?? true)}
-      data-onboarding={String(onboarding ?? false)}
+      data-appearance={appearance ?? 'default'}
     >
       {avatarUrl}
     </div>
@@ -396,12 +424,21 @@ describe('AvatarSection mentee dialog focus (#1007 QA)', () => {
     });
     return (
       <FormProvider {...methods}>
-        <AvatarSection
-          control={methods.control}
-          name="avatarFile"
-          variant={variant}
-          onSelectPresetAvatar={vi.fn()}
-        />
+        {variant === 'onboarding' ? (
+          <AvatarSection
+            control={methods.control}
+            name="avatarFile"
+            variant="onboarding"
+            onSelectPresetAvatar={vi.fn()}
+          />
+        ) : (
+          <AvatarSection
+            control={methods.control}
+            name="avatarFile"
+            variant={variant}
+            onSelectPresetAvatar={vi.fn()}
+          />
+        )}
       </FormProvider>
     );
   }
@@ -590,8 +627,156 @@ describe('AvatarSection onboarding variant (#1015, Bonny 12/09 prototype)', () =
       'sm:w-[92px]'
     );
     expect(screen.getByTestId('avatar-upload-url')).toHaveAttribute(
-      'data-onboarding',
-      'true'
+      'data-appearance',
+      'onboarding'
     );
+    // Upload-only (real-photo rule): none of the mentee trigger / dialog UI.
+    expect(screen.queryByTestId('onboarding-avatar-trigger')).toBeNull();
+    expect(screen.queryByRole('button', { name: '編輯頭像' })).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByText('預設頭像 1')).toBeNull();
+  });
+
+  it('Mentor (non-onboarding compact) still gets the compact appearance', () => {
+    function CompactMentor() {
+      const methods = useForm<TestFormValues>({
+        defaultValues: { avatar: '', avatarFile: undefined },
+      });
+      return (
+        <FormProvider {...methods}>
+          <AvatarSection
+            control={methods.control}
+            name="avatarFile"
+            isMentor
+            variant="compact"
+          />
+        </FormProvider>
+      );
+    }
+    render(<CompactMentor />);
+    expect(screen.getByTestId('avatar-upload-url')).toHaveAttribute(
+      'data-appearance',
+      'compact'
+    );
+  });
+
+  it('Mentee: the avatar ring uses its own onboarding-avatar shadow token', () => {
+    render(<OnboardingMentee />);
+    const ring = screen.getByTestId('onboarding-avatar-image');
+    expect(ring).toHaveClass('shadow-onboarding-avatar');
+    expect(ring).not.toHaveClass('shadow-onboarding-card');
+  });
+
+  describe('Mentee dialog upload (T1)', () => {
+    function OnboardingMenteeWithFile({
+      onFileChange,
+    }: {
+      onFileChange: (file: File) => void;
+    }) {
+      const methods = useForm<TestFormValues>({
+        defaultValues: { avatar: '', avatarFile: undefined },
+      });
+      return (
+        <FormProvider {...methods}>
+          <AvatarSection
+            control={methods.control}
+            name="avatarFile"
+            variant="onboarding"
+            id="avatarFile"
+            onFileChange={onFileChange}
+            onSelectPresetAvatar={vi.fn()}
+          />
+        </FormProvider>
+      );
+    }
+
+    async function openDialog() {
+      fireEvent.click(screen.getByRole('button', { name: '編輯頭像' }));
+      return screen.findByRole('dialog');
+    }
+
+    it('a valid photo from the file input is cropped, saved and handed to onFileChange', async () => {
+      const onFileChange = vi.fn();
+      render(<OnboardingMenteeWithFile onFileChange={onFileChange} />);
+      const dialog = await openDialog();
+
+      const input = within(dialog).getByLabelText('選擇個人照片');
+      fireEvent.change(input, {
+        target: {
+          files: [new File(['x'], 'me.jpg', { type: 'image/jpeg' })],
+        },
+      });
+      fireEvent.click(await screen.findByRole('button', { name: '完成裁切' }));
+      // The dialog hides while the crop modal is open and comes back after.
+      const reopened = await screen.findByRole('dialog');
+      fireEvent.click(
+        within(reopened).getByRole('button', { name: '儲存頭像' })
+      );
+
+      expect(onFileChange).toHaveBeenCalledTimes(1);
+      expect(onFileChange.mock.calls[0][0]).toBeInstanceOf(File);
+    });
+
+    it('the visible 上傳照片 button opens the same file picker', async () => {
+      render(<OnboardingMenteeWithFile onFileChange={vi.fn()} />);
+      const dialog = await openDialog();
+      const input = within(dialog).getByLabelText(
+        '選擇個人照片'
+      ) as HTMLInputElement;
+      const clickSpy = vi.spyOn(input, 'click');
+
+      fireEvent.click(within(dialog).getByTestId('avatar-dialog-upload'));
+
+      expect(clickSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('an unsupported format or an oversize photo shows an error and is not handed over', async () => {
+      const onFileChange = vi.fn();
+      render(<OnboardingMenteeWithFile onFileChange={onFileChange} />);
+      const dialog = await openDialog();
+      const input = within(dialog).getByLabelText('選擇個人照片');
+
+      fireEvent.change(input, {
+        target: {
+          files: [new File(['x'], 'doc.pdf', { type: 'application/pdf' })],
+        },
+      });
+      expect(
+        await within(dialog).findByText('只允許 jpg / png / gif / webp')
+      ).toBeInTheDocument();
+
+      const big = new File(['x'], 'big.png', { type: 'image/png' });
+      Object.defineProperty(big, 'size', { value: 5 * 1024 * 1024 + 1 });
+      fireEvent.change(input, { target: { files: [big] } });
+      expect(
+        await within(dialog).findByText('頭像檔案大小不可超過 5MB')
+      ).toBeInTheDocument();
+
+      expect(screen.queryByTestId('mock-crop-modal')).toBeNull();
+      fireEvent.click(within(dialog).getByRole('button', { name: '儲存頭像' }));
+      expect(onFileChange).not.toHaveBeenCalled();
+    });
+
+    it('a field error is still shown under the trigger after the dialog closes', async () => {
+      let formMethods: ReturnType<typeof useForm<TestFormValues>> | undefined;
+      render(
+        <OnboardingMentee
+          onReady={(m) => {
+            formMethods = m;
+          }}
+        />
+      );
+      await openDialog();
+      act(() => {
+        formMethods?.setError('avatarFile', {
+          type: 'manual',
+          message: '只允許 jpg / png / gif / webp',
+        });
+      });
+      fireEvent.click(screen.getAllByRole('button', { name: '取消' })[0]);
+      expect(screen.getByTestId('mentee-avatar-error')).toHaveTextContent(
+        '只允許 jpg / png / gif / webp'
+      );
+    });
   });
 });

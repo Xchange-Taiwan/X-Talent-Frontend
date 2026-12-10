@@ -161,7 +161,9 @@ describe('AvatarUpload compact error (#1005)', () => {
         message: '請上傳真人照片，預設頭像僅供預覽',
       });
     }, [setError]);
-    return <AvatarUpload control={control} name="avatar" compact />;
+    return (
+      <AvatarUpload control={control} name="avatar" appearance="compact" />
+    );
   }
 
   it('keeps the avatar column at the avatar width so the error cannot push the title aside', async () => {
@@ -187,7 +189,12 @@ describe('AvatarUpload showError (#1007 review)', () => {
       setError('avatar', { type: 'manual', message: '請上傳真人照片' });
     }, [setError]);
     return (
-      <AvatarUpload control={control} name="avatar" compact showError={false} />
+      <AvatarUpload
+        control={control}
+        name="avatar"
+        appearance="compact"
+        showError={false}
+      />
     );
   }
 
@@ -201,22 +208,21 @@ describe('AvatarUpload showError (#1007 review)', () => {
 });
 
 describe('AvatarUpload onboarding look (#1015, Bonny 12/09 prototype)', () => {
-  function Onboarding({ onboarding }: { onboarding: boolean }) {
+  function Onboarding({
+    appearance,
+  }: {
+    appearance: 'compact' | 'onboarding';
+  }) {
     const { control } = useForm<TestFormValues>({
       defaultValues: { avatar: null },
     });
     return (
-      <AvatarUpload
-        control={control}
-        name="avatar"
-        compact
-        onboarding={onboarding}
-      />
+      <AvatarUpload control={control} name="avatar" appearance={appearance} />
     );
   }
 
   it('draws a 3px white ring with the editor shadow and a 28px camera badge 1px inside the corner', () => {
-    const { container } = render(<Onboarding onboarding />);
+    const { container } = render(<Onboarding appearance="onboarding" />);
     const trigger = screen.getByRole('button', { name: '點擊上傳或更換頭像' });
     expect(trigger).toHaveClass(
       'size-16',
@@ -246,7 +252,7 @@ describe('AvatarUpload onboarding look (#1015, Bonny 12/09 prototype)', () => {
         setError('avatar', { type: 'manual', message: '請上傳真人照片' });
       }, [setError]);
       return (
-        <AvatarUpload control={control} name="avatar" compact onboarding />
+        <AvatarUpload control={control} name="avatar" appearance="onboarding" />
       );
     }
     render(<WithError />);
@@ -257,7 +263,7 @@ describe('AvatarUpload onboarding look (#1015, Bonny 12/09 prototype)', () => {
   });
 
   it('leaves the profile editor look (grey 2px border, 32px badge) unchanged', () => {
-    const { container } = render(<Onboarding onboarding={false} />);
+    const { container } = render(<Onboarding appearance="compact" />);
     const trigger = screen.getByRole('button', { name: '點擊上傳或更換頭像' });
     expect(trigger).toHaveClass(
       'border-2',
