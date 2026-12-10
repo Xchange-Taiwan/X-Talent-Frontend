@@ -170,6 +170,81 @@ test.describe('onboarding stepper scroll (#1003)', () => {
   });
 });
 
+/**
+ * #1015: progress bar, card width and step animation follow Bonny's 12/09
+ * prototypes, in a real browser (the unit tests cannot evaluate container
+ * queries or computed animations).
+ */
+test.describe('onboarding progress bar, card width and step animation (#1015)', () => {
+  // The desktop viewport can include a classic scrollbar, so card widths are
+  // compared within 2px.
+  const CARD_WIDTH_TOLERANCE = 2;
+
+  async function cardWidth(page: Page): Promise<number> {
+    return page.evaluate(
+      () =>
+        document
+          .querySelector('[data-testid="step-form-card"]')!
+          .getBoundingClientRect().width
+    );
+  }
+
+  test('desktop 1280: numbered stepper shown, compact bar hidden, 928px card', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await gotoOnboarding(page);
+
+    await expect(page.getByTestId('step-stepper')).toBeVisible();
+    await expect(page.getByTestId('step-progress-compact')).toBeHidden();
+    await expect(page.getByTestId('step-segment-profile')).toBeHidden();
+    expect(Math.abs((await cardWidth(page)) - 928)).toBeLessThanOrEqual(
+      CARD_WIDTH_TOLERANCE
+    );
+    await captureEvidence(page, 'onboarding-progress-desktop-1280');
+  });
+
+  test('mobile 390: compact caption and 4px segments shown, stepper hidden, card fills the width', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await gotoOnboarding(page);
+
+    await expect(page.getByTestId('step-progress-compact')).toBeVisible();
+    await expect(page.getByTestId('step-stepper')).toBeHidden();
+    const segments = page.locator('[data-testid^="step-segment-"]');
+    await expect(segments).toHaveCount(4);
+    for (let i = 0; i < 4; i += 1) {
+      await expect(segments.nth(i)).toBeVisible();
+      const box = await segments.nth(i).boundingBox();
+      expect(box?.height).toBeCloseTo(4, 0);
+    }
+    const width = await cardWidth(page);
+    expect(width).toBeGreaterThan(330);
+    expect(width).toBeLessThanOrEqual(390);
+    await captureEvidence(page, 'onboarding-progress-mobile-390');
+  });
+
+  test('step content cross-fades by default and does not animate with reduced motion', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await gotoOnboarding(page);
+    const animationName = () =>
+      page
+        .getByTestId('step-form-page')
+        .evaluate((el) => getComputedStyle(el).animationName);
+
+    expect(await animationName()).toBe('step-crossfade');
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    expect(await animationName()).toBe('none');
+
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    expect(await animationName()).toBe('step-crossfade');
+  });
+});
+
 test.describe('failed 下一步 on 職涯背景 (#1005)', () => {
   for (const viewport of [
     { width: 390, height: 844 },

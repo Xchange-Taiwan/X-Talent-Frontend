@@ -15,7 +15,13 @@ export default meta;
 
 type Story = StoryObj<typeof MenteeAvatarDialog>;
 
-function DialogDemo({ initialUrl = '' }: { initialUrl?: string }) {
+function DialogDemo({
+  initialUrl = '',
+  appearance = 'default',
+}: {
+  initialUrl?: string;
+  appearance?: 'default' | 'onboarding';
+}) {
   const [open, setOpen] = useState(true);
   const [avatarUrl, setAvatarUrl] = useState(initialUrl);
   const [customFile, setCustomFile] = useState<File | undefined>(undefined);
@@ -26,6 +32,7 @@ function DialogDemo({ initialUrl = '' }: { initialUrl?: string }) {
         開啟編輯頭像視窗
       </Button>
       <MenteeAvatarDialog
+        appearance={appearance}
         open={open}
         onOpenChange={setOpen}
         currentAvatarUrl={avatarUrl}
@@ -51,4 +58,20 @@ export const DefaultUnselected: Story = {
 export const PresetSelected: Story = {
   name: '已選擇預設插畫頭像',
   render: () => <DialogDemo initialUrl="/avatars/default_1.webp" />,
+};
+
+/** 註冊新手引導外觀（#1015）：可見的「上傳照片」按鈕、青綠外框「取消」、44px 底部按鈕。 */
+export const OnboardingAppearance: Story = {
+  name: '新手引導外觀（桌機）：上傳照片按鈕＋青綠取消',
+  render: () => (
+    <DialogDemo initialUrl="/avatars/default_2.webp" appearance="onboarding" />
+  ),
+};
+
+export const OnboardingAppearanceMobile390: Story = {
+  name: '新手引導外觀（手機 390px）',
+  globals: { viewport: { value: 'mobile390', isRotated: false } },
+  render: () => (
+    <DialogDemo initialUrl="/avatars/default_2.webp" appearance="onboarding" />
+  ),
 };

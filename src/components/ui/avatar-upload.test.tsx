@@ -277,3 +277,79 @@ describe('AvatarUpload onboarding look (#1015, Bonny 12/09 prototype)', () => {
     );
   });
 });
+
+describe('AvatarUpload default appearance (profile edit page regression, #1015)', () => {
+  // Expected values are the classes origin/develop rendered before the
+  // `appearance` refactor (verified DOM-identical, with and without an error),
+  // the profile edit page relies on them.
+  function DefaultWithError({ message }: { message?: string }) {
+    const { control, setError } = useForm<TestFormValues>({
+      defaultValues: { avatar: null },
+    });
+    React.useEffect(() => {
+      if (message) setError('avatar', { type: 'manual', message });
+    }, [message, setError]);
+    return <AvatarUpload control={control} name="avatar" />;
+  }
+
+  it('keeps the original wrapper, trigger and no camera badge', () => {
+    const { container } = render(<DefaultWithError />);
+    const wrapper = container.firstElementChild as HTMLElement;
+    expect(wrapper).toHaveClass(
+      'mb-10',
+      'flex',
+      'flex-col',
+      'items-center',
+      'lg:items-start'
+    );
+    expect(wrapper).not.toHaveClass('relative', 'w-16', 'sm:w-[88px]');
+
+    const trigger = screen.getByRole('button', { name: '點擊上傳或更換頭像' });
+    expect(trigger).toHaveClass(
+      'group',
+      'bg-avatar-background',
+      'relative',
+      'flex',
+      'cursor-pointer',
+      'items-center',
+      'justify-center',
+      'overflow-hidden',
+      'rounded-full',
+      'size-36',
+      'lg:h-[150px]',
+      'lg:w-[150px]',
+      'border-2',
+      'border-avatar-border'
+    );
+    expect(trigger).not.toHaveClass(
+      'size-16',
+      'shadow-xs',
+      'shadow-editor-avatar'
+    );
+    for (const className of FOCUS_RING_CLASSES.split(' ')) {
+      expect(trigger).toHaveClass(className);
+    }
+    // The camera badge is a compact / onboarding thing only.
+    expect(container.querySelectorAll('span[aria-hidden="true"]')).toHaveLength(
+      0
+    );
+  });
+
+  it('shows the field error centred on mobile and left-aligned from lg, with the red ring', () => {
+    render(<DefaultWithError message="只允許 jpg / png / gif / webp" />);
+    const error = screen.getByText('只允許 jpg / png / gif / webp');
+    expect(error).toHaveClass(
+      'text-status-error-default',
+      'mt-2',
+      'text-center',
+      'text-sm',
+      'font-medium',
+      'lg:text-left'
+    );
+    expect(error).not.toHaveClass('w-max', 'max-w-[260px]');
+
+    const trigger = screen.getByRole('button', { name: '點擊上傳或更換頭像' });
+    expect(trigger).toHaveClass('border-status-error-default');
+    expect(trigger).not.toHaveClass('border-avatar-border');
+  });
+});

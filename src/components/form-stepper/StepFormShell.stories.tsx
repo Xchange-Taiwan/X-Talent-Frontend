@@ -84,7 +84,7 @@ export const Desktop1280: Story = {
 /** 卡片寬 < 768px：進度條為「圖示＋簡短名稱＋ n / N」加 4px 細段（#1015）。 */
 export const Mobile390: Story = {
   name: '手機 390px：細段進度條',
-  parameters: { viewport: { defaultViewport: 'mobile1' } },
+  globals: { viewport: { value: 'mobile390', isRotated: false } },
   render: () => (
     <div className="mx-auto w-[390px]">
       <Interactive initialIndex={1} />

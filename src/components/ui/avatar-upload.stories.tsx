@@ -87,7 +87,7 @@ export const OnboardingCompact: Story = {
 
 export const OnboardingCompactMobile390: Story = {
   name: '新手引導外觀（手機 390px，64px）',
-  parameters: { viewport: { defaultViewport: 'mobile1' } },
+  globals: { viewport: { value: 'mobile390', isRotated: false } },
   render: (args) => (
     <div className="w-[390px] p-5">
       <AvatarUploadWrapper {...args} />

@@ -259,8 +259,8 @@ export const OnboardingMentee: Story = {
 
 export const OnboardingMenteeMobile390: Story = {
   name: '新手引導：學員頭像選擇（手機 390px，76px 頭像）',
+  globals: { viewport: { value: 'mobile390', isRotated: false } },
   parameters: {
-    viewport: { defaultViewport: 'mobile1' },
     nextAuth: { user: { avatar: 'default_2' } },
   },
   render: () => (
