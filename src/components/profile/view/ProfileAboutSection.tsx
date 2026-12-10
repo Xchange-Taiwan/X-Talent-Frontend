@@ -48,7 +48,8 @@ export function ProfileAboutSection({
         <p
           data-testid={hashtagTestId}
           className={cn(
-            'text-brand-700 text-sm font-medium break-words',
+            // 22px line-height below md (Design Hub, #1011); text-sm's 20px from md.
+            'text-brand-700 text-sm leading-[22px] font-medium break-words md:leading-5',
             hasAboutText && 'mb-3'
           )}
         >

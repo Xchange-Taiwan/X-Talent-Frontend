@@ -55,3 +55,10 @@ export const WhitespaceOnlyHidden: Story = {
     industryHashtag: null,
   },
 };
+
+/** 390px viewport (below md): the #產業 hashtag is 14px with a 22px line-height (#1011). */
+export const Mobile390: Story = {
+  name: '手機 390px：產業 hashtag 行高 22px',
+  args: WithHashtag.args,
+  globals: { viewport: { value: 'mobile390', isRotated: false } },
+};

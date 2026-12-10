@@ -4,6 +4,7 @@ import {
   getSummaryCellClassName,
   getSummaryGridClassName,
   SUMMARY_LOCATION_VALUE_CLASS_NAME,
+  SUMMARY_UNIT_CLASS_NAME,
   SUMMARY_VALUE_CLASS_NAME,
 } from './profileSummaryLayout';
 
@@ -72,6 +73,19 @@ describe('profileSummaryLayout (#1006)', () => {
     const fourth = classesOf(getSummaryCellClassName(3, 4));
     expect(fourth).toEqual(
       expect.arrayContaining(['border-l', 'border-t', 'pt-4', 'md:pr-0'])
+    );
+  });
+
+  it('gives the unit text (/ 10, 場, 個職位方向) the 28px value line-height below md and keeps 14px / 20px from md (#1011)', () => {
+    const unit = classesOf(SUMMARY_UNIT_CLASS_NAME);
+    expect(unit).toEqual(
+      expect.arrayContaining(['text-sm', 'leading-7', 'md:leading-5'])
+    );
+    // Same mobile line-height as the big number next to it.
+    expect(classesOf(SUMMARY_VALUE_CLASS_NAME)).toContain('leading-7');
+    // The big number is unchanged.
+    expect(classesOf(SUMMARY_VALUE_CLASS_NAME)).toEqual(
+      expect.arrayContaining(['text-22', 'md:text-2xl', 'md:leading-[30px]'])
     );
   });
 });

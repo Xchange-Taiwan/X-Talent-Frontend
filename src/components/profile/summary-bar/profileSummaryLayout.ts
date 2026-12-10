@@ -61,5 +61,7 @@ export const SUMMARY_LOCATION_VALUE_CLASS_NAME = cn(
   'font-normal'
 );
 
+// Below md the unit shares the big number's 28px line-height (Design Hub
+// .mp-summary, #1011); from md it keeps text-sm's 20px.
 export const SUMMARY_UNIT_CLASS_NAME =
-  'text-text-secondary ml-0.5 text-sm font-normal';
+  'text-text-secondary ml-0.5 text-sm leading-7 font-normal md:leading-5';

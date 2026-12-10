@@ -384,6 +384,41 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/users/{user_id}/favorite-mentors/{mentor_id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Add Favorite Mentor */
+    put: operations['add_favorite_mentor_api_v1_users__user_id__favorite_mentors__mentor_id__put'];
+    post?: never;
+    /** Remove Favorite Mentor */
+    delete: operations['remove_favorite_mentor_api_v1_users__user_id__favorite_mentors__mentor_id__delete'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/users/{user_id}/favorite-mentors': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Favorite Mentors */
+    get: operations['list_favorite_mentors_api_v1_users__user_id__favorite_mentors_get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/users/{user_id}/reservations': {
     parameters: {
       query?: never;
@@ -743,6 +778,21 @@ export interface components {
       msg: string;
       /** Data */
       data?: null;
+    };
+    /** ApiResponse[list[SearchMentorProfileVO]] */
+    ApiResponse_FavoriteMentorListVO_: {
+      /**
+       * Code
+       * @default 0
+       */
+      code: string;
+      /**
+       * Msg
+       * @default ok
+       */
+      msg: string;
+      /** Data */
+      data?: components['schemas']['SearchMentorProfileVO'][];
     };
     /** ApiResponse[FeedbackSubmissionVO] */
     ApiResponse_FeedbackSubmissionVO_: {
@@ -1207,7 +1257,10 @@ export interface components {
     };
     /** Body_upload_avatar_api_v1_storage__post */
     Body_upload_avatar_api_v1_storage__post: {
-      /** File */
+      /**
+       * File
+       * Format: binary
+       */
       file: string;
     };
     /** ConfirmSignupDTO */
@@ -3164,6 +3217,101 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  add_favorite_mentor_api_v1_users__user_id__favorite_mentors__mentor_id__put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user_id: number;
+        mentor_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiResponse_NoneType_'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  remove_favorite_mentor_api_v1_users__user_id__favorite_mentors__mentor_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user_id: number;
+        mentor_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiResponse_NoneType_'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  list_favorite_mentors_api_v1_users__user_id__favorite_mentors_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiResponse_FavoriteMentorListVO_'];
+        };
       };
       /** @description Validation Error */
       422: {

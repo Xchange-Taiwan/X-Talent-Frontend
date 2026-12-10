@@ -94,3 +94,17 @@ export const ThreeCells: Story = {
     ],
   },
 };
+
+/** 390px viewport (below md): the units (/ 10, 場) are 14px with a 28px line-height, same as the big number (#1011). */
+export const Mobile390FourCells: Story = {
+  name: '手機 390px：單位行高 28px（四格）',
+  args: FourCells.args,
+  globals: { viewport: { value: 'mobile390', isRotated: false } },
+};
+
+/** 390px viewport (below md): 個職位方向 unit, mentee summary bar (#1011). */
+export const Mobile390ThreeCells: Story = {
+  name: '手機 390px：單位行高 28px（學員三格）',
+  args: ThreeCells.args,
+  globals: { viewport: { value: 'mobile390', isRotated: false } },
+};
