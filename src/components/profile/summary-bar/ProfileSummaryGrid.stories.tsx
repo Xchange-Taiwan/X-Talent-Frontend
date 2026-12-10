@@ -100,17 +100,6 @@ export const Mobile390FourCells: Story = {
   name: '手機 390px：單位行高 28px（四格）',
   args: FourCells.args,
   globals: { viewport: { value: 'mobile390', isRotated: false } },
-  parameters: {
-    layout: 'padded',
-    viewport: {
-      options: {
-        mobile390: {
-          name: 'Mobile 390',
-          styles: { width: '390px', height: '844px' },
-        },
-      },
-    },
-  },
 };
 
 /** 390px viewport (below md): 個職位方向 unit, mentee summary bar (#1011). */
@@ -118,15 +107,4 @@ export const Mobile390ThreeCells: Story = {
   name: '手機 390px：單位行高 28px（學員三格）',
   args: ThreeCells.args,
   globals: { viewport: { value: 'mobile390', isRotated: false } },
-  parameters: {
-    layout: 'padded',
-    viewport: {
-      options: {
-        mobile390: {
-          name: 'Mobile 390',
-          styles: { width: '390px', height: '844px' },
-        },
-      },
-    },
-  },
 };

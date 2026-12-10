@@ -61,15 +61,4 @@ export const Mobile390: Story = {
   name: '手機 390px：產業 hashtag 行高 22px',
   args: WithHashtag.args,
   globals: { viewport: { value: 'mobile390', isRotated: false } },
-  parameters: {
-    layout: 'padded',
-    viewport: {
-      options: {
-        mobile390: {
-          name: 'Mobile 390',
-          styles: { width: '390px', height: '844px' },
-        },
-      },
-    },
-  },
 };

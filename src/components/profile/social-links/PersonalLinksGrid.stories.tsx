@@ -67,17 +67,6 @@ export const Mobile390: Story = {
   name: '手機 390px（13px / 19.5px、列距 12、圖示間距 8）',
   args: AllAvailable.args,
   globals: { viewport: { value: 'mobile390', isRotated: false } },
-  parameters: {
-    layout: 'padded',
-    viewport: {
-      options: {
-        mobile390: {
-          name: 'Mobile 390',
-          styles: { width: '390px', height: '844px' },
-        },
-      },
-    },
-  },
   render: (args) => (
     <section className="px-5">
       <h2 className="text-text-primary mb-5 text-lg leading-[26px] font-bold">
