@@ -52,9 +52,11 @@ describe('PersonalLinksGrid', () => {
       // 0 / 244 / 488 like the Design Hub (#1006 review).
       '-mx-3',
       'gap-x-5',
-      'gap-y-4',
+      'gap-y-3',
+      'md:gap-y-4',
       'justify-items-start'
     );
+    expect(nav).not.toHaveClass('gap-y-4');
     expect(nav).not.toHaveClass('p-0.5');
 
     const linkedin = screen.getByRole('link', { name: 'LinkedIn' });
@@ -81,5 +83,36 @@ describe('PersonalLinksGrid', () => {
     expect(ghLink).toHaveAttribute('data-analytics-param-role', 'mentor');
     expect(ghLink).not.toHaveAttribute('data-analytics-param-user-id');
     expect(ghLink).not.toHaveAttribute('data-analytics-param-mentor-id');
+  });
+
+  it('uses the Design Hub mobile type scale below md (13px / 19.5px, 8px icon gap, 12px row gap) and keeps desktop 14px / 20px / 10px / 16px (#1011)', () => {
+    const links = resolveDisplaySocialLinks([
+      { platform: 'linkedin', url: 'https://www.linkedin.com/in/zahra' },
+    ]);
+
+    render(<PersonalLinksGrid links={links} />);
+
+    const nav = screen.getByRole('navigation', { name: '個人連結' });
+    expect(nav).toHaveClass('gap-y-3', 'md:gap-y-4');
+
+    const linkedin = screen.getByRole('link', { name: 'LinkedIn' });
+    const github = screen
+      .getByText('GitHub')
+      .closest('[aria-disabled]') as HTMLElement;
+
+    for (const item of [linkedin, github]) {
+      expect(item).toHaveClass(
+        'text-13',
+        'leading-[19.5px]',
+        'gap-2',
+        'md:text-sm',
+        'md:leading-5',
+        'md:gap-2.5'
+      );
+      expect(item).not.toHaveClass('text-sm');
+      expect(item).not.toHaveClass('gap-2.5');
+      // The clickable height stays at least 44px even with the tighter text.
+      expect(item).toHaveClass('min-h-[44px]');
+    }
   });
 });

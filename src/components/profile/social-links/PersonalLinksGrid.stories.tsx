@@ -57,3 +57,33 @@ export const AlignedUnderSectionHeading: Story = {
     </section>
   ),
 };
+
+/**
+ * 390px viewport (below md): 13px / 19.5px text, 8px icon gap, 12px row gap,
+ * links still at least 44px tall (Design Hub mobile, #1011). Desktop stays
+ * 14px / 20px with a 10px icon gap and 16px row gap.
+ */
+export const Mobile390: Story = {
+  name: '手機 390px（13px / 19.5px、列距 12、圖示間距 8）',
+  args: AllAvailable.args,
+  globals: { viewport: { value: 'mobile390', isRotated: false } },
+  parameters: {
+    layout: 'padded',
+    viewport: {
+      options: {
+        mobile390: {
+          name: 'Mobile 390',
+          styles: { width: '390px', height: '844px' },
+        },
+      },
+    },
+  },
+  render: (args) => (
+    <section className="px-5">
+      <h2 className="text-text-primary mb-5 text-lg leading-[26px] font-bold">
+        個人連結
+      </h2>
+      <PersonalLinksGrid {...args} />
+    </section>
+  ),
+};

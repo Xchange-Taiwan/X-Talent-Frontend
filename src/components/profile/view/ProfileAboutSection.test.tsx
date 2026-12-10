@@ -44,6 +44,19 @@ describe('ProfileAboutSection (#1006)', () => {
     expect(screen.getByText('第二段')).toBeInTheDocument();
   });
 
+  it('sets the hashtag line-height to 22px below md and keeps 14px / 20px from md (#1011)', () => {
+    render(
+      <ProfileAboutSection
+        about="你好"
+        industryHashtag="#軟體"
+        hashtagTestId="mentor-industry-hashtag"
+      />
+    );
+
+    const hashtag = screen.getByTestId('mentor-industry-hashtag');
+    expect(hashtag).toHaveClass('text-sm', 'leading-[22px]', 'md:leading-5');
+  });
+
   it('drops the hashtag bottom margin when the about text is whitespace-only', () => {
     render(
       <ProfileAboutSection
