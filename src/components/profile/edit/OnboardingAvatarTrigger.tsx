@@ -39,7 +39,7 @@ export function OnboardingAvatarTrigger({
       onClick={onClick}
       className={cn(
         FOCUS_RING_NO_OFFSET_CLASSES,
-        '-m-1 grid w-fit cursor-pointer grid-cols-[auto_1fr] items-center gap-[13px] rounded-2xl p-1 text-left sm:gap-[22px]'
+        'group -m-1 grid w-fit cursor-pointer grid-cols-[auto_1fr] items-center gap-[13px] rounded-2xl p-1 text-left sm:gap-[22px]'
       )}
     >
       <span
@@ -62,7 +62,7 @@ export function OnboardingAvatarTrigger({
         </strong>
         <span
           data-testid="onboarding-avatar-pill"
-          className="border-brand-600 bg-background-white text-brand-700 inline-flex h-11 shrink-0 items-center gap-2 rounded-2xl border px-5 text-sm font-normal whitespace-nowrap"
+          className="border-brand-600 bg-background-white text-brand-700 group-hover:bg-brand-50 inline-flex h-11 shrink-0 items-center gap-2 rounded-2xl border px-5 text-sm font-normal whitespace-nowrap transition-colors duration-200 motion-reduce:transition-none"
         >
           <Camera className="size-4" aria-hidden="true" />
           編輯頭像

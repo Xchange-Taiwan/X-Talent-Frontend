@@ -540,7 +540,17 @@ describe('AvatarSection onboarding variant (#1015, Bonny 12/09 prototype)', () =
       'text-brand-700',
       'px-5'
     );
-    expect(trigger).toHaveClass('gap-[13px]', 'sm:gap-[22px]');
+    expect(trigger).toHaveClass('gap-[13px]', 'sm:gap-[22px]', 'group');
+    // Hovering the whole trigger tints the pill to brand-50 over 200ms; border
+    // and text stay; no transition when reduced motion is on.
+    const pill = screen.getByTestId('onboarding-avatar-pill');
+    expect(pill).toHaveClass(
+      'group-hover:bg-brand-50',
+      'transition-colors',
+      'duration-200',
+      'motion-reduce:transition-none'
+    );
+    expect(pill).not.toHaveClass('transition-all');
   });
 
   it('Mentee: the trigger is a real button with a full focus ring and room around it so the ring is not clipped', () => {

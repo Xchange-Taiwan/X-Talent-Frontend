@@ -319,7 +319,10 @@ export function MenteeAvatarDialog({
                 variant="outline"
                 className={cn(
                   isOnboarding ? 'h-11' : FOOTER_BUTTON_CLASSES,
-                  isOnboarding && 'border-brand-600 text-brand-700'
+                  // Prototype: brand outline, 76px minimum width, brand-50
+                  // fill on hover with the text staying brand-700 (#1015).
+                  isOnboarding &&
+                    'border-brand-600 text-brand-700 hover:bg-brand-50 hover:text-brand-700 min-w-[76px]'
                 )}
                 onClick={() => onOpenChange(false)}
               >

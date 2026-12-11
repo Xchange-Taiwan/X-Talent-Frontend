@@ -311,9 +311,11 @@ describe('MenteeAvatarDialog at 390 (#1007 review)', () => {
       render(<MenteeAvatarDialog {...baseProps} />);
       expect(screen.queryByTestId('avatar-dialog-upload')).toBeNull();
       expect(screen.queryByRole('button', { name: '上傳照片' })).toBeNull();
-      expect(screen.getByRole('button', { name: '取消' })).not.toHaveClass(
-        'border-brand-600'
-      );
+      const cancel = screen.getByRole('button', { name: '取消' });
+      expect(cancel).not.toHaveClass('border-brand-600');
+      expect(cancel).not.toHaveClass('hover:bg-brand-50');
+      expect(cancel).not.toHaveClass('hover:text-brand-700');
+      expect(cancel).not.toHaveClass('min-w-[76px]');
     });
 
     it('preview avatar: default keeps 88px -> 112px from sm, onboarding is 112px at every width', () => {
@@ -347,6 +349,9 @@ describe('MenteeAvatarDialog at 390 (#1007 review)', () => {
       expect(screen.getByRole('button', { name: '取消' })).toHaveClass(
         'border-brand-600',
         'text-brand-700',
+        'hover:bg-brand-50',
+        'hover:text-brand-700',
+        'min-w-[76px]',
         'h-11'
       );
       expect(screen.getByRole('button', { name: '儲存頭像' })).toHaveClass(
