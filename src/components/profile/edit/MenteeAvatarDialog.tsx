@@ -220,8 +220,12 @@ export function MenteeAvatarDialog({
                   aria-label="編輯個人頭像"
                   onClick={() => fileInputRef.current?.click()}
                   className={cn(
-                    // 88px on mobile (Design Hub 390), 112px from sm.
-                    'group border-background-white bg-avatar-preview-background shadow-avatar-preview relative block size-[88px] cursor-pointer rounded-full border-4 sm:size-[112px]',
+                    'group border-background-white bg-avatar-preview-background shadow-avatar-preview relative block cursor-pointer rounded-full border-4',
+                    // Profile editor: 88px on mobile (Design Hub 390), 112px from
+                    // sm. Onboarding: 112px at every width (Bonny prototype, #1015).
+                    isOnboarding
+                      ? 'size-[112px]'
+                      : 'size-[88px] sm:size-[112px]',
                     FOCUS_RING_NO_OFFSET_CLASSES
                   )}
                 >

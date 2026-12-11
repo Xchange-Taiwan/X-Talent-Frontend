@@ -316,6 +316,23 @@ describe('MenteeAvatarDialog at 390 (#1007 review)', () => {
       );
     });
 
+    it('preview avatar: default keeps 88px -> 112px from sm, onboarding is 112px at every width', () => {
+      const { unmount } = render(<MenteeAvatarDialog {...baseProps} />);
+      const defaultPreview = screen.getByRole('button', {
+        name: '編輯個人頭像',
+      });
+      expect(defaultPreview).toHaveClass('size-[88px]', 'sm:size-[112px]');
+      unmount();
+
+      render(<MenteeAvatarDialog {...baseProps} appearance="onboarding" />);
+      const onboardingPreview = screen.getByRole('button', {
+        name: '編輯個人頭像',
+      });
+      expect(onboardingPreview).toHaveClass('size-[112px]');
+      expect(onboardingPreview).not.toHaveClass('size-[88px]');
+      expect(onboardingPreview).not.toHaveClass('sm:size-[112px]');
+    });
+
     it('onboarding: a visible 上傳照片 button with a camera icon opens the file picker; 取消 is teal outline', () => {
       render(<MenteeAvatarDialog {...baseProps} appearance="onboarding" />);
       const upload = screen.getByRole('button', { name: '上傳照片' });
