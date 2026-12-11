@@ -41,6 +41,11 @@ import { MENTOR_ONBOARDING_STEPS } from './mentorOnboardingSteps';
 
 const LINKEDIN_EXCLUDED = ['linkedin'] as const;
 
+// Prototype (#1015): 14px / weight 400 / secondary text, 22.4px line height
+// (1.6). The hint is only rendered by this wizard's step 2.
+const REAL_PHOTO_HINT_CLASSES =
+  'text-text-secondary max-w-[260px] text-sm leading-[1.6] font-normal';
+
 function RealPhotoHint({ form }: { form: ProfileFormContext }) {
   const watchedAvatar = useWatch({ control: form.control, name: 'avatar' });
   const watchedAvatarFile = useWatch({
@@ -52,7 +57,7 @@ function RealPhotoHint({ form }: { form: ProfileFormContext }) {
 
   if (isGooglePrefillAvatarUrl(watchedAvatar)) {
     return (
-      <p className="text-text-tertiary max-w-[260px] text-xs leading-relaxed">
+      <p className={REAL_PHOTO_HINT_CLASSES}>
         請確認預填頭像為本人真實照片，或點擊更換照片。
       </p>
     );
@@ -60,7 +65,7 @@ function RealPhotoHint({ form }: { form: ProfileFormContext }) {
 
   if (!watchedAvatar || isPresetAvatarUrl(watchedAvatar)) {
     return (
-      <p className="text-text-tertiary max-w-[260px] text-xs leading-relaxed">
+      <p className={REAL_PHOTO_HINT_CLASSES}>
         成為導師需使用本人真實照片，請點擊相機圖示上傳照片。
       </p>
     );
@@ -193,7 +198,7 @@ export function MentorOnboardingWizard({
               onFileChange={onAvatarFileChange}
             />
             <div className="space-y-1">
-              <p className="text-text-primary text-sm font-bold">
+              <p className="text-text-primary text-sm font-medium">
                 真人頭像
                 <RequiredIndicator position="suffix" />
               </p>

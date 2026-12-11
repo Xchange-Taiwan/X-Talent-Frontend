@@ -174,7 +174,11 @@ export function MenteeAvatarDialog({
         <DialogPortal>
           <DialogOverlay />
           <DialogContentFrame
-            className="animate-in fade-in-0 zoom-in-95 w-[calc(100%-32px)] max-w-[432px] gap-4 rounded-2xl p-6 duration-200 sm:rounded-2xl"
+            className={cn(
+              'animate-in fade-in-0 zoom-in-95 w-[calc(100%-32px)] max-w-[432px] gap-4 rounded-2xl p-6 duration-200 sm:rounded-2xl',
+              // Prototype: a softer, larger shadow than the shared shadow-lg.
+              isOnboarding && 'shadow-onboarding-dialog'
+            )}
             onOpenAutoFocus={(event) => {
               // #1007: start on the title, not the avatar preview, so the
               // preview's focus overlay doesn't cover the current avatar.
@@ -194,7 +198,11 @@ export function MenteeAvatarDialog({
               <DialogTitle
                 ref={titleRef}
                 tabIndex={-1}
-                className="text-xl leading-7 font-bold focus:outline-none"
+                className={cn(
+                  'text-xl leading-7 focus:outline-none',
+                  // Prototype: weight 500 in the registration wizard.
+                  isOnboarding ? 'font-medium' : 'font-bold'
+                )}
               >
                 編輯頭像
               </DialogTitle>
@@ -242,7 +250,12 @@ export function MenteeAvatarDialog({
                     />
                     <span
                       data-testid="avatar-preview-overlay"
-                      className="bg-avatar-overlay text-background-white absolute inset-0 grid place-items-center opacity-0 transition-opacity duration-150 group-hover:opacity-75 group-focus-visible:opacity-75 motion-reduce:transition-none"
+                      className={cn(
+                        'bg-avatar-overlay text-background-white absolute inset-0 grid place-items-center opacity-0 transition-opacity duration-150 group-focus-visible:opacity-75 motion-reduce:transition-none',
+                        // Onboarding has the visible 上傳照片 button, so the dark
+                        // camera overlay shows on keyboard focus only (prototype).
+                        !isOnboarding && 'group-hover:opacity-75'
+                      )}
                     >
                       <Camera className="size-7" aria-hidden="true" />
                     </span>
@@ -292,8 +305,17 @@ export function MenteeAvatarDialog({
                       className={cn(
                         'size-14 cursor-pointer rounded-full border-2 p-[3px] transition-colors',
                         isSelected
-                          ? 'border-brand-700 bg-brand-100/40'
-                          : 'hover:bg-background-bottom focus-visible:border-ring border-transparent',
+                          ? cn(
+                              'border-brand-700',
+                              isOnboarding ? 'bg-brand-50' : 'bg-brand-100/40'
+                            )
+                          : cn(
+                              'focus-visible:border-ring border-transparent',
+                              // Prototype: brand-50 hover instead of grey.
+                              isOnboarding
+                                ? 'hover:bg-brand-50'
+                                : 'hover:bg-background-bottom'
+                            ),
                         FOCUS_RING_NO_OFFSET_CLASSES
                       )}
                     >
@@ -322,7 +344,7 @@ export function MenteeAvatarDialog({
                   // Prototype: brand outline, 76px minimum width, brand-50
                   // fill on hover with the text staying brand-700 (#1015).
                   isOnboarding &&
-                    'border-brand-600 text-brand-700 hover:bg-brand-50 hover:text-brand-700 min-w-[76px]'
+                    'border-brand-600 text-brand-700 hover:bg-brand-50 hover:text-brand-700 min-w-[76px] font-normal'
                 )}
                 onClick={() => onOpenChange(false)}
               >

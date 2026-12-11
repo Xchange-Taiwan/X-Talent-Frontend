@@ -30,4 +30,6 @@ module.exports = {
   // Mentee onboarding avatar ring: same value as the card today, but its own
   // token so the two can change independently (prototype, #1015).
   onboardingAvatar: '0 2px 8px rgba(29, 31, 37, 0.06)',
+  // Mentee avatar dialog in the registration wizard (prototype, #1015).
+  onboardingDialog: '0 12px 40px rgba(29, 31, 37, 0.16)',
 };

@@ -264,9 +264,21 @@ describe('MentorOnboardingWizard (#992)', () => {
       />
     );
     expect(await heading('基本資料')).toBeInTheDocument();
-    expect(
-      screen.getByText('成為導師需使用本人真實照片，請點擊相機圖示上傳照片。')
-    ).toBeInTheDocument();
+    const hint = screen.getByText(
+      '成為導師需使用本人真實照片，請點擊相機圖示上傳照片。'
+    );
+    expect(hint).toBeInTheDocument();
+    // Prototype typography (#1015): 14px / 400 / secondary, 1.6 line height.
+    expect(hint).toHaveClass(
+      'text-sm',
+      'font-normal',
+      'text-text-secondary',
+      'leading-[1.6]'
+    );
+    expect(hint).not.toHaveClass('text-xs', 'text-text-tertiary');
+    const title = screen.getByText('真人頭像', { selector: 'p' });
+    expect(title).toHaveClass('text-sm', 'font-medium', 'text-text-primary');
+    expect(title).not.toHaveClass('font-bold');
 
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
     expect(

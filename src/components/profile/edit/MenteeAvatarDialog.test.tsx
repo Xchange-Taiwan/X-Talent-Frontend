@@ -358,5 +358,68 @@ describe('MenteeAvatarDialog at 390 (#1007 review)', () => {
         'h-11'
       );
     });
+
+    it('onboarding: title weight 500, 取消 weight 400, soft dialog shadow, overlay on focus only, brand-50 presets', () => {
+      const { unmount } = render(
+        <MenteeAvatarDialog {...baseProps} appearance="onboarding" />
+      );
+      expect(screen.getByRole('heading', { name: '編輯頭像' })).toHaveClass(
+        'font-medium'
+      );
+      expect(screen.getByRole('heading', { name: '編輯頭像' })).not.toHaveClass(
+        'font-bold'
+      );
+      expect(screen.getByRole('button', { name: '取消' })).toHaveClass(
+        'font-normal'
+      );
+      expect(screen.getByRole('dialog')).toHaveClass(
+        'shadow-onboarding-dialog'
+      );
+      const overlay = screen.getByTestId('avatar-preview-overlay');
+      expect(overlay).toHaveClass('group-focus-visible:opacity-75');
+      expect(overlay).not.toHaveClass('group-hover:opacity-75');
+      // Unselected preset: brand-50 hover; selected preset: brand-50 fill.
+      expect(screen.getByRole('button', { name: '預設頭像 2' })).toHaveClass(
+        'hover:bg-brand-50',
+        'border-transparent'
+      );
+      expect(
+        screen.getByRole('button', { name: '預設頭像 2' })
+      ).not.toHaveClass('hover:bg-background-bottom');
+      fireEvent.click(screen.getByRole('button', { name: '預設頭像 2' }));
+      expect(screen.getByRole('button', { name: '預設頭像 2' })).toHaveClass(
+        'border-brand-700',
+        'bg-brand-50'
+      );
+      unmount();
+    });
+
+    it('default (profile editor): bold title, grey preset hover, overlay on hover, shared shadow, unchanged', () => {
+      render(<MenteeAvatarDialog {...baseProps} />);
+      expect(screen.getByRole('heading', { name: '編輯頭像' })).toHaveClass(
+        'font-bold'
+      );
+      expect(screen.getByRole('button', { name: '取消' })).not.toHaveClass(
+        'font-normal'
+      );
+      expect(screen.getByRole('dialog')).not.toHaveClass(
+        'shadow-onboarding-dialog'
+      );
+      const overlay = screen.getByTestId('avatar-preview-overlay');
+      expect(overlay).toHaveClass(
+        'group-hover:opacity-75',
+        'group-focus-visible:opacity-75'
+      );
+      expect(screen.getByRole('button', { name: '預設頭像 2' })).toHaveClass(
+        'hover:bg-background-bottom'
+      );
+      expect(
+        screen.getByRole('button', { name: '預設頭像 2' })
+      ).not.toHaveClass('hover:bg-brand-50');
+      fireEvent.click(screen.getByRole('button', { name: '預設頭像 2' }));
+      expect(screen.getByRole('button', { name: '預設頭像 2' })).toHaveClass(
+        'bg-brand-100/40'
+      );
+    });
   });
 });
