@@ -1,11 +1,14 @@
 'use client';
 
-import { type RefObject, useLayoutEffect, useState } from 'react';
+import { type RefObject, useState } from 'react';
+
+import { useIsomorphicLayoutEffect } from '@/hooks/useIsomorphicLayoutEffect';
 
 import {
   countTagsThatFit,
   horizontalChrome,
-  MORE_CHIP_BORDER_X_PX,
+  MORE_CHIP_CHROME_X_PX,
+  MORE_CHIP_FONT_SIZE_PX,
   textWidth,
 } from './tagFit';
 
@@ -27,7 +30,7 @@ export function useFittedTagCount(
   const [shownCount, setShownCount] = useState(items.length);
   const labelsKey = items.map((item) => item.label).join(LABEL_SEPARATOR);
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const row = rowRef.current;
     if (!row) return;
     const labels = labelsKey === '' ? [] : labelsKey.split(LABEL_SEPARATOR);
@@ -40,8 +43,13 @@ export function useFittedTagCount(
       const tagStyle = getComputedStyle(firstTag);
       const tagChrome = horizontalChrome(tagStyle);
       const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
-      // The chip has the same 12px font and 9px side padding plus a border.
-      const chipChrome = tagChrome + MORE_CHIP_BORDER_X_PX;
+      // The chip is always 12px with no tracking, whatever the tag size.
+      const chipStyle = {
+        fontWeight: tagStyle.fontWeight,
+        fontSize: `${MORE_CHIP_FONT_SIZE_PX}px`,
+        fontFamily: tagStyle.fontFamily,
+        letterSpacing: '0px',
+      };
       const next = countTagsThatFit({
         tagWidths: labels.map(
           (label) => Math.ceil(textWidth(label, tagStyle)) + tagChrome
@@ -50,17 +58,23 @@ export function useFittedTagCount(
         gap,
         baseHiddenCount: hiddenCount,
         chipWidth: (hidden) =>
-          Math.ceil(textWidth(`+${hidden}`, tagStyle)) + chipChrome,
+          Math.ceil(textWidth(`+${hidden}`, chipStyle)) + MORE_CHIP_CHROME_X_PX,
       });
       setShownCount((prev) => (prev === next ? prev : next));
     };
 
+    let active = true;
     fit();
     const observer =
       typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit);
     observer?.observe(row);
-    void document.fonts?.ready.then(fit);
-    return () => observer?.disconnect();
+    void document.fonts?.ready.then(() => {
+      if (active) fit();
+    });
+    return () => {
+      active = false;
+      observer?.disconnect();
+    };
   }, [rowRef, labelsKey, hiddenCount]);
 
   return shownCount;

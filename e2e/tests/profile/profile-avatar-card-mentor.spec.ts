@@ -41,6 +41,8 @@ interface MakeProfileOptions {
   wantPosition?: string[];
   wantSkill?: string[];
   wantTopic?: string[];
+  location?: string;
+  yearsOfExperience?: string;
 }
 
 function makeProfile({
@@ -52,6 +54,8 @@ function makeProfile({
   wantPosition = ['TEST_POS'],
   wantSkill = ['TEST_SKILL'],
   wantTopic = ['TEST_TOPIC'],
+  location = 'TWN',
+  yearsOfExperience = 'ONE_TO_THREE_YEARS',
 }: MakeProfileOptions = {}) {
   const withMentorData = isMentor || includeMentorFields;
   return {
@@ -65,8 +69,8 @@ function makeProfile({
       is_mentor: isMentor,
       job_title: 'Frontend Engineer',
       company: 'XChange',
-      years_of_experience: 'ONE_TO_THREE_YEARS',
-      location: 'TWN',
+      years_of_experience: yearsOfExperience,
+      location,
       personal_statement: '熱愛前端開發與職涯交流',
       about,
       language: 'zh_TW',
@@ -376,39 +380,39 @@ function makeLongInterestCatalog() {
 }
 
 /**
- * Bonny Q5 in a real browser: every tag row is one line, at most 3 tags, and
+ * #998 in a real browser: the mentee card has exactly one skill row, and
  * 「+N」 sits on the same row right after the last visible tag, inside the
  * row. Layout offsets are used because the card is tilted -1.5deg.
  */
-async function readTagRows(page: Page) {
+async function readSkillRow(page: Page) {
   return page
     .getByTestId('mentee-card-front')
-    .getByTestId('mentee-card-tags')
-    .evaluateAll((rows) =>
-      rows.map((row) => {
-        const el = row as HTMLElement;
-        const tags = Array.from(
-          el.querySelectorAll<HTMLElement>('[data-welcome-tag]')
-        );
-        const chip = el.querySelector<HTMLElement>(
-          '[data-testid="welcome-card-more"]'
-        );
-        const last = tags[tags.length - 1];
-        return {
-          tags: tags.length,
-          more: chip?.textContent?.match(/\+(\d+)/)?.[1] ?? null,
-          sameRow: chip ? chip.offsetTop === last.offsetTop : null,
-          chipAfterLast: chip ? chip.previousElementSibling === last : null,
-          chipInside: chip
-            ? chip.offsetLeft + chip.offsetWidth <=
-              el.offsetLeft + el.clientWidth + 0.5
-            : null,
-          rowLines: new Set(
-            Array.from(el.children, (c) => (c as HTMLElement).offsetTop)
-          ).size,
-        };
-      })
-    );
+    .getByTestId('mentee-card-skills')
+    .evaluate((row) => {
+      const el = row as HTMLElement;
+      const tags = Array.from(
+        el.querySelectorAll<HTMLElement>('[data-welcome-tag]')
+      );
+      const chip = el.querySelector<HTMLElement>(
+        '[data-testid="welcome-card-more"]'
+      );
+      const last = tags[tags.length - 1];
+      return {
+        tags: tags.length,
+        more: chip?.textContent?.match(/\+(\d+)/)?.[1] ?? null,
+        sameRow: chip ? chip.offsetTop === last.offsetTop : null,
+        chipAfterLast: chip ? chip.previousElementSibling === last : null,
+        chipInside: chip
+          ? chip.offsetLeft + chip.offsetWidth <=
+            el.offsetLeft + el.clientWidth + 0.5
+          : null,
+        lastTagTruncated: last.scrollWidth > last.clientWidth,
+        rowLines: new Set(
+          Array.from(el.children, (c) => (c as HTMLElement).offsetTop)
+        ).size,
+        rowOverflows: el.scrollWidth > el.clientWidth,
+      };
+    });
 }
 
 async function mockDropdowns(page: Page): Promise<void> {
@@ -738,7 +742,10 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
       page,
       new RegExp(`/v1/mentors/${USER_ID}/zh_TW/profile`),
       {
-        body: makeProfile({ isMentor: false }),
+        body: makeProfile({
+          isMentor: false,
+          about: '前端工程師，想轉做產品設計，希望導師看作品集。',
+        }),
       }
     );
 
@@ -765,20 +772,21 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
     await expect(page.getByTestId('mentee-card-front')).not.toContainText(
       'Frontend Engineer'
     );
-    // #972: like the original completion card, all three onboarding
-    // interest groups are shown, resolved through the tag catalog.
-    for (const [group, tag] of [
-      ['有興趣多了解的職位方向', '測試職位'],
-      ['想多了解、加強的技能', '測試技能'],
-      ['想多了解的主題', '測試主題'],
-    ]) {
-      await expect(
-        page
-          .getByTestId('mentee-card-front')
-          .getByRole('group', { name: group })
-      ).toContainText(tag);
-    }
-
+    // #998: the front summarises the learner: short intro, one row of wanted
+    // skills (resolved through the tag catalog) and 地區・年資. Positions
+    // and topics are not on the card.
+    const cardFront = page.getByTestId('mentee-card-front');
+    await expect(cardFront.getByTestId('mentee-card-about')).toContainText(
+      '想轉做產品設計'
+    );
+    await expect(
+      cardFront.getByRole('group', { name: '想加強的技能' })
+    ).toContainText('測試技能');
+    await expect(cardFront.getByTestId('mentee-card-meta')).toHaveText(
+      /台灣.*1–3 年/
+    );
+    await expect(cardFront).not.toContainText('測試職位');
+    await expect(cardFront).not.toContainText('測試主題');
     const flip = page.getByTestId('mentee-welcome-flip-card');
     const front = page.getByTestId('mentee-card-front');
     const back = page.getByTestId('mentee-card-back');
@@ -920,7 +928,7 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
     await expect(page).toHaveURL('/mentor-pool', { timeout: 30_000 });
   });
 
-  test('學員小卡標籤一列、「+N」緊貼最後一個標籤（390 長標籤收合、1280 短標籤不收合，Bonny Q5）', async ({
+  test('學員小卡技能只有一列、「+N」緊貼最後一個標籤，卡高固定 490（390 / 1280，#998）', async ({
     page,
   }) => {
     await seedProfileUser(page, false);
@@ -948,30 +956,131 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
       await expect(
         page.getByTestId('mentee-welcome-flip-card')
       ).toHaveAttribute('aria-pressed', 'false', { timeout: 15_000 });
+      const front = page.getByTestId('mentee-card-front');
       await expect(
-        page
-          .getByTestId('mentee-card-front')
-          .getByRole('group', { name: '想多了解、加強的技能' })
+        front.getByRole('group', { name: '想加強的技能' })
       ).toContainText('React Server Components');
 
       // Fonts settle before the row measures; poll until the layout is final.
       await expect
-        .poll(async () => (await readTagRows(page))[1]?.more ?? null)
+        .poll(async () => (await readSkillRow(page)).more)
         .not.toBeNull();
-      const [positions, skills, topics] = await readTagRows(page);
+      const skills = await readSkillRow(page);
 
-      // Long skills: trailing tags fold into 「+N」 (5 picked, so N >= 2).
-      expect(skills.tags).toBeLessThanOrEqual(3);
+      // Long skills: trailing tags fold into 「+N」, which counts skills only
+      // (5 picked; the 3 positions and 2 topics are not on the card).
+      expect(skills.tags).toBeGreaterThanOrEqual(1);
+      expect(skills.tags).toBeLessThan(5);
       expect(Number(skills.more)).toBe(5 - skills.tags);
       expect(skills.sameRow).toBe(true);
       expect(skills.chipAfterLast).toBe(true);
       expect(skills.chipInside).toBe(true);
       expect(skills.rowLines).toBe(1);
+      expect(skills.rowOverflows).toBe(false);
+      await expect(front.getByTestId('mentee-card-skills')).toHaveCount(1);
 
-      // Short tags are never folded.
-      expect(positions).toMatchObject({ tags: 3, more: null, rowLines: 1 });
-      expect(topics).toMatchObject({ tags: 2, more: null, rowLines: 1 });
+      // Fixed 490px card; the footer button stays visible and clickable.
+      await expect
+        .poll(() =>
+          front.evaluate((node) => (node as HTMLElement).offsetHeight)
+        )
+        .toBe(490);
+      await expect(
+        front.getByRole('button', { name: '編輯資料' })
+      ).toBeEnabled();
     }
+  });
+
+  test('學員小卡單一技能太長時以省略號收尾，不擠走「+N」 (#998)', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 844 });
+    await seedProfileUser(page, false);
+    await mockDropdowns(page);
+    await mockApiRoute(page, /\/v1\/users\/zh_TW\/tags\/catalog/, {
+      body: makeLongInterestCatalog(),
+    });
+    await mockApiRoute(
+      page,
+      new RegExp(`/v1/mentors/${USER_ID}/zh_TW/profile`),
+      {
+        body: makeProfile({
+          isMentor: false,
+          wantSkill: ['SKILL_0', 'SKILL_1', 'SKILL_2'],
+        }),
+      }
+    );
+    await page.goto('/profile/card');
+    await expect(page.getByTestId('mentee-welcome-flip-card')).toHaveAttribute(
+      'aria-pressed',
+      'false',
+      { timeout: 15_000 }
+    );
+    // The tag at 320px (275px row) is wider than the row: one tag, truncated.
+    await expect.poll(async () => (await readSkillRow(page)).more).toBe('2');
+    const skills = await readSkillRow(page);
+    expect(skills).toMatchObject({
+      tags: 1,
+      lastTagTruncated: true,
+      sameRow: true,
+      chipInside: true,
+      rowLines: 1,
+    });
+  });
+
+  test('學員資料很少（只有姓名）時各列收起，卡高仍 490 且編輯資料可點 (#998)', async ({
+    page,
+  }) => {
+    await seedProfileUser(page, false);
+    await mockDropdowns(page);
+    await mockApiRoute(
+      page,
+      new RegExp(`/v1/mentors/${USER_ID}/zh_TW/profile`),
+      {
+        body: makeProfile({
+          isMentor: false,
+          wantPosition: [],
+          wantSkill: [],
+          wantTopic: [],
+          location: '',
+          yearsOfExperience: '',
+        }),
+      }
+    );
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/profile/card');
+      await expect(
+        page.getByTestId('mentee-welcome-flip-card')
+      ).toHaveAttribute('aria-pressed', 'false', { timeout: 15_000 });
+      const front = page.getByTestId('mentee-card-front');
+      await expect(
+        front.getByRole('heading', { name: 'Test Mentee' })
+      ).toBeVisible();
+      for (const id of [
+        'mentee-card-about',
+        'mentee-card-skills',
+        'mentee-card-meta',
+      ]) {
+        await expect(front.getByTestId(id)).toHaveCount(0);
+      }
+      await expect(front.getByRole('group')).toHaveCount(0);
+      await expect
+        .poll(() =>
+          front.evaluate((node) => (node as HTMLElement).offsetHeight)
+        )
+        .toBe(490);
+      await expect(
+        front.getByRole('button', { name: '編輯資料' })
+      ).toBeEnabled();
+    }
+    await page
+      .getByTestId('mentee-card-footer')
+      .getByRole('button', { name: '編輯資料' })
+      .click();
+    await expect(page).toHaveURL(`/profile/${USER_ID}/edit`, {
+      timeout: 30_000,
+    });
   });
 
   test('學員長姓名在手機上以「…」截斷，小卡維持固定 490 高 (Bonny Q3)', async ({

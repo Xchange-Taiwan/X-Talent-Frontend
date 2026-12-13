@@ -13,15 +13,17 @@ import {
   DEFAULT_MENTEE_AVATAR_URL,
   deriveProfilePageViewModel,
   isMenteeProfileEmpty,
-  MENTEE_INTEREST_TAG_LIMIT,
   normalizePersonalLinks,
   projectUserProfile,
   resolveMenteeAvatarSrc,
+  resolveMenteeCardAbout,
+  resolveMenteeCardMeta,
+  resolveMenteeCardSkills,
   resolveMenteeCompleteRole,
   resolveMenteeExperienceSummary,
-  resolveMenteeInterestGroups,
   resolveMenteeLatestRole,
   resolveProfileIndustryHashtag,
+  resolveProfileLocation,
 } from './profileProjection';
 
 const tags = (...subjects: string[]) =>
@@ -738,57 +740,202 @@ describe('profileProjection (#945)', () => {
 });
 
 describe('Mentee welcome card projections (#972)', () => {
-  describe('resolveMenteeInterestGroups', () => {
-    it('returns position, skill and topic groups in onboarding order, capped with a hidden count', () => {
-      const groups = resolveMenteeInterestGroups({
-        want_position: tags(
-          '前端工程師',
-          '後端工程師',
-          '測試工程師',
-          '產品經理'
-        ),
-        want_skill: tags('React', ' ', 'TypeScript'),
-        want_topic: tags('履歷健檢'),
-      });
+  describe('resolveMenteeCardAbout (#998)', () => {
+    it('collapses blank lines and line breaks so the two-line clamp shows text', () => {
+      expect(
+        resolveMenteeCardAbout({
+          about: '  第一段\n\n\n第二段\r\n\r\n  第三段\t結尾  \n',
+        })
+      ).toBe('第一段 第二段 第三段 結尾');
+    });
 
-      expect(MENTEE_INTEREST_TAG_LIMIT).toBe(3);
-      expect(groups.map((g) => [g.title, g.hiddenCount])).toEqual([
-        ['有興趣多了解的職位方向', 1],
-        ['想多了解、加強的技能', 0],
-        ['想多了解的主題', 0],
-      ]);
-      expect(groups[0].shown.map((t) => t.subject)).toEqual([
-        '前端工程師',
-        '後端工程師',
-        '測試工程師',
-      ]);
-      // blank subjects never take a slot or count as hidden
-      expect(groups[1].shown.map((t) => t.subject)).toEqual([
+    it('returns an empty string for a missing or whitespace-only intro', () => {
+      expect(resolveMenteeCardAbout({})).toBe('');
+      expect(resolveMenteeCardAbout(null)).toBe('');
+      expect(resolveMenteeCardAbout({ about: ' \n\n ' })).toBe('');
+    });
+  });
+
+  describe('resolveMenteeCardSkills (#998)', () => {
+    it('keeps every non-blank want_skill in order, without a cap', () => {
+      const skills = resolveMenteeCardSkills({
+        want_skill: tags('React', ' ', 'TypeScript', 'Next.js', 'Figma'),
+      });
+      expect(skills.map((s) => s.subject)).toEqual([
         'React',
         'TypeScript',
+        'Next.js',
+        'Figma',
       ]);
     });
 
-    it('omits empty, blank-only or missing groups and honours a custom limit', () => {
+    it('ignores positions and topics, and returns [] without skills', () => {
       expect(
-        resolveMenteeInterestGroups(
+        resolveMenteeCardSkills(
           fromPartial<UserType>({
-            want_position: [],
+            want_position: tags('前端工程師'),
+            want_topic: tags('履歷健檢'),
             want_skill: tags('  '),
           })
         )
       ).toEqual([]);
-
-      const [skills] = resolveMenteeInterestGroups(
-        { want_position: [], want_skill: tags('A', 'B', 'C'), want_topic: [] },
-        1
-      );
-      expect(skills.key).toBe('want_skill');
-      expect(skills.shown).toHaveLength(1);
-      expect(skills.hiddenCount).toBe(2);
+      expect(resolveMenteeCardSkills({})).toEqual([]);
     });
   });
 
+  describe('resolveProfileLocation (#998)', () => {
+    it('uses the profile location first, then the primary, then the first work location', () => {
+      expect(
+        resolveProfileLocation({
+          location: ' TWN ',
+          workExperiences: [{ is_primary: true, job_location: 'USA' }],
+        })
+      ).toEqual({ code: 'TWN', label: '台灣' });
+      expect(
+        resolveProfileLocation({
+          location: '',
+          workExperiences: [
+            { is_primary: false, job_location: 'JPN' },
+            { is_primary: true, job_location: 'USA' },
+          ],
+        })
+      ).toEqual({ code: 'USA', label: '美國' });
+      expect(
+        resolveProfileLocation({
+          workExperiences: [{ job_location: 'JPN' }, { job_location: 'USA' }],
+        })
+      ).toEqual({ code: 'JPN', label: '日本' });
+    });
+
+    it('keeps a resolved label or custom text as is, and honours the language', () => {
+      expect(resolveProfileLocation({ location: '臺灣' }).label).toBe('臺灣');
+      expect(resolveProfileLocation({ location: 'TWN' }, 'en_US').label).toBe(
+        'Taiwan'
+      );
+    });
+
+    it('returns nothing when no location exists', () => {
+      expect(resolveProfileLocation({})).toEqual({
+        code: null,
+        label: undefined,
+      });
+      expect(
+        resolveProfileLocation({
+          location: ' ',
+          workExperiences: [{ job_location: '' }],
+        }).label
+      ).toBeUndefined();
+    });
+
+    it('gives the card and projectUserProfile the same label for the same profile', () => {
+      const dto = buildBaseDto({ location: 'TWN' });
+      expect(projectUserProfile(dto).location).toBe('台灣');
+      expect(
+        resolveMenteeCardMeta(
+          fromPartial<UserType>({ location: dto.location ?? undefined })
+        ).location
+      ).toBe(projectUserProfile(dto).location);
+    });
+  });
+
+  describe('resolveMenteeCardMeta (#998)', () => {
+    const work = (over: Record<string, unknown> = {}) => ({
+      job: 'Frontend Engineer',
+      company: 'XChange',
+      job_period_start: '2022',
+      job_period_end: '2024',
+      industry: '',
+      job_location: '',
+      description: '',
+      is_primary: true,
+      ...over,
+    });
+
+    it('returns the projected location and the bucket label with a range dash', () => {
+      expect(
+        resolveMenteeCardMeta(
+          fromPartial<UserType>({
+            location: ' 台灣 ',
+            years_of_experience: '1~3 年',
+            workExperiences: [],
+          })
+        )
+      ).toEqual({ location: '台灣', years: '1–3 年' });
+    });
+
+    it('falls back to the primary work location code, labelled in zh_TW', () => {
+      expect(
+        resolveMenteeCardMeta(
+          fromPartial<UserType>({
+            location: '',
+            workExperiences: [
+              work({ job_location: 'USA', job_period_start: '' }),
+            ],
+          })
+        ).location
+      ).toBe('美國');
+    });
+
+    it('labels a raw location code and prefers the primary work entry, like projectUserProfile', () => {
+      expect(
+        resolveMenteeCardMeta(fromPartial<UserType>({ location: 'TWN' }))
+          .location
+      ).toBe('台灣');
+      expect(
+        resolveMenteeCardMeta(
+          fromPartial<UserType>({
+            workExperiences: [
+              work({ job_location: 'JPN', is_primary: false }),
+              work({ job_location: 'USA', is_primary: true }),
+            ],
+          })
+        ).location
+      ).toBe('美國');
+    });
+
+    it('computes years from work experience like the profile page does', () => {
+      expect(
+        resolveMenteeCardMeta(
+          fromPartial<UserType>({
+            years_of_experience: '10 年以上',
+            workExperiences: [work()],
+          }),
+          2026
+        ).years
+      ).toBe('2 年');
+    });
+
+    it('localises legacy years codes and keeps open-ended buckets readable', () => {
+      expect(
+        resolveMenteeCardMeta(
+          fromPartial<UserType>({ years_of_experience: 'ONE_TO_THREE_YEARS' })
+        ).years
+      ).toBe('1–3 年');
+      expect(
+        resolveMenteeCardMeta(
+          fromPartial<UserType>({ years_of_experience: '10 年以上' })
+        ).years
+      ).toBe('10 年以上');
+    });
+
+    it('returns only what exists so the row can collapse', () => {
+      expect(
+        resolveMenteeCardMeta(fromPartial<UserType>({ location: '日本' }))
+      ).toEqual({ location: '日本' });
+      expect(
+        resolveMenteeCardMeta(
+          fromPartial<UserType>({ years_of_experience: '3~5 年' })
+        )
+      ).toEqual({ years: '3–5 年' });
+      expect(resolveMenteeCardMeta(fromPartial<UserType>({}))).toEqual({});
+      expect(resolveMenteeCardMeta(null)).toEqual({});
+      expect(
+        resolveMenteeCardMeta(
+          fromPartial<UserType>({ location: '  ', years_of_experience: ' ' })
+        )
+      ).toEqual({});
+    });
+  });
   describe('resolveMenteeCompleteRole', () => {
     const entry = {
       job: 'Frontend Engineer',

@@ -4,11 +4,11 @@ import { MapPin } from 'lucide-react';
 import React from 'react';
 
 import DefaultAvatarImgUrl from '@/assets/default-avatar.png';
-import { TotalWorkSpanEnum } from '@/constant/seniority';
 import type { UserType } from '@/hooks/user/user-data/useUserData';
 import { resolveAvatarDisplayUrl } from '@/lib/avatar/avatarUrl';
 import { splitExperienceDisplay } from '@/lib/mentor/mentorStats';
 import { resolveLocationLabel } from '@/lib/profile/locations';
+import { localizeYearsOfExperience } from '@/lib/profile/profileProjection';
 import { cn } from '@/lib/utils';
 
 import { WelcomeCardTagRow } from './WelcomeCardTagRow';
@@ -26,14 +26,6 @@ export interface MentorWelcomeFlipCardProps {
   onEditProfile?: () => void;
   className?: string;
 }
-
-const LEGACY_SPAN_MAP: Readonly<Record<string, string>> = {
-  ...TotalWorkSpanEnum,
-  ONE_TO_THREE_YEARS: TotalWorkSpanEnum.ONE_TO_THREE,
-  THREE_TO_FIVE_YEARS: TotalWorkSpanEnum.THREE_TO_FIVE,
-  FIVE_TO_TEN_YEARS: TotalWorkSpanEnum.FIVE_TO_TEN,
-  OVER_TEN_YEARS: TotalWorkSpanEnum.OVER_TEN_YEAR,
-};
 
 /** D-2 mentor completion card (#961, design parity #1004). */
 export function MentorWelcomeFlipCard({
@@ -66,10 +58,9 @@ export function MentorWelcomeFlipCard({
     label: skill.subject,
   }));
   const hiddenSkillCount = allSkills.length - skills.length;
-  const rawYears = userData.years_of_experience?.trim() ?? '';
-  const localizedYears = Object.hasOwn(LEGACY_SPAN_MAP, rawYears)
-    ? LEGACY_SPAN_MAP[rawYears]
-    : rawYears;
+  const localizedYears = localizeYearsOfExperience(
+    userData.years_of_experience
+  );
   const expParts = splitExperienceDisplay(localizedYears);
   const formattedExp =
     expParts.primary && expParts.primary !== '—'
