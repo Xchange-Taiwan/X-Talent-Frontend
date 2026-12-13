@@ -2,16 +2,19 @@
  * Selection rule shared by the category pickers (CategoryMultiSelect and
  * InlineCategoryChecklist): a selected option is removed; an unselected one
  * is appended in click order unless `maxSelected` is already reached. Values
- * that are not in the current catalog (e.g. a retired tag) are kept.
+ * that are not in the current catalog (e.g. a retired tag) are kept. Returns
+ * the same alue array when nothing changes (limit reached), so callers can
+ * skip a no-op onChange with 
+ext !== value.
  */
-export function toggleLimitedSelection(
-  value: readonly string[],
+export function toggleLimitedSelection<T extends readonly string[]>(
+  value: T,
   optionValue: string,
   maxSelected: number
-): string[] {
+): T | string[] {
   if (value.includes(optionValue)) {
     return value.filter((v) => v !== optionValue);
   }
-  if (value.length >= maxSelected) return [...value];
+  if (value.length >= maxSelected) return value;
   return [...value, optionValue];
 }

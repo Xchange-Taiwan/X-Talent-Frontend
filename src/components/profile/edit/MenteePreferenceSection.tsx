@@ -108,72 +108,69 @@ function MenteePreferenceSectionInner({
     return message ? String(message) : null;
   };
   const positionError = errorText('want_position');
+  const isChecklist = positionPicker === 'checklist';
+  const positionCountText = `已選 ${positions.length} / ${MENTEE_MAX_WANT_POSITIONS}`;
+  // The slice is a deliberate second guard: the pickers already stop at the
+  // limit, but the form must never hold more than 10 positions.
+  const onPositionsChange = (next: string[]) =>
+    setList('want_position', next.slice(0, MENTEE_MAX_WANT_POSITIONS));
   const skillError = errorText('want_skill');
   const topicError = errorText('want_topic');
 
   return (
     <div className="space-y-7">
-      {showPositions && positionPicker === 'checklist' && (
+      {showPositions && (
         <Section
           id="want_position"
           dataTestId="mentee-section-preferences"
-          variant="inline"
+          // The on-page checklist shows its count next to the label; the
+          // popover shows it inside the picker row.
+          variant={isChecklist ? 'inline' : 'option-a'}
           title="有興趣多了解的職位"
           required={required}
           headerAction={
-            <span
-              aria-live="polite"
-              className="text-text-tertiary shrink-0 text-xs tabular-nums"
-            >
-              已選 {positions.length} / {MENTEE_MAX_WANT_POSITIONS}
-            </span>
+            isChecklist ? (
+              <span
+                aria-live="polite"
+                className="text-text-tertiary shrink-0 text-xs tabular-nums"
+              >
+                {positionCountText}
+              </span>
+            ) : undefined
           }
         >
           <div className="space-y-2">
-            <InlineCategoryChecklist
-              categories={wantPositionCategories}
-              value={positions}
-              onChange={(next) =>
-                setList(
-                  'want_position',
-                  next.slice(0, MENTEE_MAX_WANT_POSITIONS)
-                )
-              }
-              maxSelected={MENTEE_MAX_WANT_POSITIONS}
-              invalid={Boolean(positionError)}
-              describedBy={positionError ? positionErrorId : undefined}
-              emptyText="目前沒有可選擇的職位"
-            />
+            {isChecklist ? (
+              <InlineCategoryChecklist
+                categories={wantPositionCategories}
+                value={positions}
+                onChange={onPositionsChange}
+                maxSelected={MENTEE_MAX_WANT_POSITIONS}
+                invalid={Boolean(positionError)}
+                describedBy={positionError ? positionErrorId : undefined}
+                emptyText="目前沒有可選擇的職位"
+                // Step 3 of the wizard: the list takes the screen height left
+                // by the fixed 70px site header and the rest of the step card
+                // (progress bar, title, field label, 上一步 / 下一步, padding),
+                // about 410px on phones and 470px from `sm` up, so the buttons
+                // stay on screen without scrolling the page (#996), e.g. at
+                // 390 × 844, 1366 × 768 and 1366 × 900. Short screens keep a
+                // usable minimum.
+                className="max-h-[max(240px,calc(100dvh_-_410px))] sm:max-h-[max(280px,calc(100dvh_-_470px))]"
+              />
+            ) : (
+              <CompactCategoryPicker
+                categories={wantPositionCategories}
+                value={positions}
+                onChange={onPositionsChange}
+                maxSelected={MENTEE_MAX_WANT_POSITIONS}
+                addLabel="新增職位"
+                searchPlaceholder="搜尋職位"
+                variant={pickerVariant}
+                countText={positionCountText}
+              />
+            )}
             <FieldError id={positionErrorId} message={positionError} />
-          </div>
-        </Section>
-      )}
-
-      {showPositions && positionPicker === 'popover' && (
-        <Section
-          id="want_position"
-          dataTestId="mentee-section-preferences"
-          variant="option-a"
-          title="有興趣多了解的職位"
-          required={required}
-        >
-          <div className="space-y-2">
-            <CompactCategoryPicker
-              categories={wantPositionCategories}
-              value={positions}
-              onChange={(next) =>
-                setList(
-                  'want_position',
-                  next.slice(0, MENTEE_MAX_WANT_POSITIONS)
-                )
-              }
-              maxSelected={MENTEE_MAX_WANT_POSITIONS}
-              addLabel="新增職位"
-              searchPlaceholder="搜尋職位"
-              variant={pickerVariant}
-              countText={`已選 ${positions.length} / ${MENTEE_MAX_WANT_POSITIONS}`}
-            />
-            <FieldError message={positionError} />
           </div>
         </Section>
       )}

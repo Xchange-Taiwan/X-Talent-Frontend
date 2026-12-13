@@ -47,7 +47,8 @@ export interface InlineCategoryChecklistProps {
  * scrollable list — two columns from `sm` up, one on phones — so a long
  * catalog scrolls inside the list and the step's 上一步 / 下一步 stay in view.
  *
- * Metrics follow Bonny's mentee step-3 prototype: 44px rows, 16px radius,
+ * Metrics follow Bonny's mentee step-3 prototype: 44px rows with no gap, 4px
+ * under each heading's divider, 16px radius,
  * 16px text; checked rows get a brand-50 fill and brand-700 text; group
  * headings are 14px / 500 in text-secondary over a 1px divider.
  */
@@ -67,8 +68,8 @@ export function InlineCategoryChecklist({
   const groups = categories.filter((category) => category.options.length > 0);
 
   const toggle = (optionValue: string) => {
-    if (!selectedSet.has(optionValue) && limitReached) return;
-    onChange(toggleLimitedSelection(value, optionValue, maxSelected));
+    const next = toggleLimitedSelection(value, optionValue, maxSelected);
+    if (next !== value) onChange(next);
   };
 
   if (groups.length === 0) {
@@ -84,13 +85,8 @@ export function InlineCategoryChecklist({
         keepFocusedRowInView(event.currentTarget, event.target as HTMLElement)
       }
       className={cn(
-        // The list takes the screen height left over by the fixed 70px site
-        // header and the rest of the step card (progress bar, title, field
-        // label, 上一步 / 下一步, card padding): about 410px on phones and
-        // 470px from `sm` up. That keeps the buttons on screen without
-        // scrolling the page (#996), e.g. at 390 × 844, 1366 × 768 and
-        // 1366 × 900. Very short screens keep a usable minimum height.
-        'max-h-[max(240px,calc(100dvh_-_410px))] overflow-y-auto overscroll-contain sm:max-h-[max(280px,calc(100dvh_-_470px))]',
+        // Callers set the height cap (max-h-*) through className.
+        'overflow-y-auto overscroll-contain',
         className
       )}
     >
@@ -106,11 +102,11 @@ export function InlineCategoryChecklist({
             >
               <p
                 id={headingId}
-                className="text-text-secondary border-background-border mb-2 border-b pb-2 text-sm leading-5 font-medium"
+                className="text-text-secondary border-background-border mb-1 border-b pb-2 text-sm leading-5 font-medium"
               >
                 {category.label}
               </p>
-              <ul className="space-y-0.5">
+              <ul>
                 {category.options.map((option) => {
                   const checked = selectedSet.has(option.value);
                   const disabled = !checked && limitReached;

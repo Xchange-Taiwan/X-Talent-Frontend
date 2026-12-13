@@ -139,8 +139,8 @@ export function CategoryMultiSelect({
       onChange([optionValue]);
       return;
     }
-    if (limitReached) return;
-    onChange(toggleLimitedSelection(value, optionValue, maxSelected));
+    const next = toggleLimitedSelection(value, optionValue, maxSelected);
+    if (next !== value) onChange(next);
   };
 
   const isOpen = (key: string): boolean =>
