@@ -357,6 +357,26 @@ function isDialogDeepLinkOutcome(
 }
 
 /**
+ * Deep-link outcome of a single-reservation lookup for the current role.
+ * `null` when the lookup found nothing or belongs to the other role. The one
+ * source for both "wait for the card" and "settle from the lookup" (#733).
+ */
+function resolveSameRoleLookupOutcome(
+  result: SeededReservationLookup | null,
+  role: ReservationRouteRole,
+  targetReservationId: string
+): FeedbackDeepLinkResolution | null {
+  if (!result || result.viewerRole !== role) {
+    return null;
+  }
+  return resolveDeepLinkOutcome({
+    role,
+    targetReservationId,
+    history: [result.reservation],
+  });
+}
+
+/**
  * Whether settling a same-role single lookup needs the card to be in the
  * history list: its outcome highlights / expands the card (already rated,
  * already resolved, mentor locate card). Opening the dialog does not (#733).
@@ -366,15 +386,16 @@ function lookupNeedsListedCard(
   role: ReservationRouteRole,
   targetReservationId: string
 ): boolean {
-  if (!result || result.viewerRole !== role) {
-    return false;
-  }
-  const outcome = resolveDeepLinkOutcome({
+  const outcome = resolveSameRoleLookupOutcome(
+    result,
     role,
-    targetReservationId,
-    history: [result.reservation],
-  });
-  return outcome.kind !== 'not-found' && !isDialogDeepLinkOutcome(outcome);
+    targetReservationId
+  );
+  return (
+    outcome !== null &&
+    outcome.kind !== 'not-found' &&
+    !isDialogDeepLinkOutcome(outcome)
+  );
 }
 
 const DEFAULT_SESSION_STATE: SessionPendingFeedbackState = {
@@ -1605,11 +1626,9 @@ export function createFeedbackSessionCoordinator(
       });
     }
 
-    const singleOutcome = resolveDeepLinkOutcome({
-      role,
-      targetReservationId,
-      history: [result.reservation],
-    });
+    const singleOutcome =
+      resolveSameRoleLookupOutcome(result, role, targetReservationId) ??
+      ({ kind: 'not-found' } as const);
 
     return singleOutcome.kind === 'not-found'
       ? applyNotFoundDeepLinkToRuntime(targetKey, pathname, normalizedRawSearch)
