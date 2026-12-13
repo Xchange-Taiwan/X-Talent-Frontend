@@ -320,7 +320,18 @@ export function resolveMenteeCompleteRole(
 }
 
 /**
- * Skills the learner wants to strengthen (want_skill), blanks dropped, for
+ * The short intro for the mentee welcome card (#998): every run of whitespace
+ * (blank lines, line breaks, tabs) collapses to one space, so the card's
+ * two-line clamp is spent on text, not on empty lines.
+ */
+export function resolveMenteeCardAbout(
+  userData: Partial<Pick<UserType, 'about'>> | null | undefined
+): string {
+  return (userData?.about ?? '').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Skills the learner wants to strengthen (`want_skill`), blanks dropped, for
  * the one-row tag list on the mentee welcome card (#998). Positions and topics
  * stay on the profile page, so they are not projected here. The card decides
  * how many tags fit; this returns all of them in onboarding order.

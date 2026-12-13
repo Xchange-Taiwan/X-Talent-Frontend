@@ -16,6 +16,7 @@ import {
   normalizePersonalLinks,
   projectUserProfile,
   resolveMenteeAvatarSrc,
+  resolveMenteeCardAbout,
   resolveMenteeCardMeta,
   resolveMenteeCardSkills,
   resolveMenteeCompleteRole,
@@ -738,6 +739,22 @@ describe('profileProjection (#945)', () => {
 });
 
 describe('Mentee welcome card projections (#972)', () => {
+  describe('resolveMenteeCardAbout (#998)', () => {
+    it('collapses blank lines and line breaks so the two-line clamp shows text', () => {
+      expect(
+        resolveMenteeCardAbout({
+          about: '  第一段\n\n\n第二段\r\n\r\n  第三段\t結尾  \n',
+        })
+      ).toBe('第一段 第二段 第三段 結尾');
+    });
+
+    it('returns an empty string for a missing or whitespace-only intro', () => {
+      expect(resolveMenteeCardAbout({})).toBe('');
+      expect(resolveMenteeCardAbout(null)).toBe('');
+      expect(resolveMenteeCardAbout({ about: ' \n\n ' })).toBe('');
+    });
+  });
+
   describe('resolveMenteeCardSkills (#998)', () => {
     it('keeps every non-blank want_skill in order, without a cap', () => {
       const skills = resolveMenteeCardSkills({

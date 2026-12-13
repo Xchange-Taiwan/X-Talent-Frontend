@@ -7,6 +7,7 @@ import DefaultAvatarImgUrl from '@/assets/default-avatar.png';
 import type { UserType } from '@/hooks/user/user-data/useUserData';
 import { resolveAvatarDisplayUrl } from '@/lib/avatar/avatarUrl';
 import {
+  resolveMenteeCardAbout,
   resolveMenteeCardMeta,
   resolveMenteeCardSkills,
   resolveMenteeCompleteRole,
@@ -42,7 +43,7 @@ export function MenteeWelcomeFlipCard({
   const avatarSrc =
     resolveAvatarDisplayUrl(userData.avatar, true) || DefaultAvatarImgUrl;
   const role = resolveMenteeCompleteRole(userData);
-  const about = userData.about?.trim();
+  const about = resolveMenteeCardAbout(userData);
   const skills = resolveMenteeCardSkills(userData);
   const { location, years } = resolveMenteeCardMeta(userData);
 
@@ -86,7 +87,7 @@ export function MenteeWelcomeFlipCard({
           {about && (
             <p
               data-testid="mentee-card-about"
-              className="text-welcome-card-about line-clamp-2 w-full text-center text-xs leading-5 break-words whitespace-pre-line"
+              className="text-welcome-card-about line-clamp-2 w-full text-center text-xs leading-5 break-words"
             >
               {about}
             </p>

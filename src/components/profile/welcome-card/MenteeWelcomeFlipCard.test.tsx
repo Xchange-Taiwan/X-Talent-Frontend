@@ -140,6 +140,21 @@ describe('MenteeWelcomeFlipCard front (#998)', () => {
     expect(about.className).toContain('break-words');
   });
 
+  it('collapses blank lines in the intro so the two lines show text, not empty lines', () => {
+    renderCard({
+      ...mentee,
+      about: '前端工程師\n\n\n想轉產品設計\n\n\n希望導師看作品集',
+    });
+    const about = screen.getByTestId('mentee-card-about');
+    expect(about.textContent).toBe('前端工程師 想轉產品設計 希望導師看作品集');
+    expect(about.className).not.toContain('whitespace-pre-line');
+  });
+
+  it('hides the intro when it only has blank lines', () => {
+    renderCard({ ...mentee, about: '\n\n \n' });
+    expect(screen.queryByTestId('mentee-card-about')).not.toBeInTheDocument();
+  });
+
   it('shows only the location when years are missing, and only the years when the location is missing', () => {
     const { unmount } = renderCard({
       ...mentee,
