@@ -59,7 +59,7 @@ const makeReservation = (id: string) => ({
 const stubFor = (state: ReservationState) =>
   Promise.resolve({
     items: [makeReservation(state)],
-    next_dtend: 0,
+    next_cursor: null,
   });
 
 const setQueryParams = (params: Record<string, string | undefined>) => {
@@ -130,7 +130,7 @@ describe('useReservationDashboard (mentee)', () => {
     setQueryParams({ tab: 'history' });
     let resolveHistory!: (v: {
       items: ReturnType<typeof makeReservation>[];
-      next_dtend: number;
+      next_cursor: string | null;
     }) => void;
     mockFetch.mockImplementation(({ state }) => {
       if (state === 'MENTEE_HISTORY') {
@@ -162,7 +162,7 @@ describe('useReservationDashboard (mentee)', () => {
     await act(async () => {
       resolveHistory({
         items: [makeReservation('hist-1')],
-        next_dtend: 0,
+        next_cursor: null,
       });
     });
 
@@ -269,7 +269,7 @@ describe('useReservationDashboard (mentee)', () => {
 
     mockFetch.mockResolvedValueOnce({
       items: [makeReservation('MENTEE_HISTORY')],
-      next_dtend: 0,
+      next_cursor: null,
     });
 
     await act(async () => {
@@ -297,7 +297,7 @@ describe('useReservationDashboard (mentee)', () => {
 
     let resolveHistory!: (v: {
       items: ReturnType<typeof makeReservation>[];
-      next_dtend: number;
+      next_cursor: string | null;
     }) => void;
     mockFetch.mockImplementation(({ state }) => {
       if (state === 'MENTEE_HISTORY') {
@@ -305,7 +305,7 @@ describe('useReservationDashboard (mentee)', () => {
           resolveHistory = resolve;
         });
       }
-      return Promise.resolve({ items: [], next_dtend: 0 });
+      return Promise.resolve({ items: [], next_cursor: null });
     });
 
     await act(async () => {
@@ -320,7 +320,7 @@ describe('useReservationDashboard (mentee)', () => {
     expect(result.current.tabs.pending.badgeCount).toBe(1);
 
     await act(async () => {
-      resolveHistory({ items: [makeReservation('h1')], next_dtend: 0 });
+      resolveHistory({ items: [makeReservation('h1')], next_cursor: null });
     });
 
     expect(result.current.tabs.history.showBadge).toBe(true);
@@ -387,7 +387,7 @@ describe('useReservationDashboard (mentee)', () => {
     await act(async () => {
       reservationReadModel.set(
         { userId: String(mockSession.user.id), state: 'MENTEE_UPCOMING' },
-        { items: [makeReservation('MENTEE_PENDING')], next_dtend: 0 }
+        { items: [makeReservation('MENTEE_PENDING')], next_cursor: null }
       );
     });
 
@@ -401,7 +401,7 @@ describe('useReservationDashboard (mentee)', () => {
     mockFetch.mockImplementation(({ state }) =>
       Promise.resolve({
         items: [makeReservation(state)],
-        next_dtend: 1700000000,
+        next_cursor: 'cursor-1700000000',
       })
     );
 
@@ -414,11 +414,11 @@ describe('useReservationDashboard (mentee)', () => {
 
     let resolveUpcoming!: (v: {
       items: ReturnType<typeof makeReservation>[];
-      next_dtend: number;
+      next_cursor: string | null;
     }) => void;
     let resolvePending!: (v: {
       items: ReturnType<typeof makeReservation>[];
-      next_dtend: number;
+      next_cursor: string | null;
     }) => void;
     mockFetch.mockImplementation(({ state }) => {
       if (state === 'MENTEE_UPCOMING') {
@@ -431,7 +431,7 @@ describe('useReservationDashboard (mentee)', () => {
           resolvePending = resolve;
         });
       }
-      return Promise.resolve({ items: [], next_dtend: 0 });
+      return Promise.resolve({ items: [], next_cursor: null });
     });
 
     await act(async () => {
@@ -449,7 +449,7 @@ describe('useReservationDashboard (mentee)', () => {
     await act(async () => {
       resolveUpcoming({
         items: [makeReservation('upcoming-extra')],
-        next_dtend: 0,
+        next_cursor: null,
       });
     });
     expect(result.current.tabs.upcoming.isLoadingMore).toBe(false);
@@ -458,7 +458,7 @@ describe('useReservationDashboard (mentee)', () => {
     await act(async () => {
       resolvePending({
         items: [makeReservation('pending-extra')],
-        next_dtend: 0,
+        next_cursor: null,
       });
     });
     expect(result.current.tabs.pending.isLoadingMore).toBe(false);
@@ -488,17 +488,17 @@ describe('useReservationDashboard (mentee)', () => {
     );
   });
 
-  it('delegates cursor pagination and next_dtend === 0 guard directly to reservationReadModel.loadNextPage (#939)', async () => {
+  it('delegates cursor pagination and next_cursor === null guard directly to reservationReadModel.loadNextPage (#939)', async () => {
     const loadNextPageSpy = vi.spyOn(reservationReadModel, 'loadNextPage');
     mockFetch.mockReset();
     mockFetch.mockImplementation(({ state }) => {
       if (state === 'MENTEE_UPCOMING') {
         return Promise.resolve({
           items: [makeReservation('upcoming-1')],
-          next_dtend: 12345,
+          next_cursor: 'cursor-12345',
         });
       }
-      return Promise.resolve({ items: [], next_dtend: 0 });
+      return Promise.resolve({ items: [], next_cursor: null });
     });
 
     const { result } = renderHook(() =>
@@ -512,7 +512,7 @@ describe('useReservationDashboard (mentee)', () => {
 
     mockFetch.mockResolvedValueOnce({
       items: [makeReservation('upcoming-2')],
-      next_dtend: 0,
+      next_cursor: null,
     });
 
     await act(async () => {
@@ -523,7 +523,7 @@ describe('useReservationDashboard (mentee)', () => {
       expect.objectContaining({
         userId: mockSession.user.id,
         state: 'MENTEE_UPCOMING',
-        nextDtend: 12345,
+        cursor: 'cursor-12345',
       })
     );
     expect(result.current.tabs.upcoming.hasMore).toBe(false);
@@ -536,6 +536,162 @@ describe('useReservationDashboard (mentee)', () => {
     expect(loadNextPageSpy).toHaveBeenCalledTimes(1);
     expect(mockFetch).not.toHaveBeenCalled();
     loadNextPageSpy.mockRestore();
+  });
+
+  it('first request per state carries no cursor, and each tab loadMore sends only its own state cursor (#1016)', async () => {
+    mockFetch.mockReset();
+    mockFetch.mockImplementation(({ state, cursor }) => {
+      if (cursor === undefined) {
+        return Promise.resolve({
+          items: [makeReservation(`${state}-p1`)],
+          next_cursor:
+            state === 'MENTEE_UPCOMING' ? 'cur-upcoming' : 'cur-pending',
+        });
+      }
+      return Promise.resolve({
+        items: [makeReservation(`${state}-p2`)],
+        next_cursor: null,
+      });
+    });
+
+    const { result } = renderHook(() =>
+      useReservationDashboard({ role: 'mentee' })
+    );
+    await waitFor(() =>
+      expect(result.current.tabs.pending.isInitialLoading).toBe(false)
+    );
+
+    // Initial per-state requests: no cursor / no legacy next_dtend.
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    for (const [arg] of mockFetch.mock.calls) {
+      expect(arg.cursor).toBeUndefined();
+      expect(arg).not.toHaveProperty('nextDtend');
+    }
+
+    await act(async () => {
+      await result.current.tabs.pending.loadMore();
+    });
+    expect(mockFetch).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        state: 'MENTEE_PENDING',
+        cursor: 'cur-pending',
+      })
+    );
+    expect(result.current.tabs.pending.hasMore).toBe(false);
+    // Sibling tab keeps its own cursor untouched.
+    expect(result.current.tabs.upcoming.hasMore).toBe(true);
+
+    await act(async () => {
+      await result.current.tabs.upcoming.loadMore();
+    });
+    expect(mockFetch).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        state: 'MENTEE_UPCOMING',
+        cursor: 'cur-upcoming',
+      })
+    );
+    expect(result.current.tabs.upcoming.hasMore).toBe(false);
+
+    // Never mixed: no MENTEE_PENDING call carried the upcoming cursor, or vice versa.
+    for (const [arg] of mockFetch.mock.calls) {
+      if (arg.state === 'MENTEE_PENDING') {
+        expect(arg.cursor).not.toBe('cur-upcoming');
+      }
+      if (arg.state === 'MENTEE_UPCOMING') {
+        expect(arg.cursor).not.toBe('cur-pending');
+      }
+    }
+  });
+
+  it('switching to the history tab starts it with no cursor, never reusing another tab cursor (#1016)', async () => {
+    mockFetch.mockReset();
+    mockFetch.mockImplementation(({ state, cursor }) =>
+      Promise.resolve({
+        items: [makeReservation(`${state}-${cursor ?? 'first'}`)],
+        next_cursor: cursor ? null : `cur-${state}`,
+      })
+    );
+
+    const { result } = renderHook(() =>
+      useReservationDashboard({ role: 'mentee' })
+    );
+    await waitFor(() =>
+      expect(result.current.tabs.pending.isInitialLoading).toBe(false)
+    );
+
+    await act(async () => {
+      void result.current.loadHistory();
+    });
+    await waitFor(() =>
+      expect(result.current.tabs.history.isLoaded).toBe(true)
+    );
+
+    const historyCalls = mockFetch.mock.calls.filter(
+      ([arg]) => arg.state === 'MENTEE_HISTORY'
+    );
+    expect(historyCalls).toHaveLength(1);
+    expect(historyCalls[0][0].cursor).toBeUndefined();
+  });
+
+  it('keeps history in server order (newest first) across load-more pages and stops at next_cursor null (#1016)', async () => {
+    setQueryParams({ tab: 'history' });
+    const history = (id: string, dtend: number) => ({
+      ...makeReservation(id),
+      dtstart: dtend - 3600,
+      dtend,
+    });
+    mockFetch.mockReset();
+    mockFetch.mockImplementation(({ state, cursor }) => {
+      if (state !== 'MENTEE_HISTORY') {
+        return Promise.resolve({ items: [], next_cursor: null });
+      }
+      if (cursor === undefined) {
+        return Promise.resolve({
+          items: [history('h-new', 5000), history('h-mid', 4000)],
+          next_cursor: 'history-page-2',
+        });
+      }
+      return Promise.resolve({
+        items: [history('h-old', 1000)],
+        next_cursor: null,
+      });
+    });
+
+    const { result } = renderHook(() =>
+      useReservationDashboard({ role: 'mentee' })
+    );
+    await waitFor(() =>
+      expect(result.current.tabs.history.isInitialLoading).toBe(false)
+    );
+    expect(result.current.tabs.history.items.map((it) => it.id)).toEqual([
+      'h-new',
+      'h-mid',
+    ]);
+    expect(result.current.tabs.history.hasMore).toBe(true);
+
+    await act(async () => {
+      await result.current.tabs.history.loadMore();
+    });
+
+    expect(mockFetch).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        state: 'MENTEE_HISTORY',
+        cursor: 'history-page-2',
+      })
+    );
+    // Newest first, never re-sorted ascending.
+    expect(result.current.tabs.history.items.map((it) => it.id)).toEqual([
+      'h-new',
+      'h-mid',
+      'h-old',
+    ]);
+    expect(result.current.tabs.history.hasMore).toBe(false);
+
+    const callsBefore = mockFetch.mock.calls.length;
+    await act(async () => {
+      await result.current.tabs.history.loadMore();
+    });
+    expect(mockFetch.mock.calls.length).toBe(callsBefore);
   });
 });
 
@@ -551,7 +707,7 @@ describe('useReservationDashboard (mentor)', () => {
             },
             makeReservation('active-pending'),
           ],
-          next_dtend: 0,
+          next_cursor: null,
         });
       }
       if (state === 'MENTOR_UPCOMING') {
@@ -571,10 +727,10 @@ describe('useReservationDashboard (mentor)', () => {
               dtstart: 1700003600,
             },
           ],
-          next_dtend: 0,
+          next_cursor: null,
         });
       }
-      return Promise.resolve({ items: [], next_dtend: 0 });
+      return Promise.resolve({ items: [], next_cursor: null });
     });
 
     const { result } = renderHook(() =>
@@ -599,14 +755,14 @@ describe('useReservationDashboard (mentor)', () => {
 
   it('aborts in-flight loadMore via reservationReadModel.loadNextPage when clear() runs on account switch (#899)', async () => {
     let capturedSignal: AbortSignal | undefined;
-    mockFetch.mockImplementation(({ state, nextDtend, signal }) => {
-      if (state === 'MENTEE_UPCOMING' && nextDtend === 777) {
+    mockFetch.mockImplementation(({ state, cursor, signal }) => {
+      if (state === 'MENTEE_UPCOMING' && cursor === 'cursor-777') {
         capturedSignal = signal;
         return new Promise(() => {});
       }
       return Promise.resolve({
         items: [makeReservation('initial-upcoming')],
-        next_dtend: state === 'MENTEE_UPCOMING' ? 777 : 0,
+        next_cursor: state === 'MENTEE_UPCOMING' ? 'cursor-777' : null,
       });
     });
 

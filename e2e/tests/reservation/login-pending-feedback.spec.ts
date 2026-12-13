@@ -382,7 +382,7 @@ test.describe('#740 登入後待回饋佇列彈窗與 Mentor 兩頁版選項 A �
           body: JSON.stringify({
             code: '0',
             msg: 'ok',
-            data: { reservations: [], next_dtend: 0 },
+            data: { reservations: [], next_cursor: null },
           }),
         })
     );

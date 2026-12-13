@@ -7,6 +7,7 @@ import type { Reservation } from '@/types/reservation';
 import {
   type FetchReservationsResult,
   MENTOR_SCHEDULE_RESERVATIONS_TTL_MS,
+  type ReservationPageFetcher,
   type ReservationReadKey,
   reservationReadModel,
 } from './reservationReadModel';
@@ -41,10 +42,13 @@ function makeReservation(
   });
 }
 
-function page(nextDtend: number, ids: string[] = []): FetchReservationsResult {
+function page(
+  nextCursor: string | null,
+  ids: string[] = []
+): FetchReservationsResult {
   return {
     items: ids.map((id) => makeReservation(id)),
-    next_dtend: nextDtend,
+    next_cursor: nextCursor,
   };
 }
 
@@ -64,7 +68,7 @@ describe('ReservationReadModel', () => {
   });
 
   it('subscribe() fetches through the model and caches at (userId, state)', async () => {
-    const fetcher = vi.fn().mockResolvedValue(page(42));
+    const fetcher = vi.fn().mockResolvedValue(page('cur-42'));
     const updates: AsyncReadResult<FetchReservationsResult>[] = [];
 
     const unsubscribe = reservationReadModel.subscribe(
@@ -78,20 +82,20 @@ describe('ReservationReadModel', () => {
     await vi.waitFor(() => expect(updates).toHaveLength(2));
 
     expect(updates[1]).toEqual({
-      data: page(42),
+      data: page('cur-42'),
       isLoading: false,
       error: null,
     });
-    expect(reservationReadModel.get(upcoming)).toEqual(page(42));
+    expect(reservationReadModel.get(upcoming)).toEqual(page('cur-42'));
     expect(fetcher).toHaveBeenCalledOnce();
 
     unsubscribe();
   });
 
   it('isolates states and users into distinct cache slots', () => {
-    reservationReadModel.set(upcoming, page(1));
+    reservationReadModel.set(upcoming, page('cur-1'));
 
-    expect(reservationReadModel.get(upcoming)).toEqual(page(1));
+    expect(reservationReadModel.get(upcoming)).toEqual(page('cur-1'));
     expect(reservationReadModel.get(pending)).toBeUndefined();
     expect(reservationReadModel.get(upcomingOtherUser)).toBeUndefined();
   });
@@ -112,17 +116,17 @@ describe('ReservationReadModel', () => {
       state: 'MENTOR_UPCOMING',
     };
 
-    reservationReadModel.set(julyScoped, page(7));
-    reservationReadModel.set(unscoped, page(99));
+    reservationReadModel.set(julyScoped, page('cur-7'));
+    reservationReadModel.set(unscoped, page('cur-99'));
 
-    expect(reservationReadModel.get(julyScoped)).toEqual(page(7));
-    expect(reservationReadModel.get(unscoped)).toEqual(page(99));
+    expect(reservationReadModel.get(julyScoped)).toEqual(page('cur-7'));
+    expect(reservationReadModel.get(unscoped)).toEqual(page('cur-99'));
     expect(reservationReadModel.get(augustScoped)).toBeUndefined();
   });
 
   it('clear() resets every cached entry', () => {
-    reservationReadModel.set(upcoming, page(1));
-    reservationReadModel.set(pending, page(2));
+    reservationReadModel.set(upcoming, page('cur-1'));
+    reservationReadModel.set(pending, page('cur-2'));
 
     reservationReadModel.clear();
 
@@ -131,7 +135,7 @@ describe('ReservationReadModel', () => {
   });
 
   describe('patchItem', () => {
-    it('patches matching reservation in place across unscoped and month-scoped slices without dropping Pages 2..N or next_dtend', () => {
+    it('patches matching reservation in place across unscoped and month-scoped slices without dropping Pages 2..N or next_cursor', () => {
       const unscopedHistory: ReservationReadKey = {
         userId: 'user-1',
         state: 'MENTEE_HISTORY',
@@ -146,7 +150,7 @@ describe('ReservationReadModel', () => {
         state: 'MENTEE_PENDING',
       };
 
-      // Simulate 2 loaded pages (12 items total) with a non-zero next_dtend cursor
+      // Simulate 2 loaded pages (12 items total) with a non-null next_cursor
       const page1Ids = Array.from({ length: 10 }, (_, i) => `p1-${i + 1}`);
       const page2Ids = ['p2-11', 'p2-target-12'];
       reservationReadModel.set(unscopedHistory, {
@@ -166,17 +170,17 @@ describe('ReservationReadModel', () => {
             },
           })
         ),
-        next_dtend: 1700000500,
+        next_cursor: 'cur-1700000500',
       });
       reservationReadModel.set(
         monthHistory,
         {
           items: [makeReservation('p2-target-12')],
-          next_dtend: 0,
+          next_cursor: null,
         },
         MENTOR_SCHEDULE_RESERVATIONS_TTL_MS
       );
-      reservationReadModel.set(untouchedPending, page(0, ['pending-1']));
+      reservationReadModel.set(untouchedPending, page(null, ['pending-1']));
 
       reservationReadModel.patchItem(
         unscopedHistory,
@@ -200,7 +204,7 @@ describe('ReservationReadModel', () => {
 
       const updatedUnscoped = reservationReadModel.get(unscopedHistory);
       expect(updatedUnscoped?.items).toHaveLength(12);
-      expect(updatedUnscoped?.next_dtend).toBe(1700000500);
+      expect(updatedUnscoped?.next_cursor).toBe('cur-1700000500');
       expect(updatedUnscoped?.items[11]?.feedback?.rating?.content).toBe(
         'updated on page 2'
       );
@@ -217,12 +221,12 @@ describe('ReservationReadModel', () => {
   });
 
   describe('loadNextPage', () => {
-    it('appends the next cursor page, deduplicates concurrent calls, and updates next_dtend', async () => {
+    it('appends the next cursor page, deduplicates concurrent calls, and updates next_cursor', async () => {
       const historyKey: ReservationReadKey = {
         userId: 'user-1',
         state: 'MENTEE_HISTORY',
       };
-      reservationReadModel.set(historyKey, page(500, ['res-1', 'res-2']));
+      reservationReadModel.set(historyKey, page('cur-500', ['res-1', 'res-2']));
 
       let resolvePage!: (res: FetchReservationsResult) => void;
       const fetchPage = vi.fn(
@@ -236,38 +240,95 @@ describe('ReservationReadModel', () => {
       const p2 = reservationReadModel.loadNextPage(historyKey, fetchPage);
 
       expect(fetchPage).toHaveBeenCalledTimes(1);
-      expect(fetchPage).toHaveBeenCalledWith(500, expect.any(AbortSignal));
+      expect(fetchPage).toHaveBeenCalledWith(
+        'cur-500',
+        expect.any(AbortSignal)
+      );
 
-      resolvePage(page(0, ['res-2', 'res-3']));
+      resolvePage(page(null, ['res-2', 'res-3']));
       const [r1, r2] = await Promise.all([p1, p2]);
 
       expect(r1?.items.map((it) => it.id)).toEqual(['res-1', 'res-2', 'res-3']);
-      expect(r1?.next_dtend).toBe(0);
+      expect(r1?.next_cursor).toBeNull();
       expect(r2).toEqual(r1);
       expect(
         reservationReadModel.get(historyKey)?.items.map((it) => it.id)
       ).toEqual(['res-1', 'res-2', 'res-3']);
     });
 
-    it('returns null without fetching when uncached or next_dtend is 0', async () => {
+    it('returns null without fetching when uncached or next_cursor is null', async () => {
       const fetchPage = vi.fn();
       expect(
         await reservationReadModel.loadNextPage(upcoming, fetchPage)
       ).toBeNull();
 
-      reservationReadModel.set(upcoming, page(0, ['res-1']));
+      reservationReadModel.set(upcoming, page(null, ['res-1']));
       expect(
         await reservationReadModel.loadNextPage(upcoming, fetchPage)
       ).toBeNull();
       expect(fetchPage).not.toHaveBeenCalled();
     });
 
+    it('passes the opaque cursor verbatim and keeps cursors isolated per (user, state) key (#1016)', async () => {
+      const pending: ReservationReadKey = {
+        userId: 'user-1',
+        state: 'MENTEE_PENDING',
+      };
+      const history: ReservationReadKey = {
+        userId: 'user-1',
+        state: 'MENTEE_HISTORY',
+      };
+      reservationReadModel.set(pending, page('Pending==/+cursor', ['p-1']));
+      reservationReadModel.set(history, page('History==/+cursor', ['h-2']));
+
+      const pendingFetch = vi.fn(async () => page(null, ['p-2']));
+      const historyFetch = vi.fn(async () => page('History-next', ['h-1']));
+
+      await reservationReadModel.loadNextPage(pending, pendingFetch);
+      expect(pendingFetch).toHaveBeenCalledWith(
+        'Pending==/+cursor',
+        expect.any(AbortSignal)
+      );
+      expect(reservationReadModel.get(pending)?.next_cursor).toBeNull();
+      // Sibling state's cursor is untouched by the other key's paging.
+      expect(reservationReadModel.get(history)?.next_cursor).toBe(
+        'History==/+cursor'
+      );
+
+      await reservationReadModel.loadNextPage(history, historyFetch);
+      expect(historyFetch).toHaveBeenCalledWith(
+        'History==/+cursor',
+        expect.any(AbortSignal)
+      );
+      expect(reservationReadModel.get(history)?.next_cursor).toBe(
+        'History-next'
+      );
+      // History stays in the order the server returned (newest first) with
+      // the appended older page after it.
+      expect(
+        reservationReadModel.get(history)?.items.map((it) => it.id)
+      ).toEqual(['h-2', 'h-1']);
+    });
+
+    it('does not request another page once the last page set next_cursor to null', async () => {
+      reservationReadModel.set(upcoming, page('cur-a', ['res-1']));
+      const fetchPage = vi
+        .fn<ReservationPageFetcher>()
+        .mockResolvedValueOnce(page(null, ['res-2']));
+
+      await reservationReadModel.loadNextPage(upcoming, fetchPage);
+      await reservationReadModel.loadNextPage(upcoming, fetchPage);
+      await reservationReadModel.loadNextPage(upcoming, fetchPage);
+
+      expect(fetchPage).toHaveBeenCalledTimes(1);
+    });
+
     it('aborts in-flight loadNextPage on clear() and never writes stale items into cache', async () => {
-      reservationReadModel.set(upcoming, page(888, ['res-1']));
+      reservationReadModel.set(upcoming, page('cur-888', ['res-1']));
 
       let capturedSignal: AbortSignal | undefined;
       let resolvePage!: (res: FetchReservationsResult) => void;
-      const fetchPage = vi.fn((_cursor: number, signal: AbortSignal) => {
+      const fetchPage = vi.fn((_cursor: string, signal: AbortSignal) => {
         capturedSignal = signal;
         return new Promise<FetchReservationsResult>((resolve) => {
           resolvePage = resolve;
@@ -290,13 +351,13 @@ describe('ReservationReadModel', () => {
 
       // Even if the underlying transport ignores signal and resolves late,
       // cleared cache must remain empty.
-      resolvePage(page(0, ['leaked-after-clear']));
+      resolvePage(page(null, ['leaked-after-clear']));
       await Promise.resolve();
       expect(reservationReadModel.get(upcoming)).toBeUndefined();
     });
 
     it('absorbs late post-abort rejections and propagates non-aborted errors', async () => {
-      reservationReadModel.set(upcoming, page(888, ['res-1']));
+      reservationReadModel.set(upcoming, page('cur-888', ['res-1']));
 
       let rejectAborted!: (err: Error) => void;
       const abortedPage = reservationReadModel.loadNextPage(
@@ -315,7 +376,7 @@ describe('ReservationReadModel', () => {
       rejectAborted(abortErr);
       await Promise.resolve();
 
-      reservationReadModel.set(upcoming, page(999, ['res-1']));
+      reservationReadModel.set(upcoming, page('cur-999', ['res-1']));
       await expect(
         reservationReadModel.loadNextPage(upcoming, () =>
           Promise.reject(new Error('network boom'))
@@ -341,15 +402,15 @@ describe('ReservationReadModel', () => {
         endOfMonthUnix: 1788220800,
       };
 
-      reservationReadModel.set(unscoped, page(0, ['stale-unscoped']));
+      reservationReadModel.set(unscoped, page(null, ['stale-unscoped']));
       reservationReadModel.set(
         subscribedMonth,
-        page(0, ['stale-month']),
+        page(null, ['stale-month']),
         MENTOR_SCHEDULE_RESERVATIONS_TTL_MS
       );
       reservationReadModel.set(
         unsubscribedMonth,
-        page(0, ['stale-aug']),
+        page(null, ['stale-aug']),
         MENTOR_SCHEDULE_RESERVATIONS_TTL_MS
       );
 
@@ -360,7 +421,9 @@ describe('ReservationReadModel', () => {
         { ttlMs: MENTOR_SCHEDULE_RESERVATIONS_TTL_MS }
       );
 
-      const refreshFetcher = vi.fn().mockResolvedValue(page(0, ['fresh-july']));
+      const refreshFetcher = vi
+        .fn()
+        .mockResolvedValue(page(null, ['fresh-july']));
 
       await reservationReadModel.invalidateOrRefresh(unscoped, refreshFetcher);
 
@@ -384,7 +447,7 @@ describe('ReservationReadModel', () => {
     it('aborts in-flight refreshes on account-switch clear() and prevents late writes', async () => {
       const unsub = reservationReadModel.subscribe(
         upcoming,
-        vi.fn().mockResolvedValue(page(0, ['initial'])),
+        vi.fn().mockResolvedValue(page(null, ['initial'])),
         () => {}
       );
       await vi.waitFor(() =>
@@ -412,7 +475,7 @@ describe('ReservationReadModel', () => {
       reservationReadModel.clear();
       expect(capturedSignal?.aborted).toBe(true);
 
-      resolveRefresh(page(0, ['stale-old-account']));
+      resolveRefresh(page(null, ['stale-old-account']));
       await refreshPromise;
 
       expect(reservationReadModel.get(upcoming)).toBeUndefined();
@@ -433,27 +496,27 @@ describe('ReservationReadModel', () => {
     });
 
     it('serves a fresh month-scoped entry before TTL elapses, then expires it after MENTOR_SCHEDULE_RESERVATIONS_TTL_MS', async () => {
-      const first = vi.fn().mockResolvedValue(page(1));
+      const first = vi.fn().mockResolvedValue(page('cur-1'));
       const unsub1 = reservationReadModel.subscribe(monthKey, first, () => {}, {
         ttlMs: MENTOR_SCHEDULE_RESERVATIONS_TTL_MS,
       });
       await vi.advanceTimersByTimeAsync(0);
-      expect(reservationReadModel.get(monthKey)).toEqual(page(1));
+      expect(reservationReadModel.get(monthKey)).toEqual(page('cur-1'));
       unsub1();
 
       vi.advanceTimersByTime(MENTOR_SCHEDULE_RESERVATIONS_TTL_MS - 1);
-      expect(reservationReadModel.get(monthKey)).toEqual(page(1));
+      expect(reservationReadModel.get(monthKey)).toEqual(page('cur-1'));
 
       vi.advanceTimersByTime(2);
       expect(reservationReadModel.get(monthKey)).toBeUndefined();
     });
 
     it('leaves unscoped dashboard entries permanent across the same elapsed time', () => {
-      reservationReadModel.set(upcoming, page(10));
+      reservationReadModel.set(upcoming, page('cur-10'));
 
       vi.advanceTimersByTime(MENTOR_SCHEDULE_RESERVATIONS_TTL_MS * 10);
 
-      expect(reservationReadModel.get(upcoming)).toEqual(page(10));
+      expect(reservationReadModel.get(upcoming)).toEqual(page('cur-10'));
     });
   });
 
@@ -481,19 +544,19 @@ describe('ReservationReadModel', () => {
     it('evictItem() removes the target reservation from both unscoped and month-scoped slices for the same (userId, state)', () => {
       reservationReadModel.set(unscoped, {
         items: [makeReservation('r1'), makeReservation('r2')],
-        next_dtend: 0,
+        next_cursor: null,
       });
       reservationReadModel.set(
         monthA,
         {
           items: [makeReservation('r1'), makeReservation('r3')],
-          next_dtend: 0,
+          next_cursor: null,
         },
         MENTOR_SCHEDULE_RESERVATIONS_TTL_MS
       );
       reservationReadModel.set(
         otherState,
-        { items: [makeReservation('r1')], next_dtend: 0 },
+        { items: [makeReservation('r1')], next_cursor: null },
         MENTOR_SCHEDULE_RESERVATIONS_TTL_MS
       );
 
@@ -511,15 +574,15 @@ describe('ReservationReadModel', () => {
     });
 
     it('invalidate() with an unscoped key invalidates both unscoped and indexed month-scoped slices', () => {
-      reservationReadModel.set(unscoped, page(1));
+      reservationReadModel.set(unscoped, page('cur-1'));
       reservationReadModel.set(
         monthA,
-        page(2),
+        page('cur-2'),
         MENTOR_SCHEDULE_RESERVATIONS_TTL_MS
       );
       reservationReadModel.set(
         monthB,
-        page(3),
+        page('cur-3'),
         MENTOR_SCHEDULE_RESERVATIONS_TTL_MS
       );
 

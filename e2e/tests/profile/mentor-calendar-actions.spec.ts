@@ -204,7 +204,7 @@ test.describe('導師個人頁日曆直接操作預約與鎖定時段攔截 (#78
           body: JSON.stringify({
             code: '0',
             msg: 'ok',
-            data: { reservations: list, next_dtend: 0 },
+            data: { reservations: list, next_cursor: null },
           }),
         });
       }
@@ -276,7 +276,7 @@ test.describe('導師個人頁日曆直接操作預約與鎖定時段攔截 (#78
           body: JSON.stringify({
             code: '0',
             msg: 'ok',
-            data: { reservations: list, next_dtend: 0 },
+            data: { reservations: list, next_cursor: null },
           }),
         });
       }
@@ -407,7 +407,7 @@ test.describe('導師個人頁日曆直接操作預約與鎖定時段攔截 (#78
           msg: 'ok',
           data: {
             reservations: [makeReservationRecord('ACCEPT')],
-            next_dtend: 0,
+            next_cursor: null,
           },
         },
       }
@@ -504,7 +504,7 @@ test.describe('導師個人頁日曆直接操作預約與鎖定時段攔截 (#78
         body: {
           code: '0',
           msg: 'ok',
-          data: { reservations: [], next_dtend: 0 },
+          data: { reservations: [], next_cursor: null },
         },
       }
     );
