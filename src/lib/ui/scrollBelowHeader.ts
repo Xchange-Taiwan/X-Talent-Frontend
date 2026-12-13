@@ -115,69 +115,11 @@ export function computeScrollTop({
   return fitsBelowContainer ? containerScroll : elementScroll;
 }
 
-/** translateY in px of a CSS transform value (computed or inline). */
-function parseTranslateY(transform: string): number {
-  const value = transform.trim();
-  if (!value || value === 'none') return 0;
-  const args = (fn: string) => {
-    const match = value.match(new RegExp(`^${fn}\\(([^)]*)\\)$`));
-    return match
-      ? match[1].split(',').map((part) => Number.parseFloat(part))
-      : null;
-  };
-  const m3d = args('matrix3d');
-  if (m3d && m3d.length === 16) return m3d[13] || 0;
-  const m = args('matrix');
-  if (m && m.length === 6) return m[5] || 0;
-  const ty = args('translateY');
-  if (ty) return ty[0] || 0;
-  const t = args('translate') ?? args('translate3d');
-  if (t) return t[1] || 0;
-  return 0;
-}
-
-/**
- * Attribute that marks animated step content (StepFormShell's page div,
- * which slides in from 8px below on every step change).
- */
-export const STEP_CONTENT_ATTRIBUTE = 'data-step-content';
-
 /**
  * Attribute that marks a multi-step form's card (StepFormShell), whose top
  * holds the progress bar and step title.
  */
 export const STEP_FORM_CARD_ATTRIBUTE = 'data-step-form-card';
-
-/**
- * Vertical translation still applied to `element` by the enter animation of
- * the step content it sits in: the translateY of the element and its
- * ancestors up to and including the closest `[data-step-content]`.
- * Subtracting it from `getBoundingClientRect()` gives the position the
- * element settles at once the animation ends, so a reveal measured
- * mid-animation still lands exactly below the header.
- *
- * Contract: only elements inside a `[data-step-content]` are corrected, and
- * transforms above that boundary are ignored (they are not part of the step
- * animation). Elements outside any step content return 0.
- */
-export function getAncestorTranslateY(element: Element): number {
-  if (
-    typeof window === 'undefined' ||
-    typeof window.getComputedStyle !== 'function'
-  )
-    return 0;
-  const boundary = element.closest(`[${STEP_CONTENT_ATTRIBUTE}]`);
-  if (!boundary) return 0;
-  let total = 0;
-  for (
-    let node: Element | null = element;
-    node;
-    node = node === boundary ? null : node.parentElement
-  ) {
-    total += parseTranslateY(window.getComputedStyle(node).transform ?? '');
-  }
-  return total;
-}
 
 /**
  * Scrolls the window so the element's top sits just below the fixed header.
@@ -204,16 +146,14 @@ export function revealBelowHeader(
 ): boolean {
   if (!element || typeof window === 'undefined') return false;
   const rect = element.getBoundingClientRect();
-  const translateY = getAncestorTranslateY(element);
-  const elementTop = rect.top - translateY;
-  const elementBottom = rect.bottom - translateY;
+  const elementTop = rect.top;
+  const elementBottom = rect.bottom;
   const top = computeScrollTop({
     elementTop,
     elementBottom: wholeElement ? elementBottom : undefined,
     force,
     containerTop: preferContainer
-      ? preferContainer.getBoundingClientRect().top -
-        getAncestorTranslateY(preferContainer)
+      ? preferContainer.getBoundingClientRect().top
       : undefined,
     scrollY: window.scrollY,
     viewportHeight: window.innerHeight,

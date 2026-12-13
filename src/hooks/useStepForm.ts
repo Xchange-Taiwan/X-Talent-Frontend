@@ -3,12 +3,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FieldPath, FieldValues, UseFormReturn } from 'react-hook-form';
 
+import type { StepMeta } from '@/types/stepMeta';
+
 /**
  * One page of a multi-step form. `fields` lists the form paths validated
  * when the user leaves this step; an empty list means the step is always
  * valid (e.g. a page with optional fields only).
  */
-export interface StepDefinition<TValues extends FieldValues> {
+export interface StepDefinition<TValues extends FieldValues> extends StepMeta {
   id: string;
   title: string;
   fields: readonly FieldPath<TValues>[];

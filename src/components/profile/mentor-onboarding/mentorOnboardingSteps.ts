@@ -1,4 +1,13 @@
 import {
+  Briefcase,
+  GraduationCap,
+  Link2,
+  MapPin,
+  Stars,
+  UserRound,
+} from 'lucide-react';
+
+import {
   EDUCATION_SECTION_TITLE,
   JOB_EXPERIENCE_SECTION_TITLE,
   LINKS_SECTION_TITLE,
@@ -13,10 +22,18 @@ import type { ProfileFormValues } from '@/schemas/profileSchema';
  * `createProfileFormSchema`.
  */
 export const MENTOR_ONBOARDING_STEPS = [
-  { id: 'identity', title: '身分資料', fields: ['name', 'links.linkedin'] },
+  {
+    id: 'identity',
+    title: '身分資料',
+    label: '姓名與 LinkedIn',
+    icon: UserRound,
+    fields: ['name', 'links.linkedin'],
+  },
   {
     id: 'basic',
     title: '基本資料',
+    progressLabel: '頭像與個人簡介',
+    icon: MapPin,
     fields: [
       'avatarFile',
       'location',
@@ -29,15 +46,31 @@ export const MENTOR_ONBOARDING_STEPS = [
   {
     id: 'expertise',
     title: '服務與專長',
+    progressLabel: '交流主題與技能',
+    icon: Stars,
     fields: ['have_topic', 'have_skill'],
   },
   {
     id: 'work',
     title: JOB_EXPERIENCE_SECTION_TITLE,
+    progressLabel: '職稱與公司',
+    icon: Briefcase,
     fields: ['work_experiences'],
   },
-  { id: 'education', title: EDUCATION_SECTION_TITLE, fields: ['educations'] },
-  { id: 'links', title: LINKS_SECTION_TITLE, fields: ['links'] },
+  {
+    id: 'education',
+    title: EDUCATION_SECTION_TITLE,
+    progressLabel: '學校與科系',
+    icon: GraduationCap,
+    fields: ['educations'],
+  },
+  {
+    id: 'links',
+    title: LINKS_SECTION_TITLE,
+    progressLabel: '社群與網站',
+    icon: Link2,
+    fields: ['links'],
+  },
 ] as const satisfies readonly StepDefinition<ProfileFormValues>[];
 
 export type MentorOnboardingStepId =

@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import React from 'react';
 import { useForm, type UseFormReturn } from 'react-hook-form';
@@ -14,9 +15,26 @@ vi.mock('@/lib/analytics', () => ({
   trackFormValidationFailed: vi.fn(),
 }));
 
-vi.mock('@/components/profile/edit/AvatarSection', () => ({
-  AvatarSection: ({ id }: { id?: string }) => (
-    <div id={id} data-testid="avatar-section" />
+// AvatarFieldError stays real: the wizard renders the avatar error itself.
+vi.mock('@/components/profile/edit/AvatarSection', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@/components/profile/edit/AvatarSection')
+  >()),
+  AvatarSection: ({
+    id,
+    variant,
+    inlineError = true,
+  }: {
+    id?: string;
+    variant?: string;
+    inlineError?: boolean;
+  }) => (
+    <div
+      id={id}
+      data-variant={variant}
+      data-inline-error={String(inlineError)}
+      data-testid="avatar-section"
+    />
   ),
 }));
 vi.mock('@/components/profile/edit/CategoryMultiSelectField', () => ({
@@ -162,6 +180,36 @@ describe('MentorOnboardingWizard (#992)', () => {
     );
   });
 
+  it('shows the prototype progress bar (#1015): six named steps and a compact caption', async () => {
+    render(<Harness />);
+    await heading('身分資料');
+    const stepper = screen.getByTestId('step-stepper');
+    for (const name of [
+      '姓名與 LinkedIn',
+      '基本資料',
+      '服務與專長',
+      '工作經驗',
+      '教育經歷',
+      '個人連結',
+    ]) {
+      expect(within(stepper).getByText(name)).toBeInTheDocument();
+    }
+    expect(screen.getByTestId('step-progress-caption')).toHaveTextContent(
+      '姓名與 LinkedIn'
+    );
+    expect(screen.getByTestId('step-progress-caption')).toHaveTextContent(
+      '1 / 6'
+    );
+  });
+
+  it('uses the onboarding avatar look on 基本資料 (#1015)', async () => {
+    render(<Harness initialStepIndex={1} />);
+    await heading('基本資料');
+    expect(screen.getByTestId('avatar-section')).toHaveAttribute(
+      'data-variant',
+      'onboarding'
+    );
+  });
   it('blocks 下一步 until 姓名 and LinkedIn are valid, and reports the failed step', async () => {
     render(<Harness />);
     fireEvent.click(await screen.findByRole('button', { name: '下一步' }));
@@ -233,9 +281,24 @@ describe('MentorOnboardingWizard (#992)', () => {
       />
     );
     expect(await heading('基本資料')).toBeInTheDocument();
-    expect(
-      screen.getByText('成為導師需使用本人真實照片，請點擊相機圖示上傳照片。')
-    ).toBeInTheDocument();
+    const hint = screen.getByText(
+      '成為導師需使用本人真實照片，請點擊相機圖示上傳照片。'
+    );
+    expect(hint).toBeInTheDocument();
+    // Prototype typography (#1015): 14px / 400 / secondary, 1.6 line height.
+    expect(hint).toHaveClass(
+      'text-sm',
+      'font-normal',
+      'text-text-secondary',
+      'leading-[1.6]'
+    );
+    expect(hint).not.toHaveClass('text-xs', 'text-text-tertiary');
+    // No fixed max width: the text column fills the space beside the avatar.
+    expect(hint.className).not.toMatch(/max-w-/);
+    expect(hint.parentElement).toHaveClass('min-w-0', 'flex-1');
+    const title = screen.getByText('真人頭像', { selector: 'p' });
+    expect(title).toHaveClass('text-sm', 'font-medium', 'text-text-primary');
+    expect(title).not.toHaveClass('font-bold');
 
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
     expect(
@@ -330,6 +393,46 @@ describe('MentorOnboardingWizard (#992)', () => {
     expect(await heading('基本資料')).toBeInTheDocument();
     // A failed save is not a validation failure, so it is not tracked as one.
     expect(trackFormValidationFailed).not.toHaveBeenCalled();
+  });
+
+  it('shows a missing-avatar error as its own row under the avatar and hint, not inside the avatar column (#1015)', async () => {
+    render(
+      <Harness
+        initialStepIndex={1}
+        values={{ name: 'Jack', avatar: '', agreed_guidelines: true }}
+      />
+    );
+    expect(await heading('基本資料')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '下一步' }));
+
+    const error = await screen.findByText('請上傳真人照片，預設頭像僅供預覽');
+    expect(error).toHaveAttribute('role', 'alert');
+    // AvatarSection no longer renders it next to the 64px avatar column.
+    const avatar = screen.getByTestId('avatar-section');
+    expect(avatar).toHaveAttribute('data-inline-error', 'false');
+    expect(avatar).not.toContainElement(error);
+    // It is not in the text column either, so the title and hint never move.
+    const hint = screen.getByText(
+      '成為導師需使用本人真實照片，請點擊相機圖示上傳照片。'
+    );
+    expect(hint.parentElement).not.toContainElement(error);
+    // Full-width row below the avatar + text row, in the same block.
+    const row = avatar.parentElement as HTMLElement;
+    expect(row).toContainElement(hint);
+    expect(row.parentElement).toContainElement(error);
+    expect(row.parentElement?.lastElementChild).toBe(error);
+    expect(error).toHaveClass('mt-2', 'text-status-error-default');
+  });
+
+  it('renders no avatar error row while the avatar is fine', async () => {
+    render(
+      <Harness
+        initialStepIndex={1}
+        values={{ name: 'Jack', avatar: 'default_1' }}
+      />
+    );
+    expect(await heading('基本資料')).toBeInTheDocument();
+    expect(screen.queryByTestId('mentee-avatar-error')).toBeNull();
   });
 
   it('clears a step error as soon as the field is fixed (no stale errors)', async () => {

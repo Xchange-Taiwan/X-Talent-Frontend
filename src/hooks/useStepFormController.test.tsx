@@ -377,21 +377,6 @@ describe('useStepFormController: 完成建立 jumps back to an invalid step (#10
       expect.objectContaining({ top: 1200 + 300 - (70 + 40 + 16) })
     );
   });
-
-  it('lands the field exactly header + banner + 16px down even while the step content still has its slide-in transform', async () => {
-    // Mid-animation the content is translated +8px, so the field renders at
-    // 308 but settles at 300; the reveal must use the settled position.
-    mockRects({ years: 308, 'step-form-card': -400 });
-    mockStepContentTransform('matrix(1, 0, 0, 1, 0, 8)');
-    render(<JumpBackHarness onSubmit={vi.fn()} />);
-
-    fireEvent.click(screen.getByRole('button', { name: '完成建立' }));
-
-    await waitFor(() => expect(screen.getByRole('combobox')).toHaveFocus());
-    expect(scrollTo).toHaveBeenLastCalledWith(
-      expect.objectContaining({ top: 1200 + 300 - (70 + 40 + 16) })
-    );
-  });
 });
 
 /** Renders its children only after a delay, like a lazily loaded section. */
@@ -616,21 +601,6 @@ function PollingHarness({
       )}
     </StepForm>
   );
-}
-
-function mockStepContentTransform(transform: string) {
-  const realGetComputedStyle = window.getComputedStyle.bind(window);
-  vi.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudo) => {
-    const style = realGetComputedStyle(element, pseudo);
-    if (!(element as Element).hasAttribute?.('data-step-content')) return style;
-    return new Proxy(style, {
-      get(target, key) {
-        if (key === 'transform') return transform;
-        const value = Reflect.get(target, key) as unknown;
-        return typeof value === 'function' ? value.bind(target) : value;
-      },
-    });
-  });
 }
 
 // Steps whose `fields` list a parent path: a nested object (links.linkedin)

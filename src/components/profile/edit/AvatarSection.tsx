@@ -3,7 +3,7 @@
 import { Camera } from 'lucide-react';
 import Image from 'next/image';
 import { useSession } from 'next-auth/react';
-import React, { useRef, useState } from 'react';
+import React, { type ReactNode, useRef, useState } from 'react';
 import {
   Control,
   FieldValues,
@@ -24,6 +24,7 @@ import { FOCUS_RING_NO_OFFSET_CLASSES } from '@/lib/ui/focusRing';
 import { cn } from '@/lib/utils';
 
 import { MenteeAvatarDialog } from './MenteeAvatarDialog';
+import { OnboardingAvatarTrigger } from './OnboardingAvatarTrigger';
 import { Section } from './Section';
 
 function MenteeAvatarTriggerButton({
@@ -113,7 +114,20 @@ export function AvatarFieldError<T extends FieldValues>({
   );
 }
 
-interface AvatarSectionProps<T extends FieldValues> {
+/**
+ * Which look the avatar has. `onboarding` is the registration wizard look
+ * (Bonny 12/09 prototype, #1015) and comes in two forms that cannot be mixed:
+ * Mentee (a single trigger button with `hint`, opening the preset / upload
+ * dialog) and Mentor (`isMentor`, the compact upload avatar with the
+ * prototype's ring and camera badge). The profile editor keeps
+ * `default` / `card` / `compact`.
+ */
+type AvatarSectionVariantProps =
+  | { variant?: 'default' | 'card' | 'compact'; hint?: never }
+  | { variant: 'onboarding'; isMentor: true; hint?: never }
+  | { variant: 'onboarding'; isMentor?: false; hint?: ReactNode };
+
+interface AvatarSectionBaseProps<T extends FieldValues> {
   control: Control<T>;
   name: Path<T>;
   avatarUrlField?: Path<T>;
@@ -121,7 +135,6 @@ interface AvatarSectionProps<T extends FieldValues> {
   onSelectPresetAvatar?: (presetUrl: string) => void;
   userName?: string;
   isMentor?: boolean;
-  variant?: 'default' | 'card' | 'compact';
   id?: string;
   /**
    * Render the field error next to the avatar (default). Pass `false` when
@@ -129,6 +142,9 @@ interface AvatarSectionProps<T extends FieldValues> {
    */
   inlineError?: boolean;
 }
+
+type AvatarSectionProps<T extends FieldValues> = AvatarSectionBaseProps<T> &
+  AvatarSectionVariantProps;
 
 export const AvatarSection = <T extends FieldValues>({
   control,
@@ -139,9 +155,15 @@ export const AvatarSection = <T extends FieldValues>({
   userName,
   isMentor,
   variant = 'default',
+  hint,
   id,
   inlineError = true,
 }: AvatarSectionProps<T>) => {
+  // Map the variant once: the mentee dialog and the mentor upload each only
+  // know `default` / `onboarding` (dialog) and `compact` / `onboarding` (upload).
+  const isOnboarding = variant === 'onboarding';
+  const dialogAppearance = isOnboarding ? 'onboarding' : 'default';
+  const uploadAppearance = isOnboarding ? 'onboarding' : 'compact';
   const { data: session } = useSession();
   const [presetDialogOpen, setPresetDialogOpen] = useState(false);
   // The button that opened the mentee dialog; focus returns to it on close.
@@ -170,7 +192,13 @@ export const AvatarSection = <T extends FieldValues>({
       name={name}
       // Compact: overflow to the right of the fixed-width avatar column
       // instead of widening it (#1005, mentor wizard step 2).
-      className={variant === 'compact' ? 'w-max max-w-[260px]' : undefined}
+      className={
+        variant === 'compact'
+          ? 'w-max max-w-[260px]'
+          : variant === 'onboarding'
+            ? 'text-xs'
+            : undefined
+      }
     />
   ) : null;
 
@@ -206,7 +234,17 @@ export const AvatarSection = <T extends FieldValues>({
 
     return (
       <>
-        {variant === 'compact' ? (
+        {variant === 'onboarding' ? (
+          <div id={id} className="flex flex-col gap-2">
+            <OnboardingAvatarTrigger
+              src={effectiveDisplayUrl}
+              userName={userName}
+              hint={hint}
+              onClick={openDialog}
+            />
+            {menteeError}
+          </div>
+        ) : variant === 'compact' ? (
           <div
             id={id}
             className={cn(COMPACT_COLUMN_CLASSES, 'flex flex-col gap-2')}
@@ -259,6 +297,7 @@ export const AvatarSection = <T extends FieldValues>({
         )}
 
         <MenteeAvatarDialog
+          appearance={dialogAppearance}
           open={presetDialogOpen}
           onOpenChange={setPresetDialogOpen}
           returnFocusRef={dialogOpenerRef}
@@ -276,7 +315,7 @@ export const AvatarSection = <T extends FieldValues>({
     );
   }
 
-  if (variant === 'compact') {
+  if (variant === 'compact' || variant === 'onboarding') {
     return (
       <div id={id} className={MENTOR_COMPACT_COLUMN_CLASSES}>
         <AvatarUpload
@@ -287,7 +326,7 @@ export const AvatarSection = <T extends FieldValues>({
             (avatarUrl || resolveAvatarDisplayUrl(undefined, true))
           }
           onFileChange={onFileChange}
-          compact
+          appearance={uploadAppearance}
           showError={inlineError}
         />
       </div>

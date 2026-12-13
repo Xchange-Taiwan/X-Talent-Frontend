@@ -15,7 +15,7 @@ type Story = StoryObj<typeof AvatarUpload>;
 
 const AvatarUploadWrapper = (args: {
   avatarUrl?: string;
-  compact?: boolean;
+  appearance?: 'default' | 'compact' | 'onboarding';
   errorMessage?: string;
 }) => {
   const { control, setError } = useForm({
@@ -33,7 +33,7 @@ const AvatarUploadWrapper = (args: {
       control={control}
       name="avatar"
       avatarUrl={args.avatarUrl}
-      compact={args.compact}
+      appearance={args.appearance}
     />
   );
 };
@@ -57,7 +57,7 @@ export const CompactOptionA: Story = {
   render: (args) => <AvatarUploadWrapper {...args} />,
   args: {
     avatarUrl: '/avatars/default_1.webp',
-    compact: true,
+    appearance: 'compact',
   },
 };
 
@@ -67,10 +67,47 @@ export const CompactWithError: Story = {
     <div className="flex items-center gap-6">
       <AvatarUploadWrapper
         avatarUrl="/avatars/default_1.webp"
-        compact
+        appearance="compact"
         errorMessage="請上傳真人照片，預設頭像僅供預覽"
       />
       <p className="text-text-primary text-sm font-bold">真人頭像</p>
+    </div>
+  ),
+};
+
+/** 新手引導導師第 2 步（#1015）：3px 白色外圈、編輯器陰影、28px 相機徽章。 */
+export const OnboardingCompact: Story = {
+  name: '新手引導外觀（桌機 88px）',
+  render: (args) => <AvatarUploadWrapper {...args} />,
+  args: {
+    avatarUrl: '/avatars/default_1.webp',
+    appearance: 'onboarding',
+  },
+};
+
+export const OnboardingCompactMobile390: Story = {
+  name: '新手引導外觀（手機 390px，64px）',
+  globals: { viewport: { value: 'mobile390', isRotated: false } },
+  render: (args) => (
+    <div className="w-[390px] p-5">
+      <AvatarUploadWrapper {...args} />
+    </div>
+  ),
+  args: {
+    avatarUrl: '/avatars/default_1.webp',
+    appearance: 'onboarding',
+  },
+};
+
+export const OnboardingCompactWithError: Story = {
+  name: '新手引導外觀（紅色外圈）',
+  render: () => (
+    <div className="flex items-center gap-7">
+      <AvatarUploadWrapper
+        appearance="onboarding"
+        errorMessage="請上傳真人照片，預設頭像僅供預覽"
+      />
+      <p className="text-text-primary text-sm font-medium">個人頭像</p>
     </div>
   ),
 };
