@@ -2595,4 +2595,240 @@ describe('Deep link to a card beyond the first history page (#733 12/13 QA)', ()
     expect(settled.commands.toast?.kind).toBe('already-rated');
     expect(lookup.calls.fetchSingleReservationFeedback).toHaveLength(1);
   });
+  function setupSeeded(
+    target: Reservation,
+    viewerRole: 'mentee' | 'mentor',
+    extra: { now?: () => number; seedTtlMs?: number } = {}
+  ) {
+    const lookup = createInMemoryFeedbackSessionLookupPort({
+      singleReservations: { '93': { viewerRole, reservation: target } },
+    });
+    const coordinator = createFeedbackSessionCoordinator({
+      storage: createInMemoryFeedbackSessionStoragePort(),
+      lookup,
+      ...extra,
+    });
+    return { lookup, coordinator };
+  }
+
+  it('does nothing while the requested page is still loading, then settles once the card arrives', async () => {
+    const target = makeReservation('93', 1750000000, {
+      feedback: ratedFeedback,
+    });
+    const { coordinator } = setupSeeded(target, 'mentee');
+    await coordinator.resolveHistoryRedirect({
+      userId: '20',
+      fallbackRole: 'mentee',
+      rawSearch: 'reservation_id=93',
+    });
+
+    expect(
+      reconcileAt(coordinator, 'mentee', firstPage).commands
+        .shouldLoadMoreHistory
+    ).toBe(true);
+
+    // Re-render with the same list while the next page is in flight.
+    const whileLoading = coordinator.reconcileHistoryRoute({
+      role: 'mentee',
+      userId: '20',
+      pathname: '/reservation/mentee',
+      rawSearch: 'tab=history&reservation_id=93',
+      history: firstPage,
+      isHistoryLoaded: true,
+      isLoadingHistory: false,
+      isLoadingMoreHistory: true,
+      hasMoreHistory: true,
+      canLoadMoreHistory: true,
+    });
+    expect(whileLoading.commands).toEqual({
+      replaceHref: null,
+      toast: null,
+      shouldLoadMoreHistory: false,
+    });
+    expect(whileLoading.state.highlightedReservationId).toBeNull();
+
+    const arrived = reconcileAt(coordinator, 'mentee', [...firstPage, target]);
+    expect(arrived.commands.toast?.kind).toBe('already-rated');
+    expect(arrived.state.highlightedReservationId).toBe('93');
+  });
+
+  it('settles from the redirect lookup when a loaded page adds nothing (load failed or empty page)', async () => {
+    const target = makeReservation('93', 1750000000, {
+      feedback: ratedFeedback,
+    });
+    const { coordinator, lookup } = setupSeeded(target, 'mentee');
+    await coordinator.resolveHistoryRedirect({
+      userId: '20',
+      fallbackRole: 'mentee',
+      rawSearch: 'reservation_id=93',
+    });
+
+    reconcileAt(coordinator, 'mentee', firstPage);
+    const unchanged = reconcileAt(coordinator, 'mentee', firstPage);
+    expect(unchanged.commands.shouldLoadMoreHistory).toBe(false);
+    expect(unchanged.commands.toast?.kind).toBe('already-rated');
+    expect(lookup.calls.fetchSingleReservationFeedback).toHaveLength(1);
+  });
+
+  it(`waits for at most MAX_DEEP_LINK_LOAD_MORE_PAGES pages, then settles from the redirect lookup without another fetch`, async () => {
+    const target = makeReservation('93', 1750000000, {
+      feedback: ratedFeedback,
+    });
+    const { coordinator, lookup } = setupSeeded(target, 'mentee');
+    await coordinator.resolveHistoryRedirect({
+      userId: '20',
+      fallbackRole: 'mentee',
+      rawSearch: 'reservation_id=93',
+    });
+
+    let history = [...firstPage];
+    for (let i = 0; i < MAX_DEEP_LINK_LOAD_MORE_PAGES; i++) {
+      const step = reconcileAt(coordinator, 'mentee', history);
+      expect(step.commands.shouldLoadMoreHistory).toBe(true);
+      expect(step.commands.toast).toBeNull();
+      history = [...history, makeReservation(String(700 + i), 1740000000 - i)];
+    }
+
+    const settled = reconcileAt(coordinator, 'mentee', history);
+    expect(settled.commands.shouldLoadMoreHistory).toBe(false);
+    expect(settled.commands.toast?.kind).toBe('already-rated');
+    expect(settled.commands.replaceHref).toBe(
+      '/reservation/mentee?tab=history'
+    );
+    expect(lookup.calls.fetchSingleReservationFeedback).toHaveLength(1);
+  });
+
+  it('drops a seed that expires while paging and falls back to a fresh lookup once pages run out', async () => {
+    let currentTime = 1_000_000;
+    const target = makeReservation('93', 1750000000, {
+      feedback: ratedFeedback,
+    });
+    const { coordinator, lookup } = setupSeeded(target, 'mentee', {
+      now: () => currentTime,
+      seedTtlMs: 10_000,
+    });
+    await coordinator.resolveHistoryRedirect({
+      userId: '20',
+      fallbackRole: 'mentee',
+      rawSearch: 'reservation_id=93',
+    });
+
+    expect(
+      reconcileAt(coordinator, 'mentee', firstPage).commands
+        .shouldLoadMoreHistory
+    ).toBe(true);
+
+    currentTime += 10_001;
+    const page2 = [...firstPage, makeReservation('701', 1740000000)];
+    const expired = reconcileAt(coordinator, 'mentee', page2);
+    expect(expired.commands.shouldLoadMoreHistory).toBe(true);
+    expect(expired.commands.toast).toBeNull();
+
+    const exhausted = reconcileAt(coordinator, 'mentee', page2, false);
+    expect(exhausted.pendingLookup).not.toBeNull();
+    const step = await exhausted.pendingLookup!;
+    expect(step.commands.toast?.kind).toBe('already-rated');
+    expect(lookup.calls.fetchSingleReservationFeedback).toHaveLength(2);
+  });
+
+  it('consumes the kept seed once the card settles from the loaded list', async () => {
+    const target = makeReservation('93', 1750000000, {
+      feedback: ratedFeedback,
+    });
+    const { coordinator, lookup } = setupSeeded(target, 'mentee');
+    await coordinator.resolveHistoryRedirect({
+      userId: '20',
+      fallbackRole: 'mentee',
+      rawSearch: 'reservation_id=93',
+    });
+    reconcileAt(coordinator, 'mentee', firstPage);
+    reconcileAt(coordinator, 'mentee', [...firstPage, target]);
+
+    // Same link again in a fresh session: no seed left, so it needs a lookup.
+    coordinator.resetHistoryRouteSession();
+    const again = reconcileAt(coordinator, 'mentee', firstPage, false);
+    expect(again.pendingLookup).not.toBeNull();
+    await again.pendingLookup;
+    expect(lookup.calls.fetchSingleReservationFeedback).toHaveLength(2);
+  });
+
+  it.each([
+    {
+      name: 'mentee, cancelled session',
+      role: 'mentee' as const,
+      target: makeReservation('93', 1750000000, { cancelledBy: 'MENTOR' }),
+    },
+    {
+      name: 'mentee, marked not happened',
+      role: 'mentee' as const,
+      target: makeReservation('93', 1750000000, {
+        feedback: { meetingHappened: false, rating: null, nextStep: null },
+      }),
+    },
+    {
+      name: 'mentor, answered without a visible rating',
+      role: 'mentor' as const,
+      target: makeReservation('93', 1750000000, {
+        viewerRole: 'MENTOR',
+        feedback: { meetingHappened: false, rating: null, nextStep: null },
+      }),
+    },
+  ])('waits for the card before settling: $name', async ({ role, target }) => {
+    const { coordinator } = setupSeeded(target, role);
+    await coordinator.resolveHistoryRedirect({
+      userId: '20',
+      fallbackRole: role,
+      rawSearch: 'reservation_id=93',
+    });
+
+    const first = reconcileAt(coordinator, role, firstPage);
+    expect(first.commands).toEqual({
+      replaceHref: null,
+      toast: null,
+      shouldLoadMoreHistory: true,
+    });
+
+    const second = reconcileAt(coordinator, role, [...firstPage, target]);
+    expect(second.state.highlightedReservationId).toBe('93');
+    expect(second.commands.replaceHref).toBe(
+      `/reservation/${role}?tab=history`
+    );
+  });
+
+  it('opens the mentor confirm dialog straight away when the mentor can still answer', async () => {
+    const target = makeReservation('93', 1750000000, {
+      viewerRole: 'MENTOR',
+      feedback: { meetingHappened: null, rating: null, nextStep: 'ANSWER' },
+    });
+    const { coordinator } = setupSeeded(target, 'mentor');
+    await coordinator.resolveHistoryRedirect({
+      userId: '20',
+      fallbackRole: 'mentor',
+      rawSearch: 'reservation_id=93',
+    });
+
+    const first = reconcileAt(coordinator, 'mentor', firstPage);
+    expect(first.commands.shouldLoadMoreHistory).toBe(false);
+    expect(first.state.deepLinkDialogReservation).toBe(target);
+  });
+
+  it('still hands a seed of the other role over to that role right away', async () => {
+    const target = makeReservation('93', 1750000000, {
+      viewerRole: 'MENTOR',
+      feedback: ratedFeedback,
+    });
+    const { coordinator } = setupSeeded(target, 'mentor');
+    await coordinator.resolveHistoryRedirect({
+      userId: '20',
+      fallbackRole: 'mentor',
+      rawSearch: 'reservation_id=93',
+    });
+
+    // The mentee page receives the mentor seed (e.g. a stale tab).
+    const first = reconcileAt(coordinator, 'mentee', firstPage);
+    expect(first.commands.shouldLoadMoreHistory).toBe(false);
+    expect(first.commands.replaceHref).toBe(
+      '/reservation/mentor?tab=history&reservation_id=93'
+    );
+  });
 });

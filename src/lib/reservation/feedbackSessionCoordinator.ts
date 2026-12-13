@@ -144,7 +144,7 @@ export interface CreateFeedbackSessionCoordinatorOptions {
   ) => void;
 }
 
-type ConsumedLookupSeed =
+type LookupSeedReadResult =
   { hit: false } | { hit: true; result: SeededReservationLookup | null };
 
 export interface ResolvedHistoryRedirect {
@@ -341,6 +341,40 @@ export function resolveDeepLinkOutcome(opts: {
     reservation: target,
     reason: 'completed',
   };
+}
+
+/** Outcomes that open the feedback dialog instead of pointing at the card. */
+function isDialogDeepLinkOutcome(
+  outcome: FeedbackDeepLinkResolution
+): outcome is Extract<
+  FeedbackDeepLinkResolution,
+  { kind: 'mentee-open-dialog' | 'mentor-open-dialog' }
+> {
+  return (
+    outcome.kind === 'mentee-open-dialog' ||
+    outcome.kind === 'mentor-open-dialog'
+  );
+}
+
+/**
+ * Whether settling a same-role single lookup needs the card to be in the
+ * history list: its outcome highlights / expands the card (already rated,
+ * already resolved, mentor locate card). Opening the dialog does not (#733).
+ */
+function lookupNeedsListedCard(
+  result: SeededReservationLookup | null,
+  role: ReservationRouteRole,
+  targetReservationId: string
+): boolean {
+  if (!result || result.viewerRole !== role) {
+    return false;
+  }
+  const outcome = resolveDeepLinkOutcome({
+    role,
+    targetReservationId,
+    history: [result.reservation],
+  });
+  return outcome.kind !== 'not-found' && !isDialogDeepLinkOutcome(outcome);
 }
 
 const DEFAULT_SESSION_STATE: SessionPendingFeedbackState = {
@@ -1384,73 +1418,42 @@ export function createFeedbackSessionCoordinator(
     });
   }
 
-  /** Reads a seed without consuming it (expired seeds are dropped). */
+  /**
+   * Reads a seed without consuming it. Expired seeds are dropped. Returns the
+   * key so a caller can consume the same entry.
+   */
   function peekSeededLookup(opts: {
     userId: string;
     reservationId: string;
-  }): ConsumedLookupSeed {
-    const key = getLookupSeedKey(opts.userId.trim(), opts.reservationId.trim());
-    const entry = seededLookups.get(key);
-    if (!entry) {
-      return { hit: false };
-    }
-    if (now() - entry.seededAt > seedTtlMs) {
-      seededLookups.delete(key);
-      return { hit: false };
-    }
-    return { hit: true, result: entry.result };
-  }
-
-  /**
-   * Whether settling a same-role seed needs the card to be in the list: the
-   * outcome highlights / expands the card (already rated, locate card,
-   * already resolved). Opening the feedback dialog does not need the card.
-   */
-  function seedNeedsListedCard(
-    result: SeededReservationLookup | null,
-    role: ReservationRouteRole,
-    targetReservationId: string
-  ): boolean {
-    if (!result || result.viewerRole !== role) {
-      return false;
-    }
-    const outcome = resolveDeepLinkOutcome({
-      role,
-      targetReservationId,
-      history: [result.reservation],
-    });
-    return (
-      outcome.kind !== 'not-found' &&
-      outcome.kind !== 'mentee-open-dialog' &&
-      outcome.kind !== 'mentor-open-dialog'
-    );
-  }
-
-  function consumeSeededLookup(opts: {
-    userId: string;
-    reservationId: string;
-  }): ConsumedLookupSeed {
+  }): LookupSeedReadResult & { key: string | null } {
     const cleanUserId = opts.userId.trim();
     const cleanReservationId = opts.reservationId.trim();
     if (!cleanUserId || !cleanReservationId) {
-      return { hit: false };
+      return { hit: false, key: null };
     }
 
     const key = getLookupSeedKey(cleanUserId, cleanReservationId);
     const entry = seededLookups.get(key);
     if (!entry) {
-      return { hit: false };
+      return { hit: false, key };
     }
-
-    seededLookups.delete(key);
     if (now() - entry.seededAt > seedTtlMs) {
-      return { hit: false };
+      seededLookups.delete(key);
+      return { hit: false, key };
     }
+    return { hit: true, result: entry.result, key };
+  }
 
-    return {
-      hit: true,
-      result: entry.result,
-    };
+  /** Reads a seed once: a hit removes it (one-shot). */
+  function consumeSeededLookup(opts: {
+    userId: string;
+    reservationId: string;
+  }): LookupSeedReadResult {
+    const { key, ...read } = peekSeededLookup(opts);
+    if (read.hit && key) {
+      seededLookups.delete(key);
+    }
+    return read;
   }
 
   function applyResolvedDeepLinkToRuntime(
@@ -1463,10 +1466,7 @@ export function createFeedbackSessionCoordinator(
     historyRuntime.highlightedReservationId = outcome.reservation.id;
     historyRuntime.deepLinkTriggerSeq += 1;
 
-    if (
-      outcome.kind === 'mentee-open-dialog' ||
-      outcome.kind === 'mentor-open-dialog'
-    ) {
+    if (isDialogDeepLinkOutcome(outcome)) {
       historyRuntime.autoExpandedReservationId = null;
       historyRuntime.deepLinkDialogReservation = outcome.reservation;
       return {
@@ -1822,9 +1822,9 @@ export function createFeedbackSessionCoordinator(
       const waitForCard =
         peeked.hit &&
         canTryNextPage &&
-        seedNeedsListedCard(peeked.result, role, targetReservationId);
-      const seeded = waitForCard
-        ? ({ hit: false } as const)
+        lookupNeedsListedCard(peeked.result, role, targetReservationId);
+      const seeded: LookupSeedReadResult = waitForCard
+        ? { hit: false }
         : consumeSeededLookup({
             userId: cleanUserId,
             reservationId: targetReservationId,
@@ -2027,6 +2027,13 @@ export function createFeedbackSessionCoordinator(
 
           if (outcome.kind !== 'not-found') {
             cancelHistoryLookup();
+            if (cleanUserId) {
+              // A seed kept while paging (#733) is no longer needed.
+              consumeSeededLookup({
+                userId: cleanUserId,
+                reservationId: targetReservationId,
+              });
+            }
             commands = applyResolvedDeepLinkToRuntime(
               targetKey,
               outcome,
