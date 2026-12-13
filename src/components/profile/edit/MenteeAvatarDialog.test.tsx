@@ -359,7 +359,7 @@ describe('MenteeAvatarDialog at 390 (#1007 review)', () => {
       );
     });
 
-    it('onboarding: title weight 500, 取消 weight 400, soft dialog shadow, overlay on focus only, brand-50 presets', () => {
+    it('onboarding: title weight 500, 取消 weight 400, soft dialog shadow, 44% scrim overlay on hover and focus, brand-50 presets, centred preview', () => {
       const { unmount } = render(
         <MenteeAvatarDialog {...baseProps} appearance="onboarding" />
       );
@@ -376,8 +376,30 @@ describe('MenteeAvatarDialog at 390 (#1007 review)', () => {
         'shadow-onboarding-dialog'
       );
       const overlay = screen.getByTestId('avatar-preview-overlay');
-      expect(overlay).toHaveClass('group-focus-visible:opacity-75');
-      expect(overlay).not.toHaveClass('group-hover:opacity-75');
+      // Prototype .xt-image-edit-affordance: opacity 0 -> 1 over 150ms with a
+      // rgba(30,32,38,.44) scrim, on hover and on keyboard focus.
+      expect(overlay).toHaveClass(
+        'opacity-0',
+        'bg-[rgba(30,32,38,0.44)]',
+        'group-hover:opacity-100',
+        'group-focus-visible:opacity-100',
+        'transition-opacity',
+        'duration-150',
+        'motion-reduce:transition-none'
+      );
+      expect(overlay).not.toHaveClass(
+        'bg-avatar-overlay',
+        'group-hover:opacity-75'
+      );
+      // The preview is centred over the wider 上傳照片 button.
+      const wrapper = screen.getByRole('button', { name: '編輯個人頭像' })
+        .parentElement as HTMLElement;
+      expect(wrapper).toHaveClass(
+        'flex',
+        'flex-col',
+        'items-center',
+        'justify-self-center'
+      );
       // Unselected preset: brand-50 hover; selected preset: brand-50 fill.
       expect(screen.getByRole('button', { name: '預設頭像 2' })).toHaveClass(
         'hover:bg-brand-50',
@@ -407,9 +429,15 @@ describe('MenteeAvatarDialog at 390 (#1007 review)', () => {
       );
       const overlay = screen.getByTestId('avatar-preview-overlay');
       expect(overlay).toHaveClass(
+        'bg-avatar-overlay',
         'group-hover:opacity-75',
         'group-focus-visible:opacity-75'
       );
+      expect(overlay).not.toHaveClass('group-hover:opacity-100');
+      const defaultWrapper = screen.getByRole('button', {
+        name: '編輯個人頭像',
+      }).parentElement as HTMLElement;
+      expect(defaultWrapper.className).toBe('justify-self-center');
       expect(screen.getByRole('button', { name: '預設頭像 2' })).toHaveClass(
         'hover:bg-background-bottom'
       );

@@ -33,6 +33,7 @@ const APPEARANCE_CLASSES = {
     column: 'mb-10 flex flex-col items-center lg:items-start',
     avatar: 'size-36 border-2 lg:h-[150px] lg:w-[150px] ' + FOCUS_RING_CLASSES,
     border: 'border-avatar-border',
+    hoverOverlay: true,
     badge: null,
     error: 'text-center lg:text-left',
   },
@@ -42,6 +43,7 @@ const APPEARANCE_CLASSES = {
       'size-16 border-2 shadow-xs sm:size-[88px] ' +
       FOCUS_RING_NO_OFFSET_CLASSES,
     border: 'border-avatar-border',
+    hoverOverlay: true,
     badge: 'right-0 bottom-0 size-8 shadow-xs',
     error: 'w-max max-w-[260px] text-left',
   },
@@ -51,7 +53,9 @@ const APPEARANCE_CLASSES = {
       'size-16 border-[3px] shadow-editor-avatar sm:size-[88px] ' +
       FOCUS_RING_NO_OFFSET_CLASSES,
     border: 'border-background-white',
-    badge: 'right-px bottom-px size-7 shadow-editor-avatar-camera',
+    // Prototype: the registration avatar has no hover change.
+    hoverOverlay: false,
+    badge: 'z-20 right-px bottom-px size-7 shadow-editor-avatar-camera',
     error: 'w-max max-w-[260px] text-left',
   },
 } as const satisfies Record<
@@ -61,6 +65,8 @@ const APPEARANCE_CLASSES = {
     avatar: string;
     /** Ring colour; a field error swaps it for the error colour. */
     border: string;
+    /** The dark camera overlay shown over the avatar on hover. */
+    hoverOverlay: boolean;
     badge: string | null;
     error: string;
   }
@@ -157,9 +163,11 @@ const AvatarUpload = <T extends FieldValues>({
           />
 
           {/* Hover show upload icon */}
-          <div className="bg-avatar-overlay absolute inset-0 z-10 flex items-center justify-center opacity-0 transition-opacity duration-200 group-hover:opacity-75">
-            <Camera size={compact ? 22 : 50} className="text-avatar-border" />
-          </div>
+          {classes.hoverOverlay && (
+            <div className="bg-avatar-overlay absolute inset-0 z-10 flex items-center justify-center opacity-0 transition-opacity duration-200 group-hover:opacity-75">
+              <Camera size={compact ? 22 : 50} className="text-avatar-border" />
+            </div>
+          )}
 
           {imagePreviewUrl ? (
             <Image

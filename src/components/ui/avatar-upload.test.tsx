@@ -241,6 +241,9 @@ describe('AvatarUpload onboarding look (#1015, Bonny 12/09 prototype)', () => {
       'shadow-editor-avatar-camera'
     );
     expect(badge).not.toHaveClass('size-8');
+    // Prototype: no hover change, and the badge sits above anything else.
+    expect(badge).toHaveClass('z-20');
+    expect(container.querySelector('.bg-avatar-overlay')).toBeNull();
   });
 
   it('keeps the red ring when the avatar has an error', async () => {
@@ -274,6 +277,11 @@ describe('AvatarUpload onboarding look (#1015, Bonny 12/09 prototype)', () => {
       'size-8',
       'right-0',
       'bottom-0'
+    );
+    // Compact keeps its hover overlay and an un-raised badge.
+    expect(container.querySelector('.bg-avatar-overlay')).not.toBeNull();
+    expect(container.querySelector('span[aria-hidden="true"]')).not.toHaveClass(
+      'z-20'
     );
   });
 });
@@ -329,6 +337,7 @@ describe('AvatarUpload default appearance (profile edit page regression, #1015)'
     for (const className of FOCUS_RING_CLASSES.split(' ')) {
       expect(trigger).toHaveClass(className);
     }
+    expect(container.querySelector('.bg-avatar-overlay')).not.toBeNull();
     // The camera badge is a compact / onboarding thing only.
     expect(container.querySelectorAll('span[aria-hidden="true"]')).toHaveLength(
       0

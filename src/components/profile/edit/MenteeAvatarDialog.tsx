@@ -48,6 +48,64 @@ type AvatarDraft =
  */
 const FOOTER_BUTTON_CLASSES = 'h-11 sm:h-10';
 
+type MenteeAvatarDialogAppearance = 'default' | 'onboarding';
+
+/**
+ * Everything that differs between the profile editor (`default`) and the
+ * registration wizard (`onboarding`, Bonny prototype, #1015) in one place.
+ * Structure that only exists in one of them (the 上傳照片 button) stays a
+ * conditional in the markup.
+ */
+const APPEARANCE_CLASSES = {
+  default: {
+    frame: '',
+    title: 'font-bold',
+    // 88px on mobile (Design Hub 390), 112px from sm.
+    preview: 'size-[88px] sm:size-[112px]',
+    previewWrapper: '',
+    overlay:
+      'bg-avatar-overlay group-hover:opacity-75 group-focus-visible:opacity-75',
+    presetSelected: 'bg-brand-100/40',
+    presetHover: 'hover:bg-background-bottom',
+    cancel: FOOTER_BUTTON_CLASSES,
+    save: FOOTER_BUTTON_CLASSES,
+  },
+  onboarding: {
+    // A softer, larger shadow than the shared shadow-lg.
+    frame: 'shadow-onboarding-dialog',
+    title: 'font-medium',
+    // 112px at every width.
+    preview: 'size-[112px]',
+    // Centres the 112px preview over the wider 上傳照片 button below it.
+    previewWrapper: 'flex flex-col items-center',
+    // The 160ms fade of the prototype's .xt-image-edit-affordance: a 44%
+    // dark scrim on hover or keyboard focus.
+    overlay:
+      'bg-[rgba(30,32,38,0.44)] group-hover:opacity-100 group-focus-visible:opacity-100',
+    presetSelected: 'bg-brand-50',
+    presetHover: 'hover:bg-brand-50',
+    // Brand outline, 76px minimum width, brand-50 fill on hover with the
+    // text staying brand-700.
+    cancel:
+      'h-11 border-brand-600 text-brand-700 hover:bg-brand-50 hover:text-brand-700 min-w-[76px] font-normal',
+    save: 'h-11',
+  },
+} as const satisfies Record<
+  MenteeAvatarDialogAppearance,
+  Record<
+    | 'frame'
+    | 'title'
+    | 'preview'
+    | 'previewWrapper'
+    | 'overlay'
+    | 'presetSelected'
+    | 'presetHover'
+    | 'cancel'
+    | 'save',
+    string
+  >
+>;
+
 export interface MenteeAvatarDialogProps {
   /**
    * `onboarding` is the registration wizard look (Bonny 12/09 prototype,
@@ -55,7 +113,7 @@ export interface MenteeAvatarDialogProps {
    * only shows its camera on hover, so touch users could not find upload),
    * 44px footer buttons and a teal 取消. The profile editor keeps `default`.
    */
-  appearance?: 'default' | 'onboarding';
+  appearance?: MenteeAvatarDialogAppearance;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /**
@@ -90,6 +148,7 @@ export function MenteeAvatarDialog({
   const wasOpenRef = useRef(false);
   const titleRef = useRef<HTMLHeadingElement | null>(null);
   const isOnboarding = appearance === 'onboarding';
+  const classes = APPEARANCE_CLASSES[appearance];
 
   useEffect(() => {
     if (open && !wasOpenRef.current) {
@@ -176,8 +235,7 @@ export function MenteeAvatarDialog({
           <DialogContentFrame
             className={cn(
               'animate-in fade-in-0 zoom-in-95 w-[calc(100%-32px)] max-w-[432px] gap-4 rounded-2xl p-6 duration-200 sm:rounded-2xl',
-              // Prototype: a softer, larger shadow than the shared shadow-lg.
-              isOnboarding && 'shadow-onboarding-dialog'
+              classes.frame
             )}
             onOpenAutoFocus={(event) => {
               // #1007: start on the title, not the avatar preview, so the
@@ -200,8 +258,7 @@ export function MenteeAvatarDialog({
                 tabIndex={-1}
                 className={cn(
                   'text-xl leading-7 focus:outline-none',
-                  // Prototype: weight 500 in the registration wizard.
-                  isOnboarding ? 'font-medium' : 'font-bold'
+                  classes.title
                 )}
               >
                 編輯頭像
@@ -214,7 +271,9 @@ export function MenteeAvatarDialog({
             </DialogDescription>
 
             <div className="grid gap-6 pt-2">
-              <div className="justify-self-center">
+              <div
+                className={cn('justify-self-center', classes.previewWrapper)}
+              >
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -229,11 +288,7 @@ export function MenteeAvatarDialog({
                   onClick={() => fileInputRef.current?.click()}
                   className={cn(
                     'group border-background-white bg-avatar-preview-background shadow-avatar-preview relative block cursor-pointer rounded-full border-4',
-                    // Profile editor: 88px on mobile (Design Hub 390), 112px from
-                    // sm. Onboarding: 112px at every width (Bonny prototype, #1015).
-                    isOnboarding
-                      ? 'size-[112px]'
-                      : 'size-[88px] sm:size-[112px]',
+                    classes.preview,
                     FOCUS_RING_NO_OFFSET_CLASSES
                   )}
                 >
@@ -251,10 +306,8 @@ export function MenteeAvatarDialog({
                     <span
                       data-testid="avatar-preview-overlay"
                       className={cn(
-                        'bg-avatar-overlay text-background-white absolute inset-0 grid place-items-center opacity-0 transition-opacity duration-150 group-focus-visible:opacity-75 motion-reduce:transition-none',
-                        // Onboarding has the visible 上傳照片 button, so the dark
-                        // camera overlay shows on keyboard focus only (prototype).
-                        !isOnboarding && 'group-hover:opacity-75'
+                        'text-background-white absolute inset-0 grid place-items-center opacity-0 transition-opacity duration-150 motion-reduce:transition-none',
+                        classes.overlay
                       )}
                     >
                       <Camera className="size-7" aria-hidden="true" />
@@ -305,16 +358,10 @@ export function MenteeAvatarDialog({
                       className={cn(
                         'size-14 cursor-pointer rounded-full border-2 p-[3px] transition-colors',
                         isSelected
-                          ? cn(
-                              'border-brand-700',
-                              isOnboarding ? 'bg-brand-50' : 'bg-brand-100/40'
-                            )
+                          ? cn('border-brand-700', classes.presetSelected)
                           : cn(
                               'focus-visible:border-ring border-transparent',
-                              // Prototype: brand-50 hover instead of grey.
-                              isOnboarding
-                                ? 'hover:bg-brand-50'
-                                : 'hover:bg-background-bottom'
+                              classes.presetHover
                             ),
                         FOCUS_RING_NO_OFFSET_CLASSES
                       )}
@@ -339,13 +386,7 @@ export function MenteeAvatarDialog({
               <Button
                 type="button"
                 variant="outline"
-                className={cn(
-                  isOnboarding ? 'h-11' : FOOTER_BUTTON_CLASSES,
-                  // Prototype: brand outline, 76px minimum width, brand-50
-                  // fill on hover with the text staying brand-700 (#1015).
-                  isOnboarding &&
-                    'border-brand-600 text-brand-700 hover:bg-brand-50 hover:text-brand-700 min-w-[76px] font-normal'
-                )}
+                className={classes.cancel}
                 onClick={() => onOpenChange(false)}
               >
                 取消
@@ -353,7 +394,7 @@ export function MenteeAvatarDialog({
               <Button
                 type="button"
                 variant="default"
-                className={isOnboarding ? 'h-11' : FOOTER_BUTTON_CLASSES}
+                className={classes.save}
                 onClick={handleConfirmSave}
               >
                 儲存頭像

@@ -159,6 +159,11 @@ export const AvatarSection = <T extends FieldValues>({
   id,
   inlineError = true,
 }: AvatarSectionProps<T>) => {
+  // Map the variant once: the mentee dialog and the mentor upload each only
+  // know `default` / `onboarding` (dialog) and `compact` / `onboarding` (upload).
+  const isOnboarding = variant === 'onboarding';
+  const dialogAppearance = isOnboarding ? 'onboarding' : 'default';
+  const uploadAppearance = isOnboarding ? 'onboarding' : 'compact';
   const { data: session } = useSession();
   const [presetDialogOpen, setPresetDialogOpen] = useState(false);
   // The button that opened the mentee dialog; focus returns to it on close.
@@ -292,7 +297,7 @@ export const AvatarSection = <T extends FieldValues>({
         )}
 
         <MenteeAvatarDialog
-          appearance={variant === 'onboarding' ? 'onboarding' : 'default'}
+          appearance={dialogAppearance}
           open={presetDialogOpen}
           onOpenChange={setPresetDialogOpen}
           returnFocusRef={dialogOpenerRef}
@@ -321,8 +326,7 @@ export const AvatarSection = <T extends FieldValues>({
             (avatarUrl || resolveAvatarDisplayUrl(undefined, true))
           }
           onFileChange={onFileChange}
-          appearance={variant === 'onboarding' ? 'onboarding' : 'compact'}
-
+          appearance={uploadAppearance}
           showError={inlineError}
         />
       </div>
