@@ -23,6 +23,7 @@ import {
   resolveMenteeExperienceSummary,
   resolveMenteeLatestRole,
   resolveProfileIndustryHashtag,
+  resolveProfileLocation,
 } from './profileProjection';
 
 const tags = (...subjects: string[]) =>
@@ -782,6 +783,61 @@ describe('Mentee welcome card projections (#972)', () => {
     });
   });
 
+  describe('resolveProfileLocation (#998)', () => {
+    it('uses the profile location first, then the primary, then the first work location', () => {
+      expect(
+        resolveProfileLocation({
+          location: ' TWN ',
+          workExperiences: [{ is_primary: true, job_location: 'USA' }],
+        })
+      ).toEqual({ code: 'TWN', label: '台灣' });
+      expect(
+        resolveProfileLocation({
+          location: '',
+          workExperiences: [
+            { is_primary: false, job_location: 'JPN' },
+            { is_primary: true, job_location: 'USA' },
+          ],
+        })
+      ).toEqual({ code: 'USA', label: '美國' });
+      expect(
+        resolveProfileLocation({
+          workExperiences: [{ job_location: 'JPN' }, { job_location: 'USA' }],
+        })
+      ).toEqual({ code: 'JPN', label: '日本' });
+    });
+
+    it('keeps a resolved label or custom text as is, and honours the language', () => {
+      expect(resolveProfileLocation({ location: '臺灣' }).label).toBe('臺灣');
+      expect(resolveProfileLocation({ location: 'TWN' }, 'en_US').label).toBe(
+        'Taiwan'
+      );
+    });
+
+    it('returns nothing when no location exists', () => {
+      expect(resolveProfileLocation({})).toEqual({
+        code: null,
+        label: undefined,
+      });
+      expect(
+        resolveProfileLocation({
+          location: ' ',
+          workExperiences: [{ job_location: '' }],
+        }).label
+      ).toBeUndefined();
+    });
+
+    it('gives the card and projectUserProfile the same label for the same profile', () => {
+      const dto = buildBaseDto({ location: 'TWN' });
+      expect(projectUserProfile(dto).location).toBe('台灣');
+      expect(
+        resolveMenteeCardMeta(
+          fromPartial<UserType>({ location: dto.location ?? undefined })
+        ).location
+      ).toBe(projectUserProfile(dto).location);
+    });
+  });
+
   describe('resolveMenteeCardMeta (#998)', () => {
     const work = (over: Record<string, unknown> = {}) => ({
       job: 'Frontend Engineer',
@@ -814,6 +870,23 @@ describe('Mentee welcome card projections (#972)', () => {
             location: '',
             workExperiences: [
               work({ job_location: 'USA', job_period_start: '' }),
+            ],
+          })
+        ).location
+      ).toBe('美國');
+    });
+
+    it('labels a raw location code and prefers the primary work entry, like projectUserProfile', () => {
+      expect(
+        resolveMenteeCardMeta(fromPartial<UserType>({ location: 'TWN' }))
+          .location
+      ).toBe('台灣');
+      expect(
+        resolveMenteeCardMeta(
+          fromPartial<UserType>({
+            workExperiences: [
+              work({ job_location: 'JPN', is_primary: false }),
+              work({ job_location: 'USA', is_primary: true }),
             ],
           })
         ).location

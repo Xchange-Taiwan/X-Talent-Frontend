@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs';
-import { fn } from 'storybook/test';
+import { expect, fn, waitFor } from 'storybook/test';
 
 import type { UserType } from '@/hooks/user/user-data/useUserData';
 
@@ -71,6 +71,18 @@ const MOBILE_390 = {
 /** Intro, one skill row ending in 「+3」, and 地區・年資 (the 12/06 prototype). */
 export const FrontFace: Story = {
   args: { userData: mentee, playIntro: false, onEditProfile: fn() },
+  // The 「+N」 chip is a centred ~28px pill, not stretched to the 36px tags.
+  play: async ({ canvasElement }) => {
+    await waitFor(() => {
+      const chip = canvasElement.querySelector<HTMLElement>(
+        '[data-testid="welcome-card-more"]'
+      );
+      const tag =
+        canvasElement.querySelector<HTMLElement>('[data-welcome-tag]');
+      expect(chip).not.toBeNull();
+      expect(chip!.offsetHeight).toBeLessThan(tag!.offsetHeight);
+    });
+  },
 };
 
 export const FrontFaceMobile390: Story = {

@@ -159,6 +159,30 @@ function resolveCurrentRole(
 }
 
 /**
+ * The location a profile shows, shared by the profile projection and the mentee
+ * welcome card so both print the same label: the profile's own `location`,
+ * else the primary work entry's (first entry if none is primary), as a wire
+ * code plus its label in `language`. Custom text passes through unchanged,
+ * so an already-resolved label resolves to itself.
+ */
+export function resolveProfileLocation(
+  source: {
+    location?: string | null;
+    workExperiences?: readonly {
+      is_primary?: boolean;
+      job_location?: string | null;
+    }[];
+  },
+  language = 'zh_TW'
+): { code: string | null; label: string | undefined } {
+  const workExperiences = source.workExperiences ?? [];
+  const primaryWorkLocation =
+    workExperiences.find((exp) => exp.is_primary)?.job_location ||
+    workExperiences[0]?.job_location;
+  const code = source.location?.trim() || primaryWorkLocation?.trim() || null;
+  return { code, label: resolveLocationLabel(code, language) };
+}
+/**
  * Pure, zero-React projection from `MentorProfileVO` into `ProjectedUserProfile`
  * (`UserType`), preserving both raw wire codes (`years_of_experience_code`,
  * `location_code`, `industry_code`, `TagDisplay.subject_group`) and localized
@@ -192,12 +216,10 @@ export function projectUserProfile(
       ? (labelMap.get(industryTag.subject_group) ?? industryTag.subject_group)
       : undefined);
 
-  const rawTopLocation = userDto.location?.trim() || null;
-  const primaryWorkLocation =
-    workExperiences.find((exp) => exp.is_primary)?.job_location ||
-    workExperiences[0]?.job_location;
-  const locationCode = rawTopLocation || primaryWorkLocation?.trim() || null;
-  const location = resolveLocationLabel(locationCode, language);
+  const { code: locationCode, label: location } = resolveProfileLocation(
+    { location: userDto.location, workExperiences },
+    language
+  );
 
   const industries = collectIndustries(
     industrySubject,
@@ -382,13 +404,7 @@ export function resolveMenteeCardMeta(
   currentYear = new Date().getFullYear()
 ): MenteeCardMeta {
   if (!userData) return {};
-  const primaryWork =
-    userData.workExperiences?.find((exp) => exp.is_primary) ??
-    userData.workExperiences?.[0];
-  const location =
-    userData.location?.trim() ||
-    resolveLocationLabel(primaryWork?.job_location, 'zh_TW') ||
-    undefined;
+  const { label: location } = resolveProfileLocation(userData);
   const summary = localizeYearsOfExperience(
     resolveMenteeExperienceSummary(
       {

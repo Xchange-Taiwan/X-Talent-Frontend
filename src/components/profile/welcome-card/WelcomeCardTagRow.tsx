@@ -35,8 +35,10 @@ const WELCOME_CARD_TAG_BASE_CLASSES =
   'inline-block max-w-full min-w-0 shrink truncate rounded-[20px] font-normal whitespace-nowrap';
 
 // Keep in step with MORE_CHIP_CHROME_X_PX (9px padding + 1px border per side).
+// self-center: a ~28px pill centred in the row, not stretched to the 36px
+// height of comfortable tags (flex default align-items: stretch).
 const MORE_CHIP_CLASSES =
-  'border-background-border text-text-secondary inline-flex shrink-0 items-center rounded-[20px] border px-[9px] py-1 text-xs leading-[18px]';
+  'border-background-border text-text-secondary inline-flex shrink-0 items-center self-center rounded-[20px] border px-[9px] py-1 text-xs leading-[18px]';
 
 export interface WelcomeCardTagRowProps {
   variant: WelcomeFlipCardVariant;

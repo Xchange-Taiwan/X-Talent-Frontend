@@ -179,6 +179,8 @@ describe('WelcomeCardTagRow comfortable size (mentee skills, #998)', () => {
     expect(chip.className).toContain('text-xs');
     expect(chip.className).toContain('leading-[18px]');
     expect(chip.className).toContain('shrink-0');
+    // Centred ~28px pill, not stretched to the 36px tag height.
+    expect(chip.className).toContain('self-center');
   });
 });
 
