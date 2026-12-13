@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { computeFocusRevealDelta, revealIfObscured } from './focusReveal';
+import {
+  computeFocusRevealDelta,
+  revealIfObscured,
+  revealWithinContainer,
+} from './focusReveal';
 
 // Chrome leaves a focused control that is still partly in the viewport where
 // it is, even when that part sits under the sticky save bar (a 96px textarea
@@ -72,5 +76,45 @@ describe('revealIfObscured', () => {
       })
     ).toBe(false);
     expect(scrollBy).not.toHaveBeenCalled();
+  });
+});
+
+// A list that focuses an off-screen row with preventScroll scrolls only
+// itself (#1014). Plain objects stand in for the elements.
+describe('revealWithinContainer', () => {
+  const rect = (top: number, bottom: number) =>
+    ({ top, bottom, height: bottom - top }) as DOMRect;
+  const list = (scrollTop: number) =>
+    ({
+      scrollTop,
+      getBoundingClientRect: () => rect(100, 400),
+    }) as unknown as HTMLElement;
+  const row = (top: number, bottom: number) =>
+    ({ getBoundingClientRect: () => rect(top, bottom) }) as unknown as Element;
+
+  it('scrolls the list up to show a row above its visible box', () => {
+    const el = list(200);
+    expect(revealWithinContainer(el, row(-60, -16))).toBe(true);
+    expect(el.scrollTop).toBe(40);
+  });
+
+  it('scrolls the list down to show a row below its visible box', () => {
+    const el = list(0);
+    expect(revealWithinContainer(el, row(420, 464))).toBe(true);
+    expect(el.scrollTop).toBe(64);
+  });
+
+  it('leaves the list alone when the row is already visible', () => {
+    const el = list(10);
+    expect(revealWithinContainer(el, row(150, 194))).toBe(false);
+    expect(el.scrollTop).toBe(10);
+  });
+
+  it('keeps extra room when margins are given', () => {
+    const el = list(0);
+    expect(
+      revealWithinContainer(el, row(356, 400), { top: 0, bottom: 4 })
+    ).toBe(true);
+    expect(el.scrollTop).toBe(4);
   });
 });

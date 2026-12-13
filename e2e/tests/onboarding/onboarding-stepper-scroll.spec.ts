@@ -522,14 +522,25 @@ test.describe('探索職位 on-page checklist (#1014)', () => {
       const lefts = await groupColumnLefts(page);
       expect(lefts).toHaveLength(c.columns);
 
-      // Scroll the list to its end.
-      await list.evaluate((el) => {
-        el.scrollTop = el.scrollHeight;
-      });
+      // Wheel-scroll the list to its end like a user. overscroll-contain
+      // keeps the wheel from chaining to the page, so the window must not
+      // move while the list does.
+      const pageScrollY = () => page.evaluate(() => window.scrollY);
+      const scrollYBefore = await pageScrollY();
+      await list.hover();
+      await page.mouse.wheel(0, 5000);
+      await expect
+        .poll(() =>
+          list.evaluate(
+            (el) => el.scrollTop + el.clientHeight >= el.scrollHeight - 1
+          )
+        )
+        .toBe(true);
       const next = page.getByRole('button', { name: '下一步', exact: true });
       if (c.fits) {
-        // The page itself did not have to move: the card top is still below
-        // the header and 下一步 is fully on screen.
+        expect(await pageScrollY()).toBe(scrollYBefore);
+        // The card top is still below the header and 下一步 is fully on
+        // screen.
         const m = await measureStepCard(page);
         expect(m.cardGap).toBeGreaterThanOrEqual(0);
         const nextBox = await next.boundingBox();
@@ -540,14 +551,36 @@ test.describe('探索職位 on-page checklist (#1014)', () => {
         await expect(next).toBeInViewport();
       }
 
-      // Keyboard focus on the last checkbox: its whole row (the focus ring
-      // is drawn inset on the row) stays inside the list's visible box.
-      const last = list.getByRole('checkbox').last();
-      await last.focus();
-      await page.keyboard.press('Shift+Tab');
-      await page.keyboard.press('Tab');
-      await expect(last).toBeFocused();
-      expect(await last.evaluate(rowInsideList)).toBe(true);
+      // Keyboard: from the top of the list, Tab through all 40 checkboxes.
+      // Each focused row — rows below the fold included — is scrolled fully
+      // into the list's visible box (the focus ring is drawn inset on the
+      // row, so the row's box is what must fit), and the page never moves.
+      await list.evaluate((el) => {
+        el.scrollTop = 0;
+      });
+      if (c.fits)
+        await page.evaluate((y) => window.scrollTo(0, y), scrollYBefore);
+      const boxes = list.getByRole('checkbox');
+      const pageYForTabbing = await pageScrollY();
+      await boxes.first().focus();
+      for (let i = 0; i < 40; i++) {
+        if (i > 0) await page.keyboard.press('Tab');
+        const focused = boxes.nth(i);
+        await expect(focused).toBeFocused();
+        expect(await focused.evaluate(rowInsideList), `row ${i + 1}`).toBe(
+          true
+        );
+      }
+      if (c.fits) expect(await pageScrollY()).toBe(pageYForTabbing);
+      // One inset ring on the focused row, none on the checkbox itself.
+      const ring = await boxes.last().evaluate((el) => ({
+        row: getComputedStyle(el.closest('label')!).boxShadow,
+        box: getComputedStyle(el).boxShadow,
+      }));
+      expect(ring.row).toContain('inset');
+      // brand-700 rgb(26, 122, 122) only on the row, never on the checkbox.
+      expect(ring.row).toContain('rgb(26, 122, 122)');
+      expect(ring.box).not.toContain('rgb(26, 122, 122)');
       await captureEvidence(
         page,
         `onboarding-step3-checklist-${c.width}x${c.height}${c.withBanner ? '-banner' : ''}`
@@ -578,11 +611,20 @@ test.describe('探索職位 on-page checklist (#1014)', () => {
       await expect
         .poll(() => first.evaluate(rowInsideList), { timeout: 3_000 })
         .toBe(true);
-      // The list itself is on screen below the header.
-      const listBox = await list.boundingBox();
-      const m = await measureStepCard(page);
-      expect(listBox!.y).toBeGreaterThanOrEqual(m.headerBottom - 0.5);
-      expect(listBox!.y).toBeLessThan(viewport.height);
+      // Once any smooth scroll settles, the list itself is on screen below
+      // the header.
+      await expect
+        .poll(
+          async () => {
+            const b = await list.boundingBox();
+            const m = await measureStepCard(page);
+            return (
+              b !== null && b.y >= m.headerBottom - 0.5 && b.y < viewport.height
+            );
+          },
+          { timeout: 3_000 }
+        )
+        .toBe(true);
 
       // Checking it clears the error.
       await page.keyboard.press('Space');

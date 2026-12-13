@@ -80,3 +80,21 @@ export const FOCUS_CONTAINER_RING_CLASSES =
  */
 export const FOCUS_CONTAINER_RING_NO_OFFSET_CLASSES =
   'has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-ring has-[input:focus-visible]:ring-offset-0 has-[input:focus-visible]:outline-none';
+
+/**
+ * Inset focus-within ring: one 2px brand-700 ring drawn *inside* a row when a
+ * child control has keyboard focus (#1014). Inset, so a row at the edge of a
+ * scrolling list (overflow-y-auto) is never clipped, and with no offset band
+ * it never reads as a double ring. Pair it with FOCUS_RING_DELEGATED_CLASSES
+ * on the child so only the row shows a ring.
+ */
+export const FOCUS_WITHIN_RING_INSET_CLASSES =
+  'has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-700 has-[:focus-visible]:ring-inset has-[:focus-visible]:outline-none';
+
+/**
+ * Turns off a control's own focus ring because its parent draws one (e.g.
+ * FOCUS_WITHIN_RING_INSET_CLASSES on a checkbox row). Pass it through the
+ * control's className so tailwind-merge drops the control's ring-2 / offset.
+ */
+export const FOCUS_RING_DELEGATED_CLASSES =
+  'focus-visible:ring-0 focus-visible:ring-offset-0';

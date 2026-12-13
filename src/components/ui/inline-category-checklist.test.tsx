@@ -194,6 +194,40 @@ describe('InlineCategoryChecklist (#1014)', () => {
     expect(list.scrollTop).toBe(10);
   });
 
+  it('uses the #996 measured row and heading styles', () => {
+    render(<Controlled initial={['fe']} />);
+    const checkedRow = screen
+      .getByRole('checkbox', { name: '前端工程師' })
+      .closest('label')!;
+    const uncheckedRow = screen
+      .getByRole('checkbox', { name: '後端工程師' })
+      .closest('label')!;
+    // 44px rows, 16px radius, 16px text.
+    for (const row of [checkedRow, uncheckedRow]) {
+      expect(row).toHaveClass('min-h-11', 'rounded-2xl', 'text-base');
+    }
+    // Checked: brand-50 fill, brand-700 text; unchecked rows have neither.
+    expect(checkedRow).toHaveClass('bg-brand-50', 'text-brand-700');
+    expect(uncheckedRow).not.toHaveClass('bg-brand-50');
+    // Checked box: brand-500 with a white tick.
+    const checkedBox = screen.getByRole('checkbox', { name: '前端工程師' });
+    expect(checkedBox.className).toContain(
+      'data-[state=checked]:border-brand-500'
+    );
+    expect(checkedBox.className).toContain(
+      'data-[state=checked]:text-background-white'
+    );
+    // Group heading: 14px / 500 / text-secondary over a 1px divider.
+    const heading = screen.getByText('軟體開發');
+    expect(heading).toHaveClass(
+      'text-sm',
+      'font-medium',
+      'text-text-secondary',
+      'border-b',
+      'border-background-border'
+    );
+  });
+
   it('draws one inset focus ring on the whole row and none on the checkbox itself', () => {
     render(<Controlled />);
     const box = screen.getByRole('checkbox', { name: '前端工程師' });

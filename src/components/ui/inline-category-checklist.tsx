@@ -3,7 +3,11 @@
 import * as React from 'react';
 
 import { Checkbox } from '@/components/ui/checkbox';
-import { computeFocusRevealDelta } from '@/lib/ui/focusReveal';
+import { revealWithinContainer } from '@/lib/ui/focusReveal';
+import {
+  FOCUS_RING_DELEGATED_CLASSES,
+  FOCUS_WITHIN_RING_INSET_CLASSES,
+} from '@/lib/ui/focusRing';
 import { cn } from '@/lib/utils';
 import type { Category } from '@/types/category';
 
@@ -16,21 +20,10 @@ import { toggleLimitedSelection } from './category-selection';
  * would otherwise leave it above the visible part of a scrolled list.
  */
 function keepFocusedRowInView(list: HTMLElement, target: HTMLElement) {
+  // The focus ring is drawn inset on the row, so the row's own box is all
+  // that has to fit.
   const row = target.closest('li');
-  if (!row) return;
-  const box = list.getBoundingClientRect();
-  const rect = row.getBoundingClientRect();
-  // Same rule as the page-level focus reveal (#1007), applied to the list's
-  // own box. The focus ring is drawn inset on the row, so the row's own box
-  // is all that has to fit.
-  const delta = computeFocusRevealDelta({
-    top: rect.top,
-    bottom: rect.bottom,
-    viewportHeight: box.bottom,
-    marginTop: box.top,
-    marginBottom: 0,
-  });
-  if (delta !== null) list.scrollTop += delta;
+  if (row) revealWithinContainer(list, row);
 }
 
 export interface InlineCategoryChecklistProps {
@@ -127,10 +120,10 @@ export function InlineCategoryChecklist({
                           // Only the text dims here; the Checkbox dims itself
                           // (disabled:opacity-50), so the box is not faded twice.
                           disabled && 'text-text-disable cursor-not-allowed',
-                          // Keyboard focus: one 2px brand-700 ring drawn inside
-                          // the whole 44px row, as in the prototype. Inset, so
-                          // the scrolling list never clips it.
-                          'has-[:focus-visible]:ring-brand-700 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-inset'
+                          // Keyboard focus: one inset 2px brand-700 ring on the
+                          // whole 44px row, as in the prototype; never clipped
+                          // by the scrolling list.
+                          FOCUS_WITHIN_RING_INSET_CLASSES
                         )}
                       >
                         <Checkbox
@@ -141,7 +134,10 @@ export function InlineCategoryChecklist({
                           aria-describedby={describedBy}
                           // The row draws the focus ring, so the box drops its own
                           // (no second ring or white offset gap).
-                          className="border-text-disable data-[state=checked]:border-brand-500 data-[state=checked]:text-background-white size-[18px] rounded focus-visible:ring-0 focus-visible:ring-offset-0"
+                          className={cn(
+                            'border-text-disable data-[state=checked]:border-brand-500 data-[state=checked]:text-background-white size-[18px] rounded',
+                            FOCUS_RING_DELEGATED_CLASSES
+                          )}
                         />
                         <span className="min-w-0 break-words">
                           {option.label}
