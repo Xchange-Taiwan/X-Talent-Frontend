@@ -22,7 +22,7 @@ export function countTagsThatFit({
   tagWidths: readonly number[];
   rowWidth: number;
   gap: number;
-  /** Tags already left out before measuring (beyond the max of 3). */
+  /** Tags the caller already left out of items (counted into 「+N」). */
   baseHiddenCount: number;
   /** Width of the 「+N」 chip for a given N. */
   chipWidth: (hidden: number) => number;

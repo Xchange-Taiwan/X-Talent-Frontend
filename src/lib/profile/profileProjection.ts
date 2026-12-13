@@ -421,6 +421,7 @@ export function resolveMenteeCardMeta(
     ...(years ? { years } : {}),
   };
 }
+
 export function resolveMenteeExperienceSummary(
   userData:
     | Pick<UserType, 'workExperiences' | 'years_of_experience'>
