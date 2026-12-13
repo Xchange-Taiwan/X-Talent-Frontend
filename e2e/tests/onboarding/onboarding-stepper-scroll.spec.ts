@@ -547,8 +547,12 @@ test.describe('探索職位 on-page checklist (#1014)', () => {
         expect(nextBox).not.toBeNull();
         expect(nextBox!.y + nextBox!.height).toBeLessThanOrEqual(c.height);
       } else {
-        await scrollToBottom(page);
+        // The page scrolls to reach 下一步; the list keeps its minimum.
+        await next.scrollIntoViewIfNeeded();
         await expect(next).toBeInViewport();
+        expect(
+          await list.evaluate((el) => el.clientHeight)
+        ).toBeGreaterThanOrEqual(239);
       }
 
       // Keyboard: from the top of the list, Tab through all 40 checkboxes.
@@ -580,7 +584,9 @@ test.describe('探索職位 on-page checklist (#1014)', () => {
       expect(ring.row).toContain('inset');
       // brand-700 rgb(26, 122, 122) only on the row, never on the checkbox.
       expect(ring.row).toContain('rgb(26, 122, 122)');
-      expect(ring.box).not.toContain('rgb(26, 122, 122)');
+      // The checkbox keeps a 0px ring layer (ring-0), so check widths, not
+      // colours: none of its shadow layers has a spread.
+      expect(ring.box).not.toMatch(/0px 0px 0px [1-9]/);
       await captureEvidence(
         page,
         `onboarding-step3-checklist-${c.width}x${c.height}${c.withBanner ? '-banner' : ''}`
