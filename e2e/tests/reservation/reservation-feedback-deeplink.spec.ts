@@ -27,13 +27,16 @@ const MENTOR_USER = {
   company: 'Tech Corp',
 } as const;
 
-function makeReservationResponse(reservations: object[]) {
+function makeReservationResponse(
+  reservations: object[],
+  nextCursor: string | null = null
+) {
   return {
     code: '0',
     msg: 'ok',
     data: {
       reservations,
-      next_cursor: null,
+      next_cursor: nextCursor,
     },
   };
 }
@@ -233,6 +236,9 @@ async function mockNotifications(page: Page, items: MockNotificationRecord[]) {
 /**
  * History split over two pages: the first request (no cursor) returns
  * `firstPage` with a cursor, the cursor request returns `secondPage`.
+ * Page 2 is held until `releaseSecondPage()` so a test can check the state
+ * before the target card exists; `secondPageRequested` resolves when the
+ * page asks for it.
  */
 async function mockPagedHistory(
   page: Page,
@@ -242,21 +248,34 @@ async function mockPagedHistory(
     firstPage: object[];
     secondPage: object[];
   }
-) {
+): Promise<{
+  secondPageRequested: Promise<void>;
+  releaseSecondPage: () => void;
+}> {
+  let markRequested: () => void = () => {};
+  const secondPageRequested = new Promise<void>((resolve) => {
+    markRequested = resolve;
+  });
+  let releaseSecondPage: () => void = () => {};
+  const secondPageReleased = new Promise<void>((resolve) => {
+    releaseSecondPage = resolve;
+  });
+
   await page.route(
     new RegExp(`/v1/users/${opts.userId}/reservations([?]|$)`),
-    (route) => {
+    async (route) => {
       const url = new URL(route.request().url());
       const isHistory = url.searchParams.get('state') === opts.historyState;
       const cursor = url.searchParams.get('cursor');
+      if (isHistory && cursor) {
+        markRequested();
+        await secondPageReleased;
+      }
       const body = !isHistory
         ? makeReservationResponse([])
         : cursor
           ? makeReservationResponse(opts.secondPage)
-          : {
-              ...makeReservationResponse(opts.firstPage),
-              data: { reservations: opts.firstPage, next_cursor: 'page-2' },
-            };
+          : makeReservationResponse(opts.firstPage, 'page-2');
       return route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -264,6 +283,8 @@ async function mockPagedHistory(
       });
     }
   );
+
+  return { secondPageRequested, releaseSecondPage };
 }
 
 function mockSingleFeedbackLookup(
@@ -273,6 +294,8 @@ function mockSingleFeedbackLookup(
     reservationId: number;
     role: 'MENTEE' | 'MENTOR';
     counterpartName: string;
+    counterpartJobTitle?: string;
+    counterpartCompany?: string;
     feedback: object;
   }
 ) {
@@ -293,8 +316,8 @@ function mockSingleFeedbackLookup(
             counterpart: {
               name: opts.counterpartName,
               avatar: '',
-              job_title: 'UI/UX 設計師',
-              company: 'Tech Corp',
+              job_title: opts.counterpartJobTitle ?? 'UI/UX 設計師',
+              company: opts.counterpartCompany ?? 'Tech Corp',
             },
             dtstart: 1760958000,
             dtend: 1760959800,
@@ -334,36 +357,15 @@ test.describe('會談結束回饋提醒：站內通知與 Email 深連結導向 
 
     await mockMenteeReservations(page, historyItems);
     await mockNotifications(page, []);
-    await page.route(
-      new RegExp(`/v1/users/${MENTEE_USER_ID}/reservations/101/feedback$`),
-      (route) =>
-        route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify({
-            code: '0',
-            msg: 'ok',
-            data: {
-              reservation_id: 101,
-              role: 'MENTEE',
-              counterpart: {
-                name: 'Emily Chen',
-                avatar: '',
-                job_title: 'UI/UX 設計師',
-                company: 'Tech Corp',
-              },
-              dtstart: 1760958000,
-              dtend: 1760959800,
-              cancelled_by: null,
-              feedback: {
-                meeting_happened: null,
-                rating: null,
-                next_step: 'ANSWER',
-              },
-            },
-          }),
-        })
-    );
+    await mockSingleFeedbackLookup(page, {
+      userId: MENTEE_USER_ID,
+      reservationId: 101,
+      role: 'MENTEE',
+      counterpartName: 'Emily Chen',
+      counterpartJobTitle: 'UI/UX 設計師',
+      counterpartCompany: 'Tech Corp',
+      feedback: { meeting_happened: null, rating: null, next_step: 'ANSWER' },
+    });
 
     await page.route(/\/api\/auth\/callback\/credentials/, async (route) => {
       await seedMockAuthSession(page, MENTEE_USER);
@@ -658,36 +660,15 @@ test.describe('會談結束回饋提醒：站內通知與 Email 深連結導向 
 
     await mockMenteeReservations(page, []);
     await mockNotifications(page, []);
-    await page.route(
-      new RegExp(`/v1/users/${MENTEE_USER_ID}/reservations/555/feedback$`),
-      (route) =>
-        route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify({
-            code: '0',
-            msg: 'ok',
-            data: {
-              reservation_id: 555,
-              role: 'MENTEE',
-              counterpart: {
-                name: 'Zahra Mirzakhani',
-                avatar: '',
-                job_title: 'Staff UX Researcher',
-                company: 'Google Taiwan',
-              },
-              dtstart: 1760958000,
-              dtend: 1760959800,
-              cancelled_by: null,
-              feedback: {
-                meeting_happened: null,
-                rating: null,
-                next_step: 'ANSWER',
-              },
-            },
-          }),
-        })
-    );
+    await mockSingleFeedbackLookup(page, {
+      userId: MENTEE_USER_ID,
+      reservationId: 555,
+      role: 'MENTEE',
+      counterpartName: 'Zahra Mirzakhani',
+      counterpartJobTitle: 'Staff UX Researcher',
+      counterpartCompany: 'Google Taiwan',
+      feedback: { meeting_happened: null, rating: null, next_step: 'ANSWER' },
+    });
 
     await page.goto('/reservation/history?reservation_id=555');
     await expect(page).toHaveURL(
@@ -731,7 +712,7 @@ test.describe('會談結束回饋提醒：站內通知與 Email 深連結導向 
     const firstPage = Array.from({ length: 10 }, (_, i) =>
       makeMenteeHistoryReservation(300 + i, `導師 ${i + 1}`, SETTLED_FEEDBACK)
     );
-    await mockPagedHistory(page, {
+    const paged = await mockPagedHistory(page, {
       userId: MENTEE_USER_ID,
       historyState: 'MENTEE_HISTORY',
       firstPage,
@@ -749,6 +730,16 @@ test.describe('會談結束回饋提醒：站內通知與 Email 深連結導向 
     await mockNotifications(page, []);
 
     await page.goto('/reservation/history?reservation_id=93');
+
+    // Before page 2 arrives: the link is still pending, no early toast.
+    await paged.secondPageRequested;
+    await expect(page).toHaveURL(
+      /\/reservation\/mentee\?tab=history&reservation_id=93/
+    );
+    await expect(
+      page.getByText('您已填寫過此場會談回饋', { exact: true })
+    ).not.toBeVisible();
+    paged.releaseSecondPage();
 
     const targetCard = page.locator('[data-reservation-id="93"]');
     await expect(targetCard).toBeVisible({ timeout: 15_000 });
@@ -772,7 +763,7 @@ test.describe('會談結束回饋提醒：站內通知與 Email 深連結導向 
     const firstPage = Array.from({ length: 10 }, (_, i) =>
       makeMentorHistoryReservation(400 + i, `學員 ${i + 1}`, SETTLED_FEEDBACK)
     );
-    await mockPagedHistory(page, {
+    const paged = await mockPagedHistory(page, {
       userId: MENTOR_USER_ID,
       historyState: 'MENTOR_HISTORY',
       firstPage,
@@ -788,6 +779,13 @@ test.describe('會談結束回饋提醒：站內通知與 Email 深連結導向 
     await mockNotifications(page, []);
 
     await page.goto('/reservation/history?reservation_id=93');
+
+    // Before page 2 arrives the reservation_id is kept (the old bug dropped it).
+    await paged.secondPageRequested;
+    await expect(page).toHaveURL(
+      /\/reservation\/mentor\?tab=history&reservation_id=93/
+    );
+    paged.releaseSecondPage();
 
     const targetCard = page.locator('[data-reservation-id="93"]');
     await expect(targetCard).toBeVisible({ timeout: 15_000 });

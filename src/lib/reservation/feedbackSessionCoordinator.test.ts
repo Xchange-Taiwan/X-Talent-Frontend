@@ -2453,7 +2453,8 @@ describe('Deep link to a card beyond the first history page (#733 12/13 QA)', ()
     coordinator: ReturnType<typeof createFeedbackSessionCoordinator>,
     role: 'mentee' | 'mentor',
     history: Reservation[],
-    hasMoreHistory = true
+    hasMoreHistory = true,
+    canLoadMoreHistory = hasMoreHistory
   ) {
     return coordinator.reconcileHistoryRoute({
       role,
@@ -2464,7 +2465,7 @@ describe('Deep link to a card beyond the first history page (#733 12/13 QA)', ()
       isHistoryLoaded: true,
       isLoadingHistory: false,
       hasMoreHistory,
-      canLoadMoreHistory: hasMoreHistory,
+      canLoadMoreHistory,
     });
   }
 
@@ -2830,5 +2831,43 @@ describe('Deep link to a card beyond the first history page (#733 12/13 QA)', ()
     expect(first.commands.replaceHref).toBe(
       '/reservation/mentor?tab=history&reservation_id=93'
     );
+  });
+
+  it('settles a not-found redirect lookup right away instead of paging', async () => {
+    const lookup = createInMemoryFeedbackSessionLookupPort({
+      singleReservations: { '93': null },
+    });
+    const coordinator = createFeedbackSessionCoordinator({
+      storage: createInMemoryFeedbackSessionStoragePort(),
+      lookup,
+    });
+    await coordinator.resolveHistoryRedirect({
+      userId: '20',
+      fallbackRole: 'mentee',
+      rawSearch: 'reservation_id=93',
+    });
+
+    const first = reconcileAt(coordinator, 'mentee', firstPage);
+    expect(first.commands.shouldLoadMoreHistory).toBe(false);
+    expect(first.commands.toast?.kind).toBe('not-found');
+    expect(first.commands.replaceHref).toBe('/reservation/mentee?tab=history');
+    expect(lookup.calls.fetchSingleReservationFeedback).toHaveLength(1);
+  });
+
+  it('settles from the redirect lookup when more pages exist but cannot be loaded', async () => {
+    const target = makeReservation('93', 1750000000, {
+      feedback: ratedFeedback,
+    });
+    const { coordinator, lookup } = setupSeeded(target, 'mentee');
+    await coordinator.resolveHistoryRedirect({
+      userId: '20',
+      fallbackRole: 'mentee',
+      rawSearch: 'reservation_id=93',
+    });
+
+    const blocked = reconcileAt(coordinator, 'mentee', firstPage, true, false);
+    expect(blocked.commands.shouldLoadMoreHistory).toBe(false);
+    expect(blocked.commands.toast?.kind).toBe('already-rated');
+    expect(lookup.calls.fetchSingleReservationFeedback).toHaveLength(1);
   });
 });
