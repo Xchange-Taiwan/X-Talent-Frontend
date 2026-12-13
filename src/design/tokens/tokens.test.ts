@@ -37,9 +37,20 @@ describe('Design Tokens Configuration', () => {
   describe('Canonical color registry and builders', () => {
     it('exports matching raw HSL and HEX maps for every canonical color token', () => {
       const tokenKeys = Object.keys(colorTokens);
-      expect(tokenKeys.length).toBe(108);
+      expect(tokenKeys.length).toBe(109);
       expect(Object.keys(rawColors)).toEqual(tokenKeys);
       expect(Object.keys(hexColors)).toEqual(tokenKeys);
+
+      // #1015: the registration avatar dialog scrim is an opaque base color
+      // used with an alpha modifier (`bg-avatar-scrim/[0.44]`), like
+      // `avatar-overlay`; it renders as rgba(30, 32, 38, 0.44).
+      expect(colorTokens['avatar-scrim']).toEqual({
+        hsl: '225 11.8% 13.3%',
+        hex: '#1E2026',
+      });
+      expect(getScaleValue(colors, ['avatar', 'scrim'])).toBe(
+        'hsl(var(--color-avatar-scrim) / <alpha-value>)'
+      );
 
       // #1012: add-only history status badge fill (Design Hub .status-badge).
       expect(hexColors['background-status-done']).toBe('#F2F5F8');
