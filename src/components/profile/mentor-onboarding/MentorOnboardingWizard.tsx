@@ -44,7 +44,7 @@ const LINKEDIN_EXCLUDED = ['linkedin'] as const;
 // Prototype (#1015): 14px / weight 400 / secondary text, 22.4px line height
 // (1.6). The hint is only rendered by this wizard's step 2.
 const REAL_PHOTO_HINT_CLASSES =
-  'text-text-secondary max-w-[260px] text-sm leading-[1.6] font-normal';
+  'text-text-secondary text-sm leading-[1.6] font-normal';
 
 function RealPhotoHint({ form }: { form: ProfileFormContext }) {
   const watchedAvatar = useWatch({ control: form.control, name: 'avatar' });
@@ -197,7 +197,8 @@ export function MentorOnboardingWizard({
               userName={userName}
               onFileChange={onAvatarFileChange}
             />
-            <div className="space-y-1">
+            {/* The text column takes the width left of the avatar (prototype). */}
+            <div className="min-w-0 flex-1 space-y-1">
               <p className="text-text-primary text-sm font-medium">
                 真人頭像
                 <RequiredIndicator position="suffix" />

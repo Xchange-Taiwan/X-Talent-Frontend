@@ -97,6 +97,9 @@ const colorSystemTokens = {
   'avatar-background': { hsl: '180 57% 97%', hex: '#F4FCFC' },
   'avatar-border': { hsl: '180 16% 76%', hex: '#B7CBCB' },
   'avatar-overlay': { hsl: '0 0% 44%', hex: '#6F6F6F' },
+  // Mentee avatar dialog preview scrim in the registration wizard; used with
+  // the 44% alpha modifier (`bg-avatar-scrim/[0.44]`, #1015).
+  'avatar-scrim': { hsl: '225 11.8% 13.3%', hex: '#1E2026' },
   // Mentee avatar dialog preview backdrop (Design Hub mentee-edit, #1007).
   'avatar-preview-background': { hsl: '159 46% 85%', hex: '#C9EBDF' },
 } as const satisfies Record<string, ColorTokenDefinition>;

@@ -380,7 +380,7 @@ describe('MenteeAvatarDialog at 390 (#1007 review)', () => {
       // rgba(30,32,38,.44) scrim, on hover and on keyboard focus.
       expect(overlay).toHaveClass(
         'opacity-0',
-        'bg-[rgba(30,32,38,0.44)]',
+        'bg-avatar-scrim/[0.44]',
         'group-hover:opacity-100',
         'group-focus-visible:opacity-100',
         'transition-opacity',

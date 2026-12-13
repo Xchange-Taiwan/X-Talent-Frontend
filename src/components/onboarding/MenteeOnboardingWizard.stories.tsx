@@ -125,7 +125,7 @@ export const Step1Profile: Story = {
  */
 export const Step1ProfileMobile390: Story = {
   name: '第 1 步：個人資料（手機 390px）',
-  parameters: { viewport: { defaultViewport: 'mobile1' } },
+  globals: { viewport: { value: 'mobile390', isRotated: false } },
   render: () => (
     <div className="mx-auto w-[390px]">
       <WizardStory values={{ avatar: 'default_1' }} />
@@ -135,7 +135,7 @@ export const Step1ProfileMobile390: Story = {
 
 export const Step2CareerMobile390: Story = {
   name: '第 2 步：職涯背景（手機 390px）',
-  parameters: { viewport: { defaultViewport: 'mobile1' } },
+  globals: { viewport: { value: 'mobile390', isRotated: false } },
   render: () => (
     <div className="mx-auto w-[390px]">
       <WizardStory initialStepIndex={1} values={{ name: '陳大明' }} />

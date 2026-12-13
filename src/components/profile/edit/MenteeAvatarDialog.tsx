@@ -81,7 +81,7 @@ const APPEARANCE_CLASSES = {
     // The 160ms fade of the prototype's .xt-image-edit-affordance: a 44%
     // dark scrim on hover or keyboard focus.
     overlay:
-      'bg-[rgba(30,32,38,0.44)] group-hover:opacity-100 group-focus-visible:opacity-100',
+      'bg-avatar-scrim/[0.44] group-hover:opacity-100 group-focus-visible:opacity-100',
     presetSelected: 'bg-brand-50',
     presetHover: 'hover:bg-brand-50',
     // Brand outline, 76px minimum width, brand-50 fill on hover with the

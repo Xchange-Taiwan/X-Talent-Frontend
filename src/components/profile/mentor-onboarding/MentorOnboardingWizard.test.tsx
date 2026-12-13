@@ -276,6 +276,9 @@ describe('MentorOnboardingWizard (#992)', () => {
       'leading-[1.6]'
     );
     expect(hint).not.toHaveClass('text-xs', 'text-text-tertiary');
+    // No fixed max width: the text column fills the space beside the avatar.
+    expect(hint.className).not.toMatch(/max-w-/);
+    expect(hint.parentElement).toHaveClass('min-w-0', 'flex-1');
     const title = screen.getByText('真人頭像', { selector: 'p' });
     expect(title).toHaveClass('text-sm', 'font-medium', 'text-text-primary');
     expect(title).not.toHaveClass('font-bold');
