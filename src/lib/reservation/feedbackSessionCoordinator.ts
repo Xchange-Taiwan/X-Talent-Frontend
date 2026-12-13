@@ -1384,6 +1384,48 @@ export function createFeedbackSessionCoordinator(
     });
   }
 
+  /** Reads a seed without consuming it (expired seeds are dropped). */
+  function peekSeededLookup(opts: {
+    userId: string;
+    reservationId: string;
+  }): ConsumedLookupSeed {
+    const key = getLookupSeedKey(opts.userId.trim(), opts.reservationId.trim());
+    const entry = seededLookups.get(key);
+    if (!entry) {
+      return { hit: false };
+    }
+    if (now() - entry.seededAt > seedTtlMs) {
+      seededLookups.delete(key);
+      return { hit: false };
+    }
+    return { hit: true, result: entry.result };
+  }
+
+  /**
+   * Whether settling a same-role seed needs the card to be in the list: the
+   * outcome highlights / expands the card (already rated, locate card,
+   * already resolved). Opening the feedback dialog does not need the card.
+   */
+  function seedNeedsListedCard(
+    result: SeededReservationLookup | null,
+    role: ReservationRouteRole,
+    targetReservationId: string
+  ): boolean {
+    if (!result || result.viewerRole !== role) {
+      return false;
+    }
+    const outcome = resolveDeepLinkOutcome({
+      role,
+      targetReservationId,
+      history: [result.reservation],
+    });
+    return (
+      outcome.kind !== 'not-found' &&
+      outcome.kind !== 'mentee-open-dialog' &&
+      outcome.kind !== 'mentor-open-dialog'
+    );
+  }
+
   function consumeSeededLookup(opts: {
     userId: string;
     reservationId: string;
@@ -1762,11 +1804,31 @@ export function createFeedbackSessionCoordinator(
       lookupSingleFeedback,
     } = opts;
 
+    const canLoadMore = canLoadMoreHistory ?? Boolean(hasMoreHistory);
+    const canTryNextPage =
+      Boolean(hasMoreHistory) &&
+      canLoadMore &&
+      historyRuntime.autoLoadCount < MAX_DEEP_LINK_LOAD_MORE_PAGES &&
+      historyRuntime.lastAutoLoadHistoryLength !== historyLength;
+
     if (cleanUserId) {
-      const seeded = consumeSeededLookup({
+      const peeked = peekSeededLookup({
         userId: cleanUserId,
         reservationId: targetReservationId,
       });
+      // #733: a seed whose outcome highlights the card must wait until the
+      // card is loaded; settling early marks the link handled and strips the
+      // URL before the card exists, so it is never scrolled to.
+      const waitForCard =
+        peeked.hit &&
+        canTryNextPage &&
+        seedNeedsListedCard(peeked.result, role, targetReservationId);
+      const seeded = waitForCard
+        ? ({ hit: false } as const)
+        : consumeSeededLookup({
+            userId: cleanUserId,
+            reservationId: targetReservationId,
+          });
       if (seeded.hit) {
         cancelHistoryLookup();
         return {
@@ -1783,13 +1845,6 @@ export function createFeedbackSessionCoordinator(
         };
       }
     }
-
-    const canLoadMore = canLoadMoreHistory ?? Boolean(hasMoreHistory);
-    const canTryNextPage =
-      Boolean(hasMoreHistory) &&
-      canLoadMore &&
-      historyRuntime.autoLoadCount < MAX_DEEP_LINK_LOAD_MORE_PAGES &&
-      historyRuntime.lastAutoLoadHistoryLength !== historyLength;
 
     if (canTryNextPage) {
       historyRuntime.autoLoadCount += 1;

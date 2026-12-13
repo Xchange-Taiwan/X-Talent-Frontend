@@ -2431,3 +2431,168 @@ describe('FeedbackSessionCoordinator core APIs — History Route & Outcomes (#94
     expect(coordinator.getHistoryRouteState().deepLinkTriggerSeq).toBe(1);
   });
 });
+
+describe('Deep link to a card beyond the first history page (#733 12/13 QA)', () => {
+  const firstPage = Array.from({ length: 20 }, (_, i) =>
+    makeReservation(String(500 + i), 1760000000 + i)
+  );
+  const ratedFeedback = {
+    meetingHappened: true,
+    rating: {
+      rating: 9,
+      content: '收穫滿滿',
+      createdAt: 1760000000,
+      updatedAt: 1760000000,
+      authorName: 'T***',
+      isPublic: true,
+    },
+    nextStep: null,
+  } as const;
+
+  function reconcileAt(
+    coordinator: ReturnType<typeof createFeedbackSessionCoordinator>,
+    role: 'mentee' | 'mentor',
+    history: Reservation[],
+    hasMoreHistory = true
+  ) {
+    return coordinator.reconcileHistoryRoute({
+      role,
+      userId: '20',
+      pathname: `/reservation/${role}`,
+      rawSearch: 'tab=history&reservation_id=93',
+      history,
+      isHistoryLoaded: true,
+      isLoadingHistory: false,
+      hasMoreHistory,
+      canLoadMoreHistory: hasMoreHistory,
+    });
+  }
+
+  it('mentee, already rated: keeps loading pages until the card is listed, then expands it and shows the toast', async () => {
+    const target = makeReservation('93', 1750000000, {
+      feedback: ratedFeedback,
+    });
+    const lookup = createInMemoryFeedbackSessionLookupPort({
+      singleReservations: {
+        '93': { viewerRole: 'mentee', reservation: target },
+      },
+    });
+    const coordinator = createFeedbackSessionCoordinator({
+      storage: createInMemoryFeedbackSessionStoragePort(),
+      lookup,
+    });
+
+    await coordinator.resolveHistoryRedirect({
+      userId: '20',
+      fallbackRole: 'mentee',
+      rawSearch: 'reservation_id=93',
+    });
+
+    // Page 1 does not hold the card: ask for the next page, no toast yet,
+    // and keep the URL so the deep link is still active.
+    const first = reconcileAt(coordinator, 'mentee', firstPage);
+    expect(first.commands).toEqual({
+      replaceHref: null,
+      toast: null,
+      shouldLoadMoreHistory: true,
+    });
+    expect(first.state.highlightedReservationId).toBeNull();
+
+    // Page 2 holds the card: now locate, expand, and toast.
+    const second = reconcileAt(coordinator, 'mentee', [...firstPage, target]);
+    expect(second.commands.toast?.kind).toBe('already-rated');
+    expect(second.commands.replaceHref).toBe('/reservation/mentee?tab=history');
+    expect(second.state.highlightedReservationId).toBe('93');
+    expect(second.state.autoExpandedReservationId).toBe('93');
+    expect(lookup.calls.fetchSingleReservationFeedback).toHaveLength(1);
+  });
+
+  it('mentor, already answered: keeps loading pages until the card is listed, then highlights it', async () => {
+    const target = makeReservation('93', 1750000000, {
+      viewerRole: 'MENTOR',
+      feedback: ratedFeedback,
+    });
+    const lookup = createInMemoryFeedbackSessionLookupPort({
+      singleReservations: {
+        '93': { viewerRole: 'mentor', reservation: target },
+      },
+    });
+    const coordinator = createFeedbackSessionCoordinator({
+      storage: createInMemoryFeedbackSessionStoragePort(),
+      lookup,
+    });
+
+    const redirect = await coordinator.resolveHistoryRedirect({
+      userId: '20',
+      fallbackRole: 'mentor',
+      rawSearch: 'reservation_id=93',
+    });
+    expect(redirect.redirectHref).toBe(
+      '/reservation/mentor?tab=history&reservation_id=93'
+    );
+
+    const first = reconcileAt(coordinator, 'mentor', firstPage.slice(0, 10));
+    expect(first.commands.shouldLoadMoreHistory).toBe(true);
+    expect(first.commands.replaceHref).toBeNull();
+
+    const second = reconcileAt(coordinator, 'mentor', [
+      ...firstPage.slice(0, 10),
+      target,
+    ]);
+    expect(second.state.highlightedReservationId).toBe('93');
+    expect(second.state.autoExpandedReservationId).toBe('93');
+    expect(second.commands.replaceHref).toBe('/reservation/mentor?tab=history');
+  });
+
+  it('still opens the feedback dialog straight away from the redirect lookup when the session can be answered', async () => {
+    const target = makeReservation('93', 1750000000, {
+      feedback: { meetingHappened: null, rating: null, nextStep: 'ANSWER' },
+    });
+    const lookup = createInMemoryFeedbackSessionLookupPort({
+      singleReservations: {
+        '93': { viewerRole: 'mentee', reservation: target },
+      },
+    });
+    const coordinator = createFeedbackSessionCoordinator({
+      storage: createInMemoryFeedbackSessionStoragePort(),
+      lookup,
+    });
+
+    await coordinator.resolveHistoryRedirect({
+      userId: '20',
+      fallbackRole: 'mentee',
+      rawSearch: 'reservation_id=93',
+    });
+
+    const first = reconcileAt(coordinator, 'mentee', firstPage);
+    expect(first.commands.shouldLoadMoreHistory).toBe(false);
+    expect(first.state.deepLinkDialogReservation).toBe(target);
+  });
+
+  it('falls back to the redirect lookup once history runs out without the card', async () => {
+    const target = makeReservation('93', 1750000000, {
+      feedback: ratedFeedback,
+    });
+    const lookup = createInMemoryFeedbackSessionLookupPort({
+      singleReservations: {
+        '93': { viewerRole: 'mentee', reservation: target },
+      },
+    });
+    const coordinator = createFeedbackSessionCoordinator({
+      storage: createInMemoryFeedbackSessionStoragePort(),
+      lookup,
+    });
+
+    await coordinator.resolveHistoryRedirect({
+      userId: '20',
+      fallbackRole: 'mentee',
+      rawSearch: 'reservation_id=93',
+    });
+
+    // No more pages: settle right away from the lookup, without another fetch.
+    const settled = reconcileAt(coordinator, 'mentee', firstPage, false);
+    expect(settled.commands.shouldLoadMoreHistory).toBe(false);
+    expect(settled.commands.toast?.kind).toBe('already-rated');
+    expect(lookup.calls.fetchSingleReservationFeedback).toHaveLength(1);
+  });
+});
