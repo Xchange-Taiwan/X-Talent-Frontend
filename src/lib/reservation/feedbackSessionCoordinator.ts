@@ -144,7 +144,7 @@ export interface CreateFeedbackSessionCoordinatorOptions {
   ) => void;
 }
 
-type ConsumedLookupSeed =
+type LookupSeedReadResult =
   { hit: false } | { hit: true; result: SeededReservationLookup | null };
 
 export interface ResolvedHistoryRedirect {
@@ -341,6 +341,61 @@ export function resolveDeepLinkOutcome(opts: {
     reservation: target,
     reason: 'completed',
   };
+}
+
+/** Outcomes that open the feedback dialog instead of pointing at the card. */
+function isDialogDeepLinkOutcome(
+  outcome: FeedbackDeepLinkResolution
+): outcome is Extract<
+  FeedbackDeepLinkResolution,
+  { kind: 'mentee-open-dialog' | 'mentor-open-dialog' }
+> {
+  return (
+    outcome.kind === 'mentee-open-dialog' ||
+    outcome.kind === 'mentor-open-dialog'
+  );
+}
+
+/**
+ * Deep-link outcome of a single-reservation lookup for the current role.
+ * `null` when the lookup found nothing or belongs to the other role. The one
+ * source for both "wait for the card" and "settle from the lookup" (#733).
+ */
+function resolveSameRoleLookupOutcome(
+  result: SeededReservationLookup | null,
+  role: ReservationRouteRole,
+  targetReservationId: string
+): FeedbackDeepLinkResolution | null {
+  if (!result || result.viewerRole !== role) {
+    return null;
+  }
+  return resolveDeepLinkOutcome({
+    role,
+    targetReservationId,
+    history: [result.reservation],
+  });
+}
+
+/**
+ * Whether settling a same-role single lookup needs the card to be in the
+ * history list: its outcome highlights / expands the card (already rated,
+ * already resolved, mentor locate card). Opening the dialog does not (#733).
+ */
+function lookupNeedsListedCard(
+  result: SeededReservationLookup | null,
+  role: ReservationRouteRole,
+  targetReservationId: string
+): boolean {
+  const outcome = resolveSameRoleLookupOutcome(
+    result,
+    role,
+    targetReservationId
+  );
+  return (
+    outcome !== null &&
+    outcome.kind !== 'not-found' &&
+    !isDialogDeepLinkOutcome(outcome)
+  );
 }
 
 const DEFAULT_SESSION_STATE: SessionPendingFeedbackState = {
@@ -1384,31 +1439,42 @@ export function createFeedbackSessionCoordinator(
     });
   }
 
-  function consumeSeededLookup(opts: {
+  /**
+   * Reads a seed without consuming it. Expired seeds are dropped. Returns the
+   * key so a caller can consume the same entry.
+   */
+  function peekSeededLookup(opts: {
     userId: string;
     reservationId: string;
-  }): ConsumedLookupSeed {
+  }): LookupSeedReadResult & { key: string | null } {
     const cleanUserId = opts.userId.trim();
     const cleanReservationId = opts.reservationId.trim();
     if (!cleanUserId || !cleanReservationId) {
-      return { hit: false };
+      return { hit: false, key: null };
     }
 
     const key = getLookupSeedKey(cleanUserId, cleanReservationId);
     const entry = seededLookups.get(key);
     if (!entry) {
-      return { hit: false };
+      return { hit: false, key };
     }
-
-    seededLookups.delete(key);
     if (now() - entry.seededAt > seedTtlMs) {
-      return { hit: false };
+      seededLookups.delete(key);
+      return { hit: false, key };
     }
+    return { hit: true, result: entry.result, key };
+  }
 
-    return {
-      hit: true,
-      result: entry.result,
-    };
+  /** Reads a seed once: a hit removes it (one-shot). */
+  function consumeSeededLookup(opts: {
+    userId: string;
+    reservationId: string;
+  }): LookupSeedReadResult {
+    const { key, ...read } = peekSeededLookup(opts);
+    if (read.hit && key) {
+      seededLookups.delete(key);
+    }
+    return read;
   }
 
   function applyResolvedDeepLinkToRuntime(
@@ -1421,10 +1487,7 @@ export function createFeedbackSessionCoordinator(
     historyRuntime.highlightedReservationId = outcome.reservation.id;
     historyRuntime.deepLinkTriggerSeq += 1;
 
-    if (
-      outcome.kind === 'mentee-open-dialog' ||
-      outcome.kind === 'mentor-open-dialog'
-    ) {
+    if (isDialogDeepLinkOutcome(outcome)) {
       historyRuntime.autoExpandedReservationId = null;
       historyRuntime.deepLinkDialogReservation = outcome.reservation;
       return {
@@ -1563,11 +1626,9 @@ export function createFeedbackSessionCoordinator(
       });
     }
 
-    const singleOutcome = resolveDeepLinkOutcome({
-      role,
-      targetReservationId,
-      history: [result.reservation],
-    });
+    const singleOutcome =
+      resolveSameRoleLookupOutcome(result, role, targetReservationId) ??
+      ({ kind: 'not-found' } as const);
 
     return singleOutcome.kind === 'not-found'
       ? applyNotFoundDeepLinkToRuntime(targetKey, pathname, normalizedRawSearch)
@@ -1762,11 +1823,31 @@ export function createFeedbackSessionCoordinator(
       lookupSingleFeedback,
     } = opts;
 
+    const canLoadMore = canLoadMoreHistory ?? Boolean(hasMoreHistory);
+    const canTryNextPage =
+      Boolean(hasMoreHistory) &&
+      canLoadMore &&
+      historyRuntime.autoLoadCount < MAX_DEEP_LINK_LOAD_MORE_PAGES &&
+      historyRuntime.lastAutoLoadHistoryLength !== historyLength;
+
     if (cleanUserId) {
-      const seeded = consumeSeededLookup({
+      const peeked = peekSeededLookup({
         userId: cleanUserId,
         reservationId: targetReservationId,
       });
+      // #733: a seed whose outcome highlights the card must wait until the
+      // card is loaded; settling early marks the link handled and strips the
+      // URL before the card exists, so it is never scrolled to.
+      const waitForCard =
+        peeked.hit &&
+        canTryNextPage &&
+        lookupNeedsListedCard(peeked.result, role, targetReservationId);
+      const seeded: LookupSeedReadResult = waitForCard
+        ? { hit: false }
+        : consumeSeededLookup({
+            userId: cleanUserId,
+            reservationId: targetReservationId,
+          });
       if (seeded.hit) {
         cancelHistoryLookup();
         return {
@@ -1783,13 +1864,6 @@ export function createFeedbackSessionCoordinator(
         };
       }
     }
-
-    const canLoadMore = canLoadMoreHistory ?? Boolean(hasMoreHistory);
-    const canTryNextPage =
-      Boolean(hasMoreHistory) &&
-      canLoadMore &&
-      historyRuntime.autoLoadCount < MAX_DEEP_LINK_LOAD_MORE_PAGES &&
-      historyRuntime.lastAutoLoadHistoryLength !== historyLength;
 
     if (canTryNextPage) {
       historyRuntime.autoLoadCount += 1;
@@ -1972,6 +2046,13 @@ export function createFeedbackSessionCoordinator(
 
           if (outcome.kind !== 'not-found') {
             cancelHistoryLookup();
+            if (cleanUserId) {
+              // A seed kept while paging (#733) is no longer needed.
+              consumeSeededLookup({
+                userId: cleanUserId,
+                reservationId: targetReservationId,
+              });
+            }
             commands = applyResolvedDeepLinkToRuntime(
               targetKey,
               outcome,
