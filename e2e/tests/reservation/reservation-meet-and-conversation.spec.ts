@@ -70,7 +70,7 @@ async function setupMenteePageMocks(page: Page): Promise<void> {
         body: JSON.stringify({
           code: '0',
           msg: 'ok',
-          data: { reservations, next_dtend: 0 },
+          data: { reservations, next_cursor: null },
         }),
       });
     }

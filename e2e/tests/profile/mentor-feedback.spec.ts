@@ -1177,7 +1177,7 @@ test.describe('導師個人頁評價區塊與 RWD 排版 (#736)', () => {
         body: JSON.stringify({
           code: '0',
           msg: 'ok',
-          data: { reservations, next_dtend: 0 },
+          data: { reservations, next_cursor: null },
         }),
       });
     });

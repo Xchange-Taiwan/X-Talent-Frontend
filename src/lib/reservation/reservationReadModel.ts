@@ -8,7 +8,8 @@ import type { Reservation } from '@/types/reservation';
 
 export interface FetchReservationsResult {
   items: Reservation[];
-  next_dtend: number;
+  /** Opaque cursor for the next page of this key's state; `null` means last page. */
+  next_cursor: string | null;
 }
 
 /** One cache entry per signed-in user *and* reservation state, optionally
@@ -38,7 +39,7 @@ export type ReservationFetcher = (
 ) => Promise<FetchReservationsResult>;
 
 export type ReservationPageFetcher = (
-  cursor: number,
+  cursor: string,
   signal: AbortSignal
 ) => Promise<FetchReservationsResult>;
 
@@ -59,7 +60,7 @@ export interface ReservationReadOptions {
 const manager = new AsyncReadManager<string, FetchReservationsResult>();
 
 interface PaginationInflightEntry {
-  cursor: number;
+  cursor: string;
   controller: AbortController;
   promise: Promise<FetchReservationsResult | null>;
 }
@@ -152,7 +153,7 @@ export interface ReservationReadModel {
   evictItem(key: ReservationReadKey, reservationId: string): void;
   /** Patches a single reservation by `id` in place across both the unscoped
    * `(userId, state)` slot and any cached month-scoped slices without dropping
-   * loaded pages (`Pages 2..N`) or resetting `next_dtend`. */
+   * loaded pages (`Pages 2..N`) or resetting `next_cursor`. */
   patchItem(
     key: ReservationReadKey,
     reservationId: string,
@@ -253,11 +254,11 @@ export const reservationReadModel: ReservationReadModel = {
   loadNextPage(key, fetchPage) {
     const ck = toCacheKey(key);
     const current = manager.get(ck);
-    if (!current || current.next_dtend === 0) {
+    if (!current || current.next_cursor === null) {
       return Promise.resolve(null);
     }
 
-    const cursor = current.next_dtend;
+    const cursor = current.next_cursor;
     const existing = paginationInflight.get(ck);
     if (existing && existing.cursor === cursor) {
       return existing.promise;
@@ -298,7 +299,7 @@ export const reservationReadModel: ReservationReadModel = {
               return;
             }
             const latest = manager.get(ck);
-            if (!latest || latest.next_dtend !== cursor) {
+            if (!latest || latest.next_cursor !== cursor) {
               resolve(null);
               return;
             }
@@ -308,7 +309,7 @@ export const reservationReadModel: ReservationReadModel = {
             );
             const nextValue: FetchReservationsResult = {
               items: [...latest.items, ...appendedItems],
-              next_dtend: page.next_dtend,
+              next_cursor: page.next_cursor,
             };
             trackKey(key);
             manager.set(

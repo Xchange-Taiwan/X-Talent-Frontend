@@ -65,7 +65,10 @@ describe('ReservationDashboard Render-1 ?tab=history integration (#939)', () => 
   });
 
   it('shows Skeleton on Render 1 without flashing "目前尚無資料", then renders empty state only after MENTEE_HISTORY settles', async () => {
-    let resolveHistory!: (val: { items: []; next_dtend: number }) => void;
+    let resolveHistory!: (val: {
+      items: [];
+      next_cursor: string | null;
+    }) => void;
 
     mockFetch.mockImplementation(({ state }: { state: ReservationState }) => {
       if (state === 'MENTEE_HISTORY') {
@@ -73,7 +76,7 @@ describe('ReservationDashboard Render-1 ?tab=history integration (#939)', () => 
           resolveHistory = resolve;
         });
       }
-      return Promise.resolve({ items: [], next_dtend: 0 });
+      return Promise.resolve({ items: [], next_cursor: null });
     });
 
     render(<ReservationDashboard userRole="mentee" />);
@@ -95,7 +98,7 @@ describe('ReservationDashboard Render-1 ?tab=history integration (#939)', () => 
     expect(screen.queryByText('目前尚無資料')).not.toBeInTheDocument();
 
     await act(async () => {
-      resolveHistory({ items: [], next_dtend: 0 });
+      resolveHistory({ items: [], next_cursor: null });
     });
 
     await waitFor(() => {

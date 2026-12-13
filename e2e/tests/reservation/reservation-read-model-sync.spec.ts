@@ -8,6 +8,8 @@ test.use({ timezoneId: 'Asia/Taipei' });
 
 const REAL_MENTOR_ID = '7482008160728084';
 const MENTEE_ID = '1';
+// Opaque `next_cursor` the history list returns on page 1 (X-Tracker #1016).
+const HISTORY_PAGE_2_CURSOR = 'e2e-history-page-2-cursor';
 const SLOT_ID = 101;
 const ALLOW_SLOT_ID = 102;
 const RESERVATION_ID = 501;
@@ -119,7 +121,7 @@ test.describe('ReservationReadModel 多頁保留、行事曆單次同步與即�
       (route) => {
         const url = new URL(route.request().url());
         const state = url.searchParams.get('state');
-        const nextDtend = url.searchParams.get('next_dtend');
+        const cursor = url.searchParams.get('cursor');
 
         if (state !== 'MENTEE_HISTORY') {
           return route.fulfill({
@@ -128,12 +130,12 @@ test.describe('ReservationReadModel 多頁保留、行事曆單次同步與即�
             body: JSON.stringify({
               code: '0',
               msg: 'ok',
-              data: { reservations: [], next_dtend: 0 },
+              data: { reservations: [], next_cursor: null },
             }),
           });
         }
 
-        if (!nextDtend) {
+        if (!cursor) {
           historyPage1Calls += 1;
           const page1 = Array.from({ length: 10 }, (_, idx) =>
             makeHistoryItem(
@@ -150,11 +152,20 @@ test.describe('ReservationReadModel 多頁保留、行事曆單次同步與即�
             body: JSON.stringify({
               code: '0',
               msg: 'ok',
-              data: { reservations: page1, next_dtend: 1760900000 },
+              data: { reservations: page1, next_cursor: HISTORY_PAGE_2_CURSOR },
             }),
           });
         }
 
+        // Cursor is opaque and must be sent back verbatim from page 1's
+        // next_cursor; anything else (e.g. the removed next_dtend) is a 422.
+        if (cursor !== HISTORY_PAGE_2_CURSOR) {
+          return route.fulfill({
+            status: 422,
+            contentType: 'application/json',
+            body: JSON.stringify({ code: '422', msg: 'invalid cursor' }),
+          });
+        }
         historyPage2Calls += 1;
         const page2 = [
           makeHistoryItem(
@@ -171,7 +182,7 @@ test.describe('ReservationReadModel 多頁保留、行事曆單次同步與即�
           body: JSON.stringify({
             code: '0',
             msg: 'ok',
-            data: { reservations: page2, next_dtend: 0 },
+            data: { reservations: page2, next_cursor: null },
           }),
         });
       }
@@ -409,7 +420,7 @@ test.describe('ReservationReadModel 多頁保留、行事曆單次同步與即�
                 reservations: reservationAccepted
                   ? []
                   : [makeRecord('PENDING')],
-                next_dtend: 0,
+                next_cursor: null,
               },
             }),
           });
@@ -424,7 +435,7 @@ test.describe('ReservationReadModel 多頁保留、行事曆單次同步與即�
               msg: 'ok',
               data: {
                 reservations: reservationAccepted ? [makeRecord('ACCEPT')] : [],
-                next_dtend: 0,
+                next_cursor: null,
               },
             }),
           });
@@ -435,7 +446,7 @@ test.describe('ReservationReadModel 多頁保留、行事曆單次同步與即�
           body: JSON.stringify({
             code: '0',
             msg: 'ok',
-            data: { reservations: [], next_dtend: 0 },
+            data: { reservations: [], next_cursor: null },
           }),
         });
       }

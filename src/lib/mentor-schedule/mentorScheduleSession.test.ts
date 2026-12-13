@@ -1368,12 +1368,12 @@ describe('MentorScheduleSession', () => {
       };
       reservationReadModel.set(
         { userId: '123', state: 'MENTOR_UPCOMING', endOfMonthUnix: augEndUnix },
-        { items: [augReservation], next_dtend: 0 },
+        { items: [augReservation], next_cursor: null },
         MENTOR_SCHEDULE_RESERVATIONS_TTL_MS
       );
       reservationReadModel.set(
         { userId: '123', state: 'MENTOR_PENDING', endOfMonthUnix: augEndUnix },
-        { items: [], next_dtend: 0 },
+        { items: [], next_cursor: null },
         MENTOR_SCHEDULE_RESERVATIONS_TTL_MS
       );
 

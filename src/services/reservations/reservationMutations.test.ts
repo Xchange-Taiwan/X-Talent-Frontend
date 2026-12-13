@@ -83,7 +83,7 @@ const mockPut = vi.mocked(apiClient.putUnwrapped);
 const mockPost = vi.mocked(apiClient.postUnwrapped);
 const mockCaptureFailure = vi.mocked(captureFlowFailure);
 
-const emptyPage = { items: [], next_dtend: 0 };
+const emptyPage = { items: [], next_cursor: null };
 
 const makeMockReservation = (
   overrides: Partial<Reservation> = {}
@@ -301,7 +301,7 @@ describe('acceptReservation', () => {
     } as const;
     reservationReadModel.set(subscribedPending, {
       items: [reservation],
-      next_dtend: 0,
+      next_cursor: null,
     });
     const unsubscribe = reservationReadModel.subscribe(
       subscribedPending,
@@ -604,11 +604,11 @@ describe('submitReservationFeedback (#730)', () => {
 
     reservationReadModel.set(
       { userId: '10', state: 'MENTEE_HISTORY' },
-      { items: [reservation], next_dtend: 0 }
+      { items: [reservation], next_cursor: null }
     );
     reservationReadModel.set(
       { userId: '20', state: 'MENTOR_HISTORY' },
-      { items: [reservation], next_dtend: 0 }
+      { items: [reservation], next_cursor: null }
     );
 
     await submitReservationFeedback({
@@ -653,11 +653,11 @@ describe('submitReservationFeedback (#730)', () => {
 
     reservationReadModel.set(
       { userId: '10', state: 'MENTEE_HISTORY' },
-      { items: [reservation], next_dtend: 0 }
+      { items: [reservation], next_cursor: null }
     );
     reservationReadModel.set(
       { userId: '20', state: 'MENTOR_HISTORY' },
-      { items: [reservation], next_dtend: 0 }
+      { items: [reservation], next_cursor: null }
     );
 
     await submitReservationFeedback({
@@ -711,7 +711,7 @@ describe('submitReservationFeedback (#730)', () => {
     } as const;
     reservationReadModel.set(subscribedHistory, {
       items: [reservation, untouched],
-      next_dtend: 0,
+      next_cursor: null,
     });
     const unsubscribe = reservationReadModel.subscribe(
       subscribedHistory,
@@ -765,7 +765,7 @@ describe('submitReservationFeedback (#730)', () => {
     } as const;
     reservationReadModel.set(subscribedHistory, {
       items: [peerDisagreedRes],
-      next_dtend: 0,
+      next_cursor: null,
     });
     const unsubscribe = reservationReadModel.subscribe(
       subscribedHistory,
@@ -982,7 +982,7 @@ describe('updateReservationFeedback (#731)', () => {
 
     reservationReadModel.set(menteeHistoryKey, {
       items: [otherRes, targetRes],
-      next_dtend: 0,
+      next_cursor: null,
     });
     reservationReadModel.set(mentorHistoryKey, emptyPage);
 
@@ -1072,7 +1072,7 @@ describe('updateReservationFeedback (#731)', () => {
     } as const;
     reservationReadModel.set(menteeHistoryKey, {
       items: [unpublicizedRes],
-      next_dtend: 0,
+      next_cursor: null,
     });
 
     const unsubscribe = reservationReadModel.subscribe(
@@ -1237,7 +1237,7 @@ describe('updateReservationFeedback (#731)', () => {
     } as const;
     reservationReadModel.set(mentorHistoryKey, {
       items: [mentorRes],
-      next_dtend: 0,
+      next_cursor: null,
     });
     const unsubHistory = reservationReadModel.subscribe(
       mentorHistoryKey,
@@ -1273,7 +1273,7 @@ describe('updateReservationFeedback (#731)', () => {
       mockPost.mockResolvedValueOnce({ code: '0', msg: 'ok', data: {} });
       reservationReadModel.set(mentorHistoryKey, {
         items: [mentorRes],
-        next_dtend: 0,
+        next_cursor: null,
       });
 
       await submitReservationFeedback({
@@ -1317,11 +1317,11 @@ describe('5-store atomic invalidation & in-memory transport adapter (#888)', () 
   function seedAllFiveStores(reservation: Reservation): void {
     reservationReadModel.set(
       { userId: '10', state: 'MENTEE_HISTORY' },
-      { items: [reservation], next_dtend: 0 }
+      { items: [reservation], next_cursor: null }
     );
     reservationReadModel.set(
       { userId: String(TARGET_MENTOR_ID), state: 'MENTOR_HISTORY' },
-      { items: [reservation], next_dtend: 0 }
+      { items: [reservation], next_cursor: null }
     );
 
     mentorPoolReadModel.set(UNFILTERED_MENTOR_POOL_QUERY, {
@@ -1580,7 +1580,7 @@ describe('5-store atomic invalidation & in-memory transport adapter (#888)', () 
     });
     reservationReadModel.set(menteeHistoryKey, {
       items: [unpublicizedByPeerRes],
-      next_dtend: 0,
+      next_cursor: null,
     });
     const unsubPeerAbsent = reservationReadModel.subscribe(
       menteeHistoryKey,
@@ -1870,7 +1870,7 @@ describe('Read-model multi-page retention, scheduleReadModel sync & abort safety
     reservationReadModel.clear();
   });
 
-  it('retains Page 2+ History items and next_dtend on caller myHistoryKey across submitReservationFeedback and updateReservationFeedback', async () => {
+  it('retains Page 2+ History items and next_cursor on caller myHistoryKey across submitReservationFeedback and updateReservationFeedback', async () => {
     const page1Items = Array.from({ length: 10 }, (_, idx) =>
       makeMockReservation({
         id: `res-p1-${idx + 1}`,
@@ -1901,7 +1901,7 @@ describe('Read-model multi-page retention, scheduleReadModel sync & abort safety
     } as const;
     reservationReadModel.set(menteeHistoryKey, {
       items: [...page1Items, page2Target, page2Sibling],
-      next_dtend: 1700099999,
+      next_cursor: 'cursor-1700099999',
     });
 
     const unsub = reservationReadModel.subscribe(
@@ -1926,7 +1926,7 @@ describe('Read-model multi-page retention, scheduleReadModel sync & abort safety
 
       const afterSubmit = reservationReadModel.get(menteeHistoryKey);
       expect(afterSubmit?.items).toHaveLength(12);
-      expect(afterSubmit?.next_dtend).toBe(1700099999);
+      expect(afterSubmit?.next_cursor).toBe('cursor-1700099999');
       expect(afterSubmit?.items[10]?.feedback?.rating?.content).toBe(
         '第二頁初次評分'
       );
@@ -1943,7 +1943,7 @@ describe('Read-model multi-page retention, scheduleReadModel sync & abort safety
 
       const afterEdit = reservationReadModel.get(menteeHistoryKey);
       expect(afterEdit?.items).toHaveLength(12);
-      expect(afterEdit?.next_dtend).toBe(1700099999);
+      expect(afterEdit?.next_cursor).toBe('cursor-1700099999');
       expect(afterEdit?.items[10]?.feedback?.rating).toEqual(
         expect.objectContaining({
           rating: 10,
@@ -2032,7 +2032,10 @@ describe('Read-model multi-page retention, scheduleReadModel sync & abort safety
       userId: '10',
       state: 'MENTOR_UPCOMING',
     } as const;
-    reservationReadModel.set(mentorUpcomingKey, { items: [], next_dtend: 0 });
+    reservationReadModel.set(mentorUpcomingKey, {
+      items: [],
+      next_cursor: null,
+    });
     const unsubUpcoming = reservationReadModel.subscribe(
       mentorUpcomingKey,
       () => new Promise(() => {}),
@@ -2268,7 +2271,7 @@ describe('ReservationWriteTransport & consolidated 5-mutation module (#938)', ()
               },
             }),
           ],
-          next_dtend: 0,
+          next_cursor: null,
         };
       });
 

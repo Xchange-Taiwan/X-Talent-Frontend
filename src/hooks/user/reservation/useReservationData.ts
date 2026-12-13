@@ -389,7 +389,7 @@ export function useReservationDashboard({
           fetchReservations({
             userId: myUserId,
             state: states[tab],
-            nextDtend: cursor,
+            cursor,
             signal,
           })
         );
@@ -449,7 +449,7 @@ export function useReservationDashboard({
         isFetching: isPendingLoading,
         isLoadingMore: loadingMoreStates.pending,
         isLoaded: pendingResult !== null && !isPendingLoading,
-        hasMore: (pendingResult?.next_dtend ?? 0) !== 0,
+        hasMore: (pendingResult?.next_cursor ?? null) !== null,
         loadMore: loadMorePending,
       },
       upcoming: {
@@ -460,7 +460,7 @@ export function useReservationDashboard({
         isFetching: isUpcomingLoading,
         isLoadingMore: loadingMoreStates.upcoming,
         isLoaded: upcomingResult !== null && !isUpcomingLoading,
-        hasMore: (upcomingResult?.next_dtend ?? 0) !== 0,
+        hasMore: (upcomingResult?.next_cursor ?? null) !== null,
         loadMore: loadMoreUpcoming,
       },
       history: {
@@ -471,7 +471,7 @@ export function useReservationDashboard({
         isFetching: isHistoryLoading,
         isLoadingMore: loadingMoreStates.history,
         isLoaded: isHistoryLoaded,
-        hasMore: (historyResult?.next_dtend ?? 0) !== 0,
+        hasMore: (historyResult?.next_cursor ?? null) !== null,
         loadMore: loadMoreHistory,
       },
     }),

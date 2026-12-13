@@ -96,6 +96,85 @@ describe('reservationService API Error Handling', () => {
     });
   });
 
+  describe('fetchReservations cursor pagination (#1016)', () => {
+    it('sends no cursor and no next_dtend on the first page and maps next_cursor', async () => {
+      mockGet.mockResolvedValue({
+        reservations: [makeApiReservation({ id: 7 })],
+        next_cursor: 'opaque-1',
+      });
+
+      const res = await fetchReservations({
+        userId: 123,
+        state: 'MENTEE_PENDING',
+      });
+
+      expect(res.items).toHaveLength(1);
+      expect(res.next_cursor).toBe('opaque-1');
+      const params = (
+        mockGet.mock.calls[0][1] as { params: Record<string, unknown> }
+      ).params;
+      expect(params).toEqual({
+        state: 'MENTEE_PENDING',
+        batch: 10,
+        cursor: undefined,
+      });
+      expect(params).not.toHaveProperty('next_dtend');
+    });
+
+    it('sends the cursor verbatim for the next page', async () => {
+      mockGet.mockResolvedValue({ reservations: [], next_cursor: null });
+
+      const res = await fetchReservations({
+        userId: 123,
+        state: 'MENTEE_HISTORY',
+        cursor: 'eyJkdGVuZCI6MX0',
+      });
+
+      expect(res.next_cursor).toBeNull();
+      expect(mockGet).toHaveBeenCalledWith(
+        '/v1/users/123/reservations',
+        expect.objectContaining({
+          params: {
+            state: 'MENTEE_HISTORY',
+            batch: 10,
+            cursor: 'eyJkdGVuZCI6MX0',
+          },
+        })
+      );
+    });
+
+    it('treats a missing next_cursor as the last page (null)', async () => {
+      mockGet.mockResolvedValue({ reservations: [] });
+
+      const res = await fetchReservations({
+        userId: 1,
+        state: 'MENTOR_UPCOMING',
+      });
+
+      expect(res.next_cursor).toBeNull();
+    });
+
+    it('clamps batch into the backend range 1..100', async () => {
+      mockGet.mockResolvedValue({ reservations: [], next_cursor: null });
+
+      await fetchReservations({
+        userId: 1,
+        state: 'MENTOR_UPCOMING',
+        batch: 500,
+      });
+      await fetchReservations({
+        userId: 1,
+        state: 'MENTOR_UPCOMING',
+        batch: 0,
+      });
+
+      const batches = mockGet.mock.calls.map(
+        (c) => (c[1] as { params: { batch: number } }).params.batch
+      );
+      expect(batches).toEqual([100, 1]);
+    });
+  });
+
   describe('fetchReservationMeetLink', () => {
     it('should throw ApiError with correct status and message if API returns non-0 code', async () => {
       mockGet.mockRejectedValue(new ApiError(404, 'meet link not found'));
@@ -134,10 +213,10 @@ describe('reservationService API Error Handling', () => {
   });
 
   describe('fetchAllReservationsForState', () => {
-    it('returns the single page when next_dtend is 0', async () => {
+    it('returns the single page when next_cursor is null', async () => {
       mockGet.mockResolvedValue({
         reservations: [makeApiReservation({ id: 1, dtstart: 100, dtend: 200 })],
-        next_dtend: 0,
+        next_cursor: null,
       });
 
       const result = await fetchAllReservationsForState(
@@ -150,19 +229,56 @@ describe('reservationService API Error Handling', () => {
       expect(mockGet).toHaveBeenCalledTimes(1);
     });
 
-    it('pages via next_dtend until the backend signals no more pages', async () => {
+    it('does not send a cursor on the first request and pages via next_cursor until it is null', async () => {
       mockGet
         .mockResolvedValueOnce({
           reservations: [
             makeApiReservation({ id: 1, dtstart: 100, dtend: 200 }),
           ],
-          next_dtend: 300,
+          next_cursor: 'cursor-page-2',
         })
         .mockResolvedValueOnce({
           reservations: [
             makeApiReservation({ id: 2, dtstart: 300, dtend: 400 }),
           ],
-          next_dtend: 0,
+          next_cursor: null,
+        });
+
+      const result = await fetchAllReservationsForState(
+        '123',
+        'MENTOR_UPCOMING',
+        100000
+      );
+
+      expect(result.map((r) => r.id)).toEqual(['1', '2']);
+      expect(mockGet).toHaveBeenCalledTimes(2);
+      const firstParams = (
+        mockGet.mock.calls[0][1] as { params: Record<string, unknown> }
+      ).params;
+      expect(firstParams.cursor).toBeUndefined();
+      expect(firstParams).not.toHaveProperty('next_dtend');
+      expect(mockGet).toHaveBeenNthCalledWith(
+        2,
+        expect.any(String),
+        expect.objectContaining({
+          params: expect.objectContaining({ cursor: 'cursor-page-2' }),
+        })
+      );
+    });
+
+    it('stops when next_cursor repeats the same cursor (stuck-cursor guard)', async () => {
+      mockGet
+        .mockResolvedValueOnce({
+          reservations: [
+            makeApiReservation({ id: 1, dtstart: 100, dtend: 200 }),
+          ],
+          next_cursor: 'stuck',
+        })
+        .mockResolvedValue({
+          reservations: [
+            makeApiReservation({ id: 2, dtstart: 100, dtend: 200 }),
+          ],
+          next_cursor: 'stuck',
         });
 
       const result = await fetchAllReservationsForState(
@@ -172,42 +288,30 @@ describe('reservationService API Error Handling', () => {
       );
 
       expect(result).toHaveLength(2);
-      expect(mockGet).toHaveBeenCalledTimes(2);
-      expect(mockGet).toHaveBeenNthCalledWith(
-        2,
-        expect.any(String),
-        expect.objectContaining({
-          params: expect.objectContaining({ next_dtend: 300 }),
-        })
-      );
-    });
-
-    it('stops when next_dtend repeats the same cursor (stuck-cursor guard)', async () => {
-      mockGet
-        .mockResolvedValueOnce({
-          reservations: [
-            makeApiReservation({ id: 1, dtstart: 100, dtend: 200 }),
-          ],
-          next_dtend: 300,
-        })
-        .mockResolvedValue({ reservations: [], next_dtend: 300 });
-
-      const result = await fetchAllReservationsForState(
-        '123',
-        'MENTOR_UPCOMING',
-        100000
-      );
-
-      expect(result).toHaveLength(1);
       // Initial call plus one follow-up that received the repeated cursor
       // and stopped — never a third call.
       expect(mockGet).toHaveBeenCalledTimes(2);
     });
 
-    it('stops when next_dtend moves past the end of the target month', async () => {
+    it('stops when an empty page is returned even if next_cursor is still set', async () => {
+      mockGet.mockResolvedValue({ reservations: [], next_cursor: 'abc' });
+
+      const result = await fetchAllReservationsForState(
+        '123',
+        'MENTOR_PENDING',
+        100000
+      );
+
+      expect(result).toEqual([]);
+      expect(mockGet).toHaveBeenCalledTimes(1);
+    });
+
+    it('stops once an oldest-first page already ends at/after the end of the target month', async () => {
       mockGet.mockResolvedValue({
-        reservations: [makeApiReservation({ id: 1, dtstart: 100, dtend: 200 })],
-        next_dtend: 99999,
+        reservations: [
+          makeApiReservation({ id: 1, dtstart: 900, dtend: 1000 }),
+        ],
+        next_cursor: 'more-but-later-than-month',
       });
 
       const result = await fetchAllReservationsForState(
@@ -218,6 +322,32 @@ describe('reservationService API Error Handling', () => {
 
       expect(result).toHaveLength(1);
       expect(mockGet).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps paging newest-first *_HISTORY to the last page (no month cutoff) and preserves server order', async () => {
+      mockGet
+        .mockResolvedValueOnce({
+          reservations: [
+            makeApiReservation({ id: 30, dtstart: 4900, dtend: 5000 }),
+            makeApiReservation({ id: 20, dtstart: 3900, dtend: 4000 }),
+          ],
+          next_cursor: 'history-2',
+        })
+        .mockResolvedValueOnce({
+          reservations: [
+            makeApiReservation({ id: 10, dtstart: 900, dtend: 1000 }),
+          ],
+          next_cursor: null,
+        });
+
+      const result = await fetchAllReservationsForState(
+        '123',
+        'MENTOR_HISTORY',
+        1000
+      );
+
+      expect(result.map((r) => r.id)).toEqual(['30', '20', '10']);
+      expect(mockGet).toHaveBeenCalledTimes(2);
     });
 
     it('propagates a fetch failure after reporting via captureFlowFailure so callers hold reservationsLoaded false', async () => {
@@ -254,22 +384,17 @@ describe('reservationService API Error Handling', () => {
       expect(mockCaptureFlowFailure).not.toHaveBeenCalled();
     });
 
-    it('stops after MAX_PAGES when the cursor keeps advancing without repeating or crossing the month boundary, and reports it', async () => {
-      // Cursor inches forward by 1 every page, never repeats, and never
-      // reaches endOfMonthUnix — only the page-count ceiling can end this.
-      mockGet.mockImplementation(async (_path, options) => {
-        const nextDtend =
-          (options as { params: { next_dtend?: number } }).params.next_dtend ??
-          0;
+    it('stops after MAX_PAGES when the cursor keeps changing without becoming null, repeating, or crossing the month boundary, and reports it', async () => {
+      // A fresh cursor every page, never null, never repeats, and items never
+      // reach endOfMonthUnix — only the page-count ceiling can end this.
+      let counter = 0;
+      mockGet.mockImplementation(async () => {
+        counter += 1;
         return {
           reservations: [
-            makeApiReservation({
-              id: nextDtend + 1,
-              dtstart: 100,
-              dtend: 200,
-            }),
+            makeApiReservation({ id: counter, dtstart: 100, dtend: 200 }),
           ],
-          next_dtend: nextDtend + 1,
+          next_cursor: `cursor-${counter}`,
         };
       });
 
@@ -599,7 +724,7 @@ describe('reservationService API Error Handling', () => {
             },
           },
         ],
-        next_dtend: 0,
+        next_cursor: null,
       });
 
       const pageResult = await fetchReservations({
@@ -724,7 +849,7 @@ describe('reservationService API Error Handling', () => {
             },
           },
         ],
-        next_dtend: 0,
+        next_cursor: null,
       });
 
       const listRes = await fetchReservations({

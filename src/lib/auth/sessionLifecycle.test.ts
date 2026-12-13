@@ -1107,7 +1107,7 @@ describe('sessionLifecycle (#885 / #935 / #940)', () => {
         };
         reservationReadModel.set(reservationKey, {
           items: [fromPartial<Reservation>({ id: 'res-1' })],
-          next_dtend: 0,
+          next_cursor: null,
         });
         const scheduleKey = { userId: '42', year: 2026, month: 11 };
         scheduleReadModel.set(scheduleKey, [fromAny({ id: 101 })]);
@@ -2032,7 +2032,7 @@ describe('createAuthLifecycle(port) unified port & atomic teardown (#935)', () =
       );
       reservationReadModel.set(
         { userId: '42', state: 'MENTEE_UPCOMING' },
-        { items: [fromPartial<Reservation>({ id: 'r1' })], next_dtend: 0 }
+        { items: [fromPartial<Reservation>({ id: 'r1' })], next_cursor: null }
       );
       scheduleReadModel.set({ userId: '42', year: 2026, month: 11 }, [
         fromAny({ id: 1 }),

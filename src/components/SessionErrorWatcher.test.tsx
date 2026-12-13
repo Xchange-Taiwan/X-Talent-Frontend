@@ -84,7 +84,7 @@ describe('SessionErrorWatcher', () => {
     notificationStoreManager.setInitialData('999998', 5, [], null);
     reservationReadModel.set(
       { userId: '999998', state: 'MENTOR_PENDING' },
-      { items: [], next_dtend: 0 }
+      { items: [], next_cursor: null }
     );
     scheduleReadModel.set({ userId: '999998', year: 2026, month: 11 }, []);
 
