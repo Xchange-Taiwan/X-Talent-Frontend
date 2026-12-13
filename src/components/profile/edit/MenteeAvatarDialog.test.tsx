@@ -294,6 +294,7 @@ describe('MenteeAvatarDialog at 390 (#1007 review)', () => {
     // (both centres 38px below the dialog top); 16x16 from sm as before.
     const close = screen.getByRole('button', { name: '關閉' });
     expect(close).toHaveClass('top-4', 'right-4', 'h-11', 'w-4', 'sm:h-4');
+    expect(close).toHaveClass('rounded-sm', 'focus-visible:ring-offset-2');
     expect(screen.getAllByRole('button', { name: '關閉' })).toHaveLength(1);
   });
 
@@ -333,6 +334,41 @@ describe('MenteeAvatarDialog at 390 (#1007 review)', () => {
       expect(onboardingPreview).toHaveClass('size-[112px]');
       expect(onboardingPreview).not.toHaveClass('size-[88px]');
       expect(onboardingPreview).not.toHaveClass('sm:size-[112px]');
+    });
+
+    it('close button: onboarding keeps a 44px target with the icon centre 24px from the top / right; default stays 16x44 at top-4 / right-4', () => {
+      const { unmount } = render(<MenteeAvatarDialog {...baseProps} />);
+      const defaultClose = screen.getByRole('button', { name: '關閉' });
+      expect(defaultClose).toHaveClass(
+        'top-4',
+        'right-4',
+        'h-11',
+        'w-4',
+        'sm:h-4'
+      );
+      expect(defaultClose).not.toHaveClass('w-11', 'top-[2px]', 'right-[2px]');
+      unmount();
+
+      render(<MenteeAvatarDialog {...baseProps} appearance="onboarding" />);
+      const close = screen.getByRole('button', { name: '關閉' });
+      // 2px + 22px (half of 44) = the prototype's 24px icon centre.
+      expect(close).toHaveClass(
+        'top-[2px]',
+        'right-[2px]',
+        'h-11',
+        'w-11',
+        'sm:top-4',
+        'sm:right-4',
+        'sm:h-4',
+        'sm:w-4'
+      );
+      expect(close).not.toHaveClass('top-4', 'right-4', 'w-4');
+      // No ring offset on mobile, so the ring is not clipped by the dialog.
+      expect(close).toHaveClass(
+        'focus-visible:ring-2',
+        'sm:focus-visible:ring-offset-2'
+      );
+      expect(close).not.toHaveClass('focus-visible:ring-offset-2');
     });
 
     it('onboarding: a visible 上傳照片 button with a camera icon opens the file picker; 取消 is teal outline', () => {

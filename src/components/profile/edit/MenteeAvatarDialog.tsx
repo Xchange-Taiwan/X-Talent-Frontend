@@ -69,6 +69,9 @@ const APPEARANCE_CLASSES = {
     presetHover: 'hover:bg-background-bottom',
     cancel: FOOTER_BUTTON_CLASSES,
     save: FOOTER_BUTTON_CLASSES,
+    // A 16x44 touch target centred on the 28px title (both centres 38px
+    // below the dialog top, Design Hub #1007); 16x16 from sm.
+    close: cn('top-4 right-4 h-11 w-4 sm:h-4', FOCUS_RING_CLASSES),
   },
   onboarding: {
     // A softer, larger shadow than the shared shadow-lg.
@@ -89,6 +92,16 @@ const APPEARANCE_CLASSES = {
     cancel:
       'h-11 border-brand-600 text-brand-700 hover:bg-brand-50 hover:text-brand-700 min-w-[76px] font-normal',
     save: 'h-11',
+    // Prototype: a 16x16 icon at top-4 / right-4, so its centre is 24px from
+    // the top and 24px from the right edge. Mobile keeps a 44x44 touch
+    // target around that icon (top 2 / right 2 + 22 = 24). The ring has no
+    // offset on mobile, so it stays inside the dialog (overflow-y-auto
+    // clips it); from sm it is the 16x16 icon with the shared ring.
+    close: cn(
+      'top-[2px] right-[2px] h-11 w-11 rounded-lg sm:top-4 sm:right-4 sm:h-4 sm:w-4 sm:rounded-sm',
+      FOCUS_RING_NO_OFFSET_CLASSES,
+      'sm:focus-visible:ring-offset-2'
+    ),
   },
 } as const satisfies Record<
   MenteeAvatarDialogAppearance,
@@ -101,7 +114,8 @@ const APPEARANCE_CLASSES = {
     | 'presetSelected'
     | 'presetHover'
     | 'cancel'
-    | 'save',
+    | 'save'
+    | 'close',
     string
   >
 >;
@@ -400,14 +414,12 @@ export function MenteeAvatarDialog({
                 儲存頭像
               </Button>
             </DialogFooter>
-            {/* The shared DialogContent close button, but 16x44 on mobile:
-              a 44px touch target centred on the 28px title, as in the
-              Design Hub (both centres 38px below the top). 16x16 from sm,
-              exactly as before. */}
+            {/* The shared DialogContent close button with a 44px touch target
+              on mobile (see APPEARANCE_CLASSES.close for the two looks). */}
             <DialogClose
               className={cn(
-                'ring-offset-background-white data-[state=open]:bg-background-bottom data-[state=open]:text-text-tertiary absolute top-4 right-4 flex h-11 w-4 items-center justify-center rounded-sm opacity-70 transition-opacity hover:opacity-100 disabled:pointer-events-none sm:h-4',
-                FOCUS_RING_CLASSES
+                'ring-offset-background-white data-[state=open]:bg-background-bottom data-[state=open]:text-text-tertiary absolute flex items-center justify-center rounded-sm opacity-70 transition-opacity hover:opacity-100 disabled:pointer-events-none',
+                classes.close
               )}
             >
               <X className="size-4" aria-hidden="true" />
