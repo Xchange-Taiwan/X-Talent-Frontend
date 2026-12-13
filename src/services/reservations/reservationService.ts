@@ -36,6 +36,18 @@ export type ReservationState =
   | 'MENTOR_HISTORY'
   | 'MENTEE_HISTORY';
 
+/**
+ * States whose list the backend returns newest-first (`dtend` descending, then
+ * id descending): the history tabs. Every other state is returned oldest-first
+ * (X-Tracker #1016). Single source for any logic that depends on list order.
+ */
+export const NEWEST_FIRST_RESERVATION_STATES: ReadonlySet<ReservationState> =
+  new Set<ReservationState>(['MENTOR_HISTORY', 'MENTEE_HISTORY']);
+
+export function isNewestFirstState(state: ReservationState): boolean {
+  return NEWEST_FIRST_RESERVATION_STATES.has(state);
+}
+
 export type FetchOptions = {
   userId: string | number;
   state: ReservationState;
@@ -95,15 +107,18 @@ export async function fetchReservations(
 const MAX_PAGES = 50;
 
 /**
- * Fetch every reservation for `state` up to `endOfMonthUnix`, paging with the
- * opaque `next_cursor` (passed back verbatim as `cursor`) until the backend
- * signals no more pages (`next_cursor === null`), an empty page is returned,
- * the cursor repeats (a stuck-cursor guard against an infinite loop), or
- * MAX_PAGES is reached. For the oldest-first states (`*_UPCOMING`,
- * `*_PENDING`) it also stops once a page's last item already ends at/after
- * `endOfMonthUnix`, since later pages can only be later still. `*_HISTORY`
- * is newest-first, so no month cutoff applies there. Non-abort failures are reported via captureFlowFailure
- * and rethrown so callers (`useMentorSchedule`) hold `reservationsLoaded === false`.
+ * Fetch every reservation for `state`, paging with the opaque `next_cursor`
+ * (passed back verbatim as `cursor`). Paging stops at the first of:
+ * - `next_cursor === null` (the backend says this was the last page)
+ * - an empty page
+ * - a repeated cursor (stuck-cursor guard against an infinite loop)
+ * - MAX_PAGES reached (reported via captureFlowFailure)
+ * - oldest-first states only (see `isNewestFirstState`): the last item of
+ *   the page already ends at/after `endOfMonthUnix`, so later pages can only
+ *   be later still. Newest-first states have no month cutoff.
+ *
+ * Non-abort failures are reported via captureFlowFailure and rethrown so
+ * callers (`useMentorSchedule`) hold `reservationsLoaded === false`.
  */
 export async function fetchAllReservationsForState(
   userId: string,
@@ -113,8 +128,7 @@ export async function fetchAllReservationsForState(
 ): Promise<Reservation[]> {
   let allItems: Reservation[] = [];
   let cursor: string | undefined = undefined;
-  // `*_HISTORY` is newest-first; every other state is oldest-first.
-  const isOldestFirst = !state.endsWith('_HISTORY');
+  const isOldestFirst = !isNewestFirstState(state);
   try {
     for (let page = 0; page < MAX_PAGES; page++) {
       const res = await fetchReservations({

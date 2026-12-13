@@ -177,8 +177,9 @@ export function canOpenHistoryConversation(
  * ========================================================================== */
 
 /**
- * Backend (cursor pagination, X-Tracker #1016) returns HISTORY newest-first and
- * it is never re-sorted client-side, whereas UPCOMING and PENDING arrive
+ * Backend (cursor pagination, X-Tracker #1016) returns the newest-first states
+ * (`NEWEST_FIRST_RESERVATION_STATES` in reservationService, i.e. HISTORY) and
+ * they are never re-sorted client-side, whereas UPCOMING and PENDING arrive
  * oldest-`dtend`-first and are re-ordered by `dtstart` ascending so the
  * meeting closest to now leads.
  */

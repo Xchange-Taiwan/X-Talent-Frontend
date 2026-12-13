@@ -28,7 +28,10 @@ import {
   fetchReservationMeetLink,
   fetchReservations,
   formatPendingFeedbackDateTime,
+  isNewestFirstState,
   mapToReservation,
+  NEWEST_FIRST_RESERVATION_STATES,
+  type ReservationState,
 } from './reservationService';
 
 const mockGet = vi.mocked(apiClient.getUnwrapped);
@@ -209,6 +212,27 @@ describe('reservationService API Error Handling', () => {
       });
 
       expect(res).toEqual(mockResult);
+    });
+  });
+
+  describe('isNewestFirstState (#1016)', () => {
+    it('is true only for the *_HISTORY states', () => {
+      const all: ReservationState[] = [
+        'MENTOR_UPCOMING',
+        'MENTOR_PENDING',
+        'MENTEE_UPCOMING',
+        'MENTEE_PENDING',
+        'MENTOR_HISTORY',
+        'MENTEE_HISTORY',
+      ];
+      expect(all.filter(isNewestFirstState)).toEqual([
+        'MENTOR_HISTORY',
+        'MENTEE_HISTORY',
+      ]);
+      expect(Array.from(NEWEST_FIRST_RESERVATION_STATES).sort()).toEqual([
+        'MENTEE_HISTORY',
+        'MENTOR_HISTORY',
+      ]);
     });
   });
 
