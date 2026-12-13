@@ -3,6 +3,7 @@
 import * as React from 'react';
 
 import { Checkbox } from '@/components/ui/checkbox';
+import { computeFocusRevealDelta } from '@/lib/ui/focusReveal';
 import { cn } from '@/lib/utils';
 import type { Category } from '@/types/category';
 
@@ -19,11 +20,17 @@ function keepFocusedRowInView(list: HTMLElement, target: HTMLElement) {
   if (!row) return;
   const box = list.getBoundingClientRect();
   const rect = row.getBoundingClientRect();
-  if (rect.top < box.top) {
-    list.scrollTop -= box.top - rect.top;
-  } else if (rect.bottom > box.bottom) {
-    list.scrollTop += rect.bottom - box.bottom;
-  }
+  // Same rule as the page-level focus reveal (#1007), applied to the list's
+  // own box. The focus ring is drawn inset on the row, so the row's own box
+  // is all that has to fit.
+  const delta = computeFocusRevealDelta({
+    top: rect.top,
+    bottom: rect.bottom,
+    viewportHeight: box.bottom,
+    marginTop: box.top,
+    marginBottom: 0,
+  });
+  if (delta !== null) list.scrollTop += delta;
 }
 
 export interface InlineCategoryChecklistProps {
@@ -119,7 +126,11 @@ export function InlineCategoryChecklist({
                           !checked && !disabled && 'hover:bg-background-bottom',
                           // Only the text dims here; the Checkbox dims itself
                           // (disabled:opacity-50), so the box is not faded twice.
-                          disabled && 'text-text-disable cursor-not-allowed'
+                          disabled && 'text-text-disable cursor-not-allowed',
+                          // Keyboard focus: one 2px brand-700 ring drawn inside
+                          // the whole 44px row, as in the prototype. Inset, so
+                          // the scrolling list never clips it.
+                          'has-[:focus-visible]:ring-brand-700 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-inset'
                         )}
                       >
                         <Checkbox
@@ -128,7 +139,9 @@ export function InlineCategoryChecklist({
                           onCheckedChange={() => toggle(option.value)}
                           aria-invalid={invalid || undefined}
                           aria-describedby={describedBy}
-                          className="border-text-disable data-[state=checked]:border-brand-500 data-[state=checked]:text-background-white size-[18px] rounded"
+                          // The row draws the focus ring, so the box drops its own
+                          // (no second ring or white offset gap).
+                          className="border-text-disable data-[state=checked]:border-brand-500 data-[state=checked]:text-background-white size-[18px] rounded focus-visible:ring-0 focus-visible:ring-offset-0"
                         />
                         <span className="min-w-0 break-words">
                           {option.label}

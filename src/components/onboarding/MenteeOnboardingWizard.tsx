@@ -193,6 +193,14 @@ export function MenteeOnboardingWizard({
           // Step 3 lists every position on the page as grouped checkboxes
           // (#996 / #1014); step 4 keeps the 「＋新增」 pickers.
           positionPicker="checklist"
+          // The list takes the screen height left under the fixed site
+          // header (+ announcement banner, when shown) by the rest of the step
+          // card: progress bar, title, field label, 上一步 / 下一步 and padding,
+          // about 380px on phones and 400px from `sm` up. So the buttons stay
+          // on screen without scrolling the page (#996), e.g. at 390 × 844,
+          // 1366 × 768 (also with the banner) and 1366 × 900; shorter screens
+          // keep a 240px list and scroll the page.
+          positionListClassName="max-h-[max(240px,calc(100dvh_-_var(--header-height)_-_var(--banner-height,0px)_-_380px))] sm:max-h-[max(240px,calc(100dvh_-_var(--header-height)_-_var(--banner-height,0px)_-_400px))]"
         />
       )}
     </StepForm>

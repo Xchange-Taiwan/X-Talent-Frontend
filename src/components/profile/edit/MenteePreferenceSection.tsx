@@ -46,6 +46,12 @@ export interface MenteePreferenceSectionProps {
    * step 3 only (#996 / #1014). Skills and topics always use the popover.
    */
   positionPicker?: 'popover' | 'checklist';
+  /**
+   * Extra classes for the on-page position list (`positionPicker="checklist"`),
+   * e.g. its height cap. The layout that hosts the section owns this, since
+   * only it knows how much screen height is left.
+   */
+  positionListClassName?: string;
 }
 
 /** Error line under a picker (`role="alert"`), or nothing. */
@@ -82,6 +88,7 @@ function MenteePreferenceSectionInner({
   requirePreferences = required,
   part = 'all',
   positionPicker = 'popover',
+  positionListClassName,
 }: MenteePreferenceSectionProps) {
   const positionErrorId = React.useId();
   const { pickerVariant, preferenceListClass } = useProfileSectionLayout();
@@ -149,14 +156,7 @@ function MenteePreferenceSectionInner({
                 invalid={Boolean(positionError)}
                 describedBy={positionError ? positionErrorId : undefined}
                 emptyText="目前沒有可選擇的職位"
-                // Step 3 of the wizard: the list takes the screen height left
-                // by the fixed 70px site header and the rest of the step card
-                // (progress bar, title, field label, 上一步 / 下一步, padding),
-                // about 410px on phones and 470px from `sm` up, so the buttons
-                // stay on screen without scrolling the page (#996), e.g. at
-                // 390 × 844, 1366 × 768 and 1366 × 900. Short screens keep a
-                // usable minimum.
-                className="max-h-[max(240px,calc(100dvh_-_410px))] sm:max-h-[max(280px,calc(100dvh_-_470px))]"
+                className={positionListClassName}
               />
             ) : (
               <CompactCategoryPicker

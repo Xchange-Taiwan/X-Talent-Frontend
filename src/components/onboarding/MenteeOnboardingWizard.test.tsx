@@ -246,6 +246,10 @@ describe('MenteeOnboardingWizard (#993)', () => {
     expect(list).not.toContainElement(
       screen.getByRole('button', { name: '下一步' })
     );
+    // The wizard owns the list's height cap and sizes it from the header and
+    // announcement-banner tokens, so a banner never pushes 下一步 off screen.
+    expect(list.className).toContain('var(--header-height)');
+    expect(list.className).toContain('var(--banner-height,0px)');
   });
 
   it('clears the 探索職位 error once a position is checked and moves on to 交流偏好 (#1014)', async () => {

@@ -194,6 +194,21 @@ describe('InlineCategoryChecklist (#1014)', () => {
     expect(list.scrollTop).toBe(10);
   });
 
+  it('draws one inset focus ring on the whole row and none on the checkbox itself', () => {
+    render(<Controlled />);
+    const box = screen.getByRole('checkbox', { name: '前端工程師' });
+    const row = box.closest('label')!;
+    expect(row.className).toContain('has-[:focus-visible]:ring-2');
+    expect(row.className).toContain('has-[:focus-visible]:ring-inset');
+    expect(row.className).toContain('has-[:focus-visible]:ring-brand-700');
+    expect(box.className).toContain('focus-visible:ring-0');
+    expect(box.className).toContain('focus-visible:ring-offset-0');
+    expect(box.className).not.toMatch(/(^|\s)focus-visible:ring-2(\s|$)/);
+    expect(box.className).not.toMatch(
+      /(^|\s)focus-visible:ring-offset-2(\s|$)/
+    );
+  });
+
   it('dims a locked row only once: the text, while the Checkbox fades itself', () => {
     render(<Controlled initial={['fe']} maxSelected={1} />);
     const lockedBox = screen.getByRole('checkbox', { name: '後端工程師' });

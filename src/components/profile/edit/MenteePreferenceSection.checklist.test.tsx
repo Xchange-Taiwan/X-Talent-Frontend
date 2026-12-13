@@ -20,9 +20,11 @@ const allPositions = fullPositionCategories.flatMap((c) => c.options);
 function Harness({
   initialPositions,
   positionPicker,
+  positionListClassName,
 }: {
   initialPositions: string[];
   positionPicker?: 'popover' | 'checklist';
+  positionListClassName?: string;
 }) {
   const form = useForm<ProfileFormInput, unknown, ProfileFormValues>({
     resolver: zodResolver(createProfileFormSchema(false)),
@@ -43,6 +45,7 @@ function Harness({
         part="positions"
         required
         positionPicker={positionPicker}
+        positionListClassName={positionListClassName}
       />
       <output data-testid="positions">{watched.join(',')}</output>
     </Form>
@@ -98,6 +101,24 @@ describe('MenteePreferenceSection positionPicker="checklist" (#1014)', () => {
       'retired_position'
     );
     expect(box(allPositions[9].label)).toBeEnabled();
+  });
+
+  it('passes the caller-owned height cap to the list and adds none of its own', () => {
+    const { unmount } = render(
+      <Harness
+        initialPositions={[]}
+        positionPicker="checklist"
+        positionListClassName="max-h-[123px]"
+      />
+    );
+    const list = screen.getByTestId('inline-category-checklist');
+    expect(list).toHaveClass('max-h-[123px]', 'overflow-y-auto');
+    unmount();
+
+    render(<Harness initialPositions={[]} positionPicker="checklist" />);
+    expect(
+      screen.getByTestId('inline-category-checklist').className
+    ).not.toMatch(/max-h-/);
   });
 
   it('keeps the 新增職位 popover when positionPicker is not set (profile editor)', () => {
