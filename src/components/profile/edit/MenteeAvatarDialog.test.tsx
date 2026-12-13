@@ -294,6 +294,198 @@ describe('MenteeAvatarDialog at 390 (#1007 review)', () => {
     // (both centres 38px below the dialog top); 16x16 from sm as before.
     const close = screen.getByRole('button', { name: '關閉' });
     expect(close).toHaveClass('top-4', 'right-4', 'h-11', 'w-4', 'sm:h-4');
+    expect(close).toHaveClass('rounded-sm', 'focus-visible:ring-offset-2');
     expect(screen.getAllByRole('button', { name: '關閉' })).toHaveLength(1);
+  });
+
+  describe('appearance (#1015)', () => {
+    const baseProps = {
+      open: true,
+      onOpenChange: vi.fn(),
+      currentAvatarUrl: '',
+      userName: '林小英',
+      onSavePreset: vi.fn(),
+      onSaveCustomFile: vi.fn(),
+    };
+
+    it('default (profile editor): no 上傳照片 button and neutral 取消, unchanged', () => {
+      render(<MenteeAvatarDialog {...baseProps} />);
+      expect(screen.queryByTestId('avatar-dialog-upload')).toBeNull();
+      expect(screen.queryByRole('button', { name: '上傳照片' })).toBeNull();
+      const cancel = screen.getByRole('button', { name: '取消' });
+      expect(cancel).not.toHaveClass('border-brand-600');
+      expect(cancel).not.toHaveClass('hover:bg-brand-50');
+      expect(cancel).not.toHaveClass('hover:text-brand-700');
+      expect(cancel).not.toHaveClass('min-w-[76px]');
+    });
+
+    it('preview avatar: default keeps 88px -> 112px from sm, onboarding is 112px at every width', () => {
+      const { unmount } = render(<MenteeAvatarDialog {...baseProps} />);
+      const defaultPreview = screen.getByRole('button', {
+        name: '編輯個人頭像',
+      });
+      expect(defaultPreview).toHaveClass('size-[88px]', 'sm:size-[112px]');
+      unmount();
+
+      render(<MenteeAvatarDialog {...baseProps} appearance="onboarding" />);
+      const onboardingPreview = screen.getByRole('button', {
+        name: '編輯個人頭像',
+      });
+      expect(onboardingPreview).toHaveClass('size-[112px]');
+      expect(onboardingPreview).not.toHaveClass('size-[88px]');
+      expect(onboardingPreview).not.toHaveClass('sm:size-[112px]');
+    });
+
+    it('close button: onboarding keeps a 44px target with the icon centre 24px from the top / right; default stays 16x44 at top-4 / right-4', () => {
+      const { unmount } = render(<MenteeAvatarDialog {...baseProps} />);
+      const defaultClose = screen.getByRole('button', { name: '關閉' });
+      expect(defaultClose).toHaveClass(
+        'top-4',
+        'right-4',
+        'h-11',
+        'w-4',
+        'sm:h-4'
+      );
+      expect(defaultClose).not.toHaveClass('w-11', 'top-[3px]', 'right-[3px]');
+      unmount();
+
+      render(<MenteeAvatarDialog {...baseProps} appearance="onboarding" />);
+      const close = screen.getByRole('button', { name: '關閉' });
+      // 2px + 22px (half of 44) = the prototype's 24px icon centre.
+      expect(close).toHaveClass(
+        'top-[3px]',
+        'right-[3px]',
+        'h-11',
+        'w-11',
+        'rounded-full',
+        'sm:rounded-sm',
+        'sm:top-4',
+        'sm:right-4',
+        'sm:h-4',
+        'sm:w-4'
+      );
+      expect(close).not.toHaveClass('top-4', 'right-4', 'w-4', 'rounded-lg');
+      // No ring offset on mobile, so the ring is not clipped by the dialog.
+      expect(close).toHaveClass(
+        'focus-visible:ring-2',
+        'sm:focus-visible:ring-offset-2'
+      );
+      expect(close).not.toHaveClass('focus-visible:ring-offset-2');
+    });
+
+    it('onboarding: a visible 上傳照片 button with a camera icon opens the file picker; 取消 is teal outline', () => {
+      render(<MenteeAvatarDialog {...baseProps} appearance="onboarding" />);
+      const upload = screen.getByRole('button', { name: '上傳照片' });
+      expect(upload).toHaveClass('h-11');
+      expect(upload.querySelector('svg')).not.toBeNull();
+
+      const input = screen.getByLabelText('選擇個人照片') as HTMLInputElement;
+      const clickSpy = vi.spyOn(input, 'click');
+      fireEvent.click(upload);
+      expect(clickSpy).toHaveBeenCalledTimes(1);
+
+      expect(screen.getByRole('button', { name: '取消' })).toHaveClass(
+        'border-brand-600',
+        'text-brand-700',
+        'hover:bg-brand-50',
+        'hover:text-brand-700',
+        'min-w-[76px]',
+        'h-11'
+      );
+      expect(screen.getByRole('button', { name: '儲存頭像' })).toHaveClass(
+        'h-11'
+      );
+    });
+
+    it('onboarding: title weight 500, 取消 weight 400, soft dialog shadow, 44% scrim overlay on hover and focus, brand-50 presets, centred preview', () => {
+      const { unmount } = render(
+        <MenteeAvatarDialog {...baseProps} appearance="onboarding" />
+      );
+      expect(screen.getByRole('heading', { name: '編輯頭像' })).toHaveClass(
+        'font-medium'
+      );
+      expect(screen.getByRole('heading', { name: '編輯頭像' })).not.toHaveClass(
+        'font-bold'
+      );
+      expect(screen.getByRole('button', { name: '取消' })).toHaveClass(
+        'font-normal'
+      );
+      expect(screen.getByRole('dialog')).toHaveClass(
+        'shadow-onboarding-dialog'
+      );
+      const overlay = screen.getByTestId('avatar-preview-overlay');
+      // Prototype .xt-image-edit-affordance: opacity 0 -> 1 over 150ms with a
+      // rgba(30,32,38,.44) scrim, on hover and on keyboard focus.
+      expect(overlay).toHaveClass(
+        'opacity-0',
+        'bg-avatar-scrim/[0.44]',
+        'group-hover:opacity-100',
+        'group-focus-visible:opacity-100',
+        'transition-opacity',
+        'duration-150',
+        'motion-reduce:transition-none'
+      );
+      expect(overlay).not.toHaveClass(
+        'bg-avatar-overlay',
+        'group-hover:opacity-75'
+      );
+      // The preview is centred over the wider 上傳照片 button.
+      const wrapper = screen.getByRole('button', { name: '編輯個人頭像' })
+        .parentElement as HTMLElement;
+      expect(wrapper).toHaveClass(
+        'flex',
+        'flex-col',
+        'items-center',
+        'justify-self-center'
+      );
+      // Unselected preset: brand-50 hover; selected preset: brand-50 fill.
+      expect(screen.getByRole('button', { name: '預設頭像 2' })).toHaveClass(
+        'hover:bg-brand-50',
+        'border-transparent'
+      );
+      expect(
+        screen.getByRole('button', { name: '預設頭像 2' })
+      ).not.toHaveClass('hover:bg-background-bottom');
+      fireEvent.click(screen.getByRole('button', { name: '預設頭像 2' }));
+      expect(screen.getByRole('button', { name: '預設頭像 2' })).toHaveClass(
+        'border-brand-700',
+        'bg-brand-50'
+      );
+      unmount();
+    });
+
+    it('default (profile editor): bold title, grey preset hover, overlay on hover, shared shadow, unchanged', () => {
+      render(<MenteeAvatarDialog {...baseProps} />);
+      expect(screen.getByRole('heading', { name: '編輯頭像' })).toHaveClass(
+        'font-bold'
+      );
+      expect(screen.getByRole('button', { name: '取消' })).not.toHaveClass(
+        'font-normal'
+      );
+      expect(screen.getByRole('dialog')).not.toHaveClass(
+        'shadow-onboarding-dialog'
+      );
+      const overlay = screen.getByTestId('avatar-preview-overlay');
+      expect(overlay).toHaveClass(
+        'bg-avatar-overlay',
+        'group-hover:opacity-75',
+        'group-focus-visible:opacity-75'
+      );
+      expect(overlay).not.toHaveClass('group-hover:opacity-100');
+      const defaultWrapper = screen.getByRole('button', {
+        name: '編輯個人頭像',
+      }).parentElement as HTMLElement;
+      expect(defaultWrapper.className).toBe('justify-self-center');
+      expect(screen.getByRole('button', { name: '預設頭像 2' })).toHaveClass(
+        'hover:bg-background-bottom'
+      );
+      expect(
+        screen.getByRole('button', { name: '預設頭像 2' })
+      ).not.toHaveClass('hover:bg-brand-50');
+      fireEvent.click(screen.getByRole('button', { name: '預設頭像 2' }));
+      expect(screen.getByRole('button', { name: '預設頭像 2' })).toHaveClass(
+        'bg-brand-100/40'
+      );
+    });
   });
 });

@@ -92,7 +92,6 @@ function WizardStory({
         industries={industries}
         haveTopicCategories={haveTopicCategories}
         haveSkillCategories={haveSkillCategories}
-
         isSaving={isSaving}
         onAvatarFileChange={() => {}}
         onSubmit={() => console.log('submit', form.getValues())}
@@ -127,6 +126,65 @@ export const Step2Basic: Story = {
       values={{ name: 'Jack', avatar: 'default_1' }}
     />
   ),
+};
+
+/** Bonny 12/09 原型（#1015）：手機 390px 為圖示加簡短名稱加 4px 細段。 */
+export const Step1IdentityMobile390: Story = {
+  name: '第 1 步：身分資料（手機 390px）',
+  globals: { viewport: { value: 'mobile390', isRotated: false } },
+  render: () => (
+    <div className="mx-auto w-[390px]">
+      <WizardStory />
+    </div>
+  ),
+};
+
+export const Step2BasicMobile390: Story = {
+  name: '第 2 步：基本資料（手機 390px，64px 頭像與文字同列）',
+  globals: { viewport: { value: 'mobile390', isRotated: false } },
+  render: () => (
+    <div className="mx-auto w-[390px]">
+      <WizardStory
+        initialStepIndex={1}
+        values={{ name: 'Jack', avatar: 'default_1' }}
+      />
+    </div>
+  ),
+};
+/**
+ * 沒有頭像就按下一步（#1015）：錯誤訊息是頭像與文字列下方的整列，標題與提示
+ * 文字不會被蓋住或位移（原型沒有這個狀態，頭像在原型不是必填）。
+ */
+const clickNext = async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+  const button = Array.from(canvasElement.querySelectorAll('button')).find(
+    (b) => b.textContent?.includes('下一步')
+  );
+  button?.click();
+};
+
+export const Step2AvatarError: Story = {
+  name: '第 2 步：沒有頭像按下一步（錯誤列）',
+  render: () => (
+    <WizardStory
+      initialStepIndex={1}
+      values={{ name: 'Jack', avatar: '', agreed_guidelines: true }}
+    />
+  ),
+  play: clickNext,
+};
+
+export const Step2AvatarErrorMobile390: Story = {
+  name: '第 2 步：沒有頭像按下一步（手機 390px，錯誤列）',
+  globals: { viewport: { value: 'mobile390', isRotated: false } },
+  render: () => (
+    <div className="mx-auto w-[390px]">
+      <WizardStory
+        initialStepIndex={1}
+        values={{ name: 'Jack', avatar: '', agreed_guidelines: true }}
+      />
+    </div>
+  ),
+  play: clickNext,
 };
 
 export const Step3Expertise: Story = {

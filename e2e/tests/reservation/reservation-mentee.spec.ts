@@ -13,7 +13,7 @@ function makeReservationResponse(reservations: object[]) {
     msg: 'ok',
     data: {
       reservations,
-      next_dtend: 0,
+      next_cursor: null,
     },
   };
 }

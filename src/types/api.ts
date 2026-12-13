@@ -1964,11 +1964,8 @@ export interface components {
     ReservationInfoListVO: {
       /** Reservations */
       reservations?: components['schemas']['ReservationInfoVO'][];
-      /**
-       * Next Dtend
-       * @default 0
-       */
-      next_dtend: number | null;
+      /** Next Cursor */
+      next_cursor?: string | null;
     };
     /** ReservationInfoVO */
     ReservationInfoVO: {
@@ -3338,7 +3335,7 @@ export interface operations {
               | 'MENTEE_HISTORY'
             )
           | null;
-        next_dtend?: number | null;
+        cursor?: string | null;
         language?: components['schemas']['Language'];
       };
       header?: never;

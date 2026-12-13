@@ -768,7 +768,7 @@ class MentorScheduleSessionImpl implements MentorScheduleSession {
               subscribedKey.endOfMonthUnix!,
               signal
             );
-            return { items, next_dtend: 0 };
+            return { items, next_cursor: null };
           },
           (result) => {
             if (
@@ -812,7 +812,7 @@ class MentorScheduleSessionImpl implements MentorScheduleSession {
               subscribedKey.endOfMonthUnix!,
               signal
             );
-            return { items, next_dtend: 0 };
+            return { items, next_cursor: null };
           },
           (result) => {
             if (
@@ -1095,12 +1095,12 @@ class MentorScheduleSessionImpl implements MentorScheduleSession {
       }
       this.ports.reservationReadModel.set(
         upcomingKey,
-        { items: upcoming, next_dtend: 0 },
+        { items: upcoming, next_cursor: null },
         MENTOR_SCHEDULE_RESERVATIONS_TTL_MS
       );
       this.ports.reservationReadModel.set(
         pendingKey,
-        { items: pending, next_dtend: 0 },
+        { items: pending, next_cursor: null },
         MENTOR_SCHEDULE_RESERVATIONS_TTL_MS
       );
     } catch {

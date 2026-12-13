@@ -6,15 +6,13 @@ import { type ReactNode, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   revealBelowHeader,
-  STEP_CONTENT_ATTRIBUTE,
   STEP_FORM_CARD_ATTRIBUTE,
 } from '@/lib/ui/scrollBelowHeader';
 import { cn } from '@/lib/utils';
 
-export interface StepFormShellStep {
-  id: string;
-  title: string;
-}
+import { StepProgress, type StepProgressStep } from './StepProgress';
+
+export type StepFormShellStep = StepProgressStep;
 
 export interface StepFormShellProps {
   steps: readonly StepFormShellStep[];
@@ -89,68 +87,36 @@ export function StepFormShell({
   }, [currentIndex]);
 
   return (
-    <section
-      className={cn(
-        'mx-auto w-full max-w-[760px] px-4 py-8 sm:py-12',
-        className
-      )}
-    >
+    <section className={cn('mx-auto w-full px-5 py-8 sm:py-12', className)}>
       <div
         ref={cardRef}
         data-testid="step-form-card"
         {...{ [STEP_FORM_CARD_ATTRIBUTE]: '' }}
-        className="bg-background-white border-background-border rounded-2xl border p-6 shadow-sm sm:p-10"
+        // One card width for every step (Bonny 12/09 prototype, #1015):
+        // 928px max, 1px border, 16px radius, 24px side padding on mobile
+        // growing to 48px. `@container` makes the card the size container for
+        // StepProgress: it switches between stepper and segments by the card's
+        // content width (>= 48rem), like the prototype, not by the viewport.
+        className="bg-background-white border-background-border shadow-onboarding-card @container mx-auto w-full max-w-[58rem] rounded-2xl border px-[clamp(24px,5.5vw,48px)] pb-6 sm:pb-10"
       >
-        <div
-          role="progressbar"
-          aria-label="資料建立進度"
-          aria-valuemin={1}
-          aria-valuemax={total}
-          aria-valuenow={currentIndex + 1}
-          aria-valuetext={`第 ${currentIndex + 1} 步，共 ${total} 步：${current?.title ?? ''}`}
-          className="mx-auto mb-8 flex w-full max-w-[360px] gap-2"
-        >
-          {steps.map((step, index) => (
-            <span
-              key={step.id}
-              data-testid={`step-segment-${step.id}`}
-              data-state={
-                index < currentIndex
-                  ? 'complete'
-                  : index === currentIndex
-                    ? 'current'
-                    : 'upcoming'
-              }
-              className={cn(
-                'h-1.5 flex-1 rounded-full transition-colors duration-200',
-                index < currentIndex
-                  ? 'bg-brand-200'
-                  : index === currentIndex
-                    ? 'bg-brand-600'
-                    : 'bg-background-border'
-              )}
-            />
-          ))}
-        </div>
+        <StepProgress steps={steps} currentIndex={currentIndex} />
 
-        {greeting && (
-          <p className="text-brand-700 mb-1 text-center text-sm font-medium">
-            {greeting}
-          </p>
-        )}
         {/*
-          Keyed by step so each page re-mounts with a short enter animation
-          (fade + slight rise, as in the prototype); skipped for users who
-          prefer reduced motion. STEP_CONTENT_ATTRIBUTE (data-step-content)
-          marks it for getAncestorTranslateY (src/lib/ui/scrollBelowHeader.ts),
-          which subtracts this in-flight slide-in when measuring a reveal.
+          Keyed by step so each page re-mounts with a short enter animation:
+          the whole page fades from 55% to 100% in 140ms, with no movement
+          (Bonny 12/09 prototype, #1015); skipped for users who prefer reduced
+          motion. The 42rem column is centred in the card, as in the prototype.
         */}
         <div
           key={current?.id}
           data-testid="step-form-page"
-          {...{ [STEP_CONTENT_ATTRIBUTE]: '' }}
-          className="motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-safe:duration-300"
+          className="motion-safe:animate-step-crossfade mx-auto w-full max-w-2xl pt-8"
         >
+          {greeting && (
+            <p className="text-brand-700 mb-1 text-center text-sm font-medium">
+              {greeting}
+            </p>
+          )}
           <h2
             ref={headingRef}
             tabIndex={-1}

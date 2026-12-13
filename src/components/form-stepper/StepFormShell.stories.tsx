@@ -1,16 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/nextjs';
 import { useState } from 'react';
 
+import { MENTEE_ONBOARDING_STEPS } from '@/components/onboarding/menteeOnboardingSteps';
+import { MENTOR_ONBOARDING_STEPS } from '@/components/profile/mentor-onboarding/mentorOnboardingSteps';
+
 import { StepFormShell } from './StepFormShell';
 
-const steps = [
-  { id: 'identity', title: '身分資料' },
-  { id: 'basic', title: '基本資料' },
-  { id: 'expertise', title: '服務與專長' },
-  { id: 'work', title: '工作經驗' },
-  { id: 'education', title: '教育經歷' },
-  { id: 'links', title: '個人連結' },
-];
+// The real onboarding step lists (names, captions, icons: Bonny's 12/09
+// prototypes, #1015), so the stories can't drift from the wizards.
+const steps = MENTOR_ONBOARDING_STEPS;
 
 const meta: Meta<typeof StepFormShell> = {
   title: '基礎元件/表單/StepFormShell',
@@ -68,9 +66,25 @@ export const Submitting: Story = {
   render: () => <Interactive initialIndex={5} isSubmitting />,
 };
 
+/**
+ * 卡片寬 928px（所有步驟一致）、內容欄 672px、進度條為帶步驟名稱的編號列
+ * （卡片寬 >= 768px）。換步動畫是整頁 140ms 淡入（55% → 100%），系統設定
+ * 減少動態時不播（#1015）。
+ */
+export const Desktop1280: Story = {
+  name: '桌機 1280px：編號進度列、928px 卡片（#1015）',
+  parameters: { viewport: { defaultViewport: 'desktop' } },
+  render: () => (
+    <div className="mx-auto w-[1280px]">
+      <Interactive initialIndex={1} />
+    </div>
+  ),
+};
+
+/** 卡片寬 < 768px：進度條為「圖示＋簡短名稱＋ n / N」加 4px 細段（#1015）。 */
 export const Mobile390: Story = {
-  name: '手機 390px',
-  parameters: { viewport: { defaultViewport: 'mobile1' } },
+  name: '手機 390px：細段進度條',
+  globals: { viewport: { value: 'mobile390', isRotated: false } },
   render: () => (
     <div className="mx-auto w-[390px]">
       <Interactive initialIndex={1} />
@@ -116,7 +130,7 @@ export const WithoutPrev: Story = {
   render: () => (
     <div className="bg-background-bottom min-h-screen">
       <StepFormShell
-        steps={steps.slice(0, 4)}
+        steps={MENTEE_ONBOARDING_STEPS}
         currentIndex={0}
         showPrev={false}
         onPrev={() => {}}

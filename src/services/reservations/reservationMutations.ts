@@ -257,7 +257,7 @@ function refreshReservationKey(key: ReservationReadKey): Promise<void> {
             targetKey.endOfMonthUnix,
             signal
           );
-          return { items, next_dtend: 0 };
+          return { items, next_cursor: null };
         }
         return await fetchReservations({
           userId: targetKey.userId,

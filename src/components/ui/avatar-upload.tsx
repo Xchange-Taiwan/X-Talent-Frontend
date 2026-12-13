@@ -13,6 +13,7 @@ import {
   FOCUS_RING_CLASSES,
   FOCUS_RING_NO_OFFSET_CLASSES,
 } from '@/lib/ui/focusRing';
+import { cn } from '@/lib/utils';
 
 // Lazy-load the crop modal — it pulls in react-avatar-editor and Radix UI components
 // (~100kB+), which are only needed when the user actually opens the crop dialog.
@@ -20,12 +21,70 @@ const AvatarCropModal = dynamic(() => import('./avatar-crop-modal'), {
   ssr: false,
 });
 
+export type AvatarUploadAppearance = 'default' | 'compact' | 'onboarding';
+
+/**
+ * Everything that differs between the appearances, in one place. Compact
+ * ones keep the column exactly the avatar size, so a field error below the
+ * avatar can't widen it and push the title aside (#1005).
+ */
+const APPEARANCE_CLASSES = {
+  default: {
+    column: 'mb-10 flex flex-col items-center lg:items-start',
+    avatar: 'size-36 border-2 lg:h-[150px] lg:w-[150px] ' + FOCUS_RING_CLASSES,
+    border: 'border-avatar-border',
+    hoverOverlay: true,
+    badge: null,
+    error: 'text-center lg:text-left',
+  },
+  compact: {
+    column: 'relative flex w-16 flex-col items-start sm:w-[88px]',
+    avatar:
+      'size-16 border-2 shadow-xs sm:size-[88px] ' +
+      FOCUS_RING_NO_OFFSET_CLASSES,
+    border: 'border-avatar-border',
+    hoverOverlay: true,
+    badge: 'right-0 bottom-0 size-8 shadow-xs',
+    error: 'w-max max-w-[260px] text-left',
+  },
+  onboarding: {
+    column: 'relative flex w-16 flex-col items-start sm:w-[88px]',
+    avatar:
+      'size-16 border-[3px] shadow-editor-avatar sm:size-[88px] ' +
+      FOCUS_RING_NO_OFFSET_CLASSES,
+    border: 'border-background-white',
+    // Prototype: the registration avatar has no hover change.
+    hoverOverlay: false,
+    badge: 'z-20 right-px bottom-px size-7 shadow-editor-avatar-camera',
+    error: 'w-max max-w-[260px] text-left',
+  },
+} as const satisfies Record<
+  AvatarUploadAppearance,
+  {
+    column: string;
+    avatar: string;
+    /** Ring colour; a field error swaps it for the error colour. */
+    border: string;
+    /** The dark camera overlay shown over the avatar on hover. */
+    hoverOverlay: boolean;
+    badge: string | null;
+    error: string;
+  }
+>;
+
 interface AvatarUploadProps<T extends FieldValues> {
   control: Control<T>;
   name: Path<T>;
   avatarUrl?: string;
   onFileChange?: (file: File) => void;
-  compact?: boolean;
+  /**
+   * `default`: the large 144 / 150px avatar. `compact`: the 64 / 88px avatar
+   * with a 32px camera badge (profile editor). `onboarding`: the registration
+   * wizard look (Bonny 12/09 prototype, #1015), a 64 / 88px avatar with a 3px
+   * white ring and the editor shadow and a 28px camera badge tucked 1px
+   * inside the corner.
+   */
+  appearance?: AvatarUploadAppearance;
   /** Render the field error under the avatar (default `true`). */
   showError?: boolean;
 }
@@ -35,9 +94,11 @@ const AvatarUpload = <T extends FieldValues>({
   name,
   avatarUrl,
   onFileChange,
-  compact = false,
+  appearance = 'default',
   showError = true,
 }: AvatarUploadProps<T>) => {
+  const compact = appearance !== 'default';
+  const classes = APPEARANCE_CLASSES[appearance];
   const { field, fieldState } = useController({ control, name });
   const errorMessage = fieldState.error?.message;
 
@@ -73,26 +134,14 @@ const AvatarUpload = <T extends FieldValues>({
   };
 
   return (
-    <div
-      className={
-        // Compact: the column is exactly the avatar size, so a field error
-        // below it can't widen the column and push the title aside (#1005).
-        compact
-          ? 'relative flex w-16 flex-col items-start sm:w-[88px]'
-          : 'mb-10 flex flex-col items-center lg:items-start'
-      }
-    >
+    <div className={classes.column}>
       <div className="relative inline-block">
         <div
-          className={`group bg-avatar-background relative flex cursor-pointer items-center justify-center overflow-hidden rounded-full border-2 ${
-            compact
-              ? 'size-16 shadow-xs sm:size-[88px]'
-              : 'size-36 lg:h-[150px] lg:w-[150px]'
-          } ${
-            errorMessage
-              ? 'border-status-error-default'
-              : 'border-avatar-border'
-          } ${compact ? FOCUS_RING_NO_OFFSET_CLASSES : FOCUS_RING_CLASSES}`}
+          className={cn(
+            'group bg-avatar-background relative flex cursor-pointer items-center justify-center overflow-hidden rounded-full',
+            classes.avatar,
+            errorMessage ? 'border-status-error-default' : classes.border
+          )}
           onClick={() => fileInputRef.current?.click()}
           onKeyDown={(e) => {
             if (e.key === ' ' || e.key === 'Enter') {
@@ -114,9 +163,11 @@ const AvatarUpload = <T extends FieldValues>({
           />
 
           {/* Hover show upload icon */}
-          <div className="bg-avatar-overlay absolute inset-0 z-10 flex items-center justify-center opacity-0 transition-opacity duration-200 group-hover:opacity-75">
-            <Camera size={compact ? 22 : 50} className="text-avatar-border" />
-          </div>
+          {classes.hoverOverlay && (
+            <div className="bg-avatar-overlay absolute inset-0 z-10 flex items-center justify-center opacity-0 transition-opacity duration-200 group-hover:opacity-75">
+              <Camera size={compact ? 22 : 50} className="text-avatar-border" />
+            </div>
+          )}
 
           {imagePreviewUrl ? (
             <Image
@@ -137,11 +188,14 @@ const AvatarUpload = <T extends FieldValues>({
             />
           )}
         </div>
-        {compact && (
+        {classes.badge && (
           <span
             aria-hidden="true"
             onClick={() => fileInputRef.current?.click()}
-            className="border-background-border bg-background-white text-text-secondary hover:text-text-primary absolute right-0 bottom-0 grid size-8 cursor-pointer place-items-center rounded-full border shadow-xs transition-colors"
+            className={cn(
+              'border-background-border bg-background-white text-text-secondary hover:text-text-primary absolute grid cursor-pointer place-items-center rounded-full border transition-colors',
+              classes.badge
+            )}
           >
             <Camera className="size-4" />
           </span>
@@ -149,11 +203,10 @@ const AvatarUpload = <T extends FieldValues>({
       </div>
       {showError && errorMessage && (
         <p
-          className={
-            compact
-              ? 'text-status-error-default mt-2 w-max max-w-[260px] text-left text-sm font-medium'
-              : 'text-status-error-default mt-2 text-center text-sm font-medium lg:text-left'
-          }
+          className={cn(
+            'text-status-error-default mt-2 text-sm font-medium',
+            classes.error
+          )}
         >
           {errorMessage}
         </p>

@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import React from 'react';
 import { useForm, type UseFormReturn } from 'react-hook-form';
@@ -15,8 +16,8 @@ vi.mock('@/lib/analytics', () => ({
   trackFormValidationFailed: vi.fn(),
 }));
 vi.mock('@/components/profile/edit/AvatarSection', () => ({
-  AvatarSection: ({ id }: { id?: string }) => (
-    <div id={id} data-testid="avatar-section" />
+  AvatarSection: ({ id, variant }: { id?: string; variant?: string }) => (
+    <div id={id} data-variant={variant} data-testid="avatar-section" />
   ),
 }));
 vi.mock('@/components/profile/edit/Fields', async (importOriginal) => {
@@ -123,6 +124,35 @@ describe('MenteeOnboardingWizard (#993)', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('shows the prototype progress bar (#1015): four named steps, a step icon and a compact caption', async () => {
+    render(<Harness />);
+    await heading('個人資料');
+    const names = ['個人資料', '職涯背景', '探索職位', '交流偏好'];
+    const stepper = screen.getByTestId('step-stepper');
+    for (const name of names) {
+      expect(within(stepper).getByText(name)).toBeInTheDocument();
+    }
+    expect(screen.getByTestId('step-progress-caption')).toHaveTextContent(
+      '頭像與姓名'
+    );
+    expect(screen.getByTestId('step-progress-caption')).toHaveTextContent(
+      '1 / 4'
+    );
+    expect(
+      screen
+        .getByTestId('step-stepper-profile')
+        .querySelector('[data-testid="step-stepper-number"] svg')
+    ).not.toBeNull();
+  });
+
+  it('uses the onboarding avatar picker on 個人資料 (#1015)', async () => {
+    render(<Harness />);
+    await heading('個人資料');
+    expect(screen.getByTestId('avatar-section')).toHaveAttribute(
+      'data-variant',
+      'onboarding'
+    );
+  });
   it('blocks 下一步 until a name is entered, then greets the member on 職涯背景', async () => {
     const onStepViewed = vi.fn();
     render(<Harness onStepViewed={onStepViewed} />);

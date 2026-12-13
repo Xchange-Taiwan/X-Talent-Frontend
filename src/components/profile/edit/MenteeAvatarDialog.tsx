@@ -48,7 +48,88 @@ type AvatarDraft =
  */
 const FOOTER_BUTTON_CLASSES = 'h-11 sm:h-10';
 
+type MenteeAvatarDialogAppearance = 'default' | 'onboarding';
+
+/**
+ * Everything that differs between the profile editor (`default`) and the
+ * registration wizard (`onboarding`, Bonny prototype, #1015) in one place.
+ * Structure that only exists in one of them (the 上傳照片 button) stays a
+ * conditional in the markup.
+ */
+const APPEARANCE_CLASSES = {
+  default: {
+    frame: '',
+    title: 'font-bold',
+    // 88px on mobile (Design Hub 390), 112px from sm.
+    preview: 'size-[88px] sm:size-[112px]',
+    previewWrapper: '',
+    overlay:
+      'bg-avatar-overlay group-hover:opacity-75 group-focus-visible:opacity-75',
+    presetSelected: 'bg-brand-100/40',
+    presetHover: 'hover:bg-background-bottom',
+    cancel: FOOTER_BUTTON_CLASSES,
+    save: FOOTER_BUTTON_CLASSES,
+    // A 16x44 touch target centred on the 28px title (both centres 38px
+    // below the dialog top, Design Hub #1007); 16x16 from sm.
+    close: cn('top-4 right-4 h-11 w-4 sm:h-4', FOCUS_RING_CLASSES),
+  },
+  onboarding: {
+    // A softer, larger shadow than the shared shadow-lg.
+    frame: 'shadow-onboarding-dialog',
+    title: 'font-medium',
+    // 112px at every width.
+    preview: 'size-[112px]',
+    // Centres the 112px preview over the wider 上傳照片 button below it.
+    previewWrapper: 'flex flex-col items-center',
+    // The 160ms fade of the prototype's .xt-image-edit-affordance: a 44%
+    // dark scrim on hover or keyboard focus.
+    overlay:
+      'bg-avatar-scrim/[0.44] group-hover:opacity-100 group-focus-visible:opacity-100',
+    presetSelected: 'bg-brand-50',
+    presetHover: 'hover:bg-brand-50',
+    // Brand outline, 76px minimum width, brand-50 fill on hover with the
+    // text staying brand-700.
+    cancel:
+      'h-11 border-brand-600 text-brand-700 hover:bg-brand-50 hover:text-brand-700 min-w-[76px] font-normal',
+    save: 'h-11',
+    // Prototype: a 16x16 icon at top-4 / right-4 (centre 24px from the top and
+    // right edges, 25px counting the dialog border). Mobile keeps a 44x44 round
+    // touch target around it (3px + 22px = 25px from the padding edge, 1px
+    // inside the prototype's centre). The 2px ring has no offset and the
+    // target is round, so the ring sits 1px inside the dialog edge and is not
+    // cut by its 16px rounded corner (overflow clips children). From sm it is
+    // the 16x16 icon with the shared ring.
+    close: cn(
+      'top-[3px] right-[3px] h-11 w-11 rounded-full sm:top-4 sm:right-4 sm:h-4 sm:w-4 sm:rounded-sm',
+      FOCUS_RING_NO_OFFSET_CLASSES,
+      'sm:focus-visible:ring-offset-2'
+    ),
+  },
+} as const satisfies Record<
+  MenteeAvatarDialogAppearance,
+  Record<
+    | 'frame'
+    | 'title'
+    | 'preview'
+    | 'previewWrapper'
+    | 'overlay'
+    | 'presetSelected'
+    | 'presetHover'
+    | 'cancel'
+    | 'save'
+    | 'close',
+    string
+  >
+>;
+
 export interface MenteeAvatarDialogProps {
+  /**
+   * `onboarding` is the registration wizard look (Bonny 12/09 prototype,
+   * #1015): a visible 上傳照片 button under the preview (the preview itself
+   * only shows its camera on hover, so touch users could not find upload),
+   * 44px footer buttons and a teal 取消. The profile editor keeps `default`.
+   */
+  appearance?: MenteeAvatarDialogAppearance;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /**
@@ -65,6 +146,7 @@ export interface MenteeAvatarDialogProps {
 }
 
 export function MenteeAvatarDialog({
+  appearance = 'default',
   open,
   onOpenChange,
   returnFocusRef,
@@ -81,6 +163,8 @@ export function MenteeAvatarDialog({
   const [fileError, setFileError] = useState<string | null>(null);
   const wasOpenRef = useRef(false);
   const titleRef = useRef<HTMLHeadingElement | null>(null);
+  const isOnboarding = appearance === 'onboarding';
+  const classes = APPEARANCE_CLASSES[appearance];
 
   useEffect(() => {
     if (open && !wasOpenRef.current) {
@@ -165,7 +249,10 @@ export function MenteeAvatarDialog({
         <DialogPortal>
           <DialogOverlay />
           <DialogContentFrame
-            className="animate-in fade-in-0 zoom-in-95 w-[calc(100%-32px)] max-w-[432px] gap-4 rounded-2xl p-6 duration-200 sm:rounded-2xl"
+            className={cn(
+              'animate-in fade-in-0 zoom-in-95 w-[calc(100%-32px)] max-w-[432px] gap-4 rounded-2xl p-6 duration-200 sm:rounded-2xl',
+              classes.frame
+            )}
             onOpenAutoFocus={(event) => {
               // #1007: start on the title, not the avatar preview, so the
               // preview's focus overlay doesn't cover the current avatar.
@@ -185,7 +272,10 @@ export function MenteeAvatarDialog({
               <DialogTitle
                 ref={titleRef}
                 tabIndex={-1}
-                className="text-xl leading-7 font-bold focus:outline-none"
+                className={cn(
+                  'text-xl leading-7 focus:outline-none',
+                  classes.title
+                )}
               >
                 編輯頭像
               </DialogTitle>
@@ -197,7 +287,9 @@ export function MenteeAvatarDialog({
             </DialogDescription>
 
             <div className="grid gap-6 pt-2">
-              <div className="justify-self-center">
+              <div
+                className={cn('justify-self-center', classes.previewWrapper)}
+              >
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -211,8 +303,8 @@ export function MenteeAvatarDialog({
                   aria-label="編輯個人頭像"
                   onClick={() => fileInputRef.current?.click()}
                   className={cn(
-                    // 88px on mobile (Design Hub 390), 112px from sm.
-                    'group border-background-white bg-avatar-preview-background shadow-avatar-preview relative block size-[88px] cursor-pointer rounded-full border-4 sm:size-[112px]',
+                    'group border-background-white bg-avatar-preview-background shadow-avatar-preview relative block cursor-pointer rounded-full border-4',
+                    classes.preview,
                     FOCUS_RING_NO_OFFSET_CLASSES
                   )}
                 >
@@ -229,12 +321,29 @@ export function MenteeAvatarDialog({
                     />
                     <span
                       data-testid="avatar-preview-overlay"
-                      className="bg-avatar-overlay text-background-white absolute inset-0 grid place-items-center opacity-0 transition-opacity duration-150 group-hover:opacity-75 group-focus-visible:opacity-75 motion-reduce:transition-none"
+                      className={cn(
+                        'text-background-white absolute inset-0 grid place-items-center opacity-0 transition-opacity duration-150 motion-reduce:transition-none',
+                        classes.overlay
+                      )}
                     >
                       <Camera className="size-7" aria-hidden="true" />
                     </span>
                   </span>
                 </button>
+                {isOnboarding && (
+                  <div className="mt-3 flex justify-center">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      data-testid="avatar-dialog-upload"
+                      className="h-11 gap-2 rounded-2xl px-5 text-sm font-normal"
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      <Camera className="size-4" aria-hidden="true" />
+                      上傳照片
+                    </Button>
+                  </div>
+                )}
                 {fileError && (
                   <p
                     role="alert"
@@ -265,8 +374,11 @@ export function MenteeAvatarDialog({
                       className={cn(
                         'size-14 cursor-pointer rounded-full border-2 p-[3px] transition-colors',
                         isSelected
-                          ? 'border-brand-700 bg-brand-100/40'
-                          : 'hover:bg-background-bottom focus-visible:border-ring border-transparent',
+                          ? cn('border-brand-700', classes.presetSelected)
+                          : cn(
+                              'focus-visible:border-ring border-transparent',
+                              classes.presetHover
+                            ),
                         FOCUS_RING_NO_OFFSET_CLASSES
                       )}
                     >
@@ -290,7 +402,7 @@ export function MenteeAvatarDialog({
               <Button
                 type="button"
                 variant="outline"
-                className={FOOTER_BUTTON_CLASSES}
+                className={classes.cancel}
                 onClick={() => onOpenChange(false)}
               >
                 取消
@@ -298,20 +410,18 @@ export function MenteeAvatarDialog({
               <Button
                 type="button"
                 variant="default"
-                className={FOOTER_BUTTON_CLASSES}
+                className={classes.save}
                 onClick={handleConfirmSave}
               >
                 儲存頭像
               </Button>
             </DialogFooter>
-            {/* The shared DialogContent close button, but 16x44 on mobile:
-              a 44px touch target centred on the 28px title, as in the
-              Design Hub (both centres 38px below the top). 16x16 from sm,
-              exactly as before. */}
+            {/* The shared DialogContent close button with a 44px touch target
+              on mobile (see APPEARANCE_CLASSES.close for the two looks). */}
             <DialogClose
               className={cn(
-                'ring-offset-background-white data-[state=open]:bg-background-bottom data-[state=open]:text-text-tertiary absolute top-4 right-4 flex h-11 w-4 items-center justify-center rounded-sm opacity-70 transition-opacity hover:opacity-100 disabled:pointer-events-none sm:h-4',
-                FOCUS_RING_CLASSES
+                'ring-offset-background-white data-[state=open]:bg-background-bottom data-[state=open]:text-text-tertiary absolute flex items-center justify-center rounded-sm opacity-70 transition-opacity hover:opacity-100 disabled:pointer-events-none',
+                classes.close
               )}
             >
               <X className="size-4" aria-hidden="true" />
