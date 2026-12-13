@@ -10,6 +10,7 @@ import {
 
 import type { Category } from '@/components/ui/category-multi-select';
 import { CompactCategoryPicker } from '@/components/ui/compact-category-picker';
+import { InlineCategoryChecklist } from '@/components/ui/inline-category-checklist';
 import {
   MENTEE_MAX_WANT_POSITIONS,
   MENTEE_MAX_WANT_TAGS,
@@ -38,13 +39,30 @@ export interface MenteePreferenceSectionProps {
    * Defaults to the full section.
    */
   part?: 'all' | 'positions' | 'preferences';
+  /**
+   * How positions are picked. `popover` (default): the 「＋新增職位」 button
+   * and its searchable popover, as in the profile editor. `checklist`: every
+   * position listed on the page as grouped checkboxes — mentee onboarding
+   * step 3 only (#996 / #1014). Skills and topics always use the popover.
+   */
+  positionPicker?: 'popover' | 'checklist';
+  /**
+   * Extra classes for the on-page position list (`positionPicker="checklist"`),
+   * e.g. its height cap. The layout that hosts the section owns this, since
+   * only it knows how much screen height is left.
+   */
+  positionListClassName?: string;
 }
 
 /** Error line under a picker (`role="alert"`), or nothing. */
-function FieldError({ message }: { message: string | null }) {
+function FieldError({ message, id }: { message: string | null; id?: string }) {
   if (!message) return null;
   return (
-    <p role="alert" className="text-status-error-default text-sm font-medium">
+    <p
+      id={id}
+      role="alert"
+      className="text-status-error-default text-sm font-medium"
+    >
       {message}
     </p>
   );
@@ -69,7 +87,10 @@ function MenteePreferenceSectionInner({
   required = false,
   requirePreferences = required,
   part = 'all',
+  positionPicker = 'popover',
+  positionListClassName,
 }: MenteePreferenceSectionProps) {
+  const positionErrorId = React.useId();
   const { pickerVariant, preferenceListClass } = useProfileSectionLayout();
   const showPositions = part !== 'preferences';
   const showPreferences = part !== 'positions';
@@ -94,6 +115,12 @@ function MenteePreferenceSectionInner({
     return message ? String(message) : null;
   };
   const positionError = errorText('want_position');
+  const isChecklist = positionPicker === 'checklist';
+  const positionCountText = `已選 ${positions.length} / ${MENTEE_MAX_WANT_POSITIONS}`;
+  // The slice is a deliberate second guard: the pickers already stop at the
+  // limit, but the form must never hold more than 10 positions.
+  const onPositionsChange = (next: string[]) =>
+    setList('want_position', next.slice(0, MENTEE_MAX_WANT_POSITIONS));
   const skillError = errorText('want_skill');
   const topicError = errorText('want_topic');
 
@@ -103,27 +130,47 @@ function MenteePreferenceSectionInner({
         <Section
           id="want_position"
           dataTestId="mentee-section-preferences"
-          variant="option-a"
+          // The on-page checklist shows its count next to the label; the
+          // popover shows it inside the picker row.
+          variant={isChecklist ? 'inline' : 'option-a'}
           title="有興趣多了解的職位"
           required={required}
+          headerAction={
+            isChecklist ? (
+              <span
+                aria-live="polite"
+                className="text-text-tertiary shrink-0 text-xs tabular-nums"
+              >
+                {positionCountText}
+              </span>
+            ) : undefined
+          }
         >
           <div className="space-y-2">
-            <CompactCategoryPicker
-              categories={wantPositionCategories}
-              value={positions}
-              onChange={(next) =>
-                setList(
-                  'want_position',
-                  next.slice(0, MENTEE_MAX_WANT_POSITIONS)
-                )
-              }
-              maxSelected={MENTEE_MAX_WANT_POSITIONS}
-              addLabel="新增職位"
-              searchPlaceholder="搜尋職位"
-              variant={pickerVariant}
-              countText={`已選 ${positions.length} / ${MENTEE_MAX_WANT_POSITIONS}`}
-            />
-            <FieldError message={positionError} />
+            {isChecklist ? (
+              <InlineCategoryChecklist
+                categories={wantPositionCategories}
+                value={positions}
+                onChange={onPositionsChange}
+                maxSelected={MENTEE_MAX_WANT_POSITIONS}
+                invalid={Boolean(positionError)}
+                describedBy={positionError ? positionErrorId : undefined}
+                emptyText="目前沒有可選擇的職位"
+                className={positionListClassName}
+              />
+            ) : (
+              <CompactCategoryPicker
+                categories={wantPositionCategories}
+                value={positions}
+                onChange={onPositionsChange}
+                maxSelected={MENTEE_MAX_WANT_POSITIONS}
+                addLabel="新增職位"
+                searchPlaceholder="搜尋職位"
+                variant={pickerVariant}
+                countText={positionCountText}
+              />
+            )}
+            <FieldError id={positionErrorId} message={positionError} />
           </div>
         </Section>
       )}

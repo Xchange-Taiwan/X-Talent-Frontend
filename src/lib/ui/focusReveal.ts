@@ -69,3 +69,32 @@ export function revealIfObscured(
   window.scrollBy({ top: delta, behavior: 'auto' });
   return true;
 }
+
+/**
+ * Scrolls a scrolling container (never the window), instantly, just enough
+ * to bring `target` fully into the container's visible box — the same rule
+ * as revealIfObscured, with the container's box as the viewport. Used by
+ * lists that focus an off-screen row with `preventScroll` (#1014). Returns
+ * whether it scrolled.
+ */
+export function revealWithinContainer(
+  container: HTMLElement,
+  target: Element,
+  { top: marginTop, bottom: marginBottom }: FocusRevealMargins = {
+    top: 0,
+    bottom: 0,
+  }
+): boolean {
+  const box = container.getBoundingClientRect();
+  const rect = target.getBoundingClientRect();
+  const delta = computeFocusRevealDelta({
+    top: rect.top,
+    bottom: rect.bottom,
+    viewportHeight: box.bottom,
+    marginTop: box.top + marginTop,
+    marginBottom,
+  });
+  if (delta === null) return false;
+  container.scrollTop += delta;
+  return true;
+}

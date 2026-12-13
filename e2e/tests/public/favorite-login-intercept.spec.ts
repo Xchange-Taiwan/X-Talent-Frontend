@@ -7,6 +7,7 @@ import {
   seedMockAuthSession,
 } from '../../helpers/session';
 import {
+  checkFirstPosition,
   clickWizardNext,
   expectWizardStep,
   pickFirstCategoryOption,
@@ -661,7 +662,7 @@ test.describe('收藏登入攔截與狀態同步 (#756)', () => {
     await clickWizardNext(page);
 
     await expectWizardStep(page, '探索職位');
-    await pickFirstCategoryOption(page, '新增職位');
+    await checkFirstPosition(page);
     await clickWizardNext(page);
 
     await expectWizardStep(page, '交流偏好');

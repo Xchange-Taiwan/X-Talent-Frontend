@@ -7,6 +7,7 @@ import {
   onboardingFormSchema,
   type ProfileFormValues,
 } from '@/schemas/profileSchema';
+import { fullPositionCategories } from '@/test/fixtures/positionCategories';
 import type { Category } from '@/types/category';
 
 import { MenteeOnboardingWizard } from './MenteeOnboardingWizard';
@@ -67,10 +68,12 @@ function WizardStory({
   initialStepIndex = 0,
   values,
   isSubmitting = false,
+  positionCategories = positions,
 }: {
   initialStepIndex?: number;
   values?: Partial<ProfileFormValues>;
   isSubmitting?: boolean;
+  positionCategories?: Category[];
 }) {
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(onboardingFormSchema),
@@ -88,7 +91,7 @@ function WizardStory({
           { subject_group: 'software', subject: '軟體及網路相關業' },
           { subject_group: 'design', subject: '設計及創意相關業' },
         ]}
-        wantPositionCategories={positions}
+        wantPositionCategories={positionCategories}
         wantSkillCategories={skills}
         wantTopicCategories={topics}
         onAvatarFileChange={() => {}}
@@ -170,11 +173,23 @@ export const Step2CareerValidationErrors: Story = {
 };
 
 export const Step3Positions: Story = {
-  name: '第 3 步：探索職位（可多選，#1000）',
+  name: '第 3 步：探索職位（頁內分組勾選，#1014）',
   render: () => (
     <WizardStory
       initialStepIndex={2}
       values={{ ...filled, want_skill: [], want_topic: [] }}
+    />
+  ),
+};
+
+/** 正式資料量（6 組 40 個）：只捲清單，上一步／下一步留在卡片底部。 */
+export const Step3PositionsFullCatalog: Story = {
+  name: '第 3 步：探索職位（正式資料量，清單內捲動，#1014）',
+  render: () => (
+    <WizardStory
+      initialStepIndex={2}
+      values={{ ...filled, want_position: [], want_skill: [], want_topic: [] }}
+      positionCategories={fullPositionCategories}
     />
   ),
 };

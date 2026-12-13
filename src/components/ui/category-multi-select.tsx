@@ -9,6 +9,8 @@ import { FOCUS_WITHIN_RING_NO_OFFSET_CLASSES } from '@/lib/ui/focusRing';
 import { cn } from '@/lib/utils';
 import type { Category, CategoryOption } from '@/types/category';
 
+import { toggleLimitedSelection } from './category-selection';
+
 export type { Category, CategoryOption } from '@/types/category';
 
 export interface CategoryMultiSelectProps {
@@ -137,8 +139,8 @@ export function CategoryMultiSelect({
       onChange([optionValue]);
       return;
     }
-    if (limitReached) return;
-    onChange([...value, optionValue]);
+    const next = toggleLimitedSelection(value, optionValue, maxSelected);
+    if (next !== value) onChange(next);
   };
 
   const isOpen = (key: string): boolean =>

@@ -79,6 +79,7 @@ function PreferenceDemo({
   stacked = false,
   required = stacked,
   requirePreferences,
+  positionPicker,
 }: {
   initialPositions: string[];
   initialSkills: string[];
@@ -87,6 +88,7 @@ function PreferenceDemo({
   stacked?: boolean;
   required?: boolean;
   requirePreferences?: boolean;
+  positionPicker?: MenteePreferenceSectionProps['positionPicker'];
 }) {
   return (
     <ProfileStoryWrapper
@@ -108,6 +110,7 @@ function PreferenceDemo({
             required={required}
             requirePreferences={requirePreferences}
             part={part}
+            positionPicker={positionPicker}
           />
         </SectionLayoutProvider>
       )}
@@ -145,6 +148,20 @@ export const WizardPositionsOnly: Story = {
       initialSkills={[]}
       initialTopics={[]}
       part="positions"
+      stacked
+    />
+  ),
+};
+
+export const WizardPositionsChecklist: Story = {
+  name: '多步驟：職位改為頁內分組勾選（學員第 3 步，#1014）',
+  render: () => (
+    <PreferenceDemo
+      initialPositions={['frontend_engineer']}
+      initialSkills={[]}
+      initialTopics={[]}
+      part="positions"
+      positionPicker="checklist"
       stacked
     />
   ),

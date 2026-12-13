@@ -5,9 +5,11 @@ import {
   FOCUS_CONTAINER_RING_CLASSES,
   FOCUS_CONTAINER_RING_NO_OFFSET_CLASSES,
   FOCUS_RING_CLASSES,
+  FOCUS_RING_DELEGATED_CLASSES,
   FOCUS_RING_NO_OFFSET_CLASSES,
   FOCUS_RING_STRONG_COLOR_CLASSES,
   FOCUS_WITHIN_RING_CLASSES,
+  FOCUS_WITHIN_RING_INSET_CLASSES,
   FOCUS_WITHIN_RING_NO_OFFSET_CLASSES,
   GROUP_FOCUS_RING_CLASSES,
 } from './focusRing';
@@ -77,4 +79,21 @@ test('FOCUS_CONTAINER_RING_NO_OFFSET_CLASSES: one ring on the container, no whit
   expect(classes).toContain('has-[input:focus-visible]:ring-offset-0');
   expect(classes).toContain('has-[input:focus-visible]:outline-none');
   expect(classes).not.toContain('has-[input:focus-visible]:ring-offset-2');
+});
+
+test('FOCUS_WITHIN_RING_INSET_CLASSES: one inset brand-700 ring on the row, no offset band (#1014)', () => {
+  const classes = FOCUS_WITHIN_RING_INSET_CLASSES.split(' ');
+  expect(classes).toContain('has-[:focus-visible]:ring-2');
+  expect(classes).toContain('has-[:focus-visible]:ring-brand-700');
+  expect(classes).toContain('has-[:focus-visible]:ring-inset');
+  expect(classes).toContain('has-[:focus-visible]:outline-none');
+  expect(FOCUS_WITHIN_RING_INSET_CLASSES).not.toContain('ring-offset');
+});
+
+test("FOCUS_RING_DELEGATED_CLASSES removes a control's own ring through cn() (#1014)", () => {
+  const merged = cn(FOCUS_RING_CLASSES, FOCUS_RING_DELEGATED_CLASSES);
+  expect(merged).toContain('focus-visible:ring-0');
+  expect(merged).toContain('focus-visible:ring-offset-0');
+  expect(merged).not.toMatch(/(^|\s)focus-visible:ring-2(\s|$)/);
+  expect(merged).not.toMatch(/(^|\s)focus-visible:ring-offset-2(\s|$)/);
 });
