@@ -1,7 +1,10 @@
 import { TotalWorkSpanEnum } from '@/constant/seniority';
 import { resolveAvatarDisplayUrl } from '@/lib/avatar/avatarUrl';
 import { isFavoritesEnabled, isFeedbackEnabled } from '@/lib/featureFlags';
-import { normalizeMentorStats } from '@/lib/mentor/mentorStats';
+import {
+  formatExperienceSummary,
+  normalizeMentorStats,
+} from '@/lib/mentor/mentorStats';
 import {
   decode,
   type EducationExperienceMetadata,
@@ -316,45 +319,81 @@ export function resolveMenteeCompleteRole(
   return role?.jobTitle && role.company ? role : null;
 }
 
-/** Max tags each interest group shows on the mentee welcome card (#972). */
-export const MENTEE_INTEREST_TAG_LIMIT = 3;
+/**
+ * Skills the learner wants to strengthen (want_skill), blanks dropped, for
+ * the one-row tag list on the mentee welcome card (#998). Positions and topics
+ * stay on the profile page, so they are not projected here. The card decides
+ * how many tags fit; this returns all of them in onboarding order.
+ */
+export function resolveMenteeCardSkills(
+  userData: Partial<Pick<UserType, 'want_skill'>> | null | undefined
+): TagDisplay[] {
+  return (userData?.want_skill ?? []).filter((item) => item.subject?.trim());
+}
 
-const MENTEE_INTEREST_GROUPS = [
-  { key: 'want_position', title: '有興趣多了解的職位方向' },
-  { key: 'want_skill', title: '想多了解、加強的技能' },
-  { key: 'want_topic', title: '想多了解的主題' },
-] as const;
+const LEGACY_YEARS_SPAN_MAP: Readonly<Record<string, string>> = {
+  ...TotalWorkSpanEnum,
+  ONE_TO_THREE_YEARS: TotalWorkSpanEnum.ONE_TO_THREE,
+  THREE_TO_FIVE_YEARS: TotalWorkSpanEnum.THREE_TO_FIVE,
+  FIVE_TO_TEN_YEARS: TotalWorkSpanEnum.FIVE_TO_TEN,
+  OVER_TEN_YEARS: TotalWorkSpanEnum.OVER_TEN_YEAR,
+};
 
-export interface MenteeInterestGroup {
-  key: (typeof MENTEE_INTEREST_GROUPS)[number]['key'];
-  title: string;
-  shown: TagDisplay[];
-  hiddenCount: number;
+/** Turns a years-of-experience wire code (also legacy *_YEARS) into its label. */
+export function localizeYearsOfExperience(
+  raw: string | null | undefined
+): string {
+  const trimmed = raw?.trim() ?? '';
+  return Object.hasOwn(LEGACY_YEARS_SPAN_MAP, trimmed)
+    ? LEGACY_YEARS_SPAN_MAP[trimmed]
+    : trimmed;
+}
+
+export interface MenteeCardMeta {
+  location?: string;
+  years?: string;
 }
 
 /**
- * The interests a learner picked during onboarding (#836), grouped like the
- * original completion card: positions, skills, topics. Blank tags are dropped,
- * empty groups are omitted, and each group keeps its first `limit` tags with
- * the rest counted in `hiddenCount`.
+ * 地區・年資 on the mentee welcome card (#998). Location is the profile's
+ * label (location, else the primary work entry's, in zh_TW); years is the
+ * same value the mentee profile page shows (computed from work history, else
+ * the picked bucket) written like 「1–3 年」. Each is omitted when empty so the
+ * card can show whichever exists and collapse the row when neither does.
  */
-export function resolveMenteeInterestGroups(
-  userData: Partial<
-    Pick<UserType, 'want_position' | 'want_skill' | 'want_topic'>
-  >,
-  limit = MENTEE_INTEREST_TAG_LIMIT
-): MenteeInterestGroup[] {
-  return MENTEE_INTEREST_GROUPS.map(({ key, title }) => {
-    const items = (userData[key] ?? []).filter((item) => item.subject?.trim());
-    return {
-      key,
-      title,
-      shown: items.slice(0, limit),
-      hiddenCount: Math.max(0, items.length - limit),
-    };
-  }).filter((group) => group.shown.length > 0);
+export function resolveMenteeCardMeta(
+  userData:
+    | Partial<
+        Pick<UserType, 'location' | 'workExperiences' | 'years_of_experience'>
+      >
+    | null
+    | undefined,
+  currentYear = new Date().getFullYear()
+): MenteeCardMeta {
+  if (!userData) return {};
+  const primaryWork =
+    userData.workExperiences?.find((exp) => exp.is_primary) ??
+    userData.workExperiences?.[0];
+  const location =
+    userData.location?.trim() ||
+    resolveLocationLabel(primaryWork?.job_location, 'zh_TW') ||
+    undefined;
+  const summary = localizeYearsOfExperience(
+    resolveMenteeExperienceSummary(
+      {
+        workExperiences: userData.workExperiences,
+        years_of_experience: userData.years_of_experience,
+      },
+      currentYear
+    )
+  );
+  const formatted = summary ? formatExperienceSummary(summary) : '';
+  const years = formatted && formatted !== '—' ? formatted : undefined;
+  return {
+    ...(location ? { location } : {}),
+    ...(years ? { years } : {}),
+  };
 }
-
 export function resolveMenteeExperienceSummary(
   userData:
     | Pick<UserType, 'workExperiences' | 'years_of_experience'>

@@ -1,9 +1,11 @@
 /**
- * Border width of the 「+N」 chip, left + right. Must match the `border`
- * (1px per side) in MORE_CHIP_CLASSES in WelcomeCardTagRow.tsx; tags have no
- * border, so the chip is this much wider than a tag with the same text.
+ * Horizontal chrome of the 「+N」 chip: 9px padding + 1px border per side. Must
+ * match MORE_CHIP_CLASSES in WelcomeCardTagRow.tsx. The chip keeps this size
+ * for every tag size, so it is measured on its own rather than from a tag.
  */
-export const MORE_CHIP_BORDER_X_PX = 2;
+export const MORE_CHIP_CHROME_X_PX = 20;
+/** 「+N」 chip text size (`text-xs`), independent of the tag size. */
+export const MORE_CHIP_FONT_SIZE_PX = 12;
 
 /**
  * How many leading tags fit on one row next to the 「+N」 chip (Bonny Q5:
@@ -39,7 +41,13 @@ export function countTagsThatFit({
 
 let measureCanvas: HTMLCanvasElement | null = null;
 
-export function textWidth(text: string, style: CSSStyleDeclaration): number {
+export function textWidth(
+  text: string,
+  style: Pick<
+    CSSStyleDeclaration,
+    'fontWeight' | 'fontSize' | 'fontFamily' | 'letterSpacing'
+  >
+): number {
   measureCanvas ??= document.createElement('canvas');
   const ctx = measureCanvas.getContext('2d');
   if (!ctx) return 0;

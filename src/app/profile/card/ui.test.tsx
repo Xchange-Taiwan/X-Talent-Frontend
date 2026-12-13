@@ -17,6 +17,9 @@ vi.mock('next/image', () => ({
 const mockUserData = fromPartial<UserType>({
   name: 'Alice Chen',
   avatar: 'default_3',
+  about: '前端工程師，想轉做產品設計，希望導師看作品集。',
+  location: '台灣',
+  years_of_experience: '1~3 年',
   job_title: 'Legacy Title',
   company: 'Legacy Company',
   workExperiences: [
@@ -110,12 +113,12 @@ describe('ProfileCardUI', () => {
     ]) {
       expect(el.closest('[data-clarity-mask="true"]')).not.toBeNull();
     }
-    const positions = interestGroup('有興趣多了解的職位方向');
-    for (const role of ['前端工程師', '後端工程師', '測試工程師']) {
-      expect(within(positions).getByText(role)).toBeVisible();
+    // #998: the front summarises skills only; positions and topics are not on the card.
+    for (const hidden of ['前端工程師', '後端工程師', '產品經理', '履歷健檢']) {
+      expect(screen.queryByText(hidden)).not.toBeInTheDocument();
     }
-    expect(screen.queryByText('產品經理')).not.toBeInTheDocument();
-    expect(within(positions).getByText('+1')).toBeVisible();
+    expect(screen.queryByText('有興趣多了解的職位方向')).toBeNull();
+    expect(screen.queryByText('想多了解的主題')).toBeNull();
 
     const flip = screen.getByRole('button', { name: '顯示學員小卡背面' });
     expect(flip).toHaveAttribute('aria-pressed', 'false');
@@ -139,22 +142,30 @@ describe('ProfileCardUI', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('shows the skills and topics the learner picked, like the original completion card (#972)', () => {
-    renderCompletion();
+  it('shows the short intro, one row of wanted skills and 地區・年資 on the card front (#998)', () => {
+    // Same years the profile page shows: computed from the work history (2022-2024).
+    renderCompletion({
+      ...mockUserData,
+      workExperiences: [
+        { ...mockUserData.workExperiences![0], job_period_end: '2024' },
+      ],
+    });
 
-    const skills = interestGroup('想多了解、加強的技能');
-    for (const skill of ['React', 'TypeScript', '軟體測試']) {
+    expect(screen.getByTestId('mentee-card-about')).toHaveTextContent(
+      '想轉做產品設計'
+    );
+    // Blank skills are dropped; the row is one group, not the old three.
+    const skills = interestGroup('想加強的技能');
+    expect(screen.getAllByRole('group')).toHaveLength(1);
+    for (const skill of ['React', 'TypeScript', '軟體測試', '效能優化']) {
       expect(within(skills).getByText(skill)).toBeVisible();
     }
-    expect(within(skills).queryByText('效能優化')).not.toBeInTheDocument();
-    expect(within(skills).getByText('+1')).toBeVisible();
-    expect(within(skills).getByText(/還有 1 項/)).toBeInTheDocument();
-
-    const topics = interestGroup('想多了解的主題');
-    for (const topic of ['履歷健檢', '模擬面試']) {
-      expect(within(topics).getByText(topic)).toBeVisible();
-    }
-    expect(within(topics).queryByText(/^\+\d+$/)).not.toBeInTheDocument();
+    expect(screen.getByTestId('mentee-card-skills').className).toContain(
+      'flex-nowrap'
+    );
+    const meta = screen.getByTestId('mentee-card-meta');
+    expect(meta).toHaveTextContent('台灣');
+    expect(meta).toHaveTextContent('2 年');
   });
 
   it('shows the latest complete work entry when a newer one has no company', () => {
@@ -184,11 +195,10 @@ describe('ProfileCardUI', () => {
       screen.getByRole('img', { name: 'Avatar of Alice Chen' })
     ).toHaveAttribute('src', '/avatars/default_1.webp');
     expect(
-      screen.queryByText(
-        /Legacy Title|Legacy Company|有興趣多了解的職位方向|想多了解、加強的技能|想多了解的主題/
-      )
+      screen.queryByText(/Legacy Title|Legacy Company|想加強的技能/)
     ).not.toBeInTheDocument();
     expect(screen.queryByRole('group')).not.toBeInTheDocument();
+    expect(screen.getByTestId('mentee-card-about')).toBeInTheDocument();
   });
 
   it('keeps the D-2 mentor completion card and actions unchanged (#961)', () => {
@@ -233,11 +243,27 @@ describe('ProfileCardUI design parity (#1004)', () => {
     expect(back).not.toHaveTextContent('很高興');
   });
 
-  it('puts the mentee interest groups 6px under the role, 6px apart, so all three fit the fixed 490px card', () => {
-    renderCompletion();
-    const interests = screen.getByTestId('mentee-card-interests');
-    expect(interests.className).toContain('mt-1.5');
-    expect(interests.className).toContain('space-y-1.5');
+  it('collapses the intro, skill and 地區・年資 rows of a name-only learner without growing the fixed 490px card (#998)', () => {
+    renderCompletion({
+      ...mockUserData,
+      about: '',
+      location: '',
+      years_of_experience: '',
+      workExperiences: [],
+      want_skill: [],
+    });
+    expect(screen.getByTestId('mentee-card-front').className).toContain(
+      'h-[490px]'
+    );
+    for (const id of [
+      'mentee-card-summary',
+      'mentee-card-about',
+      'mentee-card-skills',
+      'mentee-card-meta',
+    ]) {
+      expect(screen.queryByTestId(id)).not.toBeInTheDocument();
+    }
+    expect(screen.getByTestId('mentee-card-footer')).toBeInTheDocument();
   });
 
   it("gives the learner card Bonny's 「編輯資料」 footer, wired to onEditProfile, and drops 「點卡片翻面」 (Jack 12/03)", () => {

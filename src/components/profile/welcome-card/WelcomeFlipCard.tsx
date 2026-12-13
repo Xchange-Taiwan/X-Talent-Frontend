@@ -134,6 +134,11 @@ export interface WelcomeFlipCardProps {
   company?: string;
   /** Variant-specific front content rendered under the name and role. */
   children?: ReactNode;
+  /**
+   * Pinned to the bottom of the front content, just above the footer divider
+   * (the mentee 地區・年資 line, #998). Masked from session replay like the name.
+   */
+  bottomContent?: ReactNode;
   defaultFlipped?: boolean;
   /**
    * Show the back face first and flip to the front after ~0.5s (D-2 intro).
@@ -156,6 +161,7 @@ export function WelcomeFlipCard({
   jobTitle,
   company,
   children,
+  bottomContent,
   defaultFlipped = false,
   playIntro = true,
   onEditProfile,
@@ -298,6 +304,15 @@ export function WelcomeFlipCard({
 
                 {children}
               </div>
+
+              {bottomContent && (
+                <div
+                  data-clarity-mask={maskAttr}
+                  className="mt-auto flex w-full min-w-0 flex-col items-center pt-2"
+                >
+                  {bottomContent}
+                </div>
+              )}
             </div>
 
             {onEditProfile && (
