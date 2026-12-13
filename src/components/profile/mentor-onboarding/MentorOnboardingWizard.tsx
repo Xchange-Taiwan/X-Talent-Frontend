@@ -3,7 +3,10 @@
 import { useWatch } from 'react-hook-form';
 
 import { StepForm, useNameGreeting } from '@/components/form-stepper/StepForm';
-import { AvatarSection } from '@/components/profile/edit/AvatarSection';
+import {
+  AvatarFieldError,
+  AvatarSection,
+} from '@/components/profile/edit/AvatarSection';
 import { CategoryMultiSelectField } from '@/components/profile/edit/CategoryMultiSelectField';
 import { FieldLengthCounter } from '@/components/profile/edit/FieldLengthCounter';
 import {
@@ -187,24 +190,36 @@ export function MentorOnboardingWizard({
       {currentStep.id === 'basic' && (
         <>
           {/* Prototype (#1015): avatar and text stay side by side on mobile. */}
-          <div className="flex items-center gap-4 sm:gap-7">
-            <AvatarSection
-              id="avatarFile"
-              variant="onboarding"
+          <div>
+            <div className="flex items-center gap-4 sm:gap-7">
+              <AvatarSection
+                id="avatarFile"
+                variant="onboarding"
+                control={form.control}
+                name="avatarFile"
+                isMentor
+                userName={userName}
+                onFileChange={onAvatarFileChange}
+                inlineError={false}
+              />
+              {/* The text column takes the width left of the avatar (prototype). */}
+              <div className="min-w-0 flex-1 space-y-1">
+                <p className="text-text-primary text-sm font-medium">
+                  真人頭像
+                  <RequiredIndicator position="suffix" />
+                </p>
+                <RealPhotoHint form={form} />
+              </div>
+            </div>
+            {/* The avatar error is its own full-width row under the avatar and
+              text, not inside the 64px avatar column: there it overlapped the
+              hint at 390 and pushed it around at 1280. Nothing in the row
+              above moves when it appears. */}
+            <AvatarFieldError
               control={form.control}
               name="avatarFile"
-              isMentor
-              userName={userName}
-              onFileChange={onAvatarFileChange}
+              className="mt-2"
             />
-            {/* The text column takes the width left of the avatar (prototype). */}
-            <div className="min-w-0 flex-1 space-y-1">
-              <p className="text-text-primary text-sm font-medium">
-                真人頭像
-                <RequiredIndicator position="suffix" />
-              </p>
-              <RealPhotoHint form={form} />
-            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">

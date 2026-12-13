@@ -346,23 +346,25 @@ describe('MenteeAvatarDialog at 390 (#1007 review)', () => {
         'w-4',
         'sm:h-4'
       );
-      expect(defaultClose).not.toHaveClass('w-11', 'top-[2px]', 'right-[2px]');
+      expect(defaultClose).not.toHaveClass('w-11', 'top-[3px]', 'right-[3px]');
       unmount();
 
       render(<MenteeAvatarDialog {...baseProps} appearance="onboarding" />);
       const close = screen.getByRole('button', { name: '關閉' });
       // 2px + 22px (half of 44) = the prototype's 24px icon centre.
       expect(close).toHaveClass(
-        'top-[2px]',
-        'right-[2px]',
+        'top-[3px]',
+        'right-[3px]',
         'h-11',
         'w-11',
+        'rounded-full',
+        'sm:rounded-sm',
         'sm:top-4',
         'sm:right-4',
         'sm:h-4',
         'sm:w-4'
       );
-      expect(close).not.toHaveClass('top-4', 'right-4', 'w-4');
+      expect(close).not.toHaveClass('top-4', 'right-4', 'w-4', 'rounded-lg');
       // No ring offset on mobile, so the ring is not clipped by the dialog.
       expect(close).toHaveClass(
         'focus-visible:ring-2',

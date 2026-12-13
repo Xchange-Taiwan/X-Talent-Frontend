@@ -92,13 +92,15 @@ const APPEARANCE_CLASSES = {
     cancel:
       'h-11 border-brand-600 text-brand-700 hover:bg-brand-50 hover:text-brand-700 min-w-[76px] font-normal',
     save: 'h-11',
-    // Prototype: a 16x16 icon at top-4 / right-4, so its centre is 24px from
-    // the top and 24px from the right edge. Mobile keeps a 44x44 touch
-    // target around that icon (top 2 / right 2 + 22 = 24). The ring has no
-    // offset on mobile, so it stays inside the dialog (overflow-y-auto
-    // clips it); from sm it is the 16x16 icon with the shared ring.
+    // Prototype: a 16x16 icon at top-4 / right-4 (centre 24px from the top and
+    // right edges, 25px counting the dialog border). Mobile keeps a 44x44 round
+    // touch target around it (3px + 22px = 25px from the padding edge, 1px
+    // inside the prototype's centre). The 2px ring has no offset and the
+    // target is round, so the ring sits 1px inside the dialog edge and is not
+    // cut by its 16px rounded corner (overflow clips children). From sm it is
+    // the 16x16 icon with the shared ring.
     close: cn(
-      'top-[2px] right-[2px] h-11 w-11 rounded-lg sm:top-4 sm:right-4 sm:h-4 sm:w-4 sm:rounded-sm',
+      'top-[3px] right-[3px] h-11 w-11 rounded-full sm:top-4 sm:right-4 sm:h-4 sm:w-4 sm:rounded-sm',
       FOCUS_RING_NO_OFFSET_CLASSES,
       'sm:focus-visible:ring-offset-2'
     ),
