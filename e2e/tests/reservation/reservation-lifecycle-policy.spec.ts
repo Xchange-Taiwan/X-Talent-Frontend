@@ -142,7 +142,7 @@ test.describe('#881 預約生命週期與回饋資格領域政策 (reservationLi
           body: JSON.stringify({
             code: '0',
             msg: 'ok',
-            data: { reservations, next_dtend: 0 },
+            data: { reservations, next_cursor: null },
           }),
         });
       }
@@ -295,7 +295,7 @@ test.describe('#881 預約生命週期與回饋資格領域政策 (reservationLi
           body: JSON.stringify({
             code: '0',
             msg: 'ok',
-            data: { reservations, next_dtend: 0 },
+            data: { reservations, next_cursor: null },
           }),
         });
       }

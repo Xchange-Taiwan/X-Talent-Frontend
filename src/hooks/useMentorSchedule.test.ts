@@ -1398,14 +1398,14 @@ describe('useMentorSchedule', () => {
         reservationKey('MENTOR_UPCOMING', eom, 'mentor-1'),
         {
           items: cachedUpcoming,
-          next_dtend: 0,
+          next_cursor: null,
         }
       );
       reservationReadModel.set(
         reservationKey('MENTOR_PENDING', eom, 'mentor-1'),
         {
           items: cachedPending,
-          next_dtend: 0,
+          next_cursor: null,
         }
       );
       // Earlier tests' calls to fetchAllReservationsForState linger in its
@@ -1460,11 +1460,11 @@ describe('useMentorSchedule', () => {
       const pending = reservationKey('MENTOR_PENDING', eom, 'mentor-1');
       expect(reservationReadModel.get(upcoming)).toEqual({
         items: [],
-        next_dtend: 0,
+        next_cursor: null,
       });
       expect(reservationReadModel.get(pending)).toEqual({
         items: [],
-        next_dtend: 0,
+        next_cursor: null,
       });
 
       // Both slots carry the calendar's TTL policy
@@ -1509,11 +1509,11 @@ describe('useMentorSchedule', () => {
       const otherMonthEom = computeEndOfMonthUnix(2026, 8);
       reservationReadModel.set(
         reservationKey('MENTOR_UPCOMING', otherMonthEom, 'mentor-1'),
-        { items: [], next_dtend: 0 }
+        { items: [], next_cursor: null }
       );
       reservationReadModel.set(
         { userId: 'mentor-1', state: 'MENTOR_UPCOMING' },
-        { items: [], next_dtend: 0 }
+        { items: [], next_cursor: null }
       );
       const invalidateSpy = vi.spyOn(reservationReadModel, 'invalidate');
       const clearSpy = vi.spyOn(reservationReadModel, 'clear');
@@ -1539,24 +1539,24 @@ describe('useMentorSchedule', () => {
         reservationReadModel.get(
           reservationKey('MENTOR_UPCOMING', eom, 'mentor-1')
         )
-      ).toEqual({ items: [], next_dtend: 0 });
+      ).toEqual({ items: [], next_cursor: null });
       expect(
         reservationReadModel.get(
           reservationKey('MENTOR_PENDING', eom, 'mentor-1')
         )
-      ).toEqual({ items: [], next_dtend: 0 });
+      ).toEqual({ items: [], next_cursor: null });
       // Other months and the dashboard's unscoped slot are untouched.
       expect(
         reservationReadModel.get(
           reservationKey('MENTOR_UPCOMING', otherMonthEom, 'mentor-1')
         )
-      ).toEqual({ items: [], next_dtend: 0 });
+      ).toEqual({ items: [], next_cursor: null });
       expect(
         reservationReadModel.get({
           userId: 'mentor-1',
           state: 'MENTOR_UPCOMING',
         })
-      ).toEqual({ items: [], next_dtend: 0 });
+      ).toEqual({ items: [], next_cursor: null });
     });
 
     it('reload() leaves this month’s previously-cached keys untouched when the refetch fails', async () => {
@@ -1583,12 +1583,12 @@ describe('useMentorSchedule', () => {
       // evicting them outright.
       reservationReadModel.set(
         reservationKey('MENTOR_UPCOMING', eom, 'mentor-1'),
-        { items: [], next_dtend: 0 },
+        { items: [], next_cursor: null },
         MENTOR_SCHEDULE_RESERVATIONS_TTL_MS
       );
       reservationReadModel.set(
         reservationKey('MENTOR_PENDING', eom, 'mentor-1'),
-        { items: [], next_dtend: 0 },
+        { items: [], next_cursor: null },
         MENTOR_SCHEDULE_RESERVATIONS_TTL_MS
       );
 
@@ -1607,12 +1607,12 @@ describe('useMentorSchedule', () => {
         reservationReadModel.get(
           reservationKey('MENTOR_UPCOMING', eom, 'mentor-1')
         )
-      ).toEqual({ items: [], next_dtend: 0 });
+      ).toEqual({ items: [], next_cursor: null });
       expect(
         reservationReadModel.get(
           reservationKey('MENTOR_PENDING', eom, 'mentor-1')
         )
-      ).toEqual({ items: [], next_dtend: 0 });
+      ).toEqual({ items: [], next_cursor: null });
       expect(setSpy).not.toHaveBeenCalled();
     });
 

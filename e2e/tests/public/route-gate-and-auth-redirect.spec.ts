@@ -145,7 +145,7 @@ test.describe('Route Access Policy, Callback Sanitization & Auth Guards (#878)',
         body: {
           code: '0',
           msg: 'ok',
-          data: { reservations: [], next_dtend: 0 },
+          data: { reservations: [], next_cursor: null },
         },
       }
     );

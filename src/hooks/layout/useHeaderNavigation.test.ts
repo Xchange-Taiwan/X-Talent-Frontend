@@ -593,7 +593,7 @@ describe('useHeaderNavigation', () => {
       notificationStoreManager.setInitialData('user-1', 4, [], null);
       reservationReadModel.set(
         { userId: 'user-1', state: 'MENTEE_UPCOMING' },
-        { items: [], next_dtend: 0 }
+        { items: [], next_cursor: null }
       );
       scheduleReadModel.set({ userId: 'user-1', year: 2026, month: 11 }, []);
 
