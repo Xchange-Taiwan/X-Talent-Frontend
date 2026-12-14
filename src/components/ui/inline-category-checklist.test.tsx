@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { STEP_FORM_SCROLL_ATTRIBUTE } from '@/lib/ui/scrollBelowHeader';
 import type { Category } from '@/types/category';
 
 import { InlineCategoryChecklist } from './inline-category-checklist';
@@ -220,6 +221,36 @@ describe('InlineCategoryChecklist (#1014)', () => {
     expect(list.scrollTop).toBe(0);
   });
 
+  it('prefers the step form scroll area (data-step-form-scroll) over walking computed styles (#1020)', () => {
+    // Neither ancestor has overflow styles jsdom could see: only the marker
+    // says which one scrolls.
+    render(
+      <div data-testid="outer-scroll" style={{ overflowY: 'auto' }}>
+        <div
+          data-testid="card-scroll"
+          {...{ [STEP_FORM_SCROLL_ATTRIBUTE]: '' }}
+        >
+          <Controlled />
+        </div>
+      </div>
+    );
+    const area = screen.getByTestId('card-scroll');
+    const outer = screen.getByTestId('outer-scroll');
+    Object.defineProperty(outer, 'scrollHeight', { value: 900 });
+    Object.defineProperty(outer, 'clientHeight', { value: 300 });
+    const lastRow = screen
+      .getByRole('checkbox', { name: '產品經理' })
+      .closest('li')!;
+    const rect = (top: number, bottom: number) =>
+      ({ top, bottom, height: bottom - top }) as DOMRect;
+    area.getBoundingClientRect = () => rect(100, 400);
+    lastRow.getBoundingClientRect = () => rect(420, 464);
+
+    fireEvent.focusIn(screen.getByRole('checkbox', { name: '產品經理' }));
+
+    expect(area.scrollTop).toBe(64);
+    expect(outer.scrollTop).toBe(0);
+  });
   it('uses the #996 measured row and heading styles', () => {
     render(<Controlled initial={['fe']} />);
     const checkedRow = screen
