@@ -582,3 +582,63 @@ test.describe('導師端空狀態情境文案與 CTA 導向測試', () => {
     await expect(page).toHaveURL(new RegExp(`/profile/${USER_ID}`));
   });
 });
+
+test.describe('導師端讀取失敗：顯示「載入失敗」與「重試」，不誤顯示空狀態 (#1018)', () => {
+  test('歷史紀錄請求失敗時顯示載入失敗，按「重試」成功後出現卡片', async ({
+    page,
+  }) => {
+    await seedMentor(page);
+
+    let failHistory = true;
+    let historyRequests = 0;
+    await page.route(
+      new RegExp(`/v1/users/${USER_ID}/reservations\\?`),
+      (route) => {
+        const url = new URL(route.request().url());
+        const state = url.searchParams.get('state') ?? '';
+        if (state === 'MENTOR_HISTORY') {
+          historyRequests += 1;
+          if (failHistory) {
+            return route.fulfill({
+              status: 500,
+              contentType: 'application/json',
+              body: JSON.stringify({ message: 'Internal Server Error' }),
+            });
+          }
+          return route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify(
+              makeReservationResponse([makeReservation(701, 'Mentee Retry')])
+            ),
+          });
+        }
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(makeReservationResponse([])),
+        });
+      }
+    );
+
+    await page.goto(`${PAGE_URL}?tab=history`);
+
+    const historyPanel = page.getByRole('tabpanel', { name: /歷史紀錄/ });
+    const alert = historyPanel.getByRole('alert');
+    await expect(alert).toContainText('載入失敗', { timeout: 15_000 });
+    await expect(historyPanel.getByText('目前尚無資料')).toHaveCount(0);
+    await expect(
+      historyPanel.getByRole('link', { name: '管理可預約時段' })
+    ).toHaveCount(0);
+
+    failHistory = false;
+    const requestsBeforeRetry = historyRequests;
+    await alert.getByRole('button', { name: '重試' }).click();
+
+    await expect(historyPanel.getByText('Mentee Retry')).toBeVisible({
+      timeout: 10_000,
+    });
+    await expect(historyPanel.getByRole('alert')).toHaveCount(0);
+    expect(historyRequests).toBeGreaterThan(requestsBeforeRetry);
+  });
+});

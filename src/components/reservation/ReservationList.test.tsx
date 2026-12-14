@@ -451,6 +451,50 @@ describe('ReservationList', () => {
     });
   });
 
+  describe('load-more failure (#1018)', () => {
+    it('shows a 載入失敗 hint and turns the load-more button into 重試 when the last page failed', () => {
+      const onLoadMore = vi.fn();
+      render(
+        <ReservationList
+          items={[mockReservation]}
+          variant="upcoming"
+          sourceRole="mentee"
+          myUserId="user-123"
+          hasMore
+          onLoadMore={onLoadMore}
+          loadMoreError
+        />
+      );
+
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        '載入失敗，請再試一次'
+      );
+      expect(
+        screen.queryByRole('button', { name: '載入更多' })
+      ).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: '重試' }));
+      expect(onLoadMore).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the plain 載入更多 button and no alert when nothing failed', () => {
+      render(
+        <ReservationList
+          items={[mockReservation]}
+          variant="upcoming"
+          sourceRole="mentee"
+          myUserId="user-123"
+          hasMore
+          onLoadMore={vi.fn()}
+        />
+      );
+
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: '載入更多' })
+      ).toBeInTheDocument();
+    });
+  });
+
   describe('history feedback card states & collapsible toggles (#730 / #734 / #731)', () => {
     it('renders 填寫回饋 button in top-right only when nextStep === "ANSWER" and falls back to 已結束 when feedback is absent', () => {
       const answerItem: Reservation = {

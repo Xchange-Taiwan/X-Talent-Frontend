@@ -151,6 +151,17 @@ export const EmptyHistoryMentor: Story = {
   },
 };
 
+// Load-more page failed: loaded cards stay, hint + 重試 button (#1018)
+export const LoadMoreError: Story = {
+  args: {
+    items: [mockReservations[4], mockReservations[5]],
+    variant: 'upcoming',
+    sourceRole: 'mentor',
+    myUserId: 'user-mentor-current',
+    hasMore: true,
+    loadMoreError: true,
+  },
+};
 // 6. Loading State (Renders the Skeleton loader)
 export const LoadingState: Story = {
   render: () => <ReservationListSkeleton rows={3} />,

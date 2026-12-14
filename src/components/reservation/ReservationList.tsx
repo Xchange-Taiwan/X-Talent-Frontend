@@ -336,6 +336,7 @@ export function ReservationList({
   hasMore = false,
   onLoadMore,
   isLoadingMore = false,
+  loadMoreError = false,
   feedbackQueueItems = null,
   onFeedbackQueueClose,
   onSkipFeedbackQueueItem,
@@ -353,6 +354,8 @@ export function ReservationList({
   hasMore?: boolean;
   onLoadMore?: () => void;
   isLoadingMore?: boolean;
+  /** The last load-more page failed; show a hint and let the button retry it (#1018). */
+  loadMoreError?: boolean;
   feedbackQueueItems?: Reservation[] | null;
   onFeedbackQueueClose?: () => void;
   onSkipFeedbackQueueItem?: (reservation: Reservation) => void;
@@ -470,14 +473,19 @@ export function ReservationList({
       )}
 
       {hasMore && (
-        <div className="flex justify-center pt-2">
+        <div className="flex flex-col items-center gap-2 pt-2">
+          {loadMoreError && !isLoadingMore ? (
+            <p role="alert" className="text-text-secondary text-sm">
+              載入失敗，請再試一次
+            </p>
+          ) : null}
           <Button
             variant="outline"
             size="sm"
             onClick={onLoadMore}
             disabled={isLoadingMore}
           >
-            {isLoadingMore ? '載入中...' : '載入更多'}
+            {isLoadingMore ? '載入中...' : loadMoreError ? '重試' : '載入更多'}
           </Button>
         </div>
       )}

@@ -5,6 +5,7 @@ import { Suspense } from 'react';
 
 import { ReservationListSkeleton } from '@/app/reservation/skeleton';
 import { ReservationList } from '@/components/reservation/ReservationList';
+import { ReservationLoadError } from '@/components/reservation/ReservationLoadError';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useFeedbackDeepLinkParam } from '@/hooks/user/reservation/useFeedbackDeepLinkParam';
 import { useFeedbackQueueParam } from '@/hooks/user/reservation/useFeedbackQueueParam';
@@ -180,16 +181,20 @@ function ReservationDashboardPanel({
                     <TabsList className="inline-flex w-max items-center gap-2 bg-transparent px-0">
                       <TabsTrigger value="pending" className={triggerClass}>
                         {pendingLabel}
-                        <span className={countClass}>
-                          {tabs.pending.badgeCount}
-                        </span>
+                        {tabs.pending.showBadge ? (
+                          <span className={countClass}>
+                            {tabs.pending.badgeCount}
+                          </span>
+                        ) : null}
                       </TabsTrigger>
 
                       <TabsTrigger value="upcoming" className={triggerClass}>
                         即將到來
-                        <span className={countClass}>
-                          {tabs.upcoming.badgeCount}
-                        </span>
+                        {tabs.upcoming.showBadge ? (
+                          <span className={countClass}>
+                            {tabs.upcoming.badgeCount}
+                          </span>
+                        ) : null}
                       </TabsTrigger>
 
                       <TabsTrigger value="history" className={triggerClass}>
@@ -210,6 +215,8 @@ function ReservationDashboardPanel({
               <TabsContent value="pending" className="mt-4 sm:mt-6">
                 {tabs.pending.isInitialLoading ? (
                   <ReservationListSkeleton />
+                ) : tabs.pending.loadError ? (
+                  <ReservationLoadError onRetry={tabs.pending.retry} />
                 ) : (
                   <ReservationList
                     items={tabs.pending.items}
@@ -219,6 +226,7 @@ function ReservationDashboardPanel({
                     hasMore={tabs.pending.hasMore}
                     onLoadMore={tabs.pending.loadMore}
                     isLoadingMore={tabs.pending.isLoadingMore}
+                    loadMoreError={tabs.pending.loadMoreError}
                   />
                 )}
               </TabsContent>
@@ -226,6 +234,8 @@ function ReservationDashboardPanel({
               <TabsContent value="upcoming" className="mt-4 sm:mt-6">
                 {tabs.upcoming.isInitialLoading ? (
                   <ReservationListSkeleton />
+                ) : tabs.upcoming.loadError ? (
+                  <ReservationLoadError onRetry={tabs.upcoming.retry} />
                 ) : (
                   <ReservationList
                     items={tabs.upcoming.items}
@@ -235,6 +245,7 @@ function ReservationDashboardPanel({
                     hasMore={tabs.upcoming.hasMore}
                     onLoadMore={tabs.upcoming.loadMore}
                     isLoadingMore={tabs.upcoming.isLoadingMore}
+                    loadMoreError={tabs.upcoming.loadMoreError}
                   />
                 )}
               </TabsContent>
@@ -242,6 +253,8 @@ function ReservationDashboardPanel({
               <TabsContent value="history" className="mt-4 sm:mt-6">
                 {tabs.history.isInitialLoading ? (
                   <ReservationListSkeleton />
+                ) : tabs.history.loadError ? (
+                  <ReservationLoadError onRetry={tabs.history.retry} />
                 ) : (
                   <ReservationList
                     items={tabs.history.items}
@@ -251,6 +264,7 @@ function ReservationDashboardPanel({
                     hasMore={tabs.history.hasMore}
                     onLoadMore={tabs.history.loadMore}
                     isLoadingMore={tabs.history.isLoadingMore}
+                    loadMoreError={tabs.history.loadMoreError}
                     feedbackQueueItems={
                       hasDeepLinkTarget || deepLinkDialogReservation
                         ? null
