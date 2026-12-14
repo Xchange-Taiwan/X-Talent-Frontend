@@ -22,7 +22,7 @@ export interface MeetingFeedbackHeaderProps {
    * close button above the mentor info, as in the Design Hub #731
    * edit-feedback screen (#1024). Edit mode is never queue or mentor mode.
    */
-  isEditMode?: boolean;
+  isEditMode: boolean;
   isSubmitting: boolean;
   isTransitioningCard: boolean;
   tooltipDismissSignal: number;
@@ -65,7 +65,7 @@ export function MeetingFeedbackHeader({
   queueIndex,
   isQueueMode,
   isMentor,
-  isEditMode = false,
+  isEditMode,
   isSubmitting,
   isTransitioningCard,
   tooltipDismissSignal,

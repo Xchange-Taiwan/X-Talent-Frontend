@@ -7,6 +7,7 @@ import type { UseFormRegisterReturn } from 'react-hook-form';
 import { FeedbackStarRating } from '@/components/reservation/FeedbackStarRating';
 import { Button } from '@/components/ui/button';
 import {
+  DIALOG_TITLE_BASE_CLASSES,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -41,10 +42,6 @@ export interface AttendanceStepContentProps {
  * (line-height 1 → 1.4), so only the colour and weight are set (#1007).
  */
 export const FEEDBACK_STEP_TITLE_CLASSES = 'text-text-primary font-semibold';
-
-/** DialogTitle's base look, for a step heading that is not the dialog title. */
-const DIALOG_TITLE_BASE_CLASSES =
-  'text-lg leading-none font-semibold tracking-tight';
 
 export function AttendanceStepContent({
   meetingHappened,

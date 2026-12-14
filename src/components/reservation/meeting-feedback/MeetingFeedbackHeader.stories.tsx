@@ -47,6 +47,7 @@ const meta: Meta<typeof MeetingFeedbackHeader> = {
     queueIndex: 0,
     isQueueMode: false,
     isMentor: false,
+    isEditMode: false,
     isSubmitting: false,
     isTransitioningCard: false,
     tooltipDismissSignal: 0,
