@@ -22,6 +22,7 @@ import {
   isDisallowedCallbackPathname,
   isMentorOnboardingCallbackUrl,
   isMentorOnboardingTarget,
+  isOnboardingWizardRoute,
   MAINTENANCE_HREF,
   MENTOR_ONBOARDING_KEY,
   type MiddlewareGateDecision,
@@ -38,7 +39,6 @@ import {
   shouldVerifyMiddlewareSession,
   SIGNIN_HREF,
   SIGNUP_HREF,
-  usesOnboardingFooter,
 } from './routes';
 
 const VISITOR_SESSION: MiddlewareSessionState | null = null;
@@ -970,26 +970,31 @@ describe('onboarding footer routes (#1020)', () => {
     });
   });
 
-  describe('usesOnboardingFooter', () => {
+  describe('isOnboardingWizardRoute', () => {
     it('is true on the mentee onboarding wizard, whatever the query', () => {
-      expect(usesOnboardingFooter(ONBOARDING_HREF, params(''))).toBe(true);
-      expect(usesOnboardingFooter(`${ONBOARDING_HREF}/`, null)).toBe(true);
+      expect(isOnboardingWizardRoute(ONBOARDING_HREF, params(''))).toBe(true);
+      expect(isOnboardingWizardRoute(`${ONBOARDING_HREF}/`, null)).toBe(true);
     });
 
     it('is true on the first-time mentor wizard only (profile edit + the flag)', () => {
       expect(
-        usesOnboardingFooter(
+        isOnboardingWizardRoute(
           getProfileEditUrl('78'),
           params('mentor-onboarding=true')
         )
       ).toBe(true);
       expect(
-        usesOnboardingFooter(getProfileEditUrl('78'), params('onboarding=true'))
+        isOnboardingWizardRoute(
+          getProfileEditUrl('78'),
+          params('onboarding=true')
+        )
       ).toBe(true);
-      expect(usesOnboardingFooter(getProfileEditUrl('78'), params(''))).toBe(
+      expect(isOnboardingWizardRoute(getProfileEditUrl('78'), params(''))).toBe(
         false
       );
-      expect(usesOnboardingFooter(getProfileEditUrl('78'), null)).toBe(false);
+      expect(isOnboardingWizardRoute(getProfileEditUrl('78'), null)).toBe(
+        false
+      );
     });
 
     it('is false everywhere else, even with the flag on another page', () => {
@@ -1004,7 +1009,7 @@ describe('onboarding footer routes (#1020)', () => {
         undefined,
       ]) {
         expect(
-          usesOnboardingFooter(pathname, params('mentor-onboarding=true'))
+          isOnboardingWizardRoute(pathname, params('mentor-onboarding=true'))
         ).toBe(false);
       }
     });

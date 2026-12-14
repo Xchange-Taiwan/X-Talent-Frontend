@@ -194,6 +194,32 @@ describe('InlineCategoryChecklist (#1014)', () => {
     expect(list.scrollTop).toBe(10);
   });
 
+  it('scrolls the nearest overflowing scrolling ancestor instead when the list is not a scroller itself (onboarding card, #1020)', () => {
+    render(
+      <div data-testid="card-scroll" style={{ overflowY: 'auto' }}>
+        <Controlled />
+      </div>
+    );
+    const area = screen.getByTestId('card-scroll');
+    const list = screen.getByTestId('inline-category-checklist');
+    // jsdom has no layout: say the card area overflows (800px of content in
+    // 300px), while the list itself does not.
+    Object.defineProperty(area, 'scrollHeight', { value: 800 });
+    Object.defineProperty(area, 'clientHeight', { value: 300 });
+    const lastRow = screen
+      .getByRole('checkbox', { name: '產品經理' })
+      .closest('li')!;
+    const rect = (top: number, bottom: number) =>
+      ({ top, bottom, height: bottom - top }) as DOMRect;
+    area.getBoundingClientRect = () => rect(100, 400);
+    lastRow.getBoundingClientRect = () => rect(420, 464);
+
+    fireEvent.focusIn(screen.getByRole('checkbox', { name: '產品經理' }));
+
+    expect(area.scrollTop).toBe(64);
+    expect(list.scrollTop).toBe(0);
+  });
+
   it('uses the #996 measured row and heading styles', () => {
     render(<Controlled initial={['fe']} />);
     const checkedRow = screen

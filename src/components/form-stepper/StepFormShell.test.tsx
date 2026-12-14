@@ -186,11 +186,14 @@ describe('StepFormShell', () => {
       const compact = screen.getByTestId('step-progress-compact');
       expect(compact).toHaveClass('@3xl:hidden');
       expect(screen.getByTestId('step-progress-rail')).toHaveClass(
-        // Height follows the frame's --step-rail (72px, 84px from a 48rem card,
-        // 48px on very short screens); the divider shows with the stepper.
-        'h-[var(--step-rail,72px)]',
-        '@3xl:h-[var(--step-rail,84px)]',
+        // The rail height lives in one place: the frame's --step-rail grid row
+        // (72px, 84px from a 48rem card, 48px on very short screens). The rail
+        // only fills it; the divider shows with the stepper.
+        'self-stretch',
         '@3xl:border-b'
+      );
+      expect(screen.getByTestId('step-progress-rail').className).not.toMatch(
+        /(^|\s)(@3xl:)?h-/
       );
     });
   });
@@ -406,6 +409,53 @@ describe('StepFormShell', () => {
       expect(next).not.toHaveClass('ml-auto');
     });
 
+    it('keeps the default 44px / 14px buttons unless the caller opts into actionSize="large"', () => {
+      renderRow();
+      for (const name of ['上一步', '下一步']) {
+        const button = screen.getByRole('button', { name });
+        expect(button.className).not.toContain('@max-3xl:h-12');
+        expect(button.className).not.toContain('@max-3xl:text-base');
+      }
+    });
+
+    it('actionSize="large" gives 上一步, 下一步 and 完成建立 48px height and 16px text while the card is narrower than 48rem', () => {
+      const { rerender } = render(
+        <StepFormShell
+          steps={steps}
+          currentIndex={1}
+          onPrev={vi.fn()}
+          onNext={vi.fn()}
+          actionSize="large"
+        >
+          <p>content</p>
+        </StepFormShell>
+      );
+      for (const name of ['上一步', '下一步']) {
+        expect(screen.getByRole('button', { name })).toHaveClass(
+          '@max-3xl:h-12',
+          '@max-3xl:text-base',
+          // Width still comes from the 20px padding, 76px minimum.
+          'min-w-[76px]',
+          'px-5'
+        );
+      }
+      rerender(
+        <StepFormShell
+          steps={steps}
+          currentIndex={2}
+          onPrev={vi.fn()}
+          onNext={vi.fn()}
+          actionSize="large"
+        >
+          <p>content</p>
+        </StepFormShell>
+      );
+      expect(screen.getByRole('button', { name: '完成建立' })).toHaveClass(
+        '@max-3xl:h-12',
+        '@max-3xl:text-base'
+      );
+    });
+
     it('keeps 完成建立 narrow on the last step', () => {
       renderRow(2);
       expect(screen.getByRole('button', { name: '完成建立' })).toHaveClass(
@@ -586,6 +636,30 @@ describe('StepFormShell', () => {
     );
     expect(screen.queryByText('建立導師資料')).not.toBeInTheDocument();
     expect(screen.queryByText('歡迎加入 X-Talent')).not.toBeInTheDocument();
+  });
+
+  it('centers the step title: 24px on mobile, 26.88px from sm, bold with .025em tracking (#1005)', () => {
+    render(
+      <StepFormShell
+        steps={steps}
+        currentIndex={0}
+        onPrev={vi.fn()}
+        onNext={vi.fn()}
+      >
+        <p>content</p>
+      </StepFormShell>
+    );
+    const title = screen.getByRole('heading', { level: 2, name: '身分資料' });
+    expect(title).toHaveClass(
+      'text-center',
+      'text-2xl',
+      'sm:text-[26.88px]',
+      'font-bold',
+      'tracking-wide'
+    );
+    expect(title).not.toHaveClass('font-semibold');
+    expect(title).not.toHaveClass('sm:text-3xl');
+    expect(title).toHaveAttribute('tabindex', '-1');
   });
 
   it('uses the shared primary button: v25 light teal fill, white 14px 400 text, brand-600 hover (#1005, #1010)', () => {

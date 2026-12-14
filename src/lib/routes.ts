@@ -270,7 +270,7 @@ export function hasMentorOnboardingFlag(
  * (`/auth/onboarding`) and first-time mentor creation (profile edit with the
  * mentor-onboarding flag). Every other page keeps the site footer.
  */
-export function usesOnboardingFooter(
+export function isOnboardingWizardRoute(
   pathname: string | null | undefined,
   params: { get(name: string): string | null } | null | undefined
 ): boolean {

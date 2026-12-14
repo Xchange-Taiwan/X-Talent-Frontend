@@ -12,7 +12,10 @@
        scroll offset in src/lib/ui/scrollBelowHeader.ts (#1003). */
     --header-height: 70px;
     /* One-line onboarding footer (OnboardingFooter, #1020): same height as the
-       header, so the wizard card centres in the viewport between the two. */
+       header, so the wizard card centres in the viewport between the two.
+       Also read by StepFormShell's section min-height
+       (100dvh - header - banner - this): change it there too if the footer's
+       look changes. */
     --onboarding-footer-height: var(--header-height);
     --background: var(--color-background-white);
     --foreground: var(--color-text-primary);

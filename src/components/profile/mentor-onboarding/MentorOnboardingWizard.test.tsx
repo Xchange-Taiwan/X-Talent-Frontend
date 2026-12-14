@@ -167,6 +167,15 @@ describe('MentorOnboardingWizard (#992)', () => {
     Element.prototype.scrollIntoView = vi.fn();
   });
 
+  it('uses the prototype phone buttons (#1020): 48px / 16px on a narrow card, 44px / 14px once the card is 48rem wide', async () => {
+    render(<Harness />);
+    await heading('身分資料');
+
+    const next = screen.getByRole('button', { name: '下一步' });
+    // `@max-3xl` is the card container (< 48rem); wide cards keep 44px / 14px.
+    expect(next).toHaveClass('@max-3xl:h-12', '@max-3xl:text-base');
+  });
+
   it('starts on 身分資料 with 姓名 and a required LinkedIn field', async () => {
     render(<Harness />);
     expect(await heading('身分資料')).toBeInTheDocument();

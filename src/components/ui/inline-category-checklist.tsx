@@ -14,16 +14,40 @@ import type { Category } from '@/types/category';
 import { toggleLimitedSelection } from './category-selection';
 
 /**
- * Scrolls only the list (never the window) so the row holding the focused
- * checkbox is fully visible. Keyboard Tab does this natively, but the step
- * controller focuses the first invalid checkbox with `preventScroll`, which
- * would otherwise leave it above the visible part of a scrolled list.
+ * The element that really scrolls the list's rows: the list itself when it
+ * has a height cap and overflows, else the nearest scrolling ancestor that
+ * overflows (the onboarding card's content area, #1020). Falls back to the
+ * list, so a list that fits keeps doing nothing.
+ */
+function findScroller(list: HTMLElement): HTMLElement {
+  for (
+    let el: HTMLElement | null = list;
+    el && el !== document.body;
+    el = el.parentElement
+  ) {
+    const { overflowY } = getComputedStyle(el);
+    if (
+      (overflowY === 'auto' || overflowY === 'scroll') &&
+      el.scrollHeight > el.clientHeight
+    ) {
+      return el;
+    }
+  }
+  return list;
+}
+
+/**
+ * Scrolls only the scroller around the list (never the window) so the row
+ * holding the focused checkbox is fully visible. Keyboard Tab does this
+ * natively, but only far enough to show the small checkbox, not the whole
+ * 44px row; and the step controller focuses the first invalid checkbox with
+ * preventScroll, which would otherwise leave it out of view.
  */
 function keepFocusedRowInView(list: HTMLElement, target: HTMLElement) {
   // The focus ring is drawn inset on the row, so the row's own box is all
   // that has to fit.
   const row = target.closest('li');
-  if (row) revealWithinContainer(list, row);
+  if (row) revealWithinContainer(findScroller(list), row);
 }
 
 export interface InlineCategoryChecklistProps {
@@ -85,7 +109,10 @@ export function InlineCategoryChecklist({
         keepFocusedRowInView(event.currentTarget, event.target as HTMLElement)
       }
       className={cn(
-        // Callers set the height cap (max-h-*) through className.
+        // Callers set the height cap (max-h-*) through className, or drop the
+        // scroller (overflow-visible overscroll-auto) when an ancestor
+        // scrolls: a list that cannot scroll must not keep overscroll-contain
+        // or it swallows the mouse wheel.
         'overflow-y-auto overscroll-contain',
         className
       )}
