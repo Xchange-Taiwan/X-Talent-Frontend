@@ -76,3 +76,21 @@ export function scrollTopForThumbOffset({
   if (maxScroll === 0 || room <= 0) return 0;
   return clamp((thumbOffset / room) * maxScroll, 0, maxScroll);
 }
+
+/** Pixels per line for `WheelEvent.DOM_DELTA_LINE` (Firefox's mouse wheel). */
+export const WHEEL_LINE_HEIGHT_PX = 16;
+
+/**
+ * A wheel event's vertical delta in px. Firefox reports mouse-wheel deltas in
+ * lines (`deltaMode` 1) and some devices in pages (`deltaMode` 2), so raw
+ * `deltaY` would scroll only ~3px per notch there.
+ */
+export function wheelDeltaToPixels(
+  deltaY: number,
+  deltaMode: number,
+  pageSize: number
+): number {
+  if (deltaMode === 1) return deltaY * WHEEL_LINE_HEIGHT_PX;
+  if (deltaMode === 2) return deltaY * pageSize;
+  return deltaY;
+}
