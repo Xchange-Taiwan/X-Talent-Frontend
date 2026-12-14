@@ -105,10 +105,15 @@ export function useProfileEditorSession({
     setIsHydrating(true);
   }
 
-  const sessionIsOwnerMentor =
+  const sessionIsOwner =
     Boolean(session?.user?.id) &&
-    String(session?.user?.id) === String(pageUserId) &&
-    Boolean(session?.user?.isMentor);
+    String(session?.user?.id) === String(pageUserId);
+  const sessionIsOwnerMentor =
+    sessionIsOwner && Boolean(session?.user?.isMentor);
+  // The mentor-onboarding draft (#1022, PII) belongs to the logged-in user,
+  // never to whichever id is in the URL: it is read, written and cleared only
+  // once the session is loaded and its user is the owner of this page.
+  const draftUserId = sessionIsOwner ? session?.user?.id : undefined;
 
   const { userDto, error: dtoError } = useUserProfileDto(
     numericPageUserId,
@@ -313,14 +318,16 @@ export function useProfileEditorSession({
         hasAvatarEditedRef.current = false;
         setHasAvatarEdited(false);
         // 完成建立 succeeded: the unfinished-mentor draft (#1022) is done with.
-        // It is keyed by the logged-in user (not the URL id), as it was saved.
+        // It is keyed by the logged-in owner (draftUserId), as it was saved; a
+        // session that is not the owner of this page clears nothing.
         if (isMentorOnboarding) {
-          clearOnboardingDraft(session?.user?.id, 'mentor');
+          clearOnboardingDraft(draftUserId, 'mentor');
         }
       }
       return saved;
     },
     [
+      draftUserId,
       effectiveUserDto,
       industryCatalog,
       isMentorOnboarding,
@@ -381,6 +388,7 @@ export function useProfileEditorSession({
     form,
     formRef,
     userDto: effectiveUserDto,
+    draftUserId,
     isMentorRole,
     isError,
     isHydrating,

@@ -25,9 +25,10 @@ export interface OnboardingLeaveDialogProps {
 
 /**
  * 離開資料建立 (Bonny prototype, #1022), shared by the Mentee and Mentor
- * onboarding wizards: 440px wide, 16px radius, 28px padding (23px up to
- * 600px), the dialog shadow of the avatar dialog, a 22px title, 14.7px
- * secondary text and the two 44px buttons right-aligned. The prototype's
+ * onboarding wizards: 440px wide (the screen minus 19px each side on phones),
+ * 16px radius, 28px padding (23px up to 600px), the dialog shadow of the avatar
+ * dialog, a 22px title, 14.72px secondary text and the two 44px buttons
+ * right-aligned. The prototype's
  * Mentee dialog has no ×, its Mentor dialog has one; both use this one, with ×.
  *
  * 繼續填寫 comes first in the DOM, so it takes focus when the dialog opens
@@ -48,13 +49,15 @@ export function OnboardingLeaveDialog({
       <DialogPortal>
         <DialogOverlay className="bg-text-primary/[0.48] backdrop-blur-[2px]" />
         <DialogContentFrame
-          className="border-background-border shadow-onboarding-dialog w-[calc(100%-32px)] max-w-[440px] gap-0 rounded-2xl p-[23px] min-[601px]:p-7 sm:rounded-2xl"
+          className="border-background-border shadow-onboarding-dialog w-[calc(100%-38px)] max-w-[440px] gap-0 rounded-2xl p-[23px] min-[601px]:p-7 sm:rounded-2xl"
           data-testid="onboarding-leave-dialog"
         >
           <DialogTitle className="text-text-primary text-22 mb-3 leading-[1.35] font-medium tracking-[0.05em]">
             離開資料建立
           </DialogTitle>
-          <DialogDescription className="text-text-secondary text-14 mb-6 leading-[1.65]">
+          {/* The prototype's body text is 14.72px, between text-14 and text-base. */}
+          {/* eslint-disable-next-line no-restricted-syntax -- exact prototype size (#1022) */}
+          <DialogDescription className="text-text-secondary mb-6 text-[14.72px] leading-[1.65]">
             已填寫的資料會保留
           </DialogDescription>
           <div className="flex flex-row justify-end gap-2.5">

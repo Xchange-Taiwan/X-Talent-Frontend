@@ -432,18 +432,28 @@ export const LeavePrompt: Story = {
   },
 };
 
+const savedDraftLoader = async () => {
+  resumeOnboardingDraftSaving(9004, 'mentor');
+  saveOnboardingDraft(9004, 'mentor', {
+    step: 2,
+    values: filledValues,
+  });
+  return {};
+};
 /** 有上次的草稿（#1022）：第 1 步最下方出現「繼續上次填寫」，點了跳回上次那一步。 */
 export const Step1WithSavedDraft: Story = {
   name: '第 1 步：有上次的草稿（繼續上次填寫，#1022）',
-  loaders: [
-    async () => {
-      resumeOnboardingDraftSaving(9004, 'mentor');
-      saveOnboardingDraft(9004, 'mentor', {
-        step: 2,
-        values: filledValues,
-      });
-      return {};
-    },
-  ],
+  loaders: [savedDraftLoader],
   render: () => <WizardStory guard={{ userId: 9004 }} />,
+};
+
+export const Step1WithSavedDraftMobile390: Story = {
+  name: '第 1 步：有上次的草稿（手機 390px，#1022）',
+  globals: { viewport: { value: 'mobile390', isRotated: false } },
+  loaders: [savedDraftLoader],
+  render: () => (
+    <div className="mx-auto w-[390px]">
+      <WizardStory guard={{ userId: 9004 }} />
+    </div>
+  ),
 };

@@ -6,9 +6,9 @@ import { cn } from '@/lib/utils';
 export interface OnboardingResumeDraftLinkProps {
   onClick: () => void;
   /**
-   * The field above shows a validation message. Then the link keeps the
-   * step's normal gap and sits below that message; otherwise it is tucked up
-   * under the input like the prototype.
+   * The field above shows a validation message. Then the link text sits ~6px
+   * under that message (never over it); otherwise it is tucked up under the input
+   * like the prototype.
    */
   followsFieldError?: boolean;
   className?: string;
@@ -24,7 +24,7 @@ export interface OnboardingResumeDraftLinkProps {
  * link's text ~28px under the input. The prototype puts the text 1 to 4px
  * below the input, so without an error message the 24px gap is cancelled (the
  * button's own 2px top padding is what is left). With an error message the gap
- * stays, so the link never overlaps it.
+ * shrinks to 3px, so the link text sits ~6px under it without overlap.
  */
 export function OnboardingResumeDraftLink({
   onClick,
@@ -34,8 +34,10 @@ export function OnboardingResumeDraftLink({
   return (
     <div
       data-testid="onboarding-resume-draft"
-      // Cancels the 24px space-y-6 margin the step puts under the field.
-      className={followsFieldError ? undefined : '-mt-6'}
+      // Cancels the 24px space-y-6 margin the step puts under the field (21px
+      // under an error message: the button starts 3px under the message and its
+      // text ~6px under it, like the prototype).
+      className={followsFieldError ? 'mt-[-21px]' : '-mt-6'}
     >
       <button
         type="button"

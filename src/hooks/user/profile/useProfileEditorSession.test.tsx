@@ -899,7 +899,43 @@ describe('useProfileEditorSession (#787 / #905)', () => {
       saveOnboardingDraft(1, 'mentor', { step: 2, values: { name: 'Draft' } });
     });
 
-    it('clears the draft of the logged-in user, not the one named by the URL', async () => {
+    it('exposes the logged-in user as draftUserId only on their own page', () => {
+      const own = renderHook(() =>
+        useProfileEditorSession({
+          pageUserId: '1',
+          isAuthorized: true,
+          isMentorOnboarding: true,
+        })
+      );
+      expect(own.result.current.draftUserId).toBe('1');
+      own.unmount();
+
+      const other = renderHook(() =>
+        useProfileEditorSession({
+          pageUserId: '2',
+          isAuthorized: true,
+          isMentorOnboarding: true,
+        })
+      );
+      expect(other.result.current.draftUserId).toBeUndefined();
+      other.unmount();
+
+      mockUseSession.mockReturnValue({
+        data: null,
+        status: 'loading',
+        update: vi.fn(),
+      });
+      const loading = renderHook(() =>
+        useProfileEditorSession({
+          pageUserId: '1',
+          isAuthorized: true,
+          isMentorOnboarding: true,
+        })
+      );
+      expect(loading.result.current.draftUserId).toBeUndefined();
+    });
+
+    it('clears no draft when the URL names another user than the logged-in one (the draft belongs to the page owner only)', async () => {
       resumeOnboardingDraftSaving(2, 'mentor');
       saveOnboardingDraft(2, 'mentor', { step: 1, values: { name: 'Other' } });
       const { result } = renderHook(() =>
@@ -918,7 +954,7 @@ describe('useProfileEditorSession (#787 / #905)', () => {
       });
 
       expect(mockCommitProfileMutation).toHaveBeenCalledTimes(1);
-      expect(loadOnboardingDraft(1, 'mentor')).toBeNull();
+      expect(loadOnboardingDraft(1, 'mentor')?.values.name).toBe('Draft');
       expect(loadOnboardingDraft(2, 'mentor')?.values.name).toBe('Other');
     });
 

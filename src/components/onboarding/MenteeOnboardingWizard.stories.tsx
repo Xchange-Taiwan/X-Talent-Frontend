@@ -455,3 +455,41 @@ export const Step1WithSavedDraftMobile390: Story = {
     </div>
   ),
 };
+
+const clickNextWhenReady = async ({
+  canvasElement,
+}: {
+  canvasElement: HTMLElement;
+}) => {
+  const findNext = () =>
+    Array.from(canvasElement.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('下一步')
+    );
+  for (let i = 0; i < 50 && !findNext(); i += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  findNext()?.click();
+};
+
+/**
+ * 有草稿、姓名沒填就按下一步（#1022）：姓名欄出現紅字錯誤訊息，
+ * 「繼續上次填寫」貼在訊息下方約 4px，不蓋到訊息。
+ */
+export const Step1WithSavedDraftNameError: Story = {
+  name: '第 1 步：有草稿且按下一步後姓名出錯（#1022）',
+  loaders: [savedDraftLoader],
+  render: () => <WizardStory guard={{ userId: 9001 }} />,
+  play: clickNextWhenReady,
+};
+
+export const Step1WithSavedDraftNameErrorMobile390: Story = {
+  name: '第 1 步：有草稿且按下一步後姓名出錯（手機 390px，#1022）',
+  globals: { viewport: { value: 'mobile390', isRotated: false } },
+  loaders: [savedDraftLoader],
+  render: () => (
+    <div className="mx-auto w-[390px]">
+      <WizardStory guard={{ userId: 9001 }} />
+    </div>
+  ),
+  play: clickNextWhenReady,
+};
