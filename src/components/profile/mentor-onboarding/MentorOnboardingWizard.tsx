@@ -163,6 +163,8 @@ export function MentorOnboardingWizard({
         ) : undefined
       }
       isSubmitting={isSaving}
+      // The mentor prototype's phone layout has 48px / 16px buttons.
+      actionSize="large"
     >
       {currentStep.id === 'identity' && (
         <>

@@ -285,6 +285,12 @@ describe('MenteeOnboardingWizard (#993)', () => {
     // inside the card, so 上一步 / 下一步 stay at the card bottom.
     expect(list.className).not.toContain('max-h-');
     expect(list.className).not.toContain('var(--header-height)');
+    // Not a scroller of its own either: a list that cannot scroll but has
+    // overscroll-contain swallows the mouse wheel instead of passing it to
+    // the card's scrolling content area.
+    expect(list).toHaveClass('overflow-visible', 'overscroll-auto');
+    expect(list).not.toHaveClass('overflow-y-auto');
+    expect(list).not.toHaveClass('overscroll-contain');
     expect(screen.getByTestId('step-form-scroll')).toContainElement(list);
   });
 

@@ -142,9 +142,13 @@ export const Step2Basic: Story = {
   ),
 };
 
-/** Bonny 12/09 原型（#1015）：手機 390px 為圖示加簡短名稱加 4px 細段。 */
+/**
+ * Bonny 12/09 原型（#1015）：手機 390px 為圖示加簡短名稱加 4px 細段。
+ * 導師原型的手機版按鈕是 48px 高、文字 16px（上一步／下一步 88×48，完成建立 104×48），
+ * 學員原型和所有桌機版仍是 82×44、14px（#1020）。
+ */
 export const Step1IdentityMobile390: Story = {
-  name: '第 1 步：身分資料（手機 390px）',
+  name: '第 1 步：身分資料（手機 390px，按鈕 48px 高、文字 16px）',
   globals: { viewport: { value: 'mobile390', isRotated: false } },
   render: () => (
     <div className="mx-auto w-[390px]">
@@ -352,6 +356,17 @@ export const Step3ExpertiseSkillSheetMobile390: Story = {
 export const Step4Work: Story = {
   name: '第 4 步：工作經驗',
   render: () => <WizardStory initialStepIndex={3} values={filledValues} />,
+};
+
+/** 最後一步的「完成建立」手機版 104×48、16px（導師原型，#1020）。 */
+export const Step6LinksMobile390: Story = {
+  name: '第 6 步：個人連結（手機 390px，完成建立 104×48）',
+  globals: { viewport: { value: 'mobile390', isRotated: false } },
+  render: () => (
+    <div className="mx-auto w-[390px]">
+      <WizardStory initialStepIndex={5} values={filledValues} />
+    </div>
+  ),
 };
 
 /** 手機 390×844：工作經驗內容長，只在卡片內捲動，上一步／下一步固定在卡片底部（#1020）。 */

@@ -231,6 +231,12 @@ export function MenteeOnboardingWizard({
           positionPicker="checklist"
           positionHeadingId={POSITIONS_HEADING_ID}
           preferencePicker="dialog"
+          // No height cap and no scroller of its own: the card's content area
+          // scrolls (#1020). The list's default overflow-y-auto
+          // overscroll-contain would be a scroller that cannot scroll, which
+          // swallows the mouse wheel while the pointer is over the list
+          // instead of passing it on to the card.
+          positionListClassName="overflow-visible overscroll-auto"
         />
       )}
     </StepForm>
