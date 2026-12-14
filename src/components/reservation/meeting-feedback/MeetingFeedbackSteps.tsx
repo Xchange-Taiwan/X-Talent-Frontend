@@ -121,7 +121,15 @@ export function RatingStepContent({
 
   return (
     <>
-      <DialogHeader className="relative z-20 space-y-1 text-left">
+      <DialogHeader
+        className={cn(
+          'relative z-20 space-y-1 text-left',
+          // Design Hub #731 edit-feedback: 為本次會議評分 centre to the stars is
+          // 63px on phones and 67px from sm up. This replaces the parent's space-y-4
+          // (16px margin-bottom in Tailwind v4), which gives 70px (#1024).
+          headerOwnsDialogTitle && 'mb-[9px] sm:mb-[13px]'
+        )}
+      >
         {headerOwnsDialogTitle ? null : (
           <p className="text-brand-700 text-xs font-medium">
             步驟 2 / 2 · 交流回饋

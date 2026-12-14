@@ -272,6 +272,11 @@ describe('RatingStepContent header (#1024 edit-feedback design)', () => {
     expect(
       screen.getByRole('button', { name: '姓名遮罩說明' })
     ).toBeInTheDocument();
+    // Tightens the gap to the stars to the Design Hub #731 spacing.
+    expect(section.parentElement?.parentElement).toHaveClass(
+      'mb-[9px]',
+      'sm:mb-[13px]'
+    );
   });
 
   it('create mode keeps the 步驟 2 / 2 eyebrow and 為本次會議評分 as the dialog title', () => {
@@ -282,5 +287,7 @@ describe('RatingStepContent header (#1024 edit-feedback design)', () => {
       screen.getByRole('dialog', { name: '為本次會議評分' })
     ).toBeInTheDocument();
     expect(screen.queryByRole('heading', { level: 3 })).not.toBeInTheDocument();
+    const title = screen.getByRole('heading', { name: '為本次會議評分' });
+    expect(title.parentElement?.parentElement).not.toHaveClass('mb-[9px]');
   });
 });

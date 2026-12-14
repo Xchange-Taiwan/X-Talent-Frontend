@@ -1168,6 +1168,19 @@ test.describe('Mentee 會談回饋彈窗、歷史紀錄收合面板與版面翻�
       Math.abs(textCenterX - (surfaceBox.x + surfaceBox.width / 2))
     ).toBeLessThanOrEqual(2);
 
+    // Design Hub #731 mobile: 為本次會議評分 centre to the stars is 63px.
+    const sectionBox = await dialog
+      .getByRole('heading', { level: 3, name: '為本次會議評分' })
+      .boundingBox();
+    const starsBox = await dialog
+      .getByRole('radiogroup', { name: '整體滿意度' })
+      .boundingBox();
+    if (!sectionBox || !starsBox) {
+      throw new Error('rating section is not laid out');
+    }
+    expect(
+      Math.abs(starsBox.y - (sectionBox.y + sectionBox.height / 2) - 63)
+    ).toBeLessThanOrEqual(2);
     // No horizontal overflow inside the dialog at 390px.
     const overflows = await surface.evaluate(
       (el) => el.scrollWidth > el.clientWidth
