@@ -50,6 +50,11 @@ export interface CompactCategoryPickerProps {
   flat?: boolean;
   searchPlaceholder?: string;
   limitHelperText?: (selected: number, max: number) => string;
+  /**
+   * Count line under the add button. Defaults to 「已選 N / 10」 for `default`
+   * and `editor`, and to none for `onboarding` / `mentor-onboarding`, whose
+   * step puts the count after the field label or in the step heading (#1021).
+   */
   countText?: string;
   disabled?: boolean;
   className?: string;
@@ -58,14 +63,13 @@ export interface CompactCategoryPickerProps {
    * 400 weight, a 44px add button 16px below them, and the count on its own
    * row under the button. `default` keeps the multi-step wizard look.
    * `onboarding`: Bonny's mentee step-4 prototype (#1021): 36px / 13px
-   * chips 10px apart, a 44px add button 18px below them; the count is shown
-   * only when `countText` is given (the caller puts it after the field label).
+   * chips 10px apart, a 44px add button 18px below them; no count line.
    * `mentor-onboarding`: Bonny's mentor step-3 prototype (#1021): 38px chips
    * 8px apart, a 44px add button 16px below them, and an onboarding picker:
    * an anchored popover (360px, groups expanded, footer 「已選 N 項，最多 10
    * 項」, flips above the button when there is no room below) from 640px up,
-   * a bottom sheet with 完成選擇 and × below that. The profile editor never
-   * uses it.
+   * a bottom sheet with 完成選擇 and × below that; no count line. The profile
+   * editor never uses it.
    */
   variant?: 'default' | 'editor' | 'onboarding' | 'mentor-onboarding';
   /**
@@ -76,6 +80,12 @@ export interface CompactCategoryPickerProps {
   presentation?: 'popover' | 'dialog';
   /** Title of the dialog; defaults to `addLabel` with 「新增」 swapped for 「選擇」. */
   dialogTitle?: string;
+  /**
+   * Accessible name / sheet title of the `mentor-onboarding` picker, e.g.
+   * 「搜尋並選擇服務」. Defaults to `addLabel` with 「新增」 replaced by
+   * 「搜尋並選擇」.
+   */
+  pickerTitle?: string;
 }
 
 export function CompactCategoryPicker({
@@ -94,6 +104,7 @@ export function CompactCategoryPicker({
   variant = 'default',
   presentation = 'popover',
   dialogTitle,
+  pickerTitle,
 }: CompactCategoryPickerProps): React.ReactElement {
   const isEditor = variant === 'editor';
   const isOnboarding = variant === 'onboarding';
@@ -151,13 +162,16 @@ export function CompactCategoryPicker({
     }
   };
 
-  // 「新增服務」 -> 「搜尋並選擇服務」: the prototype's name for the picker.
-  const mentorPickerTitle = `搜尋並選擇${addLabel.replace(/^新增/, '')}`;
+  // Fallback when no `pickerTitle` is given: 「新增服務」 -> 「搜尋並選擇服務」,
+  // the prototype's name for the picker.
+  const mentorPickerTitle =
+    pickerTitle ?? `搜尋並選擇${addLabel.replace(/^新增/, '')}`;
 
   const resolvedCountText =
-    countText !== undefined
-      ? countText
-      : `已選 ${value.length} / ${maxSelected}`;
+    countText ??
+    (isOnboarding || isMentorOnboarding
+      ? ''
+      : `已選 ${value.length} / ${maxSelected}`);
 
   const addButton = (
     <Button
@@ -319,7 +333,8 @@ export function CompactCategoryPicker({
                   defaultExpanded
                   disabled={disabled}
                   // The panel carries the border and radius; 40px search box.
-                  className="[&_input[placeholder]]:text-text-primary rounded-lg border-0 [&_input[placeholder]]:h-10"
+                  density="compact"
+                  className="rounded-lg border-0"
                 />
               </PopoverContent>
             </Popover>
@@ -362,7 +377,8 @@ export function CompactCategoryPicker({
                       disabled={disabled}
                       // 44px search box and rows, no outer border: the sheet is
                       // the container (prototype, 390px).
-                      className="[&_input[placeholder]]:text-text-primary border-0 [&_input[placeholder]]:h-11 [&_label]:min-h-11"
+                      density="touch"
+                      className="border-0"
                     />
                   </div>
                   <SheetClose asChild>

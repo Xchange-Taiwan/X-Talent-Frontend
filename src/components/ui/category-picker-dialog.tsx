@@ -98,6 +98,9 @@ export function CategoryPickerDialog({
           maxSelected={maxSelected}
           searchPlaceholder={searchPlaceholder}
           limitHelperText={limitReachedText}
+          // Prototype: 40px search box, placeholder at 0.02em tracking.
+          density="compact"
+          searchInputClassName="placeholder:tracking-[0.02em]"
           defaultExpanded
           disabled={disabled}
         />

@@ -100,6 +100,36 @@ describe('StepFormShell', () => {
       ).toHaveClass('text-center');
     });
 
+    it('warns in development when the heading has no [data-step-heading] element', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const { rerender } = render(
+        <StepFormShell
+          steps={steps}
+          currentIndex={0}
+          heading={<h2>自訂標題</h2>}
+          onPrev={vi.fn()}
+          onNext={vi.fn()}
+        >
+          <p>content</p>
+        </StepFormShell>
+      );
+      rerender(
+        <StepFormShell
+          steps={steps}
+          currentIndex={1}
+          heading={<h2>自訂標題</h2>}
+          onPrev={vi.fn()}
+          onNext={vi.fn()}
+        >
+          <p>content</p>
+        </StepFormShell>
+      );
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining('data-step-heading')
+      );
+      warn.mockRestore();
+    });
+
     it('moves focus to the custom heading when the step changes', () => {
       const { rerender } = render(
         <StepFormShell

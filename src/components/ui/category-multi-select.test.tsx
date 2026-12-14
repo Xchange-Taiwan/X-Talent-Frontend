@@ -248,3 +248,42 @@ describe('CategoryMultiSelect expanded and footer options (#1021)', () => {
     expect(screen.getByText('已選 1 / 10')).toBeInTheDocument();
   });
 });
+
+describe('CategoryMultiSelect density (#1021)', () => {
+  const renderDensity = (density?: 'default' | 'compact' | 'touch') =>
+    render(
+      <CategoryMultiSelect
+        categories={CATEGORIES}
+        value={[]}
+        onChange={vi.fn()}
+        searchPlaceholder="搜尋"
+        density={density}
+        searchInputClassName="placeholder:tracking-[0.02em]"
+        defaultExpanded
+      />
+    );
+
+  it('default keeps the shared 48px / 44px search box and plain rows', () => {
+    renderDensity();
+    const input = screen.getByPlaceholderText('搜尋');
+    expect(input).toHaveClass('h-12', 'md:h-11');
+    expect(screen.getByText('蘋果').closest('label')).not.toHaveClass(
+      'min-h-11'
+    );
+  });
+
+  it('compact makes the search box 40px at every width and takes extra input classes', () => {
+    renderDensity('compact');
+    const input = screen.getByPlaceholderText('搜尋');
+    expect(input).toHaveClass('h-10', 'md:h-10', 'text-text-primary');
+    expect(input).not.toHaveClass('h-12');
+    expect(input).not.toHaveClass('md:h-11');
+    expect(input).toHaveClass('placeholder:tracking-[0.02em]');
+  });
+
+  it('touch makes the search box and every row 44px', () => {
+    renderDensity('touch');
+    expect(screen.getByPlaceholderText('搜尋')).toHaveClass('h-11', 'md:h-11');
+    expect(screen.getByText('蘋果').closest('label')).toHaveClass('min-h-11');
+  });
+});

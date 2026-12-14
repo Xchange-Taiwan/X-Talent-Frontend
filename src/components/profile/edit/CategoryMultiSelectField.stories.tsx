@@ -136,6 +136,32 @@ export const SearchAndFilterShowcase: Story = {
   ),
 };
 
+/**
+ * 導師第 3 步（#1021）：按鈕旁展開的下拉選擇器（360px、分組預設展開、底部
+ * 「已選 N 項，最多 10 項」），手機改為底部面板。選擇器自己不顯示「已選 N / 10」
+ * （計數在欄位名後面），`pickerTitle` 是面板的名稱。
+ */
+export const MentorOnboardingVariant: Story = {
+  name: '導師第 3 步：下拉選擇器（variant mentor-onboarding，#1021）',
+  render: () => (
+    <ProfileStoryWrapper
+      defaultValues={{ selected_skills: ['resume', 'career'] }}
+    >
+      {(form) => (
+        <CategoryMultiSelectField
+          form={form}
+          name="selected_skills"
+          categories={CATEGORIES}
+          addLabel="新增服務"
+          pickerTitle="搜尋並選擇服務"
+          searchPlaceholder="搜尋選項"
+          variant="mentor-onboarding"
+        />
+      )}
+    </ProfileStoryWrapper>
+  ),
+};
+
 export const CompactPopoverMode: Story = {
   name: '精簡膠囊與彈窗挑選模式 (addLabel)',
   render: () => (

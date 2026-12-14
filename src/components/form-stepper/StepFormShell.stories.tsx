@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 
 import { OnboardingStoryWrapper } from './OnboardingStoryWrapper';
 import { StepFormShell } from './StepFormShell';
+import { StepHeading } from './StepHeading';
 
 // The real onboarding step lists (names, captions, icons: Bonny's 12/09
 // prototypes, #1015), so the stories can't drift from the wizards.
@@ -165,6 +166,59 @@ function FocusRings() {
           aria-label="最後一個欄位"
           className="border-background-border focus-visible:ring-brand-700 h-12 w-full rounded-2xl border px-4 focus-visible:ring-2 focus-visible:outline-none"
         />
+      </StepFormShell>
+    </OnboardingStoryWrapper>
+  );
+}
+
+/**
+ * `heading` 欄位（#1021）：取代置中的「Hi 名字」與步驟標題，改放靠左的
+ * `StepHeading`（必填 *、後面的計數、副標題）。換步時焦點仍會移到帶有
+ * `data-step-heading` 的標題；沒有這個元素時開發環境會在 console 警告。
+ */
+export const HeadingSlot: Story = {
+  name: 'heading 欄位：靠左標題＋計數（取代問候與標題，#1021）',
+  render: () => <HeadingSlotDemo />,
+};
+
+export const HeadingSlotMobile390: Story = {
+  name: 'heading 欄位：手機 390px 計數與標題同一行（#1021）',
+  globals: { viewport: { value: 'mobile390', isRotated: false } },
+  render: () => (
+    <div className="mx-auto w-[390px]">
+      <HeadingSlotDemo />
+    </div>
+  ),
+};
+
+function HeadingSlotDemo() {
+  const [index, setIndex] = useState(2);
+  return (
+    <OnboardingStoryWrapper>
+      <StepFormShell
+        steps={MENTEE_ONBOARDING_STEPS}
+        currentIndex={index}
+        greeting="Hi Jack（有 heading 時不顯示）"
+        heading={
+          <StepHeading
+            title="你想探索什麼職位？"
+            required
+            subtitle="可複選"
+            aside={
+              <span className="text-text-tertiary shrink-0 text-xs leading-[18px] tabular-nums">
+                已選 2 / 10
+              </span>
+            }
+          />
+        }
+        onPrev={() => setIndex((i) => Math.max(0, i - 1))}
+        onNext={() =>
+          setIndex((i) => Math.min(MENTEE_ONBOARDING_STEPS.length - 1, i + 1))
+        }
+      >
+        <div className="border-background-border text-text-tertiary rounded-xl border border-dashed p-8 text-center text-sm">
+          第 {index + 1} 步的欄位
+        </div>
       </StepFormShell>
     </OnboardingStoryWrapper>
   );

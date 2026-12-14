@@ -84,6 +84,44 @@ export const Default: Story = {
 };
 
 // 2. Flat List Demo
+/** 分組預設展開、不顯示底部計數行（onboarding 選擇器的用法，#1021）。 */
+export const DefaultExpandedNoFooter: Story = {
+  name: '分組預設展開、無底部計數（defaultExpanded，#1021）',
+  render: (args) => (
+    <CategoryMultiSelectDemo
+      {...args}
+      defaultExpanded
+      limitHelperText={() => ''}
+    />
+  ),
+};
+
+/** `density="compact"`：搜尋框 40px（桌機與手機都是）。 */
+export const CompactDensity: Story = {
+  name: '密度 compact：搜尋框 40px（#1021）',
+  render: (args) => (
+    <CategoryMultiSelectDemo
+      {...args}
+      defaultExpanded
+      density="compact"
+      limitHelperText={() => ''}
+    />
+  ),
+};
+
+/** `density="touch"`：搜尋框與每一列都是 44px（手機底部面板）。 */
+export const TouchDensity: Story = {
+  name: '密度 touch：搜尋框與列高 44px（#1021）',
+  render: (args) => (
+    <CategoryMultiSelectDemo
+      {...args}
+      defaultExpanded
+      density="touch"
+      limitHelperText={() => ''}
+    />
+  ),
+};
+
 export const FlatList: Story = {
   render: (args) => <CategoryMultiSelectFlatDemo {...args} />,
 };

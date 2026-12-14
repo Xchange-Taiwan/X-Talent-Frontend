@@ -36,17 +36,23 @@ export function StepHeading({
 }: StepHeadingProps) {
   return (
     <div className={cn('mb-6', className)}>
-      <div className="flex flex-wrap items-baseline gap-x-2">
+      {/*
+        No wrap: the counter stays on the title's line (prototype: 207px title
+        + 8px gap + 57px counter in 301px). A title too long for the line wraps
+        inside the h2 (`min-w-0`); the aside never shrinks or wraps, so it is
+        never dropped below the title.
+      */}
+      <div className="flex items-baseline gap-x-2 [&>:not(h2)]:shrink-0 [&>:not(h2)]:whitespace-nowrap">
         <h2
           id={id}
           tabIndex={-1}
           data-step-heading=""
-          className="text-text-primary text-22 @3xl:text-28 leading-[1.45] font-medium tracking-[0.045em] outline-none @3xl:leading-[1.5] @3xl:tracking-[0.035em]"
+          className="text-text-primary text-22 @3xl:text-28 min-w-0 leading-[1.45] font-medium tracking-[0.045em] outline-none @3xl:leading-[1.5] @3xl:tracking-[0.035em]"
         >
           {title}
           {required && (
             <span
-              className="text-status-error-default ml-1 text-base"
+              className="text-status-error-default ml-0.5 text-base"
               aria-hidden="true"
             >
               *

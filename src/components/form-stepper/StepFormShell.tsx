@@ -27,8 +27,11 @@ export interface StepFormShellProps {
   greeting?: ReactNode;
   /**
    * Replaces the centered greeting + title with the step's own heading, e.g.
-   * a left-aligned question with an inline counter (#1021). Render it with
-   * `StepHeading` so it can take focus on a step change.
+   * a left-aligned question with an inline counter (#1021). Neither `greeting`
+   * nor the step `title` is rendered while it is set. It must contain an
+   * element with `data-step-heading` (use `StepHeading`): that element takes
+   * focus on a step change. Without one, focus is not moved and development
+   * builds log a warning.
    */
   heading?: ReactNode;
   prevLabel?: string;
@@ -123,10 +126,15 @@ export function StepFormShell({
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
     if (skipStepReveal) return;
     revealBelowHeader(cardRef.current);
-    (
+    const headingTarget =
       headingRef.current ??
-      cardRef.current?.querySelector<HTMLElement>(STEP_HEADING_SELECTOR)
-    )?.focus({ preventScroll: true });
+      cardRef.current?.querySelector<HTMLElement>(STEP_HEADING_SELECTOR);
+    if (!headingTarget && heading && process.env.NODE_ENV !== 'production') {
+      console.warn(
+        'StepFormShell: `heading` has no [data-step-heading] element (use StepHeading), so focus cannot move to the new step title.'
+      );
+    }
+    headingTarget?.focus({ preventScroll: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run per step change only
   }, [currentIndex]);
 
