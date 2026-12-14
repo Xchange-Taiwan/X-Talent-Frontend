@@ -1178,6 +1178,9 @@ describe('middleware last-login analytics cookie (xt_luid)', () => {
     expect(setCookie).toMatch(/xt_luid=;/);
     expect(setCookie).toMatch(/Path=\//i);
     expect(setCookie).not.toMatch(/Domain=/i);
+    // A response carrying any xt_luid Set-Cookie (including the deletion)
+    // must never be stored by a shared cache.
+    expect(existing.headers.get('cache-control')).toBe('private, no-store');
   });
 
   it('kill switch also deletes the cookie on redirect responses', async () => {
@@ -1197,6 +1200,7 @@ describe('middleware last-login analytics cookie (xt_luid)', () => {
 
     expect(response.status).toBe(307);
     expect(response.cookies.get(LAST_LOGIN_COOKIE)?.value).toBe('');
+    expect(response.headers.get('cache-control')).toBe('private, no-store');
   });
 
   it('does not throw on a tampered cookie with future timestamps', async () => {

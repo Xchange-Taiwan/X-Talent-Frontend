@@ -218,8 +218,9 @@ export async function middleware(req: NextRequest) {
  * Keeps the `xt_luid` last-login analytics cookie in sync (see
  * `src/lib/lastLoginCookie.ts`). Writes only for an authenticated user and only
  * when the value must change (new user / renewal); never clears it on logout.
- * Responses that carry this `Set-Cookie` are marked `Cache-Control: private` so a
- * shared cache can never hand one user's cookie to another visitor.
+ * Responses that carry this `Set-Cookie` (including the kill-switch deletion)
+ * are marked `Cache-Control: private, no-store` so a shared cache can never
+ * hand one user's cookie to another visitor.
  * When the server-side kill switch is off, any existing cookie is deleted.
  */
 function syncLastLoginCookie(
@@ -232,6 +233,7 @@ function syncLastLoginCookie(
   if (!isLastLoginCookieEnabled()) {
     if (current !== undefined) {
       response.cookies.delete(LAST_LOGIN_COOKIE);
+      response.headers.set('Cache-Control', 'private, no-store');
     }
     return;
   }
