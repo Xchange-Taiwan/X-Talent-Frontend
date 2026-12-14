@@ -246,7 +246,7 @@ export default function OnboardingUI({
   // reworks the role selection.
   if (!showRoleSelector) {
     return (
-      <div className="bg-background-bottom min-h-[calc(100vh-70px)] pb-16">
+      <div className="bg-background-bottom">
         <MenteeOnboardingWizard
           form={form}
           formRef={formRef}

@@ -31,7 +31,7 @@ import useLocations from '@/hooks/user/country/useLocations';
 import { useProfileEditorSession } from '@/hooks/user/profile/useProfileEditorSession';
 import useTagCatalog from '@/hooks/user/tags/useTagCatalog';
 import { tagGroupsToCategories } from '@/lib/profile/categoryGrouping';
-import { MENTOR_ONBOARDING_KEY } from '@/lib/routes';
+import { hasMentorOnboardingFlag } from '@/lib/routes';
 import type { TagCatalogsByBucket } from '@/types/tagCatalog';
 
 // Only first-time mentor creation (?mentor-onboarding=true) uses the wizard,
@@ -55,9 +55,7 @@ export default function EditProfileContainer({
   initialTagCatalog,
 }: Props) {
   const searchParams = useSearchParams();
-  const isMentorOnboarding =
-    searchParams?.get(MENTOR_ONBOARDING_KEY) === 'true' ||
-    searchParams?.get('onboarding') === 'true';
+  const isMentorOnboarding = hasMentorOnboardingFlag(searchParams);
 
   const { isAuthorized, isResolving } = useProfileAuth(pageUserId);
 
@@ -160,7 +158,7 @@ export default function EditProfileContainer({
   // form instance and save handler from useProfileEditorSession.
   if (isMentorOnboarding) {
     return (
-      <div className="bg-background-bottom min-h-[calc(100vh-70px)] pb-16">
+      <div className="bg-background-bottom">
         <MentorOnboardingWizard
           form={form}
           formRef={formRef}

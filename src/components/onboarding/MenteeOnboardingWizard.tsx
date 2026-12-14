@@ -47,6 +47,8 @@ export interface MenteeOnboardingWizardProps {
   initialStepIndex?: number;
 }
 
+const POSITIONS_HEADING_ID = 'mentee-positions-heading';
+
 /**
  * Registration onboarding for Mentees as a four-step wizard (#993):
  * 個人資料 → 職涯背景 → 探索職位 → 交流偏好. 探索職位 lists every position as
@@ -54,24 +56,6 @@ export interface MenteeOnboardingWizardProps {
  * and submit handler as the single page, so the saved data, redirect to the
  * completion card and validation rules are unchanged.
  */
-/**
- * Height cap for the step-3 (探索職位) position list: the screen height left
- * under the fixed site header (+ announcement banner, when shown) by the
- * rest of the StepFormShell card — progress bar, title, field label,
- * 上一步 / 下一步 and padding — about 380px on phones and 400px from `sm`
- * up. So the buttons stay on screen without scrolling the page (#996 / #1014),
- * e.g. at 390 × 844, 1366 × 768 (also with the banner) and 1366 × 900;
- * shorter screens keep a 240px list and scroll the page.
- * If StepFormShell's progress bar, title or button row changes height
- * (e.g. #1009), update these two numbers; the #1014 e2e cases in
- * onboarding-stepper-scroll.spec.ts fail when 下一步 leaves the screen.
- * Kept as one literal so Tailwind can see the class.
- */
-const POSITIONS_HEADING_ID = 'mentee-positions-heading';
-
-const STEP3_POSITION_LIST_MAX_H =
-  'max-h-[max(240px,calc(100dvh_-_var(--header-height)_-_var(--banner-height,0px)_-_380px))] sm:max-h-[max(240px,calc(100dvh_-_var(--header-height)_-_var(--banner-height,0px)_-_400px))]';
-
 export function MenteeOnboardingWizard({
   form,
   formRef,
@@ -247,7 +231,6 @@ export function MenteeOnboardingWizard({
           positionPicker="checklist"
           positionHeadingId={POSITIONS_HEADING_ID}
           preferencePicker="dialog"
-          positionListClassName={STEP3_POSITION_LIST_MAX_H}
         />
       )}
     </StepForm>

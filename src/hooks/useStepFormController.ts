@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FieldPath, FieldValues, UseFormReturn } from 'react-hook-form';
 
+import { revealWithinContainer } from '@/lib/ui/focusReveal';
 import {
   findFieldFocusTarget,
   findFieldRevealTarget,
@@ -10,6 +11,7 @@ import {
 import {
   revealBelowHeader,
   STEP_FORM_CARD_ATTRIBUTE,
+  STEP_FORM_SCROLL_ATTRIBUTE,
 } from '@/lib/ui/scrollBelowHeader';
 
 import { type StepDefinition, useStepForm } from './useStepForm';
@@ -146,7 +148,14 @@ export function useStepFormController<TValues extends FieldValues>({
     if (!wrapper) return;
     const target = findFieldFocusTarget(wrapper);
     target?.focus({ preventScroll: true });
-    revealBelowHeader(findFieldRevealTarget(wrapper, target), {
+    const revealTarget = findFieldRevealTarget(wrapper, target);
+    // The step card scrolls its own content area (#1020): bring the field into
+    // that area first, then (below) the card itself into the window.
+    const scrollArea = wrapper.closest(`[${STEP_FORM_SCROLL_ATTRIBUTE}]`);
+    if (scrollArea instanceof HTMLElement && revealTarget) {
+      revealWithinContainer(scrollArea, revealTarget, { top: 16, bottom: 16 });
+    }
+    revealBelowHeader(revealTarget, {
       wholeElement: true,
       force,
       preferContainer: force

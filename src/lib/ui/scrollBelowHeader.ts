@@ -122,6 +122,12 @@ export function computeScrollTop({
 export const STEP_FORM_CARD_ATTRIBUTE = 'data-step-form-card';
 
 /**
+ * Attribute that marks the scrolling area inside that card (#1020): the page
+ * content scrolls there, while the progress bar and the buttons stay put.
+ */
+export const STEP_FORM_SCROLL_ATTRIBUTE = 'data-step-form-scroll';
+
+/**
  * Scrolls the window so the element's top sits just below the fixed header.
  * Smooth unless the user prefers reduced motion. Returns whether it scrolled.
  * With `wholeElement`, an element whose bottom is cut off also scrolls;
