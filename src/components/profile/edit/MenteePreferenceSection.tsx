@@ -17,8 +17,8 @@ import {
   type ProfileFormValues,
 } from '@/schemas/profileSchema';
 
+import { FieldError, OnboardingPickerField } from './OnboardingPickerField';
 import { useProfileSectionLayout } from './profileSectionLayout';
-import { RequiredIndicator } from './RequiredIndicator';
 import { Section } from './Section';
 
 export interface MenteePreferenceSectionProps {
@@ -64,68 +64,6 @@ export interface MenteePreferenceSectionProps {
    * only it knows how much screen height is left.
    */
   positionListClassName?: string;
-}
-
-/** Error line under a picker (`role="alert"`), or nothing. */
-function FieldError({ message, id }: { message: string | null; id?: string }) {
-  if (!message) return null;
-  return (
-    <p
-      id={id}
-      role="alert"
-      className="text-status-error-default text-sm font-medium"
-    >
-      {message}
-    </p>
-  );
-}
-
-interface OnboardingPickerFieldProps {
-  id: string;
-  label: string;
-  required: boolean;
-  count: string;
-  error: string | null;
-  children: React.ReactNode;
-}
-
-/**
- * One field of mentee step 4 (#1021): label, red * and 「已選 N / 10」 on one
- * line (14px / 500 label, 12px count), 16px (12px on phones) above the picker.
- */
-function OnboardingPickerField({
-  id,
-  label,
-  required,
-  count,
-  error,
-  children,
-}: OnboardingPickerFieldProps) {
-  const labelId = React.useId();
-  return (
-    <div id={id} className="min-w-0">
-      <div className="mb-3 flex flex-wrap items-baseline gap-x-2 sm:mb-4">
-        <p
-          id={labelId}
-          className="text-text-primary text-sm leading-5 font-medium"
-        >
-          {label}
-          <RequiredIndicator show={required} position="suffix" />
-        </p>
-        <span
-          aria-live="polite"
-          aria-atomic="true"
-          className="text-text-tertiary shrink-0 text-xs leading-[18px] tabular-nums"
-        >
-          {count}
-        </span>
-      </div>
-      <div role="group" aria-labelledby={labelId} className="space-y-2">
-        {children}
-        <FieldError message={error} />
-      </div>
-    </div>
-  );
 }
 
 type WantField = Extract<

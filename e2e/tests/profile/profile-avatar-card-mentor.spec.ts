@@ -1355,11 +1355,12 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
       .locator('#have_topic')
       .getByRole('button', { name: '新增服務' })
       .click();
+    // Anchored dropdown with every group expanded (mentor prototype, #1021):
+    // no 完成 button, Esc closes it and keeps the pick.
     const topicDialog = page.getByRole('dialog');
     await topicDialog.getByRole('checkbox').first().click();
-    await topicDialog
-      .getByRole('button', { name: '完成', exact: true })
-      .click();
+    await page.keyboard.press('Escape');
+    await expect(topicDialog).toBeHidden();
 
     // 3. Select at least one skill in '專業能力' (#have_skill)
     await page
@@ -1368,9 +1369,8 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
       .click();
     const skillDialog = page.getByRole('dialog');
     await skillDialog.getByRole('checkbox').first().click();
-    await skillDialog
-      .getByRole('button', { name: '完成', exact: true })
-      .click();
+    await page.keyboard.press('Escape');
+    await expect(skillDialog).toBeHidden();
     await clickWizardNext(page);
 
     // Step 4: at least one work experience (#work_experiences)

@@ -1,10 +1,4 @@
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import React from 'react';
 import { useForm } from 'react-hook-form';
 import { describe, expect, it } from 'vitest';
@@ -30,13 +24,7 @@ interface Values {
   have_topic: string[];
 }
 
-function Harness({
-  presentation,
-  dialogTitle,
-}: {
-  presentation?: 'popover' | 'dialog';
-  dialogTitle?: string;
-}) {
+function Harness({ variant }: { variant?: 'mentor-onboarding' }) {
   const form = useForm<Values>({
     defaultValues: { have_topic: ['resume', 'interview'] },
   });
@@ -50,8 +38,7 @@ function Harness({
           maxSelected={10}
           addLabel="新增服務"
           searchPlaceholder="搜尋服務"
-          presentation={presentation}
-          dialogTitle={dialogTitle}
+          variant={variant}
         />
       </form>
     </Form>
@@ -106,29 +93,21 @@ describe('CategoryMultiSelectField (#1007)', () => {
     expect(screen.queryByTestId('category-picker-dialog')).toBeNull();
   });
 
-  it('opens the centered dialog when presentation is "dialog" (onboarding, #1021)', async () => {
-    render(<Harness presentation="dialog" dialogTitle="選擇服務" />);
-    fireEvent.click(screen.getByRole('button', { name: '新增服務' }));
-    const dialog = await screen.findByTestId('category-picker-dialog');
-    expect(
-      within(dialog).getByRole('heading', { name: /選擇服務/ })
-    ).toBeInTheDocument();
-    expect(
-      within(dialog).getByRole('button', { name: /職涯/ })
-    ).toHaveAttribute('aria-expanded', 'true');
-    // Selected chips (2 of 2) are checked in the dialog; the count is live.
-    expect(within(dialog).getByText('已選 2 / 10')).toBeInTheDocument();
-    fireEvent.click(within(dialog).getByRole('button', { name: '完成' }));
-    await waitFor(() =>
-      expect(screen.queryByTestId('category-picker-dialog')).toBeNull()
+  it('opens the mentor onboarding picker with variant "mentor-onboarding" (#1021)', async () => {
+    render(<Harness variant="mentor-onboarding" />);
+    // Count after the field label, not under the button.
+    expect(screen.queryByText('已選 2 / 10')).toBeNull();
+    expect(screen.getByText('履歷健檢').closest('li')).toHaveClass(
+      'min-h-[38px]'
     );
-  });
-
-  it('derives the dialog title from the add label when none is given', async () => {
-    render(<Harness presentation="dialog" />);
     fireEvent.click(screen.getByRole('button', { name: '新增服務' }));
+    const popover = await screen.findByTestId('onboarding-picker-popover');
     expect(
-      await screen.findByRole('heading', { name: /選擇服務/ })
+      within(popover).getByRole('button', { name: /職涯/ })
+    ).toHaveAttribute('aria-expanded', 'true');
+    expect(
+      within(popover).getByText('已選 2 項，最多 10 項')
     ).toBeInTheDocument();
+    expect(screen.queryByTestId('category-picker-dialog')).toBeNull();
   });
 });

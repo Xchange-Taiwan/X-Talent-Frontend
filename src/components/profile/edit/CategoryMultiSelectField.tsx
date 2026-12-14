@@ -26,12 +26,12 @@ interface CategoryMultiSelectFieldProps<T extends FieldValues> {
   addLabel?: string;
   searchPlaceholder?: string;
   /**
-   * `dialog`: the 「＋新增」 button opens the centered dialog (onboarding wizards, #1021).
-   * Defaults to the anchored popover the profile editor uses. Needs `addLabel`.
+   * `mentor-onboarding`: the mentor step-3 picker look (#1021): 38px chips,
+   * expanded groups and the 「已選 N 項，最多 10 項」 footer in the popover, a
+   * bottom sheet on phones. Defaults to the section layout's picker (the
+   * profile editor's popover). Needs `addLabel`.
    */
-  presentation?: 'popover' | 'dialog';
-  /** Dialog title, e.g. 「選擇服務」; defaults to the add label with 「新增」 swapped for 「選擇」. */
-  dialogTitle?: string;
+  variant?: 'mentor-onboarding';
 }
 
 export function CategoryMultiSelectField<T extends FieldValues>({
@@ -43,8 +43,7 @@ export function CategoryMultiSelectField<T extends FieldValues>({
   singleSelect = false,
   addLabel,
   searchPlaceholder,
-  presentation,
-  dialogTitle,
+  variant,
 }: CategoryMultiSelectFieldProps<T>) {
   // The profile editor uses the Design Hub chip metrics (#1007); the
   // multi-step wizards keep their own picker look.
@@ -66,9 +65,9 @@ export function CategoryMultiSelectField<T extends FieldValues>({
                 singleSelect={singleSelect}
                 addLabel={addLabel}
                 searchPlaceholder={searchPlaceholder ?? '搜尋'}
-                variant={pickerVariant}
-                presentation={presentation}
-                dialogTitle={dialogTitle}
+                variant={variant ?? pickerVariant}
+                // The count sits after the field label on the onboarding step.
+                countText={variant === 'mentor-onboarding' ? '' : undefined}
               />
             ) : (
               <CategoryMultiSelect
