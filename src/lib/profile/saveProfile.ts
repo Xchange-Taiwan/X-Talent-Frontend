@@ -350,14 +350,27 @@ export async function commitProfileMutation(
   // Step 5: Immediate Navigation
   function step5ImmediateNavigation(plan: ProfileMutationPlan) {
     if (intent.mode === 'mentee-onboarding') {
-      trackEvent({ name: 'onboarding_completed', feature: 'onboarding' });
+      trackEvent({
+        name: 'onboarding_completed',
+        feature: 'onboarding',
+        metadata: { role: 'mentee' },
+      });
       const target =
         navigationTarget ?? getPendingFavoriteProfilePath() ?? '/profile/card';
       navigate(target);
       return;
     }
 
-    trackEvent({ name: 'profile_update_submitted', feature: 'profile' });
+    if (plan.isMentorOnboarding) {
+      // First-time mentor creation is a funnel end, not an ordinary edit.
+      trackEvent({
+        name: 'onboarding_completed',
+        feature: 'onboarding',
+        metadata: { role: 'mentor', form_id: 'mentor_onboarding' },
+      });
+    } else {
+      trackEvent({ name: 'profile_update_submitted', feature: 'profile' });
+    }
     if (navigationTarget) {
       navigate(navigationTarget);
     } else if (plan.isMentorOnboarding) {

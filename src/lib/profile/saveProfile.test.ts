@@ -426,6 +426,15 @@ describe('commitProfileMutation & saveProfile (Deep Module with ProfileSavePort)
     expect(optimisticDto.is_mentor).toBe(true);
     expect(optimisticDto.onboarding).toBe(true);
     expect(spies.navigate).toHaveBeenCalledWith('/profile/card');
+    // First-time mentor creation is a funnel end, not an ordinary edit
+    expect(mockTrackEvent).toHaveBeenCalledWith({
+      name: 'onboarding_completed',
+      feature: 'onboarding',
+      metadata: { role: 'mentor', form_id: 'mentor_onboarding' },
+    });
+    expect(mockTrackEvent).not.toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'profile_update_submitted' })
+    );
 
     await vi.waitFor(() => {
       expect(spies.revalidateProfilePath).toHaveBeenCalledTimes(2);
@@ -547,6 +556,7 @@ describe('commitProfileMutation & saveProfile (Deep Module with ProfileSavePort)
     expect(mockTrackEvent).toHaveBeenCalledWith({
       name: 'onboarding_completed',
       feature: 'onboarding',
+      metadata: { role: 'mentee' },
     });
     expect(spies.revalidateProfilePath).toHaveBeenCalledWith('1');
     expect(spies.navigate).toHaveBeenCalledWith('/profile/88');

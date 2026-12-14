@@ -12,6 +12,7 @@ import { useForm, type UseFormReturn } from 'react-hook-form';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/analytics', () => ({
+  trackEvent: vi.fn(),
   trackFormValidationFailed: vi.fn(),
 }));
 
@@ -86,7 +87,7 @@ vi.mock('@/components/profile/edit/LinkSection', () => ({
   ),
 }));
 
-import { trackFormValidationFailed } from '@/lib/analytics';
+import { trackEvent, trackFormValidationFailed } from '@/lib/analytics';
 import {
   createProfileFormSchema,
   defaultValues,
@@ -285,6 +286,24 @@ describe('MentorOnboardingWizard (#992)', () => {
     fireEvent.click(screen.getByRole('button', { name: '上一步' }));
     expect(await heading('身分資料')).toBeInTheDocument();
     expect(screen.getByPlaceholderText('請輸入姓名')).toHaveValue('Jack');
+
+    // Each page is reported once as onboarding_step_viewed (going back does not repeat step 1)
+    const stepViews = vi
+      .mocked(trackEvent)
+      .mock.calls.map(([event]) => event)
+      .filter((event) => event.name === 'onboarding_step_viewed');
+    expect(stepViews).toEqual([
+      {
+        name: 'onboarding_step_viewed',
+        feature: 'onboarding',
+        metadata: { step: 1, role: 'mentor', form_id: 'mentor_onboarding' },
+      },
+      {
+        name: 'onboarding_step_viewed',
+        feature: 'onboarding',
+        metadata: { step: 2, role: 'mentor', form_id: 'mentor_onboarding' },
+      },
+    ]);
   });
 
   it('calls onExit when 上一步 is pressed on the first step', async () => {
