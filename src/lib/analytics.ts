@@ -10,6 +10,7 @@
  * from URLs, page titles, and event metadata before leaving the application layer.
  */
 
+import { readLastLoginUserIdFromDocument } from '@/lib/lastLoginCookie';
 import type { ClarityFunction, ClarityMetadataPayload } from '@/types/clarity';
 
 export const ANALYTICS_FEATURES = [
@@ -29,6 +30,28 @@ export type AnalyticsFeature = (typeof ANALYTICS_FEATURES)[number];
 
 export const ANALYTICS_USER_ROLES = ['mentee', 'mentor', 'guest'] as const;
 export type AnalyticsUserRole = (typeof ANALYTICS_USER_ROLES)[number];
+
+/**
+ * Verified authentication state at the moment an event fires:
+ * - `loading`: the session has not been resolved yet since page load (no `user_id`)
+ * - `guest`: resolved and not signed in (or signed out / session expired)
+ * - `authenticated`: resolved and signed in; GA4 `user_id` is set via config
+ * Same-account `useSession().update()` re-fetches keep the last resolved state.
+ */
+export const ANALYTICS_AUTH_STATES = [
+  'loading',
+  'guest',
+  'authenticated',
+] as const;
+export type AnalyticsAuthState = (typeof ANALYTICS_AUTH_STATES)[number];
+
+/** Event parameters composed centrally in `dispatchGa4Event`; event metadata may never set them. */
+const RESERVED_EVENT_PARAM_KEYS: ReadonlySet<string> = new Set([
+  'user_id',
+  'user_role',
+  'auth_state',
+  'last_login_user_id',
+]);
 
 export const ANALYTICS_AUTH_METHODS = ['Google', 'Email'] as const;
 export type AnalyticsAuthMethod = (typeof ANALYTICS_AUTH_METHODS)[number];
@@ -183,6 +206,7 @@ let activeClarityProjectId: string | null = null;
 let activeClaritySessionUrl: string | null = null;
 let currentAnalyticsUserId: string | null = null;
 let currentAnalyticsUserRole: AnalyticsUserRole | null = null;
+let currentAnalyticsAuthState: AnalyticsAuthState = 'loading';
 
 function safeDecodeURIComponent(value: string): string {
   try {
@@ -368,20 +392,9 @@ export function sanitizeAnalyticsMetadata(
       continue;
     }
     const lowerKey = trimmedKey.toLowerCase();
-    if (lowerKey === 'user_id') {
-      const safeUid =
-        typeof value === 'string' || typeof value === 'number'
-          ? sanitizeAnalyticsUserId(value)
-          : null;
-      if (safeUid) {
-        clean.user_id = safeUid;
-      }
-      continue;
-    }
-    if (lowerKey === 'user_role') {
-      if (isAnalyticsUserRole(value)) {
-        clean.user_role = value;
-      }
+    // Identity params (`user_id`, `user_role`, `auth_state`, `last_login_user_id`) are
+    // composed centrally by `dispatchGa4Event`; metadata can never set or override them.
+    if (RESERVED_EVENT_PARAM_KEYS.has(lowerKey)) {
       continue;
     }
     if (typeof value === 'string') {
@@ -793,6 +806,7 @@ export function setAnalyticsUserContext(
 
   currentAnalyticsUserId = safeUserId;
   currentAnalyticsUserRole = resolvedRole;
+  currentAnalyticsAuthState = safeUserId ? 'authenticated' : 'guest';
 
   if (typeof window === 'undefined') return;
 
@@ -877,6 +891,13 @@ export function getAnalyticsUserContext(): {
 }
 
 /**
+ * Returns the verified authentication state attached to every GA4 event as `auth_state`.
+ */
+export function getAnalyticsAuthState(): AnalyticsAuthState {
+  return currentAnalyticsAuthState;
+}
+
+/**
  * Resets internal module state (intended for test suite isolation).
  */
 export function resetAnalyticsUserState(): void {
@@ -885,6 +906,7 @@ export function resetAnalyticsUserState(): void {
   activeClaritySessionUrl = null;
   currentAnalyticsUserId = null;
   currentAnalyticsUserRole = null;
+  currentAnalyticsAuthState = 'loading';
   configuredGaTargetsByFn = new WeakMap<object, Set<string>>();
   configuredClarityTargetsByFn = new WeakMap<object, Set<string>>();
   lastSyncedUserKeyByTarget = new WeakMap<object, Map<string, string>>();
@@ -899,11 +921,30 @@ function dispatchGa4Event(
 ): void {
   if (typeof window === 'undefined') return;
 
+  const safeParams: Record<string, string | number | boolean> = {};
+  for (const [key, value] of Object.entries(params)) {
+    if (!RESERVED_EVENT_PARAM_KEYS.has(key.toLowerCase())) {
+      safeParams[key] = value;
+    }
+  }
+
+  // GA4 `user_id` is set through `gtag('config' | 'set')` (see
+  // `setAnalyticsUserContext`) AND attached to every event while authenticated
+  // (belt-and-braces, as before ADR 0003). It is null while loading / as guest.
+  // The cookie is client-writable, so its id must also pass the same strict
+  // opaque-ID rule as `user_id` (rejects JWT-like, sentinel and PII values).
+  const lastLoginUserId = sanitizeAnalyticsUserId(
+    readLastLoginUserIdFromDocument()
+  );
   const payload: Record<string, string | number | boolean> = {
     ...resolveDefaultGaPageContext(),
+    ...safeParams,
     ...(currentAnalyticsUserId ? { user_id: currentAnalyticsUserId } : {}),
-    user_role: currentAnalyticsUserRole ?? 'guest',
-    ...params,
+    auth_state: currentAnalyticsAuthState,
+    ...(currentAnalyticsAuthState === 'loading'
+      ? {}
+      : { user_role: currentAnalyticsUserRole ?? 'guest' }),
+    ...(lastLoginUserId ? { last_login_user_id: lastLoginUserId } : {}),
   };
 
   if (typeof window.gtag === 'function') {
@@ -962,11 +1003,10 @@ export function trackEvent(
   }
 
   const safeMetadata = sanitizeAnalyticsMetadata(event.metadata);
-  const effectiveUserRole: AnalyticsUserRole = isAnalyticsUserRole(
-    safeMetadata.user_role
-  )
-    ? safeMetadata.user_role
-    : (currentAnalyticsUserRole ?? 'guest');
+  const effectiveUserRole: AnalyticsUserRole | null =
+    currentAnalyticsAuthState === 'loading'
+      ? null
+      : (currentAnalyticsUserRole ?? 'guest');
   const shouldAttachClarityUrl =
     CLARITY_PLAYBACK_URL_DIAGNOSTIC_EVENTS.has(trimmedName) &&
     activeClaritySessionUrl !== null &&
@@ -974,7 +1014,6 @@ export function trackEvent(
 
   const gaParams: Record<string, string | number | boolean> = {
     ...(event.feature ? { feature: event.feature } : {}),
-    user_role: effectiveUserRole,
     ...safeMetadata,
     ...(shouldAttachClarityUrl && activeClaritySessionUrl
       ? { clarity_playback_url: activeClaritySessionUrl }
@@ -991,7 +1030,9 @@ export function trackEvent(
       if (event.feature) {
         setAnalyticsTag('feature', event.feature);
       }
-      setAnalyticsTag('user_role', effectiveUserRole);
+      if (effectiveUserRole) {
+        setAnalyticsTag('user_role', effectiveUserRole);
+      }
       for (const [key, value] of Object.entries(safeMetadata)) {
         const lower = key.toLowerCase();
         if (
