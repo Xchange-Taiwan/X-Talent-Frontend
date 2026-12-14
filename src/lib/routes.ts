@@ -243,13 +243,39 @@ export function isMentorOnboardingTarget(
   }
 
   const normalizedSearch = search.startsWith('?') ? search.slice(1) : search;
-  const params = new URLSearchParams(normalizedSearch);
+  return hasMentorOnboardingFlag(new URLSearchParams(normalizedSearch));
+}
+
+/**
+ * Whether the query string marks first-time mentor creation
+ * (`?mentor-onboarding=true`, or the legacy `?onboarding=true`). Takes any
+ * `URLSearchParams`-like object, so it works with `useSearchParams()`.
+ */
+export function hasMentorOnboardingFlag(
+  params: { get(name: string): string | null } | null | undefined
+): boolean {
   return (
-    params.get(MENTOR_ONBOARDING_KEY) === 'true' ||
-    params.get('onboarding') === 'true'
+    params?.get(MENTOR_ONBOARDING_KEY) === 'true' ||
+    params?.get('onboarding') === 'true'
   );
 }
 
+/**
+ * Whether the page is one of the onboarding wizards, which show the slim
+ * one-line footer instead of the site footer (#1020): the mentee wizard
+ * (`/auth/onboarding`) and first-time mentor creation (profile edit with the
+ * mentor-onboarding flag). Every other page keeps the site footer.
+ */
+export function isOnboardingWizardRoute(
+  pathname: string | null | undefined,
+  params: { get(name: string): string | null } | null | undefined
+): boolean {
+  if (!pathname) return false;
+  if (matchOnboardingRoute(pathname)) return true;
+  return (
+    Boolean(matchProfileEditRoute(pathname)) && hasMentorOnboardingFlag(params)
+  );
+}
 /**
  * Checks whether an internal relative `callbackUrl` (e.g. `/profile/78/edit?mentor-onboarding=true`)
  * targets the authenticated owner's Become-Mentor setup screen (#969).

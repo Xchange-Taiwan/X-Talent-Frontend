@@ -150,6 +150,8 @@ export function MentorOnboardingWizard({
       formId="edit-profile-form"
       greeting={greeting}
       isSubmitting={isSaving}
+      // The mentor prototype's phone layout has 48px / 16px buttons.
+      actionSize="large"
     >
       {currentStep.id === 'identity' && (
         <>

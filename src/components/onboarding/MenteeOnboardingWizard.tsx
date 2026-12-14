@@ -50,22 +50,6 @@ export interface MenteeOnboardingWizardProps {
  * and submit handler as the single page, so the saved data, redirect to the
  * completion card and validation rules are unchanged.
  */
-/**
- * Height cap for the step-3 (探索職位) position list: the screen height left
- * under the fixed site header (+ announcement banner, when shown) by the
- * rest of the StepFormShell card — progress bar, title, field label,
- * 上一步 / 下一步 and padding — about 380px on phones and 400px from `sm`
- * up. So the buttons stay on screen without scrolling the page (#996 / #1014),
- * e.g. at 390 × 844, 1366 × 768 (also with the banner) and 1366 × 900;
- * shorter screens keep a 240px list and scroll the page.
- * If StepFormShell's progress bar, title or button row changes height
- * (e.g. #1009), update these two numbers; the #1014 e2e cases in
- * onboarding-stepper-scroll.spec.ts fail when 下一步 leaves the screen.
- * Kept as one literal so Tailwind can see the class.
- */
-const STEP3_POSITION_LIST_MAX_H =
-  'max-h-[max(240px,calc(100dvh_-_var(--header-height)_-_var(--banner-height,0px)_-_380px))] sm:max-h-[max(240px,calc(100dvh_-_var(--header-height)_-_var(--banner-height,0px)_-_400px))]';
-
 export function MenteeOnboardingWizard({
   form,
   formRef,
@@ -209,7 +193,12 @@ export function MenteeOnboardingWizard({
           // Step 3 lists every position on the page as grouped checkboxes
           // (#996 / #1014); step 4 keeps the 「＋新增」 pickers.
           positionPicker="checklist"
-          positionListClassName={STEP3_POSITION_LIST_MAX_H}
+          // No height cap and no scroller of its own: the card's content area
+          // scrolls (#1020). The list's default overflow-y-auto
+          // overscroll-contain would be a scroller that cannot scroll, which
+          // swallows the mouse wheel while the pointer is over the list
+          // instead of passing it on to the card.
+          positionListClassName="overflow-visible overscroll-auto"
         />
       )}
     </StepForm>

@@ -406,7 +406,9 @@ test.describe('完成建立 jumps back to an invalid step (#1003, #1005)', () =>
         // The field fits below the card top, so the card (progress bar and
         // step title) sits just below the header (16px, or less scroll when
         // the page is already at the top).
-        expect(cardGap).toBeLessThanOrEqual(40);
+        // The fixed-height card is centred between header and footer (#1020),
+        // so up to ~50px of air can sit above it.
+        expect(cardGap).toBeLessThanOrEqual(64);
       } else {
         // It does not fit: the field itself sits 16px below the header.
         const gap = m.fieldTop - m.headerBottom;
@@ -475,9 +477,12 @@ async function groupColumnLefts(page: Page): Promise<number[]> {
   return Array.from(new Set(lefts)).sort((a, b) => a - b);
 }
 
-/** Whether the element's box lies inside the list's visible box. */
+/**
+ * Whether the element's box lies inside the visible box of the step card's
+ * scrolling area (#1020: the whole step scrolls there, not just the list).
+ */
 function rowInsideList(el: Element): boolean {
-  const listEl = el.closest('[data-testid="inline-category-checklist"]')!;
+  const listEl = el.closest('[data-testid="step-form-scroll"]')!;
   const box = listEl.getBoundingClientRect();
   const row = (el.closest('label') ?? el).getBoundingClientRect();
   return (
@@ -488,18 +493,21 @@ function rowInsideList(el: Element): boolean {
   );
 }
 
-test.describe('探索職位 on-page checklist (#1014)', () => {
+test.describe('探索職位 on-page checklist (#1014, #1020)', () => {
+  // The card is a fixed-height frame (#1020): the whole step scrolls inside
+  // it, 上一步 / 下一步 stay at its bottom, and the page never scrolls, also
+  // on short screens (the card shrinks instead).
   const cases = [
-    { width: 390, height: 844, columns: 1, fits: true, withBanner: false },
-    { width: 1366, height: 768, columns: 2, fits: true, withBanner: false },
-    { width: 1366, height: 768, columns: 2, fits: true, withBanner: true },
-    { width: 1366, height: 900, columns: 2, fits: true, withBanner: false },
-    // Short phone: the list keeps its 240px minimum and the page scrolls.
-    { width: 360, height: 640, columns: 1, fits: false, withBanner: false },
+    { width: 390, height: 844, columns: 1, withBanner: false },
+    { width: 1440, height: 900, columns: 2, withBanner: false },
+    { width: 1366, height: 768, columns: 2, withBanner: false },
+    { width: 1366, height: 768, columns: 2, withBanner: true },
+    { width: 1280, height: 720, columns: 2, withBanner: false },
+    { width: 360, height: 640, columns: 1, withBanner: false },
   ];
   for (const c of cases) {
     const name = `${c.width}x${c.height}${c.withBanner ? ' + banner' : ''}`;
-    test(`${name}: ${c.columns} column(s), only the list scrolls, 下一步 ${c.fits ? 'stays on screen' : 'is reachable'}, focused row stays inside the list`, async ({
+    test(`${name}: ${c.columns} column(s), only the card content scrolls, 下一步 stays on screen, focused row stays inside the card's scroll area`, async ({
       page,
     }) => {
       await page.setViewportSize({ width: c.width, height: c.height });
@@ -509,61 +517,65 @@ test.describe('探索職位 on-page checklist (#1014)', () => {
       }
 
       const list = page.getByTestId('inline-category-checklist');
+      const scrollArea = page.getByTestId('step-form-scroll');
       await expect(list.getByRole('checkbox')).toHaveCount(40);
-      const sizes = await list.evaluate((el) => ({
+      // The list has no height cap of its own any more: the card's content
+      // area scrolls, the list shows all 40 rows in it.
+      const listSizes = await list.evaluate((el) => ({
         scrollHeight: el.scrollHeight,
         clientHeight: el.clientHeight,
       }));
-      expect(sizes.scrollHeight).toBeGreaterThan(sizes.clientHeight);
-      expect(sizes.clientHeight).toBeGreaterThanOrEqual(239);
+      expect(listSizes.scrollHeight).toBeLessThanOrEqual(
+        listSizes.clientHeight + 1
+      );
+      const areaSizes = await scrollArea.evaluate((el) => ({
+        scrollHeight: el.scrollHeight,
+        clientHeight: el.clientHeight,
+      }));
+      expect(areaSizes.scrollHeight).toBeGreaterThan(areaSizes.clientHeight);
+
+      // The page is exactly one screen: no page scroll.
+      const pageSizes = await page.evaluate(() => ({
+        scrollHeight: document.documentElement.scrollHeight,
+        innerHeight: window.innerHeight,
+      }));
+      expect(pageSizes.scrollHeight).toBeLessThanOrEqual(pageSizes.innerHeight);
 
       // Two columns from `sm` up, one on phones; the second column sits to
       // the right of the first.
       const lefts = await groupColumnLefts(page);
       expect(lefts).toHaveLength(c.columns);
 
-      // Wheel-scroll the list to its end like a user. overscroll-contain
-      // keeps the wheel from chaining to the page, so the window must not
-      // move while the list does.
+      // Wheel-scroll the card content to its end like a user: the window
+      // must not move, and the card top stays below the header.
       const pageScrollY = () => page.evaluate(() => window.scrollY);
       const scrollYBefore = await pageScrollY();
-      await list.hover();
+      await scrollArea.hover();
       await page.mouse.wheel(0, 5000);
       await expect
         .poll(() =>
-          list.evaluate(
+          scrollArea.evaluate(
             (el) => el.scrollTop + el.clientHeight >= el.scrollHeight - 1
           )
         )
         .toBe(true);
+      expect(await pageScrollY()).toBe(scrollYBefore);
+      const m = await measureStepCard(page);
+      expect(m.cardGap).toBeGreaterThanOrEqual(0);
+      // 上一步 / 下一步 are fixed at the card bottom, fully on screen.
       const next = page.getByRole('button', { name: '下一步', exact: true });
-      if (c.fits) {
-        expect(await pageScrollY()).toBe(scrollYBefore);
-        // The card top is still below the header and 下一步 is fully on
-        // screen.
-        const m = await measureStepCard(page);
-        expect(m.cardGap).toBeGreaterThanOrEqual(0);
-        const nextBox = await next.boundingBox();
-        expect(nextBox).not.toBeNull();
-        expect(nextBox!.y + nextBox!.height).toBeLessThanOrEqual(c.height);
-      } else {
-        // The page scrolls to reach 下一步; the list keeps its minimum.
-        await next.scrollIntoViewIfNeeded();
-        await expect(next).toBeInViewport();
-        expect(
-          await list.evaluate((el) => el.clientHeight)
-        ).toBeGreaterThanOrEqual(239);
-      }
+      await expect(next).toBeInViewport({ ratio: 1 });
+      const nextBox = await next.boundingBox();
+      expect(nextBox).not.toBeNull();
+      expect(nextBox!.y + nextBox!.height).toBeLessThanOrEqual(c.height);
 
-      // Keyboard: from the top of the list, Tab through all 40 checkboxes.
-      // Each focused row — rows below the fold included — is scrolled fully
-      // into the list's visible box (the focus ring is drawn inset on the
-      // row, so the row's box is what must fit), and the page never moves.
-      await list.evaluate((el) => {
+      // Keyboard: from the top, Tab through all 40 checkboxes. Each focused
+      // row (rows below the fold included) is scrolled fully into the
+      // card's scroll area (the focus ring is drawn inset on the row, so the
+      // row's box is what must fit), and the page never moves.
+      await scrollArea.evaluate((el) => {
         el.scrollTop = 0;
       });
-      if (c.fits)
-        await page.evaluate((y) => window.scrollTo(0, y), scrollYBefore);
       const boxes = list.getByRole('checkbox');
       const pageYForTabbing = await pageScrollY();
       await boxes.first().focus();
@@ -575,7 +587,7 @@ test.describe('探索職位 on-page checklist (#1014)', () => {
           true
         );
       }
-      if (c.fits) expect(await pageScrollY()).toBe(pageYForTabbing);
+      expect(await pageScrollY()).toBe(pageYForTabbing);
       // One inset ring on the focused row, none on the checkbox itself.
       const ring = await boxes.last().evaluate((el) => ({
         row: getComputedStyle(el.closest('label')!).boxShadow,
@@ -598,13 +610,13 @@ test.describe('探索職位 on-page checklist (#1014)', () => {
     { width: 390, height: 844 },
     { width: 1366, height: 768 },
   ]) {
-    test(`${viewport.width}x${viewport.height}: an empty 下一步 with the list scrolled down shows the error and brings the first checkbox into the list's view`, async ({
+    test(`${viewport.width}x${viewport.height}: an empty 下一步 with the card content scrolled down shows the error and brings the first checkbox into the card's view`, async ({
       page,
     }) => {
       await page.setViewportSize(viewport);
       await gotoPositionsStep(page);
       const list = page.getByTestId('inline-category-checklist');
-      await list.evaluate((el) => {
+      await page.getByTestId('step-form-scroll').evaluate((el) => {
         el.scrollTop = el.scrollHeight;
       });
       const first = list.getByRole('checkbox').first();

@@ -12,7 +12,11 @@ import {
 import { SectionLayoutProvider } from '@/components/form-layout/sectionLayout';
 import { Form } from '@/components/ui/form';
 
-import { StepFormShell, type StepFormShellStep } from './StepFormShell';
+import {
+  StepFormShell,
+  type StepFormShellProps,
+  type StepFormShellStep,
+} from './StepFormShell';
 
 /** The parts of `useStepFormController` that the frame needs. */
 export interface StepFormController {
@@ -39,6 +43,8 @@ export interface StepFormProps<TValues extends FieldValues> {
   /** Shown from step 2 on (e.g. 「Hi Jack」); see `useNameGreeting`. */
   greeting?: string;
   isSubmitting: boolean;
+  /** See StepFormShellProps.actionSize. */
+  actionSize?: StepFormShellProps['actionSize'];
 }
 
 /**
@@ -57,6 +63,7 @@ export function StepForm<TValues extends FieldValues>({
   formId,
   greeting,
   isSubmitting,
+  actionSize,
 }: StepFormProps<TValues>) {
   const {
     stepper,
@@ -95,6 +102,7 @@ export function StepForm<TValues extends FieldValues>({
           prevDisabled={isFinalizing}
           showPrev={canGoBack}
           skipStepReveal={skipStepReveal}
+          actionSize={actionSize}
         >
           <SectionLayoutProvider value={sectionLayout}>
             {children}

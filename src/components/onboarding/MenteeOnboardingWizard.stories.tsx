@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { Meta, StoryObj } from '@storybook/nextjs';
 import { useForm } from 'react-hook-form';
 
+import { OnboardingStoryWrapper } from '@/components/form-stepper/OnboardingStoryWrapper';
 import {
   onboardingDefaultValues,
   onboardingFormSchema,
@@ -80,7 +81,7 @@ function WizardStory({
     defaultValues: { ...onboardingDefaultValues, ...values },
   });
   return (
-    <div className="bg-background-bottom min-h-screen">
+    <OnboardingStoryWrapper>
       <MenteeOnboardingWizard
         form={form}
         locationOptions={[
@@ -102,7 +103,7 @@ function WizardStory({
         }}
         initialStepIndex={initialStepIndex}
       />
-    </div>
+    </OnboardingStoryWrapper>
   );
 }
 
@@ -182,15 +183,35 @@ export const Step3Positions: Story = {
   ),
 };
 
-/** 正式資料量（6 組 40 個）：只捲清單，上一步／下一步留在卡片底部。 */
+/** 正式資料量（6 組 40 個）：整個步驟在卡片內捲動，上一步／下一步留在卡片底部（#1020）。 */
 export const Step3PositionsFullCatalog: Story = {
-  name: '第 3 步：探索職位（正式資料量，清單內捲動，#1014）',
+  name: '第 3 步：探索職位（正式資料量，卡片內捲動，#1020）',
   render: () => (
     <WizardStory
       initialStepIndex={2}
       values={{ ...filled, want_position: [], want_skill: [], want_topic: [] }}
       positionCategories={fullPositionCategories}
     />
+  ),
+};
+
+/** 手機 390×844：卡片 608px 高、內容在卡片內捲動，上一步靠左、下一步靠右（#1020）。 */
+export const Step3PositionsFullCatalogMobile390: Story = {
+  name: '第 3 步：探索職位（正式資料量，手機 390px，卡片內捲動，#1020）',
+  globals: { viewport: { value: 'mobile390', isRotated: false } },
+  render: () => (
+    <div className="mx-auto w-[390px]">
+      <WizardStory
+        initialStepIndex={2}
+        values={{
+          ...filled,
+          want_position: [],
+          want_skill: [],
+          want_topic: [],
+        }}
+        positionCategories={fullPositionCategories}
+      />
+    </div>
   ),
 };
 

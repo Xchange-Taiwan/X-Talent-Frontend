@@ -1,6 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { UserRound } from 'lucide-react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { firePointer } from '@/test/pointerEvents';
 
 import { StepFormShell } from './StepFormShell';
 
@@ -186,9 +188,14 @@ describe('StepFormShell', () => {
       const compact = screen.getByTestId('step-progress-compact');
       expect(compact).toHaveClass('@3xl:hidden');
       expect(screen.getByTestId('step-progress-rail')).toHaveClass(
-        'h-[72px]',
-        '@3xl:h-[84px]',
+        // The rail height lives in one place: the frame's --step-rail grid row
+        // (72px, 84px from a 48rem card, 48px on very short screens). The rail
+        // only fills it; the divider shows with the stepper.
+        'self-stretch',
         '@3xl:border-b'
+      );
+      expect(screen.getByTestId('step-progress-rail').className).not.toMatch(
+        /(^|\s)(@3xl:)?h-/
       );
     });
   });
@@ -223,7 +230,12 @@ describe('StepFormShell', () => {
           'border',
           'shadow-onboarding-card'
         );
-        expect(card).toHaveClass('px-[clamp(24px,5.5vw,48px)]');
+        // 24px side padding on mobile growing to 48px (one variable, also used
+        // by the scroll area's bleed).
+        expect(card).toHaveClass('px-[var(--step-inset)]');
+        expect(card.className).toContain(
+          '[--step-inset:clamp(24px,5.5vw,48px)]'
+        );
         expect(card).not.toHaveClass('max-w-[760px]');
         expect(screen.getByTestId('step-form-page')).toHaveClass(
           'max-w-2xl',
@@ -332,7 +344,7 @@ describe('StepFormShell', () => {
     expect(screen.getByRole('button', { name: /儲存中/ })).toBeDisabled();
   });
 
-  it('can hide 上一步 when there is nothing to go back to; the primary action then fills the row on mobile', () => {
+  it('can hide 上一步 when there is nothing to go back to; the primary action then sits at the right end', () => {
     render(
       <StepFormShell
         steps={steps}
@@ -348,30 +360,418 @@ describe('StepFormShell', () => {
       screen.queryByRole('button', { name: '上一步' })
     ).not.toBeInTheDocument();
     const next = screen.getByRole('button', { name: '下一步' });
-    expect(next).toHaveClass('flex-1', 'sm:flex-none', 'sm:ml-auto');
+    expect(next).toHaveClass('ml-auto');
     // No empty placeholder next to it.
     expect(next.parentElement?.children).toHaveLength(1);
   });
 
-  it('lets the primary action fill the row on mobile and sit right-aligned from sm up (prototype parity)', () => {
-    render(
-      <StepFormShell
-        steps={steps}
-        currentIndex={1}
-        onPrev={vi.fn()}
-        onNext={vi.fn()}
-      >
-        <p>content</p>
-      </StepFormShell>
-    );
-    const next = screen.getByRole('button', { name: '下一步' });
-    expect(next).toHaveClass('flex-1', 'sm:flex-none', 'sm:min-w-[200px]');
-    expect(next).not.toHaveClass('sm:ml-auto');
-    expect(screen.getByRole('button', { name: '上一步' })).toHaveClass(
-      'shrink-0'
-    );
+  describe('button row matches the Bonny prototype (#1020)', () => {
+    const renderRow = (index = 1) =>
+      render(
+        <StepFormShell
+          steps={steps}
+          currentIndex={index}
+          onPrev={vi.fn()}
+          onNext={vi.fn()}
+        >
+          <p>content</p>
+        </StepFormShell>
+      );
+
+    it('has a 1px divider above it and pushes 上一步 and 下一步 together to the right once the card is >= 48rem', () => {
+      renderRow();
+      const row = screen.getByTestId('step-form-actions');
+      expect(row).toHaveClass(
+        'border-t',
+        'border-background-border',
+        'flex',
+        'items-center',
+        '@3xl:justify-end',
+        'gap-3'
+      );
+      // Narrow card (phones): the two buttons sit at the two ends of the row.
+      expect(row).toHaveClass('justify-between');
+      expect(row).toContainElement(
+        screen.getByRole('button', { name: '上一步' })
+      );
+      expect(row).toContainElement(
+        screen.getByRole('button', { name: '下一步' })
+      );
+    });
+
+    it('draws both buttons narrow: 76px minimum with 20px side padding, no 200px primary button', () => {
+      renderRow();
+      for (const name of ['上一步', '下一步']) {
+        const button = screen.getByRole('button', { name });
+        expect(button).toHaveClass('min-w-[76px]', 'px-5', 'shrink-0');
+      }
+      const next = screen.getByRole('button', { name: '下一步' });
+      expect(next).not.toHaveClass('sm:min-w-[200px]');
+      expect(next).not.toHaveClass('flex-1');
+      expect(next).not.toHaveClass('ml-auto');
+    });
+
+    it('keeps the default 44px / 14px buttons unless the caller opts into actionSize="large"', () => {
+      renderRow();
+      for (const name of ['上一步', '下一步']) {
+        const button = screen.getByRole('button', { name });
+        expect(button.className).not.toContain('@max-3xl:h-12');
+        expect(button.className).not.toContain('@max-3xl:text-base');
+      }
+    });
+
+    it('actionSize="large" gives 上一步, 下一步 and 完成建立 48px height and 16px text while the card is narrower than 48rem', () => {
+      const { rerender } = render(
+        <StepFormShell
+          steps={steps}
+          currentIndex={1}
+          onPrev={vi.fn()}
+          onNext={vi.fn()}
+          actionSize="large"
+        >
+          <p>content</p>
+        </StepFormShell>
+      );
+      for (const name of ['上一步', '下一步']) {
+        expect(screen.getByRole('button', { name })).toHaveClass(
+          '@max-3xl:h-12',
+          '@max-3xl:text-base',
+          // Width still comes from the 20px padding, 76px minimum.
+          'min-w-[76px]',
+          'px-5'
+        );
+      }
+      rerender(
+        <StepFormShell
+          steps={steps}
+          currentIndex={2}
+          onPrev={vi.fn()}
+          onNext={vi.fn()}
+          actionSize="large"
+        >
+          <p>content</p>
+        </StepFormShell>
+      );
+      expect(screen.getByRole('button', { name: '完成建立' })).toHaveClass(
+        '@max-3xl:h-12',
+        '@max-3xl:text-base'
+      );
+    });
+
+    it('keeps 完成建立 narrow on the last step', () => {
+      renderRow(2);
+      expect(screen.getByRole('button', { name: '完成建立' })).toHaveClass(
+        'min-w-[76px]',
+        'px-5'
+      );
+    });
   });
 
+  describe('fixed-height, centred card matches the Bonny prototype (#1020)', () => {
+    const renderShell = (index = 0) =>
+      render(
+        <StepFormShell
+          steps={steps}
+          currentIndex={index}
+          onPrev={vi.fn()}
+          onNext={vi.fn()}
+          greeting="Hi Jack"
+        >
+          <p>content</p>
+        </StepFormShell>
+      );
+
+    it('gives the card one fixed height for every step: 38rem (608px) at most, 92px from the screen edges, 18rem at least', () => {
+      renderShell();
+      const card = screen.getByTestId('step-form-card');
+      expect(card).toHaveClass('h-[var(--step-card-height)]');
+      expect(card).not.toHaveClass('min-h-0');
+      expect(card.className).toContain(
+        '[--step-card-height:clamp(18rem,calc(100dvh_-_2_*_var(--step-edge)),38rem)]'
+      );
+      // 5.75rem (92px) in the prototype, never under the fixed header + banner.
+      expect(card.className).toContain(
+        '[--step-edge:max(5.75rem,calc(var(--header-height)_+_var(--banner-height,0px)_+_1rem))]'
+      );
+    });
+
+    it('shrinks the rails and the edge distance on very short screens (<= 32rem tall)', () => {
+      renderShell();
+      const card = screen.getByTestId('step-form-card');
+      expect(card.className).toContain(
+        '[@media(max-height:32rem)]:[--step-card-height:max(12rem,calc(100dvh_-_2_*_var(--step-edge)))]'
+      );
+    });
+
+    it('centres the card in what the header and the one-line footer leave, so the page is exactly one screen', () => {
+      renderShell();
+      const section = screen.getByTestId('step-form-card').parentElement!;
+      expect(section).toHaveClass(
+        'flex',
+        'items-center',
+        'justify-center',
+        'min-h-[calc(100dvh_-_var(--header-height)_-_var(--banner-height,0px)_-_var(--onboarding-footer-height))]'
+      );
+    });
+
+    it('lays the card out as progress bar / scrolling content / button row, with the rails the same height', () => {
+      renderShell();
+      const frame = screen.getByTestId('step-form-frame');
+      expect(frame).toHaveClass(
+        'grid',
+        'h-full',
+        'grid-rows-[var(--step-rail)_minmax(0,1fr)_var(--step-rail)]',
+        '[--step-rail:72px]',
+        '@3xl:[--step-rail:84px]',
+        '[@media(max-height:32rem)]:[--step-rail:48px]',
+        '[@media(max-height:32rem)]:@3xl:[--step-rail:48px]'
+      );
+      expect(frame).toContainElement(screen.getByTestId('step-progress-rail'));
+      expect(frame).toContainElement(screen.getByTestId('step-form-scroll'));
+      expect(frame).toContainElement(screen.getByTestId('step-form-actions'));
+    });
+
+    it('scrolls only the content: progress bar and buttons are outside the scrolling area', () => {
+      renderShell();
+      const scroll = screen.getByTestId('step-form-scroll');
+      expect(scroll).toHaveClass(
+        'h-full',
+        'overflow-y-auto',
+        'overscroll-contain'
+      );
+      // Its wrapper takes the grid row (and may shrink to it).
+      expect(screen.getByTestId('step-form-scroll-area')).toHaveClass(
+        'min-h-0'
+      );
+      // Containing block for absolutely positioned bits inside (Radix's hidden
+      // checkbox inputs): without it they escape the scroll area and make the
+      // whole page scroll.
+      expect(scroll).toHaveClass('relative');
+      expect(scroll).toContainElement(screen.getByTestId('step-form-page'));
+      expect(scroll).toContainElement(
+        screen.getByRole('heading', { level: 2, name: '身分資料' })
+      );
+      expect(scroll).not.toContainElement(
+        screen.getByTestId('step-progress-rail')
+      );
+      expect(scroll).not.toContainElement(
+        screen.getByTestId('step-form-actions')
+      );
+      expect(scroll).not.toContainElement(
+        screen.getByRole('button', { name: '下一步' })
+      );
+    });
+
+    it('bleeds the scroll area to the card edge and gives the content the same inset back, so focus rings at the column edge are not clipped', () => {
+      renderShell();
+      const scroll = screen.getByTestId('step-form-scroll');
+      expect(screen.getByTestId('step-form-scroll-area')).toHaveClass(
+        'mx-[calc(var(--step-inset)_*_-1)]'
+      );
+      expect(scroll).toHaveClass('scroll-py-3');
+      const inner = scroll.firstElementChild as HTMLElement;
+      expect(inner).toHaveClass('px-[var(--step-inset)]', 'min-h-full');
+      // The page itself keeps 16px above and below, so a ring on the first or
+      // last field is never cut by the scroll edge.
+      expect(screen.getByTestId('step-form-page')).toHaveClass('py-4');
+    });
+
+    it('hides the native scrollbar at every width with no gutter, so the 42rem column stays centred and fields do not move (prototype)', () => {
+      renderShell();
+      const scroll = screen.getByTestId('step-form-scroll');
+      expect(scroll).toHaveClass(
+        '[scrollbar-width:none]',
+        '[&::-webkit-scrollbar]:hidden'
+      );
+      // The old card-width-dependent thin scrollbar and gutter are gone.
+      expect(scroll.className).not.toContain('scrollbar-gutter');
+      expect(scroll.className).not.toContain('scrollbar-width:thin');
+      expect(scroll.className).not.toContain('@max-3xl:[&::-webkit-scrollbar]');
+      expect(scroll.firstElementChild).toHaveClass('px-[var(--step-inset)]');
+      expect(screen.getByTestId('step-form-page')).toHaveClass(
+        'mx-auto',
+        'max-w-2xl'
+      );
+    });
+
+    describe('custom scroll rail', () => {
+      let sizes: { scrollHeight: number; clientHeight: number };
+      const spies: Array<ReturnType<typeof vi.spyOn>> = [];
+      const frames: FrameRequestCallback[] = [];
+
+      beforeEach(() => {
+        sizes = { scrollHeight: 300, clientHeight: 300 };
+        spies.push(
+          vi
+            .spyOn(HTMLElement.prototype, 'scrollHeight', 'get')
+            .mockImplementation(() => sizes.scrollHeight),
+          vi
+            .spyOn(HTMLElement.prototype, 'clientHeight', 'get')
+            // jsdom has no layout: the scroll area and the rail are the same height.
+            .mockImplementation(() => sizes.clientHeight)
+        );
+        vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+          frames.push(cb);
+          return frames.length;
+        });
+        vi.stubGlobal('cancelAnimationFrame', vi.fn());
+      });
+      afterEach(() => {
+        for (const spy of spies.splice(0)) spy.mockRestore();
+        frames.length = 0;
+        vi.unstubAllGlobals();
+      });
+      const flushFrames = () => {
+        act(() => {
+          for (const cb of frames.splice(0)) cb(0);
+        });
+      };
+
+      it('draws no rail while the content fits', () => {
+        renderShell();
+        expect(screen.queryByTestId('step-form-scroll-rail')).toBeNull();
+      });
+
+      it('draws a hidden-from-AT rail on the scroll area once the content overflows, and drops it again when it fits', () => {
+        sizes = { scrollHeight: 600, clientHeight: 300 };
+        renderShell();
+        const rail = screen.getByTestId('step-form-scroll-rail');
+        expect(rail).toHaveAttribute('aria-hidden', 'true');
+        expect(screen.getByTestId('step-form-scroll-area')).toContainElement(
+          rail
+        );
+        // A sibling of the scrolling element, not inside what scrolls.
+        expect(screen.getByTestId('step-form-scroll')).not.toContainElement(
+          rail
+        );
+        // 24px wide on the area's right edge, 8px of air above and below.
+        expect(rail).toHaveClass(
+          'absolute',
+          'inset-y-0',
+          'right-0',
+          'w-6',
+          'py-2'
+        );
+        // 5px rounded track (#F5F5F5) and thumb (#76808F), 8px in, no arrows.
+        expect(screen.getByTestId('step-form-scroll-track')).toHaveClass(
+          'w-[5px]',
+          'right-2',
+          'rounded-full',
+          'bg-background-bottom'
+        );
+        const thumb = screen.getByTestId('step-form-scroll-thumb');
+        const bar = thumb.firstElementChild as HTMLElement;
+        expect(bar).toHaveClass(
+          'w-[5px]',
+          'right-2',
+          'rounded-full',
+          'bg-text-tertiary',
+          'group-active:bg-brand-700'
+        );
+        // No transitions to tone down for prefers-reduced-motion.
+        expect(rail.innerHTML).not.toContain('transition');
+
+        sizes = { scrollHeight: 300, clientHeight: 300 };
+        fireEvent.scroll(screen.getByTestId('step-form-scroll'));
+        flushFrames();
+        expect(screen.queryByTestId('step-form-scroll-rail')).toBeNull();
+      });
+
+      it('sizes and moves the thumb with the scroll position', () => {
+        sizes = { scrollHeight: 600, clientHeight: 300 };
+        renderShell();
+        const rail = screen.getByTestId('step-form-scroll-rail');
+        // jsdom has no layout: the rail reports the same height as the area,
+        // so the track is 300 - 16 = 284px.
+        expect(rail.style.getPropertyValue('--step-rail-thumb-size')).toBe(
+          '142px'
+        );
+        expect(rail.style.getPropertyValue('--step-rail-thumb-offset')).toBe(
+          '0px'
+        );
+        const scroll = screen.getByTestId('step-form-scroll');
+        scroll.scrollTop = 300;
+        fireEvent.scroll(scroll);
+        flushFrames();
+        expect(rail.style.getPropertyValue('--step-rail-thumb-offset')).toBe(
+          '142px'
+        );
+        scroll.scrollTop = 150;
+        fireEvent.scroll(scroll);
+        flushFrames();
+        expect(rail.style.getPropertyValue('--step-rail-thumb-offset')).toBe(
+          '71px'
+        );
+      });
+
+      it('throttles scroll updates to one per animation frame', () => {
+        sizes = { scrollHeight: 600, clientHeight: 300 };
+        renderShell();
+        frames.length = 0;
+        const scroll = screen.getByTestId('step-form-scroll');
+        fireEvent.scroll(scroll);
+        fireEvent.scroll(scroll);
+        fireEvent.scroll(scroll);
+        expect(frames).toHaveLength(1);
+      });
+
+      it('scrolls the content when the thumb is dragged or the track is clicked', () => {
+        sizes = { scrollHeight: 600, clientHeight: 300 };
+        renderShell();
+        const scroll = screen.getByTestId('step-form-scroll');
+        const thumb = screen.getByTestId('step-form-scroll-thumb');
+        firePointer(thumb, 'pointerdown', { clientY: 100 });
+        // Room to move: track 284 - thumb 142 = 142px for 300px of scroll.
+        firePointer(thumb, 'pointermove', { clientY: 171 });
+        expect(scroll.scrollTop).toBe(150);
+        firePointer(thumb, 'pointerup', { clientY: 171 });
+        firePointer(thumb, 'pointermove', { clientY: 0 });
+        expect(scroll.scrollTop).toBe(150);
+
+        // Track click: the thumb's middle goes under the pointer (rail top 0,
+        // 8px padding, thumb 142px): y = 8 + 71 puts the thumb at the top.
+        firePointer(
+          screen.getByTestId('step-form-scroll-rail'),
+          'pointerdown',
+          {
+            clientY: 8 + 71,
+          }
+        );
+        expect(scroll.scrollTop).toBe(0);
+      });
+    });
+
+    it('centres short pages vertically inside the scroll area', () => {
+      renderShell();
+      const scroll = screen.getByTestId('step-form-scroll');
+      expect(scroll.firstElementChild).toHaveClass('flex', 'flex-col');
+      expect(screen.getByTestId('step-form-page')).toHaveClass('my-auto');
+    });
+
+    it('marks the scroll area so the step controller can reveal an invalid field inside it', () => {
+      renderShell();
+      expect(screen.getByTestId('step-form-scroll')).toHaveAttribute(
+        'data-step-form-scroll'
+      );
+    });
+
+    it('starts every step at the top of the scroll area', () => {
+      const { rerender } = renderShell(0);
+      const scroll = screen.getByTestId('step-form-scroll');
+      scroll.scrollTop = 300;
+      rerender(
+        <StepFormShell
+          steps={steps}
+          currentIndex={1}
+          onPrev={vi.fn()}
+          onNext={vi.fn()}
+        >
+          <p>content</p>
+        </StepFormShell>
+      );
+      expect(screen.getByTestId('step-form-scroll').scrollTop).toBe(0);
+    });
+  });
   it('renders the optional greeting centered in brand-700, 14px 500, 4px above the title (#1005)', () => {
     render(
       <StepFormShell
