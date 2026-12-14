@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs';
 import React from 'react';
 
 import { mockReservation } from '@/components/reservation/mocks';
+import { Dialog } from '@/components/ui/dialog';
 
 import { MeetingFeedbackHeader } from './MeetingFeedbackHeader';
 
@@ -44,8 +45,7 @@ const meta: Meta<typeof MeetingFeedbackHeader> = {
     activeReservation: queueReservations[0]!,
     queueItems: [queueReservations[0]!],
     queueIndex: 0,
-    isQueueMode: false,
-    isMentor: false,
+    variant: 'mentee',
     isSubmitting: false,
     isTransitioningCard: false,
     tooltipDismissSignal: 0,
@@ -61,8 +61,23 @@ export const SingleMenteeSession: Story = {};
 
 export const SingleMentorConfirmSession: Story = {
   args: {
-    isMentor: true,
+    variant: 'mentor',
   },
+};
+
+/** Mentee edit mode (#1024): 編輯回饋 title row above the mentor info, per Design Hub #731. */
+export const SingleMenteeEditMode: Story = {
+  args: {
+    variant: 'edit',
+  },
+  decorators: [
+    (Story) => (
+      // DialogTitle needs the Dialog context.
+      <Dialog open>
+        <Story />
+      </Dialog>
+    ),
+  ],
 };
 
 export const MultiSessionQueueMiddleCard: Story = {
@@ -70,7 +85,7 @@ export const MultiSessionQueueMiddleCard: Story = {
     activeReservation: queueReservations[1]!,
     queueItems: queueReservations,
     queueIndex: 1,
-    isQueueMode: true,
+    variant: 'queue',
   },
 };
 

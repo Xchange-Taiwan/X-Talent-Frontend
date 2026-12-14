@@ -97,7 +97,7 @@ export interface MentorScheduleSessionPorts {
   scheduleReadModel?: MentorScheduleReadModel;
   reservationReadModel?: Pick<
     ReservationReadModel,
-    'getSnapshot' | 'set' | 'subscribe' | 'clear'
+    'getSnapshot' | 'set' | 'subscribe' | 'clear' | 'refreshOrJoin'
   >;
   loadMonthSchedule?: (
     ref: ScheduleMonthRef,
@@ -136,7 +136,7 @@ interface ResolvedPorts {
   scheduleReadModel: MentorScheduleReadModel;
   reservationReadModel: Pick<
     ReservationReadModel,
-    'getSnapshot' | 'set' | 'subscribe' | 'clear'
+    'getSnapshot' | 'set' | 'subscribe' | 'clear' | 'refreshOrJoin'
   >;
   loadMonthSchedule: (
     ref: ScheduleMonthRef,
@@ -1068,46 +1068,34 @@ class MentorScheduleSessionImpl implements MentorScheduleSession {
     ) {
       return;
     }
-
+    // Both keys are this session's current month slices.
     const monthEndUnix = upcomingKey.endOfMonthUnix;
-    const accountGenAtStart = this.accountSwitchGen;
-    const lifecycleGenAtStart = this.lifecycleGen;
 
-    try {
-      const [upcoming, pending] = await Promise.all([
-        this.ports.fetchAllReservationsForState(
-          loginUserId,
-          'MENTOR_UPCOMING',
-          monthEndUnix
-        ),
-        this.ports.fetchAllReservationsForState(
-          loginUserId,
-          'MENTOR_PENDING',
-          monthEndUnix
-        ),
-      ]);
-      if (
-        this.isDisposed ||
-        this.accountSwitchGen !== accountGenAtStart ||
-        this.lifecycleGen !== lifecycleGenAtStart
-      ) {
-        return;
-      }
-      this.ports.reservationReadModel.set(
-        upcomingKey,
-        { items: upcoming, next_cursor: null },
-        MENTOR_SCHEDULE_RESERVATIONS_TTL_MS
-      );
-      this.ports.reservationReadModel.set(
-        pendingKey,
-        { items: pending, next_cursor: null },
-        MENTOR_SCHEDULE_RESERVATIONS_TTL_MS
-      );
-    } catch {
-      // Swallowed intentionally: fetchAllReservationsForState already reports
-      // non-abort failures via captureFlowFailure, and a failed reload leaves
-      // whatever was previously cached untouched rather than rejecting reload().
-    }
+    // Refresh through the shared read model instead of fetching directly.
+    // reload() is mostly called right after a reservation accept / reject /
+    // cancel, and the write path has already started refreshing these same
+    // month-scoped slices (reservationMutations -> invalidateOrRefresh).
+    // refreshOrJoin waits for that in-flight read instead of racing it with
+    // a second request per slice; with nothing in flight (e.g. the retry
+    // button) it fetches as before. Results land via the session's own
+    // subscriptions, which already drop updates after dispose / account
+    // switch, and a failed refresh keeps the previously cached items.
+    await Promise.all(
+      [upcomingKey, pendingKey].map((key) =>
+        this.ports.reservationReadModel.refreshOrJoin(
+          key,
+          async (targetKey, signal) => {
+            const items = await this.ports.fetchAllReservationsForState(
+              loginUserId,
+              targetKey.state,
+              monthEndUnix,
+              signal
+            );
+            return { items, next_cursor: null };
+          }
+        )
+      )
+    );
   }
 
   private async reloadSchedule(scheduleKey: ScheduleReadKey): Promise<void> {
@@ -1118,7 +1106,9 @@ class MentorScheduleSessionImpl implements MentorScheduleSession {
     this.commitStateChange();
 
     try {
-      const published = await this.ports.scheduleReadModel.refresh(
+      // Join a refresh the reservation write path may already have started
+      // for this month (see reloadReservations) instead of re-sending it.
+      const published = await this.ports.scheduleReadModel.refreshOrJoin(
         scheduleKey,
         (signal) => this.ports.loadMonthSchedule(scheduleKey, signal)
       );

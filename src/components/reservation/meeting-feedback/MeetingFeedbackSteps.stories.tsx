@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs';
 import React from 'react';
 
-import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import {
   DEFAULT_MEETING_FEEDBACK_FORM_VALUES,
   useMeetingFeedbackForm,
@@ -138,8 +138,13 @@ function RatingPreview({
   return (
     <Dialog open>
       <DialogContent className="max-w-[468px] space-y-4">
+        {isEditMode ? (
+          // In the real dialog MeetingFeedbackHeader renders this title
+          // (#1024); the story adds it so the dialog keeps a DialogTitle.
+          <DialogTitle className="sr-only">編輯回饋</DialogTitle>
+        ) : null}
         <RatingStepContent
-          isEditMode={isEditMode}
+          headerOwnsDialogTitle={isEditMode}
           rating={rating}
           content={content}
           contentFieldId="story-content"

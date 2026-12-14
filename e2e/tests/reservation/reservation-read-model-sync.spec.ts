@@ -500,15 +500,41 @@ test.describe('ReservationReadModel 多頁保留、行事曆單次同步與即�
     await expect(acceptDialog).toBeHidden();
 
     // 2. Navigate to Mentor's own profile calendar: verify QuickReplyDialog single-fetch sync + MentorScheduleDialog zero-network discard
-    await page.goto(`/profile/${REAL_MENTOR_ID}`);
+    // /profile/[id] fetches the mentor profile server-side (SSR) straight
+    // from the shared dev backend, which page.route cannot intercept. That
+    // endpoint intermittently answers 500 when the same profile is requested
+    // concurrently (generateMetadata + page both fetch it), and the page then
+    // renders 404. Reload a few times so a backend hiccup is not reported as a frontend
+    // regression; a persistent 404 still fails below.
+    const notFoundHeading = page.getByRole('heading', { name: '找不到此頁面' });
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await page.goto(`/profile/${REAL_MENTOR_ID}`);
+      const mentorHeading = page.getByRole('heading', { level: 1 });
+      await expect(mentorHeading.or(notFoundHeading).first()).toBeVisible({
+        timeout: 15_000,
+      });
+      if (!(await notFoundHeading.isVisible())) break;
+      // Keep retries visible in the report so a flaky real 404 is noticed.
+      test.info().annotations.push({
+        type: 'ssr-profile-retry',
+        description: `attempt ${attempt + 1}: /profile/${REAL_MENTOR_ID} rendered 404 (dev backend SSR profile fetch failed), reloading`,
+      });
+    }
+    await expect(notFoundHeading).toBeHidden();
     const dayBtn = page.getByTestId('day-2026-07-17');
     await expect(dayBtn).toBeVisible({ timeout: 15_000 });
     await dayBtn.click();
 
-    const pendingRow = page
-      .locator('[role="button"]')
-      .filter({ hasText: '審核中' });
-    await expect(pendingRow).toBeVisible();
+    // MentorScheduleConfig renders each booked row as a container whose
+    // full-row click target is an empty overlay <button aria-label="查看 … 預約詳情">;
+    // the status copy (「待您回復」/「已確認」) is a sibling, not button text.
+    const aliceRowButton = page.getByRole('button', {
+      name: /Alice Mentee 預約詳情/,
+    });
+    const aliceRow = page.locator('div').filter({ has: aliceRowButton }).last();
+    await expect(aliceRowButton).toBeVisible();
+    await expect(aliceRow).toContainText('待您回復');
+    const pendingRow = aliceRowButton;
 
     const pendingBeforeAccept = mentorPendingFetches;
     const upcomingBeforeAccept = mentorUpcomingFetches;
@@ -524,9 +550,9 @@ test.describe('ReservationReadModel 多頁保留、行事曆單次同步與即�
     await quickReplyDialog.getByRole('button', { name: '接受' }).click();
 
     await expect(quickReplyDialog).toBeHidden({ timeout: 10_000 });
-    await expect(
-      page.locator('[role="button"]').filter({ hasText: '學員 Alice Mentee' })
-    ).toBeVisible();
+    await expect(aliceRowButton).toBeVisible();
+    await expect(aliceRow).toContainText('學員 Alice Mentee');
+    await expect(aliceRow).toContainText('已確認');
 
     // Exactly ONE refresh per subscribed slice (no duplicate reservation fetch from schedule.reload!)
     expect(mentorPendingFetches - pendingBeforeAccept).toBe(1);

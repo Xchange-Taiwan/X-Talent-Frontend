@@ -7,6 +7,7 @@ import type { UseFormRegisterReturn } from 'react-hook-form';
 import { FeedbackStarRating } from '@/components/reservation/FeedbackStarRating';
 import { Button } from '@/components/ui/button';
 import {
+  DIALOG_TITLE_BASE_CLASSES,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -87,7 +88,12 @@ export function AttendanceStepContent({
 }
 
 export interface RatingStepContentProps {
-  isEditMode: boolean;
+  /**
+   * The header already renders the dialog's DialogTitle (edit: 編輯回饋, see
+   * `headerOwnsDialogTitle`). The step then drops the 步驟 2 / 2 line and shows
+   * 為本次會議評分 as a section heading instead of the DialogTitle (#1024).
+   */
+  headerOwnsDialogTitle: boolean;
   rating: number;
   content: string;
   contentError?: string;
@@ -100,7 +106,7 @@ export interface RatingStepContentProps {
 }
 
 export function RatingStepContent({
-  isEditMode,
+  headerOwnsDialogTitle,
   rating,
   content,
   contentError,
@@ -115,15 +121,38 @@ export function RatingStepContent({
 
   return (
     <>
-      <DialogHeader className="relative z-20 space-y-1 text-left">
-        <p className="text-brand-700 text-xs font-medium">
-          {isEditMode ? '已送出回饋 · 不限次數編輯' : '步驟 2 / 2 · 交流回饋'}
-        </p>
+      <DialogHeader
+        className={cn(
+          'relative z-20 space-y-1 text-left',
+          // Design Hub #731 edit-feedback: 為本次會議評分 centre to the stars is
+          // 63px on phones and 67px from sm up. This replaces the parent's space-y-4
+          // (16px margin-bottom in Tailwind v4), which gives 70px (#1024).
+          headerOwnsDialogTitle && 'mb-[9px] sm:mb-[13px]'
+        )}
+      >
+        {headerOwnsDialogTitle ? null : (
+          <p className="text-brand-700 text-xs font-medium">
+            步驟 2 / 2 · 交流回饋
+          </p>
+        )}
 
         <div className="flex items-center gap-1.5">
-          <DialogTitle className={FEEDBACK_STEP_TITLE_CLASSES}>
-            {isEditMode ? '編輯回饋' : '為本次會議評分'}
-          </DialogTitle>
+          {headerOwnsDialogTitle ? (
+            // A section heading with the step-title look; the DialogTitle
+            // is in MeetingFeedbackHeader (#1024).
+            <h3
+              className={cn(
+                DIALOG_TITLE_BASE_CLASSES,
+                FEEDBACK_STEP_TITLE_CLASSES
+              )}
+            >
+              為本次會議評分
+            </h3>
+          ) : (
+            <DialogTitle className={FEEDBACK_STEP_TITLE_CLASSES}>
+              為本次會議評分
+            </DialogTitle>
+          )}
 
           <Tooltip
             content="顯示時不會完整公開姓名與個人資料"

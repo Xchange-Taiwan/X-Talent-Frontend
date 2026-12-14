@@ -3,6 +3,7 @@ import { fromPartial } from '@total-typescript/shoehorn';
 import * as React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { Dialog } from '@/components/ui/dialog';
 import type { Reservation } from '@/types/reservation';
 
 import { MeetingFeedbackHeader } from './MeetingFeedbackHeader';
@@ -24,8 +25,7 @@ describe('MeetingFeedbackHeader', () => {
         activeReservation={sampleReservation}
         queueItems={[sampleReservation]}
         queueIndex={0}
-        isQueueMode={false}
-        isMentor={false}
+        variant="mentee"
         isSubmitting={false}
         isTransitioningCard={false}
         tooltipDismissSignal={0}
@@ -55,8 +55,7 @@ describe('MeetingFeedbackHeader', () => {
         activeReservation={sampleReservation}
         queueItems={[sampleReservation]}
         queueIndex={0}
-        isQueueMode={false}
-        isMentor={true}
+        variant="mentor"
         isSubmitting={false}
         isTransitioningCard={false}
         tooltipDismissSignal={0}
@@ -69,8 +68,60 @@ describe('MeetingFeedbackHeader', () => {
       '確認會談'
     );
     expect(
+      screen.queryByTestId('feedback-title-row-spacer')
+    ).not.toBeInTheDocument();
+    expect(
       screen.getAllByRole('button', { name: '關閉回饋視窗' })
     ).toHaveLength(1);
+  });
+
+  it('edit mode (#1024): puts the 編輯回饋 dialog title row with the only close button above the mentor info', () => {
+    const onCloseOrSkipClick = vi.fn();
+
+    render(
+      <Dialog open>
+        <MeetingFeedbackHeader
+          activeReservation={sampleReservation}
+          queueItems={[sampleReservation]}
+          queueIndex={0}
+          variant="edit"
+          isSubmitting={false}
+          isTransitioningCard={false}
+          tooltipDismissSignal={0}
+          onSkipTooltipOpenChange={() => {}}
+          onCloseOrSkipClick={onCloseOrSkipClick}
+        />
+      </Dialog>
+    );
+
+    const title = screen.getByRole('heading', { level: 2, name: '編輯回饋' });
+    expect(title).toHaveAttribute('data-testid', 'feedback-dialog-title');
+    // Design Hub #731 edit-feedback: 20px / 700 / 28px title.
+    expect(title).toHaveClass('text-xl', 'font-bold', 'text-text-primary');
+    expect(title).not.toHaveClass('text-lg', 'leading-none');
+    // Design Hub #731 mobile centres the title; from sm up it is left-aligned.
+    expect(title).toHaveClass('flex-1', 'text-center', 'sm:text-left');
+    // A close-button-sized spacer on the left keeps the title truly centred
+    // on phones, and disappears from sm up.
+    const spacer = screen.getByTestId('feedback-title-row-spacer');
+    expect(spacer).toHaveAttribute('aria-hidden', 'true');
+    expect(spacer).toHaveClass('size-7', 'sm:hidden');
+    expect(spacer.nextElementSibling).toBe(title);
+
+    const mentorHeader = screen.getByTestId('feedback-mentor-header');
+    expect(
+      title.compareDocumentPosition(mentorHeader) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+
+    const closeButtons = screen.getAllByRole('button', {
+      name: '關閉回饋視窗',
+    });
+    expect(closeButtons).toHaveLength(1);
+    expect(mentorHeader).not.toContainElement(closeButtons[0]!);
+
+    fireEvent.click(closeButtons[0]!);
+    expect(onCloseOrSkipClick).toHaveBeenCalledTimes(1);
   });
 
   it('renders multi-session queue counter, segmented progress bar states, and skip tooltip button', () => {
@@ -91,8 +142,7 @@ describe('MeetingFeedbackHeader', () => {
         activeReservation={item2}
         queueItems={[sampleReservation, item2, item3]}
         queueIndex={1}
-        isQueueMode={true}
-        isMentor={false}
+        variant="queue"
         isSubmitting={false}
         isTransitioningCard={false}
         tooltipDismissSignal={0}
