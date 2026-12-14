@@ -8,6 +8,7 @@ import { useForm, type UseFormReturn } from 'react-hook-form';
 
 import { revalidateProfilePath } from '@/app/profile/[pageUserId]/actions';
 import { useToast } from '@/components/ui/use-toast';
+import { useIsomorphicLayoutEffect } from '@/hooks/useIsomorphicLayoutEffect';
 import {
   isAvatarUploadFailure,
   reportAvatarUploadFailure,
@@ -26,6 +27,7 @@ import {
 } from '@/lib/avatar/avatarUrl';
 import { getPendingFavoriteProfilePath } from '@/lib/favorites';
 import { isDualTrackV2Enabled } from '@/lib/featureFlags';
+import { clearOnboardingDraft } from '@/lib/onboarding/onboardingDraftStorage';
 import {
   commitProfileMutation,
   type ProfileSavePort,
@@ -50,6 +52,8 @@ interface Options {
 
 export interface UseOnboardingFormResult {
   isSubmitting: boolean;
+  /** The logged-in user's id (the owner of the localStorage draft, #1022). */
+  userId: number | undefined;
   role: OnboardingRole;
   setRole: (next: OnboardingRole) => void;
   form: OnboardingFormContext;
@@ -185,10 +189,35 @@ export function useOnboardingForm({
   const hasSessionName = Boolean(sessionUserName?.trim());
   const hasSessionAvatar = Boolean(sessionUserAvatar?.trim());
 
+  // A different account on the same mounted page (session switched): the form
+  // still holds the previous account's answers, so start it from scratch
+  // instead of letting them be saved as the new user's draft (#1022). A layout
+  // effect on purpose: the new account's wizard (key = userId) mounts in the
+  // same commit, and every layout effect runs before any passive effect, so the
+  // form is already clean when that wizard's draft hook starts. (A passive
+  // effect here would run after the child's; a render-phase reset would update
+  // other components while rendering.) The previous wizard's pending save is a
+  // snapshot, so resetting first does not change what it writes. A refreshed
+  // session of the same user keeps its id and does not reset.
+  const formUserIdRef = useRef(sessionUserId);
+  useIsomorphicLayoutEffect(() => {
+    const previous = formUserIdRef.current;
+    formUserIdRef.current = sessionUserId;
+    if (previous !== undefined && previous !== sessionUserId) {
+      form.reset(onboardingDefaultValues);
+    }
+  }, [form, sessionUserId]);
+
   useEffect(() => {
     if (status !== 'authenticated') return;
     applyNonDirtyPrefill(sessionUserName, sessionUserAvatar);
-  }, [applyNonDirtyPrefill, sessionUserAvatar, sessionUserName, status]);
+  }, [
+    applyNonDirtyPrefill,
+    sessionUserAvatar,
+    sessionUserId,
+    sessionUserName,
+    status,
+  ]);
 
   useEffect(() => {
     if (
@@ -448,6 +477,8 @@ export function useOnboardingForm({
         },
         savePort
       );
+      // 完成建立 succeeded: the unfinished-form draft (#1022) is done with.
+      clearOnboardingDraft(sessionUserId, 'mentee');
     } catch (err) {
       if (isAvatarUploadFailure(err)) {
         reportAvatarUploadFailure(form, scrollToField);
@@ -463,10 +494,19 @@ export function useOnboardingForm({
       isSubmittingRef.current = false;
       setIsSubmitting(false);
     }
-  }, [form, industries, onError, savePort, scrollToField, toast]);
+  }, [
+    form,
+    industries,
+    onError,
+    savePort,
+    scrollToField,
+    sessionUserId,
+    toast,
+  ]);
 
   return {
     isSubmitting,
+    userId: sessionUserId,
     role: watchedRole,
     setRole,
     form,

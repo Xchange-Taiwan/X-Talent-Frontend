@@ -65,6 +65,11 @@ import {
 import { mentorFeedbackReadModel } from '@/lib/feedback/mentorFeedbackReadModel';
 import { scheduleReadModel } from '@/lib/mentor-schedule/scheduleReadModel';
 import { notificationReadModel } from '@/lib/notifications';
+import {
+  loadOnboardingDraft,
+  resumeOnboardingDraftSaving,
+  saveOnboardingDraft,
+} from '@/lib/onboarding/onboardingDraftStorage';
 import { profileReadModel } from '@/lib/profile/profileReadModel';
 import { reservationReadModel } from '@/lib/reservation/reservationReadModel';
 import type { components } from '@/types/api';
@@ -393,6 +398,56 @@ describe('sessionLifecycle (#885 / #935 / #940)', () => {
         errorCode: undefined,
       });
       expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it("on sign-in purges onboarding drafts of other user ids but keeps the signing-in user's own (#1022)", async () => {
+      for (const userId of [41, 42, 43]) {
+        for (const role of ['mentee', 'mentor'] as const) {
+          resumeOnboardingDraftSaving(userId, role);
+          saveOnboardingDraft(userId, role, {
+            step: 1,
+            values: { name: `u${userId}` },
+          });
+        }
+      }
+      const lifecycle = createAuthLifecycle({
+        signIn: vi.fn().mockResolvedValue({ error: null, ok: true }),
+        navigate: vi.fn(),
+        setAnalyticsUserContext: vi.fn(),
+        trackEvent: vi.fn(),
+      });
+
+      await lifecycle.signInWithCredentials(validCredentials, {
+        getSession: vi.fn().mockResolvedValue(
+          fromPartial<Session>({
+            accessToken: 'jwt_draft',
+            user: { id: '42', onBoarding: false, isMentor: false },
+          })
+        ),
+      });
+
+      for (const role of ['mentee', 'mentor'] as const) {
+        expect(loadOnboardingDraft(41, role)).toBeNull();
+        expect(loadOnboardingDraft(43, role)).toBeNull();
+        expect(loadOnboardingDraft(42, role)).toMatchObject({
+          values: { name: 'u42' },
+        });
+      }
+    });
+
+    it('a failed sign-in (no session) leaves every onboarding draft alone (#1022)', async () => {
+      resumeOnboardingDraftSaving(41, 'mentee');
+      saveOnboardingDraft(41, 'mentee', { step: 1, values: { name: 'u41' } });
+      const lifecycle = createAuthLifecycle({
+        signIn: vi.fn().mockResolvedValue({ error: null, ok: true }),
+        navigate: vi.fn(),
+      });
+
+      await lifecycle.signInWithCredentials(validCredentials, {
+        getSession: vi.fn().mockResolvedValue(null),
+      });
+
+      expect(loadOnboardingDraft(41, 'mentee')).not.toBeNull();
     });
 
     it('syncs analytics, clears stale pending callbackUrl, and routes across onboarding, mentor-onboarding (#969), and pendingFavoriteMentor (#733 / #756)', async () => {
@@ -1199,6 +1254,44 @@ describe('sessionLifecycle (#885 / #935 / #940)', () => {
         // 6. NextAuth signOut invoked with exact target options
         expect(signOut).toHaveBeenCalledOnce();
         expect(signOut).toHaveBeenCalledWith(...expectedSignOutArgs);
+      }
+    );
+
+    it.each<{ reason: SessionTeardownReason; clearsDrafts: boolean }>([
+      { reason: 'logout', clearsDrafts: true },
+      { reason: 'delete_account_xc', clearsDrafts: true },
+      { reason: 'delete_account_google', clearsDrafts: true },
+      // An expired session is not a logout: the user-scoped draft survives it.
+      { reason: 'refresh_token_error', clearsDrafts: false },
+    ])(
+      'clears the onboarding drafts (every user and role) on $reason: $clearsDrafts (#1022)',
+      async ({ reason, clearsDrafts }) => {
+        for (const userId of [42, 43]) {
+          for (const role of ['mentee', 'mentor'] as const) {
+            resumeOnboardingDraftSaving(userId, role);
+            saveOnboardingDraft(userId, role, {
+              step: 1,
+              values: { name: `u${userId}` },
+            });
+          }
+        }
+
+        await terminateClientSession(reason, {
+          signOut: vi.fn().mockResolvedValue(undefined),
+          revokeBackendSession: vi.fn().mockResolvedValue(undefined),
+          revalidateAfterDelete: vi.fn().mockResolvedValue(undefined),
+          clearAnalyticsUser: vi.fn(),
+          clearSessionHint: vi.fn(),
+        });
+
+        for (const userId of [42, 43]) {
+          for (const role of ['mentee', 'mentor'] as const) {
+            expect(loadOnboardingDraft(userId, role) === null).toBe(
+              clearsDrafts
+            );
+          }
+        }
+        window.localStorage.clear();
       }
     );
 

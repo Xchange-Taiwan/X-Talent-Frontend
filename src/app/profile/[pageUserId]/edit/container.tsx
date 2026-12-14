@@ -71,6 +71,7 @@ export default function EditProfileContainer({
     form,
     formRef,
     userDto,
+    draftUserId,
     isMentorRole,
     isError,
     isHydrating,
@@ -160,6 +161,8 @@ export default function EditProfileContainer({
     return (
       <div className="bg-background-bottom">
         <MentorOnboardingWizard
+          // A different account starts a fresh wizard (step, draft, prompt).
+          key={String(draftUserId ?? 'anonymous')}
           form={form}
           formRef={formRef}
           userName={userDto?.name ?? undefined}
@@ -172,8 +175,10 @@ export default function EditProfileContainer({
           onAvatarFileChange={handleAvatarFileChange}
           onSubmit={handleFormSubmit}
           onExit={handleGoToPrev}
+          // Always-on 離開資料建立 prompt + localStorage draft (#1022); the
+          // "unsaved changes" dialog is for editing an existing profile only.
+          guard={{ userId: draftUserId }}
         />
-        {unsavedChangesDialog}
       </div>
     );
   }

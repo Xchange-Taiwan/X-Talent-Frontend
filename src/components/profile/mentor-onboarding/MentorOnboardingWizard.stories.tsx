@@ -4,6 +4,10 @@ import { useForm } from 'react-hook-form';
 
 import { OnboardingStoryWrapper } from '@/components/form-stepper/OnboardingStoryWrapper';
 import {
+  resumeOnboardingDraftSaving,
+  saveOnboardingDraft,
+} from '@/lib/onboarding/onboardingDraftStorage';
+import {
   createProfileFormSchema,
   defaultValues,
   type ProfileFormValues,
@@ -85,10 +89,12 @@ function WizardStory({
   initialStepIndex = 0,
   values,
   isSaving = false,
+  guard,
 }: {
   initialStepIndex?: number;
   values?: Partial<ProfileFormValues>;
   isSaving?: boolean;
+  guard?: { userId: number };
 }) {
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(createProfileFormSchema(true, true)),
@@ -111,6 +117,7 @@ function WizardStory({
         onSubmit={() => console.log('submit', form.getValues())}
         onExit={() => console.log('exit')}
         initialStepIndex={initialStepIndex}
+        guard={guard}
       />
     </OnboardingStoryWrapper>
   );
@@ -394,5 +401,59 @@ export const Saving: Story = {
   name: '完成建立：送出中',
   render: () => (
     <WizardStory initialStepIndex={5} values={filledValues} isSaving />
+  ),
+};
+
+/**
+ * 離開資料建立（#1022）：點導覽列連結，或第 1 步按上一步，一律跳出提示。
+ * 與學員的提示相同（含右上 ×）。載入後自動點「尋找導師」。
+ */
+export const LeavePrompt: Story = {
+  name: '離開資料建立提示（點導覽列，#1022）',
+  render: () => (
+    <>
+      <nav className="bg-light flex gap-6 px-5 py-4">
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- intentional plain anchor: guard intercepts document-level clicks */}
+        <a href="/" className="font-semibold">
+          X-Talent
+        </a>
+        <a href="/mentors" className="text-text-primary">
+          尋找導師
+        </a>
+      </nav>
+      <WizardStory guard={{ userId: 9003 }} />
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const link = Array.from(canvasElement.querySelectorAll('a')).find((a) =>
+      a.textContent?.includes('尋找導師')
+    );
+    link?.click();
+  },
+};
+
+const savedDraftLoader = async () => {
+  resumeOnboardingDraftSaving(9004, 'mentor');
+  saveOnboardingDraft(9004, 'mentor', {
+    step: 2,
+    values: filledValues,
+  });
+  return {};
+};
+/** 有上次的草稿（#1022）：第 1 步最下方出現「繼續上次填寫」，點了跳回上次那一步。 */
+export const Step1WithSavedDraft: Story = {
+  name: '第 1 步：有上次的草稿（繼續上次填寫，#1022）',
+  loaders: [savedDraftLoader],
+  render: () => <WizardStory guard={{ userId: 9004 }} />,
+};
+
+export const Step1WithSavedDraftMobile390: Story = {
+  name: '第 1 步：有上次的草稿（手機 390px，#1022）',
+  globals: { viewport: { value: 'mobile390', isRotated: false } },
+  loaders: [savedDraftLoader],
+  render: () => (
+    <div className="mx-auto w-[390px]">
+      <WizardStory guard={{ userId: 9004 }} />
+    </div>
   ),
 };

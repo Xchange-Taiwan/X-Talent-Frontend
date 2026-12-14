@@ -24,6 +24,7 @@ import {
 } from '@/lib/avatar/avatarUrl';
 import { getSafeErrorMessage } from '@/lib/errorUtils';
 import { isDualTrackV2Enabled } from '@/lib/featureFlags';
+import { clearOnboardingDraft } from '@/lib/onboarding/onboardingDraftStorage';
 import { isStaleMentorDto } from '@/lib/profile/profileReadModel';
 import {
   mapVoToFormValues,
@@ -104,10 +105,15 @@ export function useProfileEditorSession({
     setIsHydrating(true);
   }
 
-  const sessionIsOwnerMentor =
+  const sessionIsOwner =
     Boolean(session?.user?.id) &&
-    String(session?.user?.id) === String(pageUserId) &&
-    Boolean(session?.user?.isMentor);
+    String(session?.user?.id) === String(pageUserId);
+  const sessionIsOwnerMentor =
+    sessionIsOwner && Boolean(session?.user?.isMentor);
+  // The mentor-onboarding draft (#1022, PII) belongs to the logged-in user,
+  // never to whichever id is in the URL: it is read, written and cleared only
+  // once the session is loaded and its user is the owner of this page.
+  const draftUserId = sessionIsOwner ? session?.user?.id : undefined;
 
   const { userDto, error: dtoError } = useUserProfileDto(
     numericPageUserId,
@@ -311,10 +317,17 @@ export function useProfileEditorSession({
       if (saved) {
         hasAvatarEditedRef.current = false;
         setHasAvatarEdited(false);
+        // 完成建立 succeeded: the unfinished-mentor draft (#1022) is done with.
+        // It is keyed by the logged-in owner (draftUserId), as it was saved; a
+        // session that is not the owner of this page clears nothing.
+        if (isMentorOnboarding) {
+          clearOnboardingDraft(draftUserId, 'mentor');
+        }
       }
       return saved;
     },
     [
+      draftUserId,
       effectiveUserDto,
       industryCatalog,
       isMentorOnboarding,
@@ -355,7 +368,12 @@ export function useProfileEditorSession({
   );
 
   const hasUnsavedChanges = form.formState.isDirty || hasAvatarEdited;
-  const unsaved = useUnsavedChangesPrompt(hasUnsavedChanges && !isSaving);
+  // First-time mentor creation has its own always-on 離開資料建立 prompt and
+  // a saved draft (#1022), so the "unsaved changes" prompt (and its browser
+  // beforeunload dialog) is only for editing an existing profile.
+  const unsaved = useUnsavedChangesPrompt(
+    !isMentorOnboarding && hasUnsavedChanges && !isSaving
+  );
 
   const handleGoToPrev = useCallback(() => {
     unsaved.guardNavigate(() => router.push(`/profile/${pageUserId}`));
@@ -370,6 +388,7 @@ export function useProfileEditorSession({
     form,
     formRef,
     userDto: effectiveUserDto,
+    draftUserId,
     isMentorRole,
     isError,
     isHydrating,
