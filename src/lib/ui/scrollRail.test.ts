@@ -4,6 +4,8 @@ import {
   computeScrollRailThumb,
   SCROLL_RAIL_MIN_THUMB,
   scrollTopForThumbOffset,
+  WHEEL_LINE_HEIGHT_PX,
+  wheelDeltaToPixels,
 } from './scrollRail';
 
 describe('computeScrollRailThumb', () => {
@@ -113,5 +115,20 @@ describe('scrollTopForThumbOffset', () => {
     expect(
       scrollTopForThumbOffset({ ...dims, thumbSize: 284, thumbOffset: 50 })
     ).toBe(0);
+  });
+});
+
+describe('wheelDeltaToPixels', () => {
+  it('keeps pixel deltas as they are', () => {
+    expect(wheelDeltaToPixels(100, 0, 463)).toBe(100);
+  });
+
+  it('converts line deltas (Firefox mouse wheel) to px', () => {
+    expect(wheelDeltaToPixels(3, 1, 463)).toBe(3 * WHEEL_LINE_HEIGHT_PX);
+    expect(wheelDeltaToPixels(-3, 1, 463)).toBe(-3 * WHEEL_LINE_HEIGHT_PX);
+  });
+
+  it('converts page deltas to the scroll area height', () => {
+    expect(wheelDeltaToPixels(1, 2, 463)).toBe(463);
   });
 });

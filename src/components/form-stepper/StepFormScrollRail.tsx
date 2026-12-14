@@ -5,6 +5,7 @@ import { type RefObject, useEffect, useRef, useState } from 'react';
 import {
   computeScrollRailThumb,
   scrollTopForThumbOffset,
+  wheelDeltaToPixels,
 } from '@/lib/ui/scrollRail';
 
 /** Rail padding above and below the track: `py-2`. */
@@ -102,7 +103,11 @@ export function StepFormScrollRail({
     if (!rail || !scroller) return;
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
-      scroller.scrollTop += event.deltaY;
+      scroller.scrollTop += wheelDeltaToPixels(
+        event.deltaY,
+        event.deltaMode,
+        scroller.clientHeight
+      );
     };
     rail.addEventListener('wheel', onWheel, { passive: false });
     return () => rail.removeEventListener('wheel', onWheel);
