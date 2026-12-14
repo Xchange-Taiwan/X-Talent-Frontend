@@ -125,7 +125,9 @@ function CompactProgress({
  * It sits inside a `@container` (the card), so it shows the numbered stepper
  * when the card content is >= 48rem wide and the caption + thin segments
  * below that, not by viewport. One `role="progressbar"` wraps both so the
- * progress is exposed at every width.
+ * progress is exposed at every width. Its height is not set here: it fills
+ * the first row of StepFormShell's frame grid, whose `--step-rail` is the one
+ * place the rail height lives.
  */
 export function StepProgress({
   steps,
@@ -139,7 +141,7 @@ export function StepProgress({
   return (
     <div
       data-testid="step-progress-rail"
-      className="flex h-[var(--step-rail,72px)] items-center @3xl:h-[var(--step-rail,84px)] @3xl:border-b"
+      className="flex items-center self-stretch @3xl:border-b"
     >
       <div
         role="progressbar"

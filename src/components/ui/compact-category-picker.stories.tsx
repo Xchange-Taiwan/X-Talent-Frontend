@@ -37,7 +37,7 @@ function ControlledDemo({
   addLabel: string;
   maxSelected?: number;
   singleSelect?: boolean;
-  variant?: 'default' | 'editor' | 'onboarding';
+  variant?: 'default' | 'editor' | 'onboarding' | 'mentor-onboarding';
   presentation?: 'popover' | 'dialog';
   countText?: string;
 }) {
@@ -178,4 +178,35 @@ export const OnboardingVariant: Story = {
       countText=""
     />
   ),
+};
+
+/**
+ * 導師第 3 步（#1021，導師原型）：38px 標籤、44px 新增按鈕；選擇器是按鈕旁 360px 下拉，
+ * 分組預設展開含計數，底部「已選 N 項，最多 10 項」，沒有完成與 ×；640px 以下改為底部面板。
+ */
+export const MentorOnboardingVariant: Story = {
+  name: '導師新手引導下拉（mentor-onboarding）',
+  render: () => (
+    <ControlledDemo
+      initialValue={['resume_check', 'career_planning']}
+      addLabel="新增技能"
+      variant="mentor-onboarding"
+      countText=""
+    />
+  ),
+  play: openAddButton,
+};
+
+export const MentorOnboardingVariantMobile390: Story = {
+  name: '導師新手引導底部面板（手機 390px）',
+  globals: { viewport: { value: 'mobile390', isRotated: false } },
+  render: () => (
+    <ControlledDemo
+      initialValue={['resume_check']}
+      addLabel="新增技能"
+      variant="mentor-onboarding"
+      countText=""
+    />
+  ),
+  play: openAddButton,
 };

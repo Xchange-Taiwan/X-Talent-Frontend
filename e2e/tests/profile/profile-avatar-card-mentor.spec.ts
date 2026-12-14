@@ -1355,11 +1355,12 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
       .locator('#have_topic')
       .getByRole('button', { name: '新增服務' })
       .click();
+    // Anchored dropdown with every group expanded (mentor prototype, #1021):
+    // no 完成 button, Esc closes it and keeps the pick.
     const topicDialog = page.getByRole('dialog');
     await topicDialog.getByRole('checkbox').first().click();
-    await topicDialog
-      .getByRole('button', { name: '完成', exact: true })
-      .click();
+    await page.keyboard.press('Escape');
+    await expect(topicDialog).toBeHidden();
 
     // 3. Select at least one skill in '專業能力' (#have_skill)
     await page
@@ -1368,9 +1369,8 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
       .click();
     const skillDialog = page.getByRole('dialog');
     await skillDialog.getByRole('checkbox').first().click();
-    await skillDialog
-      .getByRole('button', { name: '完成', exact: true })
-      .click();
+    await page.keyboard.press('Escape');
+    await expect(skillDialog).toBeHidden();
     await clickWizardNext(page);
 
     // Step 4: at least one work experience (#work_experiences)
@@ -1723,10 +1723,10 @@ test.describe('Mentor onboarding wizard scroll (#1003)', () => {
     });
   }
 
-  // #1005 QA: the 工作經驗 wrapper with two entries is taller than a phone
-  // screen. A failed 下一步 must reveal the empty 2nd entry's own field
-  // (label + input + error) below the header, not the wrapper top, which
-  // would leave the focused input off-screen.
+  // #1005 QA: the 工作經驗 wrapper with two entries is taller than the card's
+  // content area. A failed 下一步 must reveal the empty 2nd entry's own field
+  // (label + input + error) inside it, not the wrapper top, which would leave
+  // the focused input out of view (#1020: the card scrolls, not the window).
   test("390px: a failed 下一步 with an empty 2nd work experience reveals that entry's 職稱 field below the header", async ({
     page,
   }) => {
@@ -1761,14 +1761,138 @@ test.describe('Mentor onboarding wizard scroll (#1003)', () => {
         itemBottom: rect.bottom,
         wrapperHeight: wrapper?.height ?? 0,
         viewportHeight: window.innerHeight,
+        scrollY: window.scrollY,
+        // The card is a fixed frame (#1020): its content area scrolls.
+        area: input
+          .closest('[data-testid="step-form-scroll"]')
+          ?.getBoundingClientRect(),
       };
     });
-    // The scenario: the wrapper is taller than the viewport.
-    expect(m.wrapperHeight).toBeGreaterThan(m.viewportHeight);
-    // The whole 職稱 block is visible, 16px below the header.
-    expect(m.itemTop - m.headerBottom).toBeGreaterThanOrEqual(16 - 1);
-    expect(m.itemTop - m.headerBottom).toBeLessThanOrEqual(32);
+    // The scenario: the wrapper is taller than the card's visible content
+    // area, so the field only fits after the area scrolled to it.
+    expect(m.area).toBeDefined();
+    expect(m.wrapperHeight).toBeGreaterThan(m.area!.height);
+    // The whole 職稱 block is inside the visible part of the card content
+    // area, below the fixed header, and the window itself did not scroll.
+    expect(m.itemTop).toBeGreaterThanOrEqual(m.area!.top - 0.5);
+    expect(m.itemBottom).toBeLessThanOrEqual(m.area!.bottom + 0.5);
+    expect(m.itemTop).toBeGreaterThanOrEqual(m.headerBottom);
     expect(m.itemBottom).toBeLessThanOrEqual(m.viewportHeight);
+    expect(m.scrollY).toBe(0);
     await captureEvidence(page, 'mentor-wizard-second-work-error-390');
+  });
+});
+
+/**
+ * #1020: first-time mentor creation (profile edit with ?mentor-onboarding=true)
+ * gets the same fixed-height card and one-line footer as the mentee wizard, and
+ * the mentor prototype's 48px / 16px buttons on a phone.
+ */
+test.describe('Mentor onboarding fixed-height card and slim footer (#1020)', () => {
+  const measure = (page: Page) =>
+    page.evaluate(() => {
+      const rect = (el: Element | null) => el?.getBoundingClientRect() ?? null;
+      const card = rect(
+        document.querySelector('[data-testid="step-form-card"]')
+      )!;
+      const header = rect(document.querySelector('header'));
+      const footer = rect(
+        document.querySelector('[data-testid="onboarding-footer"]')
+      );
+      return {
+        innerHeight: window.innerHeight,
+        pageScrollHeight: document.documentElement.scrollHeight,
+        cardHeight: card.height,
+        gapAbove: card.top - (header?.bottom ?? 0),
+        gapBelow: (footer?.top ?? window.innerHeight) - card.bottom,
+        hasSlimFooter: footer !== null,
+        hasSiteFooter: Array.from(document.querySelectorAll('footer')).some(
+          (f) => (f.textContent ?? '').includes('隱私權政策')
+        ),
+        buttons: Array.from(
+          document.querySelectorAll('[data-testid="step-form-actions"] button')
+        ).map((b) => {
+          const r = b.getBoundingClientRect();
+          return {
+            text: (b.textContent ?? '').trim(),
+            width: r.width,
+            height: r.height,
+            fontSize: getComputedStyle(b).fontSize,
+          };
+        }),
+      };
+    });
+
+  test('1440x900: same card height on every step, centred, one-screen page, slim footer, 82x44 buttons', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openMentorWizardWithData(page);
+
+    const first = await (async () => {
+      await page.waitForTimeout(700);
+      return measure(page);
+    })();
+    expect(Math.abs(first.cardHeight - 608)).toBeLessThanOrEqual(1);
+    expect(Math.abs(first.gapAbove - first.gapBelow)).toBeLessThanOrEqual(1);
+    expect(first.pageScrollHeight).toBeLessThanOrEqual(first.innerHeight);
+    expect(first.hasSlimFooter).toBe(true);
+    expect(first.hasSiteFooter).toBe(false);
+
+    await walkMentorWizardToWork(page);
+    await page.waitForTimeout(700);
+    const work = await measure(page);
+    expect(Math.abs(work.cardHeight - first.cardHeight)).toBeLessThanOrEqual(1);
+    expect(Math.abs(work.gapAbove - work.gapBelow)).toBeLessThanOrEqual(1);
+    expect(work.pageScrollHeight).toBeLessThanOrEqual(work.innerHeight);
+    for (const b of work.buttons) {
+      expect(b.height).toBeCloseTo(44, 0);
+      expect(b.fontSize).toBe('14px');
+    }
+    await captureEvidence(page, 'mentor-wizard-fixed-card-1440x900');
+  });
+
+  test('390x844: slim footer, one-screen page, buttons 48px high with 16px text (上一步 / 下一步 88x48)', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openMentorWizardWithData(page);
+    await walkMentorWizardToWork(page);
+    await page.waitForTimeout(700);
+
+    const m = await measure(page);
+    expect(m.hasSlimFooter).toBe(true);
+    expect(m.hasSiteFooter).toBe(false);
+    expect(m.pageScrollHeight).toBeLessThanOrEqual(m.innerHeight);
+    expect(m.buttons.map((b) => b.text)).toEqual(['上一步', '下一步']);
+    for (const b of m.buttons) {
+      expect(b.height).toBeCloseTo(48, 0);
+      expect(b.fontSize).toBe('16px');
+      expect(b.width).toBeCloseTo(88, 0);
+    }
+    await captureEvidence(page, 'mentor-wizard-fixed-card-390x844');
+  });
+
+  test('the server HTML already holds the one-line footer for ?mentor-onboarding=true, and the site footer for the normal editor', async ({
+    page,
+  }) => {
+    await openMentorWizardWithData(page);
+
+    // The same requests without running any script: what the server sent.
+    const wizard = await page.request.get(
+      `/profile/${USER_ID}/edit?mentor-onboarding=true`
+    );
+    expect(wizard.ok()).toBe(true);
+    const wizardHtml = await wizard.text();
+    // The flight payload also carries the (server-rendered) site footer as a
+    // prop of SiteFooter, so look at the rendered elements, not at the text.
+    expect(wizardHtml).toContain('<footer data-testid="onboarding-footer"');
+    expect(wizardHtml).not.toMatch(/<footer[^>]*class="bg-dark/);
+
+    const editor = await page.request.get(`/profile/${USER_ID}/edit`);
+    expect(editor.ok()).toBe(true);
+    const editorHtml = await editor.text();
+    expect(editorHtml).toMatch(/<footer[^>]*class="bg-dark/);
+    expect(editorHtml).not.toContain('<footer data-testid="onboarding-footer"');
   });
 });

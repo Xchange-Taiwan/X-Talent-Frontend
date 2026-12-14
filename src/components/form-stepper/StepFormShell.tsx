@@ -45,8 +45,21 @@ export interface StepFormShellProps {
    * instead of racing the caller's scroll. Only read when the step changes.
    */
   skipStepReveal?: boolean;
+  /**
+   * Size of 上一步 / 下一步. `default` is 44px high with 14px text. `large`
+   * (opt-in) switches to 48px high with 16px text while the card is narrower
+   * than 48rem, as in the mentor prototype's phone layout; wide cards stay
+   * 44px / 14px. The mentee prototype keeps 44px / 14px everywhere.
+   */
+  actionSize?: 'default' | 'large';
   className?: string;
 }
+
+/** Extra button classes per `actionSize`; `@max-3xl` is the card container (< 48rem). */
+const ACTION_SIZE_CLASSES = {
+  default: '',
+  large: '@max-3xl:h-12 @max-3xl:text-base',
+} as const;
 
 /**
  * Size of the fixed-height card (#1020, measured on Bonny's prototype). The
@@ -83,6 +96,7 @@ export function StepFormShell({
   prevDisabled = false,
   showPrev = true,
   skipStepReveal = false,
+  actionSize = 'default',
   className,
 }: StepFormShellProps) {
   const total = steps.length;
@@ -121,7 +135,9 @@ export function StepFormShell({
         // The page is exactly one screen tall: the section fills what the
         // fixed header (+ banner) and the one-line footer leave, and centres
         // the card in it (#1020). 8px of air stays above and below when the
-        // card is taller than that (very short screens).
+        // card is taller than that (very short screens). The footer height is
+        // `--onboarding-footer-height` in styles/global.css (OnboardingFooter
+        // uses the same variable): keep the two in step.
         'mx-auto flex min-h-[calc(100dvh_-_var(--header-height)_-_var(--banner-height,0px)_-_var(--onboarding-footer-height))] w-full items-center justify-center px-5 py-2',
         className
       )}
@@ -208,7 +224,10 @@ export function StepFormShell({
                 // Height, 16px radius and the single no-offset focus ring come
                 // from the shared Button (#1010). 82px wide with the 20px
                 // padding, as in the prototype.
-                className="text-text-primary min-w-[76px] shrink-0 px-5 font-medium"
+                className={cn(
+                  'text-text-primary min-w-[76px] shrink-0 px-5 font-medium',
+                  ACTION_SIZE_CLASSES[actionSize]
+                )}
                 onClick={onPrev}
                 disabled={prevDisabled || isSubmitting}
               >
@@ -226,6 +245,7 @@ export function StepFormShell({
                 // from a 48rem card up; on a narrow card they sit at the two
                 // ends of the row.
                 'min-w-[76px] shrink-0 px-5 whitespace-nowrap',
+                ACTION_SIZE_CLASSES[actionSize],
                 // Alone in the row: always at the right end.
                 !showPrev && 'ml-auto'
               )}

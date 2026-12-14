@@ -213,7 +213,7 @@ describe('useStepFormController: failed 下一步 (#1005)', () => {
 });
 
 describe('useStepFormController: invalid field inside the step card scroll area (#1020)', () => {
-  setupViewport();
+  const scrollTo = setupViewport();
 
   it('scrolls the card content area so the field is fully in view (16px clear of its bottom edge)', async () => {
     // The area spans 100..400; the invalid field sits at 500..560, below it.
@@ -241,6 +241,26 @@ describe('useStepFormController: invalid field inside the step card scroll area 
 
     await waitFor(() => expect(screen.getByRole('combobox')).toHaveFocus());
     expect(screen.getByTestId('scroll-area').scrollTop).toBe(0);
+    // Nothing moves, in the card or in the window.
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it('scrolls the card content area back up when the invalid field is above its visible part, keeping 16px of air above it', async () => {
+    // The area spans 100..400 and is scrolled down; the invalid field sits
+    // at 40..100, above its top edge.
+    mockRects({
+      'scroll-area': { top: 100, height: 300 },
+      years: { top: 40, height: 60 },
+    });
+    render(<Harness defaults={{ name: 'Jack', years: '' }} inScrollArea />);
+    const area = screen.getByTestId('scroll-area');
+    area.scrollTop = 300;
+
+    fireEvent.click(screen.getByRole('button', { name: '下一步' }));
+
+    await waitFor(() => expect(screen.getByRole('combobox')).toHaveFocus());
+    // 40 - (100 + 16) = -76px: 300 -> 224.
+    expect(area.scrollTop).toBe(224);
   });
 });
 
