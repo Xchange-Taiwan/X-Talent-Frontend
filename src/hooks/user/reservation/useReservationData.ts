@@ -10,6 +10,7 @@ import { isFeedbackEnabled } from '@/lib/featureFlags';
 import { captureFlowFailure } from '@/lib/monitoring';
 import { partitionReservationTabSlices } from '@/lib/reservation/reservationLifecyclePolicy';
 import {
+  type FetchReservationsResult,
   type ReservationReadKey,
   reservationReadModel,
 } from '@/lib/reservation/reservationReadModel';
@@ -46,12 +47,21 @@ const EMPTY_LOADING_MORE: LoadingMoreStates = {
   history: false,
 };
 
-type LoadMoreErrorStates = Record<ReservationTabParam, boolean>;
+/**
+ * The cached page object each tab was showing when its last load-more failed.
+ * `loadMoreError` is true only while that exact object is still on screen, so
+ * any later write (refresh, accept/cancel patch, appended page, account or
+ * role switch) replaces the object and clears the stale hint by itself.
+ */
+type LoadMoreFailures = Record<
+  ReservationTabParam,
+  FetchReservationsResult | null
+>;
 
-const EMPTY_LOAD_MORE_ERRORS: LoadMoreErrorStates = {
-  upcoming: false,
-  pending: false,
-  history: false,
+const NO_LOAD_MORE_FAILURES: LoadMoreFailures = {
+  upcoming: null,
+  pending: null,
+  history: null,
 };
 
 export interface ReservationTabSlice {
@@ -200,8 +210,8 @@ export function useReservationDashboard({
 
   const [loadingMoreStates, setLoadingMoreStates] =
     useState<LoadingMoreStates>(EMPTY_LOADING_MORE);
-  const [loadMoreErrors, setLoadMoreErrors] = useState<LoadMoreErrorStates>(
-    EMPTY_LOAD_MORE_ERRORS
+  const [loadMoreFailures, setLoadMoreFailures] = useState<LoadMoreFailures>(
+    NO_LOAD_MORE_FAILURES
   );
   const [historyLatchedScope, setHistoryLatchedScope] = useState<string | null>(
     () => (activeTab === 'history' && myUserId ? scopeKey : null)
@@ -426,8 +436,8 @@ export function useReservationDashboard({
       const key = toReservationReadKey(myUserId, states[tab])!;
 
       setLoadingMoreStates((prev) => ({ ...prev, [tab]: true }));
-      setLoadMoreErrors((prev) =>
-        prev[tab] ? { ...prev, [tab]: false } : prev
+      setLoadMoreFailures((prev) =>
+        prev[tab] ? { ...prev, [tab]: null } : prev
       );
       try {
         await reservationReadModel.loadNextPage(key, (cursor, signal) =>
@@ -440,7 +450,8 @@ export function useReservationDashboard({
         );
       } catch (err) {
         if (!isAbortError(err)) {
-          setLoadMoreErrors((prev) => ({ ...prev, [tab]: true }));
+          const failedOn = reservationReadModel.getSnapshot(key)?.value ?? null;
+          setLoadMoreFailures((prev) => ({ ...prev, [tab]: failedOn }));
           captureFlowFailure({
             flow: 'reservation_load_more',
             step: 'fetch_page',
@@ -502,7 +513,8 @@ export function useReservationDashboard({
         hasMore: (pendingResult?.next_cursor ?? null) !== null,
         loadMore: loadMorePending,
         loadError: isPendingLoadError,
-        loadMoreError: loadMoreErrors.pending,
+        loadMoreError:
+          pendingResult !== null && loadMoreFailures.pending === pendingResult,
         retry: refetchPending,
       },
       upcoming: {
@@ -516,7 +528,9 @@ export function useReservationDashboard({
         hasMore: (upcomingResult?.next_cursor ?? null) !== null,
         loadMore: loadMoreUpcoming,
         loadError: isUpcomingLoadError,
-        loadMoreError: loadMoreErrors.upcoming,
+        loadMoreError:
+          upcomingResult !== null &&
+          loadMoreFailures.upcoming === upcomingResult,
         retry: refetchUpcoming,
       },
       history: {
@@ -530,7 +544,8 @@ export function useReservationDashboard({
         hasMore: (historyResult?.next_cursor ?? null) !== null,
         loadMore: loadMoreHistory,
         loadError: isHistoryLoadError,
-        loadMoreError: loadMoreErrors.history,
+        loadMoreError:
+          historyResult !== null && loadMoreFailures.history === historyResult,
         retry: retryHistory,
       },
     }),
@@ -543,7 +558,7 @@ export function useReservationDashboard({
       pendingResult,
       loadMorePending,
       isPendingLoadError,
-      loadMoreErrors,
+      loadMoreFailures,
       refetchPending,
       upcomingSorted,
       upcomingBadgeCount,
