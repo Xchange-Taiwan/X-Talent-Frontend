@@ -11,6 +11,7 @@ import {
 } from '@/lib/ui/scrollBelowHeader';
 import { cn } from '@/lib/utils';
 
+import { StepFormScrollRail } from './StepFormScrollRail';
 import { STEP_HEADING_SELECTOR } from './StepHeading';
 import { StepProgress, type StepProgressStep } from './StepProgress';
 
@@ -166,51 +167,63 @@ export function StepFormShell({
 
           {/*
             Only this region scrolls: the progress bar above and the buttons
-            below stay put. It bleeds out to the card edge (so the scrollbar
-            sits on the card border, not inside the padding) and gives the
-            content the same inset back, so the 2px focus rings of fields at
-            the edge of the 42rem column are never cut. Short pages are
-            centred vertically (`my-auto`); long ones scroll with 16px of air
-            above and below. "relative" makes it the containing block of absolutely
-            positioned bits inside (e.g. Radix's hidden checkbox inputs), so they are clipped with the content instead of stretching the page.
+            below stay put. The wrapper bleeds out to the card edge (so the
+            scroll rail sits on the card border, not inside the padding) and
+            the content gets the same inset back, so the 2px focus rings of
+            fields at the edge of the 42rem column are never cut. As in the
+            prototype's `.onboarding-frame-scroll` the native scrollbar is
+            hidden at every width and takes no gutter (the 42rem column stays
+            centred, fields do not move); StepFormScrollRail draws the thin
+            rail instead while the content overflows. Short pages are centred
+            vertically (`my-auto`); long ones scroll with 16px of air above
+            and below. The scroll area is "relative" so it is the containing
+            block of absolutely positioned bits inside (e.g. Radix's hidden
+            checkbox inputs), which are then clipped with the content instead
+            of stretching the page.
           */}
           <div
-            ref={scrollRef}
-            data-testid="step-form-scroll"
-            {...{ [STEP_FORM_SCROLL_ATTRIBUTE]: '' }}
-            className="relative mx-[calc(var(--step-inset)_*_-1)] min-h-0 scroll-py-3 [scrollbar-width:thin] [scrollbar-gutter:stable_both-edges] overflow-y-auto overscroll-contain"
+            data-testid="step-form-scroll-area"
+            className="relative mx-[calc(var(--step-inset)_*_-1)] min-h-0"
           >
-            <div className="flex min-h-full flex-col px-[var(--step-inset)]">
-              {/*
+            <div
+              ref={scrollRef}
+              data-testid="step-form-scroll"
+              {...{ [STEP_FORM_SCROLL_ATTRIBUTE]: '' }}
+              className="relative h-full scroll-py-3 [scrollbar-width:none] overflow-y-auto overscroll-contain [&::-webkit-scrollbar]:hidden"
+            >
+              <div className="flex min-h-full flex-col px-[var(--step-inset)]">
+                {/*
                 Keyed by step so each page re-mounts with a short enter
                 animation: the whole page fades from 55% to 100% in 140ms, with
                 no movement (Bonny 12/09 prototype, #1015); skipped for users
                 who prefer reduced motion. The 42rem column is centred in the
                 card, as in the prototype.
               */}
-              <div
-                key={current?.id}
-                data-testid="step-form-page"
-                className="motion-safe:animate-step-crossfade mx-auto my-auto w-full max-w-2xl py-4"
-              >
-                {!heading && greeting && (
-                  <p className="text-brand-700 mb-1 text-center text-sm font-medium">
-                    {greeting}
-                  </p>
-                )}
-                {heading ?? (
-                  <h2
-                    ref={headingRef}
-                    tabIndex={-1}
-                    className="text-text-primary mb-8 text-center text-2xl font-bold tracking-wide outline-none sm:text-[26.88px]"
-                  >
-                    {current?.title}
-                  </h2>
-                )}
+                <div
+                  key={current?.id}
+                  data-testid="step-form-page"
+                  className="motion-safe:animate-step-crossfade mx-auto my-auto w-full max-w-2xl py-4"
+                >
+                  {!heading && greeting && (
+                    <p className="text-brand-700 mb-1 text-center text-sm font-medium">
+                      {greeting}
+                    </p>
+                  )}
+                  {heading ?? (
+                    <h2
+                      ref={headingRef}
+                      tabIndex={-1}
+                      className="text-text-primary mb-8 text-center text-2xl font-bold tracking-wide outline-none sm:text-[26.88px]"
+                    >
+                      {current?.title}
+                    </h2>
+                  )}
 
-                <div className="space-y-6">{children}</div>
+                  <div className="space-y-6">{children}</div>
+                </div>
               </div>
             </div>
+            <StepFormScrollRail scrollRef={scrollRef} />
           </div>
 
           <div
