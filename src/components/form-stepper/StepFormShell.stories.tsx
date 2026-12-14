@@ -3,8 +3,9 @@ import { useState } from 'react';
 
 import { MENTEE_ONBOARDING_STEPS } from '@/components/onboarding/menteeOnboardingSteps';
 import { MENTOR_ONBOARDING_STEPS } from '@/components/profile/mentor-onboarding/mentorOnboardingSteps';
+import { cn } from '@/lib/utils';
 
-import { OnboardingStoryFrame } from './OnboardingStoryFrame';
+import { OnboardingStoryWrapper } from './OnboardingStoryWrapper';
 import { StepFormShell } from './StepFormShell';
 
 // The real onboarding step lists (names, captions, icons: Bonny's 12/09
@@ -24,20 +25,20 @@ type Story = StoryObj<typeof StepFormShell>;
 function Interactive({
   initialIndex = 0,
   isSubmitting = false,
-  contentHeight,
+  tall = false,
   banner = false,
   showPrev = true,
 }: {
   initialIndex?: number;
   isSubmitting?: boolean;
-  /** Height (px) of the placeholder fields; omit for a short page. */
-  contentHeight?: number;
+  /** Makes the placeholder fields 1400px high so the page has to scroll. */
+  tall?: boolean;
   banner?: boolean;
   showPrev?: boolean;
 }) {
   const [index, setIndex] = useState(initialIndex);
   return (
-    <OnboardingStoryFrame banner={banner}>
+    <OnboardingStoryWrapper banner={banner}>
       <StepFormShell
         steps={steps}
         currentIndex={index}
@@ -48,13 +49,15 @@ function Interactive({
         onNext={() => setIndex((i) => Math.min(steps.length - 1, i + 1))}
       >
         <div
-          style={contentHeight ? { height: contentHeight } : undefined}
-          className="border-background-border text-text-tertiary flex items-center justify-center rounded-xl border border-dashed p-8 text-center text-sm"
+          className={cn(
+            'border-background-border text-text-tertiary flex items-center justify-center rounded-xl border border-dashed p-8 text-center text-sm',
+            tall && 'h-[1400px]'
+          )}
         >
           第 {index + 1} 步的欄位
         </div>
       </StepFormShell>
-    </OnboardingStoryFrame>
+    </OnboardingStoryWrapper>
   );
 }
 
@@ -110,7 +113,7 @@ export const Mobile390: Story = {
  */
 export const LongContentScrollsInsideCard: Story = {
   name: '長內容：只在卡片內捲動，按鈕固定在卡片底部（#1020）',
-  render: () => <Interactive initialIndex={3} contentHeight={1400} />,
+  render: () => <Interactive initialIndex={3} tall />,
 };
 
 export const LongContentScrollsInsideCardMobile390: Story = {
@@ -118,7 +121,7 @@ export const LongContentScrollsInsideCardMobile390: Story = {
   globals: { viewport: { value: 'mobile390', isRotated: false } },
   render: () => (
     <div className="mx-auto w-[390px]">
-      <Interactive initialIndex={3} contentHeight={1400} />
+      <Interactive initialIndex={3} tall />
     </div>
   ),
 };
@@ -144,7 +147,7 @@ export const FocusRingNotClipped: Story = {
 function FocusRings() {
   const [index, setIndex] = useState(1);
   return (
-    <OnboardingStoryFrame>
+    <OnboardingStoryWrapper>
       <StepFormShell
         steps={steps}
         currentIndex={index}
@@ -161,14 +164,14 @@ function FocusRings() {
           className="border-background-border focus-visible:ring-brand-700 h-12 w-full rounded-2xl border px-4 focus-visible:ring-2 focus-visible:outline-none"
         />
       </StepFormShell>
-    </OnboardingStoryFrame>
+    </OnboardingStoryWrapper>
   );
 }
 
 export const WithoutPrev: Story = {
   name: '第 1 步不顯示上一步（下一步靠右）',
   render: () => (
-    <OnboardingStoryFrame>
+    <OnboardingStoryWrapper>
       <StepFormShell
         steps={MENTEE_ONBOARDING_STEPS}
         currentIndex={0}
@@ -180,6 +183,6 @@ export const WithoutPrev: Story = {
           第 1 步的欄位
         </div>
       </StepFormShell>
-    </OnboardingStoryFrame>
+    </OnboardingStoryWrapper>
   ),
 };

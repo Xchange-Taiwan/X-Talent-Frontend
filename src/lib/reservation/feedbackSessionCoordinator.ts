@@ -22,7 +22,10 @@ import {
   isFeedbackQueueQueryRequested,
   type ReservationRouteRole,
 } from '@/lib/reservation/reservationRoutes';
-import { MENTOR_ONBOARDING_KEY, OPEN_SCHEDULE_DIALOG_KEY } from '@/lib/routes';
+import {
+  hasMentorOnboardingFlag,
+  OPEN_SCHEDULE_DIALOG_KEY,
+} from '@/lib/routes';
 import type { Reservation } from '@/types/reservation';
 
 export const PENDING_FEEDBACK_SESSION_PREFIX = 'xtalent:pending-feedback:';
@@ -452,11 +455,7 @@ export function shouldSuppressPendingFeedbackPopup({
   }
 
   const isProfileEditRoute = /^\/profile\/[^/]+\/edit$/.test(pathname);
-  if (
-    isProfileEditRoute &&
-    (searchParams?.get(MENTOR_ONBOARDING_KEY) === 'true' ||
-      searchParams?.get('onboarding') === 'true')
-  ) {
+  if (isProfileEditRoute && hasMentorOnboardingFlag(searchParams)) {
     return true;
   }
 

@@ -4,6 +4,7 @@ import {
   captureEvidence,
   isEvidenceCaptureEnabled,
 } from '../../helpers/evidence';
+import { measureOnboardingLayout } from '../../helpers/onboardingLayout';
 import { clickEditCancel, clickEditSave } from '../../helpers/profileEdit';
 import { mockApiRoute } from '../../helpers/route';
 import { seedMockAuthSession } from '../../helpers/session';
@@ -1793,40 +1794,6 @@ test.describe('Mentor onboarding wizard scroll (#1003)', () => {
  * the mentor prototype's 48px / 16px buttons on a phone.
  */
 test.describe('Mentor onboarding fixed-height card and slim footer (#1020)', () => {
-  const measure = (page: Page) =>
-    page.evaluate(() => {
-      const rect = (el: Element | null) => el?.getBoundingClientRect() ?? null;
-      const card = rect(
-        document.querySelector('[data-testid="step-form-card"]')
-      )!;
-      const header = rect(document.querySelector('header'));
-      const footer = rect(
-        document.querySelector('[data-testid="onboarding-footer"]')
-      );
-      return {
-        innerHeight: window.innerHeight,
-        pageScrollHeight: document.documentElement.scrollHeight,
-        cardHeight: card.height,
-        gapAbove: card.top - (header?.bottom ?? 0),
-        gapBelow: (footer?.top ?? window.innerHeight) - card.bottom,
-        hasSlimFooter: footer !== null,
-        hasSiteFooter: Array.from(document.querySelectorAll('footer')).some(
-          (f) => (f.textContent ?? '').includes('隱私權政策')
-        ),
-        buttons: Array.from(
-          document.querySelectorAll('[data-testid="step-form-actions"] button')
-        ).map((b) => {
-          const r = b.getBoundingClientRect();
-          return {
-            text: (b.textContent ?? '').trim(),
-            width: r.width,
-            height: r.height,
-            fontSize: getComputedStyle(b).fontSize,
-          };
-        }),
-      };
-    });
-
   test('1440x900: same card height on every step, centred, one-screen page, slim footer, 82x44 buttons', async ({
     page,
   }) => {
@@ -1835,17 +1802,17 @@ test.describe('Mentor onboarding fixed-height card and slim footer (#1020)', () 
 
     const first = await (async () => {
       await page.waitForTimeout(700);
-      return measure(page);
+      return measureOnboardingLayout(page);
     })();
     expect(Math.abs(first.cardHeight - 608)).toBeLessThanOrEqual(1);
     expect(Math.abs(first.gapAbove - first.gapBelow)).toBeLessThanOrEqual(1);
     expect(first.pageScrollHeight).toBeLessThanOrEqual(first.innerHeight);
-    expect(first.hasSlimFooter).toBe(true);
+    expect(first.hasOnboardingFooter).toBe(true);
     expect(first.hasSiteFooter).toBe(false);
 
     await walkMentorWizardToWork(page);
     await page.waitForTimeout(700);
-    const work = await measure(page);
+    const work = await measureOnboardingLayout(page);
     expect(Math.abs(work.cardHeight - first.cardHeight)).toBeLessThanOrEqual(1);
     expect(Math.abs(work.gapAbove - work.gapBelow)).toBeLessThanOrEqual(1);
     expect(work.pageScrollHeight).toBeLessThanOrEqual(work.innerHeight);
@@ -1864,8 +1831,8 @@ test.describe('Mentor onboarding fixed-height card and slim footer (#1020)', () 
     await walkMentorWizardToWork(page);
     await page.waitForTimeout(700);
 
-    const m = await measure(page);
-    expect(m.hasSlimFooter).toBe(true);
+    const m = await measureOnboardingLayout(page);
+    expect(m.hasOnboardingFooter).toBe(true);
     expect(m.hasSiteFooter).toBe(false);
     expect(m.pageScrollHeight).toBeLessThanOrEqual(m.innerHeight);
     expect(m.buttons.map((b) => b.text)).toEqual(['上一步', '下一步']);

@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { Meta, StoryObj } from '@storybook/nextjs';
 import { useForm } from 'react-hook-form';
 
-import { OnboardingStoryFrame } from '@/components/form-stepper/OnboardingStoryFrame';
+import { OnboardingStoryWrapper } from '@/components/form-stepper/OnboardingStoryWrapper';
 import {
   onboardingDefaultValues,
   onboardingFormSchema,
@@ -81,7 +81,7 @@ function WizardStory({
     defaultValues: { ...onboardingDefaultValues, ...values },
   });
   return (
-    <OnboardingStoryFrame>
+    <OnboardingStoryWrapper>
       <MenteeOnboardingWizard
         form={form}
         locationOptions={[
@@ -103,7 +103,7 @@ function WizardStory({
         }}
         initialStepIndex={initialStepIndex}
       />
-    </OnboardingStoryFrame>
+    </OnboardingStoryWrapper>
   );
 }
 

@@ -24,7 +24,7 @@ import {
   getLocationSearchSnapshot,
   subscribeLocationSearch,
 } from '@/lib/navigation/locationSearchStore';
-import { MENTOR_ONBOARDING_KEY } from '@/lib/routes';
+import { hasMentorOnboardingFlag } from '@/lib/routes';
 
 export * from '@/lib/navigation/headerNavigationModel';
 
@@ -60,11 +60,7 @@ function parseIsMentorOnboarding(
   if (!pathname?.endsWith('/edit') || !rawSearch) {
     return false;
   }
-  const params = new URLSearchParams(rawSearch);
-  return (
-    params.get(MENTOR_ONBOARDING_KEY) === 'true' ||
-    params.get('onboarding') === 'true'
-  );
+  return hasMentorOnboardingFlag(new URLSearchParams(rawSearch));
 }
 
 const useIsomorphicLayoutEffect =

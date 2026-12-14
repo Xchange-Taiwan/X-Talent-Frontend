@@ -158,7 +158,12 @@ export function StepFormShell({
             below stay put. It bleeds out to the card edge (so the scrollbar
             sits on the card border, not inside the padding) and gives the
             content the same inset back, so the 2px focus rings of fields at
-            the edge of the 42rem column are never cut. Short pages are
+            the edge of the 42rem column are never cut. On a narrow card
+            (< 48rem) the scrollbar is hidden and no gutter is reserved, as in
+            the prototype's `.onboarding-frame-scroll`: a classic scrollbar
+            would otherwise take ~12px off each side of the fields at 390px.
+            From 48rem up the thin scrollbar and a stable gutter come back
+            (the fields sit in the 42rem column, so nothing shifts). Short pages are
             centred vertically (`my-auto`); long ones scroll with 16px of air
             above and below. "relative" makes it the containing block of absolutely
             positioned bits inside (e.g. Radix's hidden checkbox inputs), so they are clipped with the content instead of stretching the page.
@@ -167,7 +172,7 @@ export function StepFormShell({
             ref={scrollRef}
             data-testid="step-form-scroll"
             {...{ [STEP_FORM_SCROLL_ATTRIBUTE]: '' }}
-            className="relative mx-[calc(var(--step-inset)_*_-1)] min-h-0 scroll-py-3 [scrollbar-width:thin] [scrollbar-gutter:stable_both-edges] overflow-y-auto overscroll-contain"
+            className="relative mx-[calc(var(--step-inset)_*_-1)] min-h-0 scroll-py-3 [scrollbar-width:none] overflow-y-auto overscroll-contain @3xl:[scrollbar-width:thin] @3xl:[scrollbar-gutter:stable_both-edges] @max-3xl:[&::-webkit-scrollbar]:hidden"
           >
             <div className="flex min-h-full flex-col px-[var(--step-inset)]">
               {/*

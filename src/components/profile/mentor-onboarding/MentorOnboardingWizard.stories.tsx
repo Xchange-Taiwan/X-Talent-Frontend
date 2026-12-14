@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { Meta, StoryObj } from '@storybook/nextjs';
 import { useForm } from 'react-hook-form';
 
-import { OnboardingStoryFrame } from '@/components/form-stepper/OnboardingStoryFrame';
+import { OnboardingStoryWrapper } from '@/components/form-stepper/OnboardingStoryWrapper';
 import {
   createProfileFormSchema,
   defaultValues,
@@ -82,7 +82,7 @@ function WizardStory({
     defaultValues: { ...defaultValues, is_mentor: true, ...values },
   });
   return (
-    <OnboardingStoryFrame>
+    <OnboardingStoryWrapper>
       <MentorOnboardingWizard
         form={form}
         locationOptions={locations.map((l) => ({
@@ -99,7 +99,7 @@ function WizardStory({
         onExit={() => console.log('exit')}
         initialStepIndex={initialStepIndex}
       />
-    </OnboardingStoryFrame>
+    </OnboardingStoryWrapper>
   );
 }
 

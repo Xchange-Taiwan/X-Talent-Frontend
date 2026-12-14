@@ -570,6 +570,27 @@ describe('StepFormShell', () => {
       expect(screen.getByTestId('step-form-page')).toHaveClass('py-4');
     });
 
+    it('matches the prototype on a narrow card: scrollbar hidden and no gutter, so fields are not narrowed at 390px; thin stable gutter only from 48rem up', () => {
+      renderShell();
+      const scroll = screen.getByTestId('step-form-scroll');
+      // Narrow card (< 48rem): the prototype's `.onboarding-frame-scroll` has
+      // scrollbar-width: none and no gutter. A classic scrollbar plus a
+      // both-edges gutter would take ~12px per side off the fields.
+      expect(scroll).toHaveClass(
+        '[scrollbar-width:none]',
+        '@max-3xl:[&::-webkit-scrollbar]:hidden'
+      );
+      // The thin scrollbar and the stable gutter are opt-in from the 48rem card
+      // up (fields sit in the centred 42rem column there, so nothing shifts).
+      expect(scroll).toHaveClass(
+        '@3xl:[scrollbar-width:thin]',
+        '@3xl:[scrollbar-gutter:stable_both-edges]'
+      );
+      // Never unconditional: that is what narrowed the fields at 390px.
+      expect(scroll).not.toHaveClass('[scrollbar-gutter:stable_both-edges]');
+      expect(scroll).not.toHaveClass('[scrollbar-width:thin]');
+    });
+
     it('centres short pages vertically inside the scroll area', () => {
       renderShell();
       const scroll = screen.getByTestId('step-form-scroll');
