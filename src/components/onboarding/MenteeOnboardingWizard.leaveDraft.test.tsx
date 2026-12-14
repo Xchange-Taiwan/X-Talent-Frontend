@@ -368,6 +368,20 @@ describe('MenteeOnboardingWizard draft (#1022)', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('shows restored skills and topics as chips in the #1021 preference pickers', async () => {
+    saveOnboardingDraft(7, 'mentee', {
+      step: 3,
+      values: { want_skill: ['fe'], want_topic: ['be'] },
+    });
+    render(<Harness guard={{ userId: 7 }} />);
+    fireEvent.click(
+      await screen.findByRole('button', { name: '繼續上次填寫' })
+    );
+
+    expect(await screen.findAllByText('已選 1 / 10')).toHaveLength(2);
+    expect(screen.getByText('前端工程師')).toBeInTheDocument();
+    expect(screen.getByText('後端工程師')).toBeInTheDocument();
+  });
   it('typing instead of resuming overwrites the draft and hides the link', async () => {
     saveOnboardingDraft(7, 'mentee', { step: 2, values: { name: 'Old' } });
     render(<Harness guard={{ userId: 7 }} />);

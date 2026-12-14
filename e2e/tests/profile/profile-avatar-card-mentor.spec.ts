@@ -1566,6 +1566,11 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
     await expect(headerBecomeMentor).toBeVisible({ timeout: 15_000 });
     await headerBecomeMentor.click();
 
+    // The mentee wizard asks before leaving through a header link (#1022).
+    const leaveDialog = page.getByRole('dialog', { name: '離開資料建立' });
+    await expect(leaveDialog).toBeVisible();
+    await leaveDialog.getByRole('button', { name: '離開' }).click();
+
     await expect(page).toHaveURL(
       `/profile/${USER_ID}/edit?mentor-onboarding=true`,
       { timeout: 20_000 }
