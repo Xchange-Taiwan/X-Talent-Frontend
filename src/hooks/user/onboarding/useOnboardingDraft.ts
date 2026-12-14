@@ -77,17 +77,30 @@ export function useOnboardingDraft({
   indexRef.current = currentIndex;
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hasPendingRef = useRef(false);
+  // The scope (user + role) the pending save was scheduled for. A save is only
+  // written to that same scope's key, never to whichever scope is current when
+  // the timer fires (#1022: a user switch must not carry the old form over).
+  const pendingScopeKeyRef = useRef<string | null>(null);
   const scopeRef = useRef({ userId, role, active });
   scopeRef.current = { userId, role, active };
-
+  const scopeKeyRef = useRef(scopeKey);
+  scopeKeyRef.current = scopeKey;
   const markEngaged = useCallback(() => {
     if (engagedRef.current) return;
     engagedRef.current = true;
     setIsEngaged(true);
   }, []);
 
-  // New user or role: read that user's draft, start "not started" again.
+  // New user or role: drop any pending save of the previous scope (it must not
+  // be written to the new key), read the new user's draft, start "not started"
+  // again.
   useEffect(() => {
+    if (timerRef.current !== null) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    hasPendingRef.current = false;
+    pendingScopeKeyRef.current = null;
     engagedRef.current = false;
     setIsEngaged(false);
     setIsRestored(false);
@@ -112,8 +125,13 @@ export function useOnboardingDraft({
     }
     if (!hasPendingRef.current) return;
     hasPendingRef.current = false;
+    const pendingScopeKey = pendingScopeKeyRef.current;
+    pendingScopeKeyRef.current = null;
     const scope = scopeRef.current;
     if (!scope.active) return;
+    if (pendingScopeKey === null || pendingScopeKey !== scopeKeyRef.current) {
+      return;
+    }
     if (
       !engagedRef.current &&
       !form.formState.isDirty &&
@@ -130,6 +148,7 @@ export function useOnboardingDraft({
   const scheduleSave = useCallback(() => {
     if (!scopeRef.current.active) return;
     hasPendingRef.current = true;
+    pendingScopeKeyRef.current = scopeKeyRef.current;
     if (timerRef.current !== null) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(flush, ONBOARDING_DRAFT_SAVE_DEBOUNCE_MS);
   }, [flush]);

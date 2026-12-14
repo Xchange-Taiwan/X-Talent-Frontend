@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
+import { useSession } from 'next-auth/react';
 import { useMemo } from 'react';
 
 import { EDIT_PROFILE_FORM_ID } from '@/components/profile/edit/editorLayout';
@@ -58,6 +59,18 @@ export default function EditProfileContainer({
   const isMentorOnboarding = hasMentorOnboardingFlag(searchParams);
 
   const { isAuthorized, isResolving } = useProfileAuth(pageUserId);
+
+  // The mentor draft belongs to the logged-in user, never to whichever id is
+  // in the URL: it is read and written only once the session is loaded and
+  // its user is the owner of this page (#1022, PII).
+  const { data: session } = useSession();
+  const sessionUserId = session?.user?.id;
+  const draftUserId =
+    sessionUserId !== undefined &&
+    sessionUserId !== null &&
+    String(sessionUserId) === String(pageUserId)
+      ? sessionUserId
+      : undefined;
 
   const { locations } = useLocations('zh_TW');
   const locationOptions = useMemo(
@@ -160,6 +173,8 @@ export default function EditProfileContainer({
     return (
       <div className="bg-background-bottom">
         <MentorOnboardingWizard
+          // A different account starts a fresh wizard (step, draft, prompt).
+          key={String(draftUserId ?? 'anonymous')}
           form={form}
           formRef={formRef}
           userName={userDto?.name ?? undefined}
@@ -174,7 +189,7 @@ export default function EditProfileContainer({
           onExit={handleGoToPrev}
           // Always-on 離開資料建立 prompt + localStorage draft (#1022); the
           // "unsaved changes" dialog is for editing an existing profile only.
-          guard={{ userId: pageUserId }}
+          guard={{ userId: draftUserId }}
         />
       </div>
     );

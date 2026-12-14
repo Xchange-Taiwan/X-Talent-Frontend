@@ -15,10 +15,19 @@ import type {
  * - Uploaded photos are never stored (`avatarFile`, blob URLs, uploaded URLs);
  *   a preset illustration code is.
  * - Cleared by 完成建立 and by logout (`clearAllOnboardingDrafts`).
+ * - Trade-off: an expired session (`refresh_token_error`) deliberately keeps
+ *   the draft so the same person can sign back in and resume, which leaves
+ *   form text (name, about, work history) on a possibly shared browser. Two
+ *   limits bound that: a draft older than `ONBOARDING_DRAFT_TTL_MS` is deleted
+ *   on read, and a sign-in purges the drafts of every other user id
+ *   (`clearOnboardingDraftsExceptUser`).
  */
 export const ONBOARDING_DRAFT_VERSION = 1;
 const ONBOARDING_DRAFT_NAMESPACE = 'xtalent:onboarding-draft:';
 export const ONBOARDING_DRAFT_KEY_PREFIX = `${ONBOARDING_DRAFT_NAMESPACE}v${ONBOARDING_DRAFT_VERSION}:`;
+
+/** A draft not saved for this long is discarded (and deleted) when read. */
+export const ONBOARDING_DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 export type OnboardingDraftUserId = string | number;
 
@@ -197,9 +206,14 @@ export function loadOnboardingDraft(
   }
   if (raw === null) return null;
 
-  const draft = parseDraft(raw);
+  const parsed = parseDraft(raw);
+  // Older than the TTL (or no usable `savedAt`): stale personal data, drop it.
+  const draft =
+    parsed && Date.now() - parsed.savedAt <= ONBOARDING_DRAFT_TTL_MS
+      ? parsed
+      : null;
   if (!draft) {
-    // Unreadable, wrong version or wrong shape: drop it.
+    // Unreadable, wrong version, wrong shape or expired: drop it.
     try {
       storage.removeItem(key);
     } catch {
@@ -257,6 +271,38 @@ export function clearOnboardingDraft(
   suppressedKeys.add(key);
   try {
     getStorage()?.removeItem(key);
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
+/**
+ * Removes the drafts (any role, any schema version) that belong to a user id
+ * other than `userId`. Called when someone signs in, so a draft left behind by
+ * an expired session never stays readable on the browser of the next account.
+ */
+export function clearOnboardingDraftsExceptUser(
+  userId: OnboardingDraftUserId | null | undefined
+): void {
+  if (!isValidUserId(userId)) return;
+  const storage = getStorage();
+  if (!storage) return;
+  const keep = String(userId).trim();
+  try {
+    const keys: string[] = [];
+    for (let index = 0; index < storage.length; index += 1) {
+      const key = storage.key(index);
+      if (!key?.startsWith(ONBOARDING_DRAFT_NAMESPACE)) continue;
+      // `<namespace>v<version>:<userId>:<role>`
+      const match = /^v\d+:(.+):(?:mentee|mentor)$/.exec(
+        key.slice(ONBOARDING_DRAFT_NAMESPACE.length)
+      );
+      if (!match || match[1] !== keep) keys.push(key);
+    }
+    for (const key of keys) {
+      suppressedKeys.add(key);
+      storage.removeItem(key);
+    }
   } catch {
     // Ignore storage errors.
   }

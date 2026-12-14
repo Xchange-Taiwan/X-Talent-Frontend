@@ -889,9 +889,37 @@ describe('useProfileEditorSession (#787 / #905)', () => {
     };
 
     beforeEach(() => {
+      mockUseSession.mockReturnValue({
+        data: { ...mockSession, user: { ...mockSession.user, id: '1' } },
+        status: 'authenticated',
+        update: vi.fn(),
+      });
       window.localStorage.clear();
       resumeOnboardingDraftSaving(1, 'mentor');
       saveOnboardingDraft(1, 'mentor', { step: 2, values: { name: 'Draft' } });
+    });
+
+    it('clears the draft of the logged-in user, not the one named by the URL', async () => {
+      resumeOnboardingDraftSaving(2, 'mentor');
+      saveOnboardingDraft(2, 'mentor', { step: 1, values: { name: 'Other' } });
+      const { result } = renderHook(() =>
+        useProfileEditorSession({
+          pageUserId: '2',
+          isAuthorized: true,
+          isMentorOnboarding: true,
+        })
+      );
+      act(() => {
+        result.current.form.reset(completeMentorValues);
+      });
+
+      await act(async () => {
+        await result.current.handleFormSubmit();
+      });
+
+      expect(mockCommitProfileMutation).toHaveBeenCalledTimes(1);
+      expect(loadOnboardingDraft(1, 'mentor')).toBeNull();
+      expect(loadOnboardingDraft(2, 'mentor')?.values.name).toBe('Other');
     });
 
     it('clears the mentor draft once 完成建立 is saved', async () => {

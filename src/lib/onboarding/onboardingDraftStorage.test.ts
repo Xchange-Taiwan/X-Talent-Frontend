@@ -1,11 +1,13 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   clearAllOnboardingDrafts,
   clearOnboardingDraft,
+  clearOnboardingDraftsExceptUser,
   getOnboardingDraftKey,
   loadOnboardingDraft,
   ONBOARDING_DRAFT_KEY_PREFIX,
+  ONBOARDING_DRAFT_TTL_MS,
   resumeOnboardingDraftSaving,
   saveOnboardingDraft,
 } from './onboardingDraftStorage';
@@ -188,6 +190,7 @@ describe('onboardingDraftStorage', () => {
         version: 1,
         step: 1,
         values: { name: 42, want_position: 'x', location: 'TWN' },
+        savedAt: Date.now(),
       })
     );
     expect(loadOnboardingDraft(7, 'mentee')?.values).toEqual({
@@ -239,5 +242,96 @@ describe('onboardingDraftStorage', () => {
     expect(window.localStorage.getItem('xtalent:pending-favorite-mentor')).toBe(
       '{"a":1}'
     );
+  });
+
+  describe('7-day expiry', () => {
+    const NOW = new Date('2026-12-14T12:00:00.000Z');
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.setSystemTime(NOW);
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('is 7 days', () => {
+      expect(ONBOARDING_DRAFT_TTL_MS).toBe(7 * 24 * 60 * 60 * 1000);
+    });
+
+    it('still returns a draft saved just inside the limit', () => {
+      saveOnboardingDraft(7, 'mentee', { step: 1, values: { name: 'A' } });
+      vi.setSystemTime(NOW.getTime() + ONBOARDING_DRAFT_TTL_MS);
+      expect(loadOnboardingDraft(7, 'mentee')?.values.name).toBe('A');
+    });
+
+    it('discards and deletes a draft older than 7 days when it is read', () => {
+      saveOnboardingDraft(7, 'mentee', { step: 1, values: { name: 'A' } });
+      const key = getOnboardingDraftKey(7, 'mentee') as string;
+      vi.setSystemTime(NOW.getTime() + ONBOARDING_DRAFT_TTL_MS + 1);
+
+      expect(loadOnboardingDraft(7, 'mentee')).toBeNull();
+      expect(window.localStorage.getItem(key)).toBeNull();
+    });
+
+    it('treats a payload without a usable savedAt as expired', () => {
+      const key = getOnboardingDraftKey(7, 'mentee') as string;
+      window.localStorage.setItem(
+        key,
+        JSON.stringify({ version: 1, step: 1, values: { name: 'A' } })
+      );
+      expect(loadOnboardingDraft(7, 'mentee')).toBeNull();
+      expect(window.localStorage.getItem(key)).toBeNull();
+    });
+
+    it('a fresh save after expiry starts a new 7 days', () => {
+      saveOnboardingDraft(7, 'mentee', { step: 1, values: { name: 'A' } });
+      vi.setSystemTime(NOW.getTime() + ONBOARDING_DRAFT_TTL_MS + 1);
+      saveOnboardingDraft(7, 'mentee', { step: 1, values: { name: 'B' } });
+      expect(loadOnboardingDraft(7, 'mentee')?.values.name).toBe('B');
+    });
+  });
+
+  describe('clearOnboardingDraftsExceptUser', () => {
+    it('removes every other user id (all roles and versions), keeps the given user and unrelated keys', () => {
+      saveOnboardingDraft(7, 'mentee', { step: 1, values: { name: 'A' } });
+      saveOnboardingDraft(7, 'mentor', { step: 1, values: { name: 'B' } });
+      saveOnboardingDraft(8, 'mentee', { step: 1, values: { name: 'C' } });
+      saveOnboardingDraft(77, 'mentor', { step: 1, values: { name: 'D' } });
+      window.localStorage.setItem(
+        'xtalent:onboarding-draft:v0:8:mentee',
+        '{"old":true}'
+      );
+      window.localStorage.setItem(
+        'xtalent:onboarding-draft:v0:7:mentee',
+        '{"old":true}'
+      );
+      window.localStorage.setItem('xtalent:pending-favorite-mentor', '{"a":1}');
+
+      clearOnboardingDraftsExceptUser('7');
+
+      expect(loadOnboardingDraft(7, 'mentee')?.values.name).toBe('A');
+      expect(loadOnboardingDraft(7, 'mentor')?.values.name).toBe('B');
+      expect(loadOnboardingDraft(8, 'mentee')).toBeNull();
+      expect(loadOnboardingDraft(77, 'mentor')).toBeNull();
+      expect(
+        window.localStorage.getItem('xtalent:onboarding-draft:v0:8:mentee')
+      ).toBeNull();
+      expect(
+        window.localStorage.getItem('xtalent:onboarding-draft:v0:7:mentee')
+      ).not.toBeNull();
+      expect(
+        window.localStorage.getItem('xtalent:pending-favorite-mentor')
+      ).toBe('{"a":1}');
+    });
+
+    it('does nothing without a valid user id (never wipes by accident)', () => {
+      saveOnboardingDraft(7, 'mentee', { step: 1, values: { name: 'A' } });
+      clearOnboardingDraftsExceptUser(undefined);
+      clearOnboardingDraftsExceptUser(null);
+      clearOnboardingDraftsExceptUser('  ');
+      expect(loadOnboardingDraft(7, 'mentee')?.values.name).toBe('A');
+    });
   });
 });

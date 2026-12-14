@@ -5,25 +5,43 @@ import { cn } from '@/lib/utils';
 
 export interface OnboardingResumeDraftLinkProps {
   onClick: () => void;
+  /**
+   * The field above shows a validation message. Then the link keeps the
+   * step's normal gap and sits below that message; otherwise it is tucked up
+   * under the input like the prototype.
+   */
+  followsFieldError?: boolean;
   className?: string;
 }
 
 /**
  * 繼續上次填寫 (Bonny prototype, #1022): a text action under the first step's
- * fields, 16px / 600 in brand-700 with 4px 6px padding. It is a button (it
- * restores values on this page; it does not navigate).
+ * fields, 16px / 600 in brand-700 with 6px side and 4px bottom padding (2px
+ * on top, so the text sits 1 to 4px under the input without covering it). It
+ * is a button (it restores values on this page; it does not navigate).
+ *
+ * Spacing: the step stacks its children with a 24px gap, which left the
+ * link's text ~28px under the input. The prototype puts the text 1 to 4px
+ * below the input, so without an error message the 24px gap is cancelled (the
+ * button's own 2px top padding is what is left). With an error message the gap
+ * stays, so the link never overlaps it.
  */
 export function OnboardingResumeDraftLink({
   onClick,
+  followsFieldError = false,
   className,
 }: OnboardingResumeDraftLinkProps) {
   return (
-    <div>
+    <div
+      data-testid="onboarding-resume-draft"
+      // Cancels the 24px space-y-6 margin the step puts under the field.
+      className={followsFieldError ? undefined : '-mt-6'}
+    >
       <button
         type="button"
         onClick={onClick}
         className={cn(
-          'text-brand-700 rounded-sm px-1.5 py-1 text-base font-semibold hover:underline hover:underline-offset-4',
+          'text-brand-700 rounded-sm px-1.5 pt-0.5 pb-1 text-base font-semibold hover:underline hover:underline-offset-4',
           FOCUS_RING_CLASSES,
           className
         )}

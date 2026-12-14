@@ -34,7 +34,10 @@ import {
   sanitize,
 } from '@/lib/monitoring';
 import { notificationReadModel } from '@/lib/notifications';
-import { clearAllOnboardingDrafts } from '@/lib/onboarding/onboardingDraftStorage';
+import {
+  clearAllOnboardingDrafts,
+  clearOnboardingDraftsExceptUser,
+} from '@/lib/onboarding/onboardingDraftStorage';
 import { profileReadModel } from '@/lib/profile/profileReadModel';
 import { reservationReadModel } from '@/lib/reservation/reservationReadModel';
 import {
@@ -1083,6 +1086,11 @@ function createAuthLifecycleInternal(
       id: resolvedUserId,
       isMentor: resolvedIsMentor,
     });
+
+    // Onboarding drafts (#1022) survive an expired session so the same user
+    // can resume after signing back in; once someone signs in, the drafts of
+    // every other user id are removed (best effort, never blocks sign-in).
+    clearOnboardingDraftsExceptUser(resolvedUserId);
 
     resolved.setAnalyticsUserContext({
       userId: resolvedUserId,

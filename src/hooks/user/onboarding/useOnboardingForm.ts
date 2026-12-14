@@ -188,10 +188,28 @@ export function useOnboardingForm({
   const hasSessionName = Boolean(sessionUserName?.trim());
   const hasSessionAvatar = Boolean(sessionUserAvatar?.trim());
 
+  // A different account on the same mounted page (session switched): the form
+  // still holds the previous account's answers, so start it from scratch
+  // instead of letting them be saved as the new user's draft (#1022).
+  const formUserIdRef = useRef(sessionUserId);
+  useEffect(() => {
+    const previous = formUserIdRef.current;
+    formUserIdRef.current = sessionUserId;
+    if (previous !== undefined && previous !== sessionUserId) {
+      form.reset(onboardingDefaultValues);
+    }
+  }, [form, sessionUserId]);
+
   useEffect(() => {
     if (status !== 'authenticated') return;
     applyNonDirtyPrefill(sessionUserName, sessionUserAvatar);
-  }, [applyNonDirtyPrefill, sessionUserAvatar, sessionUserName, status]);
+  }, [
+    applyNonDirtyPrefill,
+    sessionUserAvatar,
+    sessionUserId,
+    sessionUserName,
+    status,
+  ]);
 
   useEffect(() => {
     if (

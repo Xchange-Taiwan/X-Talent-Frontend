@@ -313,7 +313,10 @@ export function useProfileEditorSession({
         hasAvatarEditedRef.current = false;
         setHasAvatarEdited(false);
         // 完成建立 succeeded: the unfinished-mentor draft (#1022) is done with.
-        if (isMentorOnboarding) clearOnboardingDraft(pageUserId, 'mentor');
+        // It is keyed by the logged-in user (not the URL id), as it was saved.
+        if (isMentorOnboarding) {
+          clearOnboardingDraft(session?.user?.id, 'mentor');
+        }
       }
       return saved;
     },

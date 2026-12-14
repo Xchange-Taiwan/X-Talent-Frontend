@@ -420,6 +420,41 @@ describe('useOnboardingForm (single-form + commitProfileMutation #905)', () => {
       saveOnboardingDraft(1, 'mentee', { step: 3, values: { name: 'Draft' } });
     });
 
+    it("starts the form over when the session switches to another account, so the previous account's answers are not carried over", async () => {
+      let sessionState = {
+        data: { user: { id: '1', name: 'First User', avatar: '' } },
+        status: 'authenticated',
+        update: mockUpdateSession,
+      } as unknown as ReturnType<typeof useSession>;
+      mockUseSession.mockImplementation(() => sessionState);
+
+      const { result, rerender } = renderHook(() =>
+        useOnboardingForm({ industries: mockIndustries, port: buildPort() })
+      );
+      fillValidMentee(result);
+      act(() => {
+        result.current.form.setValue('about', 'private text', {
+          shouldDirty: true,
+        });
+      });
+      expect(result.current.form.getValues('about')).toBe('private text');
+
+      sessionState = {
+        data: { user: { id: '2', name: 'Second User', avatar: '' } },
+        status: 'authenticated',
+        update: mockUpdateSession,
+      } as unknown as ReturnType<typeof useSession>;
+      await act(async () => {
+        rerender();
+      });
+
+      expect(result.current.userId).toBe(2);
+      expect(result.current.form.getValues('about')).toBe('');
+      expect(result.current.form.getValues('want_position')).toEqual([]);
+      expect(result.current.form.getValues('name')).toBe('Second User');
+      expect(result.current.form.formState.isDirty).toBe(false);
+    });
+
     it('exposes the logged-in user id that owns the draft', () => {
       const { result } = renderHook(() =>
         useOnboardingForm({ industries: mockIndustries, port: buildPort() })

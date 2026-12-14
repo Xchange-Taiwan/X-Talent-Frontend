@@ -1868,3 +1868,61 @@ test.describe('Mentor onboarding fixed-height card and slim footer (#1020)', () 
     expect(editorHtml).not.toContain('<footer data-testid="onboarding-footer"');
   });
 });
+
+test.describe('Mentor onboarding wizard: 離開資料建立 and draft (#1022)', () => {
+  test('a header link asks first; 繼續填寫 stays, 離開 follows the link; the draft is kept under the logged-in user and offered again as 繼續上次填寫', async ({
+    page,
+  }) => {
+    await openMentorWizardWithData(page);
+
+    // Step 1 → 2 so the draft holds a field and the step.
+    await page
+      .getByPlaceholder('https://www.linkedin.com/in/yourname')
+      .fill('https://www.linkedin.com/in/test-mentee');
+    await clickWizardNext(page);
+    await expectWizardStep(page, '基本資料');
+    const draftKey = `xtalent:onboarding-draft:v1:${USER_ID}:mentor`;
+    await expect
+      .poll(
+        () =>
+          page.evaluate((key) => {
+            const raw = window.localStorage.getItem(key);
+            return raw ? (JSON.parse(raw) as { step: number }).step : null;
+          }, draftKey),
+        { timeout: 10_000 }
+      )
+      .toBe(1);
+
+    const link = page
+      .getByRole('banner')
+      .getByRole('link', { name: '尋找導師' });
+    await expect(link).toBeVisible();
+    const href = await link.getAttribute('href');
+    expect(href).toBeTruthy();
+    const dialog = page.getByRole('dialog', { name: '離開資料建立' });
+
+    await link.click();
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: '繼續填寫' }).click();
+    await expect(dialog).toBeHidden();
+    await expectWizardStep(page, '基本資料');
+
+    await link.click();
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: '離開', exact: true }).click();
+    await expect(page).not.toHaveURL(/mentor-onboarding=true/, {
+      timeout: 20_000,
+    });
+    await expect(page).toHaveURL(
+      new RegExp((href as string).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    );
+
+    // Back on the wizard: step 1 offers the draft and restores the step.
+    await page.goto(`/profile/${USER_ID}/edit?mentor-onboarding=true`);
+    await expectWizardStep(page, '身分資料');
+    const resume = page.getByRole('button', { name: '繼續上次填寫' });
+    await expect(resume).toBeVisible();
+    await resume.click();
+    await expectWizardStep(page, '基本資料');
+  });
+});

@@ -255,6 +255,8 @@ export default function OnboardingUI({
     return (
       <div className="bg-background-bottom">
         <MenteeOnboardingWizard
+          // A different account starts a fresh wizard (step, draft, prompt).
+          key={String(leaveGuard?.userId ?? 'anonymous')}
           form={form}
           formRef={formRef}
           locationOptions={locationOptions}

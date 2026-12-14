@@ -201,7 +201,10 @@ export function MenteeOnboardingWizard({
               />
             </Section>
             {draft.canResume && (
-              <OnboardingResumeDraftLink onClick={draft.resume} />
+              <OnboardingResumeDraftLink
+                onClick={draft.resume}
+                followsFieldError={Boolean(form.formState.errors.name)}
+              />
             )}
           </>
         )}

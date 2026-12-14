@@ -330,6 +330,25 @@ describe('MenteeOnboardingWizard draft (#1022)', () => {
     ).toBeVisible();
   });
 
+  it('puts 繼續上次填寫 right under the 姓名 input, and below the error message once 姓名 shows one', async () => {
+    saveOnboardingDraft(7, 'mentee', { step: 1, values: { name: 'Mine' } });
+    render(<Harness guard={{ userId: 7 }} />);
+    const wrapper = (
+      await screen.findByRole('button', { name: '繼續上次填寫' })
+    ).parentElement as HTMLElement;
+    expect(wrapper).toHaveClass('-mt-6');
+
+    // 下一步 with an empty 姓名 shows the message; the link keeps the step gap.
+    await act(async () => {
+      vi.advanceTimersByTime(500);
+    });
+    fireEvent.click(screen.getByRole('button', { name: '下一步' }));
+    expect(await screen.findByText('請輸入姓名')).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: '繼續上次填寫' }).parentElement
+    ).not.toHaveClass('-mt-6');
+  });
+
   it('繼續上次填寫 brings back the values and jumps to the saved step', async () => {
     saveOnboardingDraft(7, 'mentee', {
       step: 2,

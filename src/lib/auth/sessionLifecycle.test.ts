@@ -400,6 +400,56 @@ describe('sessionLifecycle (#885 / #935 / #940)', () => {
       expect(navigate).not.toHaveBeenCalled();
     });
 
+    it("on sign-in purges onboarding drafts of other user ids but keeps the signing-in user's own (#1022)", async () => {
+      for (const userId of [41, 42, 43]) {
+        for (const role of ['mentee', 'mentor'] as const) {
+          resumeOnboardingDraftSaving(userId, role);
+          saveOnboardingDraft(userId, role, {
+            step: 1,
+            values: { name: `u${userId}` },
+          });
+        }
+      }
+      const lifecycle = createAuthLifecycle({
+        signIn: vi.fn().mockResolvedValue({ error: null, ok: true }),
+        navigate: vi.fn(),
+        setAnalyticsUserContext: vi.fn(),
+        trackEvent: vi.fn(),
+      });
+
+      await lifecycle.signInWithCredentials(validCredentials, {
+        getSession: vi.fn().mockResolvedValue(
+          fromPartial<Session>({
+            accessToken: 'jwt_draft',
+            user: { id: '42', onBoarding: false, isMentor: false },
+          })
+        ),
+      });
+
+      for (const role of ['mentee', 'mentor'] as const) {
+        expect(loadOnboardingDraft(41, role)).toBeNull();
+        expect(loadOnboardingDraft(43, role)).toBeNull();
+        expect(loadOnboardingDraft(42, role)).toMatchObject({
+          values: { name: 'u42' },
+        });
+      }
+    });
+
+    it('a failed sign-in (no session) leaves every onboarding draft alone (#1022)', async () => {
+      resumeOnboardingDraftSaving(41, 'mentee');
+      saveOnboardingDraft(41, 'mentee', { step: 1, values: { name: 'u41' } });
+      const lifecycle = createAuthLifecycle({
+        signIn: vi.fn().mockResolvedValue({ error: null, ok: true }),
+        navigate: vi.fn(),
+      });
+
+      await lifecycle.signInWithCredentials(validCredentials, {
+        getSession: vi.fn().mockResolvedValue(null),
+      });
+
+      expect(loadOnboardingDraft(41, 'mentee')).not.toBeNull();
+    });
+
     it('syncs analytics, clears stale pending callbackUrl, and routes across onboarding, mentor-onboarding (#969), and pendingFavoriteMentor (#733 / #756)', async () => {
       const storage = createInMemorySessionStorage({
         [PENDING_AUTH_CALLBACK_URL_KEY]: '/reservation/mentor',

@@ -14,8 +14,11 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => ({ get: mockSearchParamsGet }),
 }));
 
+const mockSessionState = vi.hoisted(() => ({
+  data: { user: { id: '1' } } as { user: { id: string } } | null,
+}));
 vi.mock('next-auth/react', () => ({
-  useSession: () => ({ data: { user: { id: '1' } }, update: vi.fn() }),
+  useSession: () => ({ data: mockSessionState.data, update: vi.fn() }),
 }));
 
 const mockUseUserProfileDto = vi.fn().mockReturnValue({
@@ -109,6 +112,7 @@ vi.mock('@/components/profile/edit/LinkSection', () => ({
 import {
   loadOnboardingDraft,
   resumeOnboardingDraftSaving,
+  saveOnboardingDraft,
 } from '@/lib/onboarding/onboardingDraftStorage';
 import { MENTOR_ONBOARDING_KEY } from '@/lib/routes';
 import type { TagCatalogsByBucket } from '@/types/tagCatalog';
@@ -119,6 +123,7 @@ import EditProfileContainer from './container';
 describe('EditProfileContainer unsaved-changes interception (integration, real hook)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockSessionState.data = { user: { id: '1' } };
     mockSearchParamsGet.mockReturnValue(null);
     mockUseUserProfileDto.mockReturnValue({
       userDto: {} as unknown as MentorProfileVO,
@@ -263,6 +268,93 @@ describe('EditProfileContainer unsaved-changes interception (integration, real h
       fireEvent.click(screen.getByRole('button', { name: '離開' }));
       expect(mockPush).toHaveBeenCalledTimes(1);
       expect(mockPush).toHaveBeenCalledWith('/mentors');
+    });
+
+    it('keys the draft by the logged-in user id and never reads another id from the URL (PII)', async () => {
+      // A draft of user 99 exists in this browser; the URL (and session) say 1.
+      resumeOnboardingDraftSaving(99, 'mentor');
+      saveOnboardingDraft(99, 'mentor', {
+        step: 2,
+        values: { name: 'Someone Else' },
+      });
+      const getItem = vi.spyOn(Storage.prototype, 'getItem');
+      const first = renderMentorWizard();
+      const nameInput = await screen.findByPlaceholderText('請輸入姓名');
+
+      expect(
+        screen.queryByRole('button', { name: '繼續上次填寫' })
+      ).not.toBeInTheDocument();
+      fireEvent.change(nameInput, { target: { value: 'Jonas' } });
+      first.unmount();
+
+      expect(loadOnboardingDraft(1, 'mentor')?.values.name).toBe('Jonas');
+      expect(
+        getItem.mock.calls.filter(([key]) => String(key).includes(':99:'))
+      ).toHaveLength(0);
+      getItem.mockRestore();
+    });
+
+    it("viewing someone else's id (session is another user) never reads or writes any draft, but the leave prompt still shows", async () => {
+      mockSessionState.data = { user: { id: '2' } };
+      resumeOnboardingDraftSaving(1, 'mentor');
+      resumeOnboardingDraftSaving(2, 'mentor');
+      saveOnboardingDraft(1, 'mentor', {
+        step: 2,
+        values: { name: 'Owner of page 1' },
+      });
+      saveOnboardingDraft(2, 'mentor', {
+        step: 1,
+        values: { name: 'Session user 2' },
+      });
+      const getItem = vi.spyOn(Storage.prototype, 'getItem');
+      const setItem = vi.spyOn(Storage.prototype, 'setItem');
+
+      const view = renderMentorWizard();
+      const nameInput = await screen.findByPlaceholderText('請輸入姓名');
+      expect(
+        screen.queryByRole('button', { name: '繼續上次填寫' })
+      ).not.toBeInTheDocument();
+      fireEvent.change(nameInput, { target: { value: 'Typed anyway' } });
+      fireEvent.click(screen.getByRole('link', { name: '尋找導師' }));
+      expect(await screen.findByRole('dialog')).toHaveTextContent(
+        '離開資料建立'
+      );
+      view.unmount();
+
+      expect(
+        getItem.mock.calls.filter(([key]) => String(key).includes('onboarding'))
+      ).toHaveLength(0);
+      expect(
+        setItem.mock.calls.filter(([key]) => String(key).includes('onboarding'))
+      ).toHaveLength(0);
+      expect(loadOnboardingDraft(1, 'mentor')?.values.name).toBe(
+        'Owner of page 1'
+      );
+      expect(loadOnboardingDraft(2, 'mentor')?.values.name).toBe(
+        'Session user 2'
+      );
+      getItem.mockRestore();
+      setItem.mockRestore();
+    });
+
+    it('reads and writes no draft before the session has loaded', async () => {
+      mockSessionState.data = null;
+      saveOnboardingDraft(1, 'mentor', { step: 2, values: { name: 'Saved' } });
+      const setItem = vi.spyOn(Storage.prototype, 'setItem');
+
+      const view = renderMentorWizard();
+      const nameInput = await screen.findByPlaceholderText('請輸入姓名');
+      expect(
+        screen.queryByRole('button', { name: '繼續上次填寫' })
+      ).not.toBeInTheDocument();
+      fireEvent.change(nameInput, { target: { value: 'Typed' } });
+      view.unmount();
+
+      expect(
+        setItem.mock.calls.filter(([key]) => String(key).includes('onboarding'))
+      ).toHaveLength(0);
+      expect(loadOnboardingDraft(1, 'mentor')?.values.name).toBe('Saved');
+      setItem.mockRestore();
     });
 
     it('registers no beforeunload prompt even when the form is dirty', async () => {
