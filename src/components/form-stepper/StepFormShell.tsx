@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import {
   revealBelowHeader,
   STEP_FORM_CARD_ATTRIBUTE,
+  STEP_FORM_SCROLL_ATTRIBUTE,
 } from '@/lib/ui/scrollBelowHeader';
 import { cn } from '@/lib/utils';
 
@@ -41,6 +42,20 @@ export interface StepFormShellProps {
 }
 
 /**
+ * Size of the fixed-height card (#1020, measured on Bonny's prototype). The
+ * card sits at least `--step-edge` (92px: 5.75rem, kept below the fixed header
+ * + banner) from the top and bottom of the screen, 38rem (608px) at most and
+ * 18rem at least; on screens up to 32rem (512px) tall the edge is 80px and the
+ * minimum 12rem. `--step-inset` is the card's side padding.
+ */
+const CARD_FRAME_CLASSES = cn(
+  '[--step-inset:clamp(24px,5.5vw,48px)]',
+  '[--step-edge:max(5.75rem,calc(var(--header-height)_+_var(--banner-height,0px)_+_1rem))]',
+  '[--step-card-height:clamp(18rem,calc(100dvh_-_2_*_var(--step-edge)),38rem)]',
+  '[@media(max-height:32rem)]:[--step-edge:max(5rem,calc(var(--header-height)_+_var(--banner-height,0px)_+_0.5rem))]',
+  '[@media(max-height:32rem)]:[--step-card-height:max(12rem,calc(100dvh_-_2_*_var(--step-edge)))]'
+);
+/**
  * Presentational frame for multi-step forms: a segmented progress bar, a
  * centered card, the current step title and 上一步 / 下一步 actions. Step
  * state and validation live in `useStepForm`; this component never submits on
@@ -66,6 +81,7 @@ export function StepFormShell({
   const current = steps[currentIndex];
   const isLast = currentIndex === total - 1;
   const cardRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const isFirstRender = useRef(true);
 
@@ -80,6 +96,8 @@ export function StepFormShell({
       isFirstRender.current = false;
       return;
     }
+    // The card's scroll area is shared by all steps: start each page at its top.
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
     if (skipStepReveal) return;
     revealBelowHeader(cardRef.current);
     headingRef.current?.focus({ preventScroll: true });
@@ -87,89 +105,135 @@ export function StepFormShell({
   }, [currentIndex]);
 
   return (
-    <section className={cn('mx-auto w-full px-5 py-8 sm:py-12', className)}>
+    <section
+      className={cn(
+        // The page is exactly one screen tall: the section fills what the
+        // fixed header (+ banner) and the one-line footer leave, and centres
+        // the card in it (#1020). 8px of air stays above and below when the
+        // card is taller than that (very short screens).
+        'mx-auto flex min-h-[calc(100dvh_-_var(--header-height)_-_var(--banner-height,0px)_-_var(--onboarding-footer-height))] w-full items-center justify-center px-5 py-2',
+        className
+      )}
+    >
       <div
         ref={cardRef}
         data-testid="step-form-card"
         {...{ [STEP_FORM_CARD_ATTRIBUTE]: '' }}
-        // One card width for every step (Bonny 12/09 prototype, #1015):
-        // 928px max, 1px border, 16px radius, 24px side padding on mobile
-        // growing to 48px. `@container` makes the card the size container for
-        // StepProgress: it switches between stepper and segments by the card's
-        // content width (>= 48rem), like the prototype, not by the viewport.
-        className="bg-background-white border-background-border shadow-onboarding-card @container mx-auto w-full max-w-[58rem] rounded-2xl border px-[clamp(24px,5.5vw,48px)] pb-6 sm:pb-10"
+        // Fixed-height card, the same for every step (Bonny prototype, #1020):
+        // 608px (38rem) at most, shrinking on short screens, with the content
+        // scrolling inside it. Width (#1015): 928px max, 1px border, 16px
+        // radius, 24px side padding on mobile growing to 48px. `@container`
+        // makes the card the size container for StepProgress and the button
+        // row: they switch by the card's content width (>= 48rem), like the
+        // prototype, not by the viewport.
+        className={cn(
+          'bg-background-white border-background-border shadow-onboarding-card @container mx-auto h-[var(--step-card-height)] w-full max-w-[58rem] rounded-2xl border px-[var(--step-inset)]',
+          CARD_FRAME_CLASSES
+        )}
       >
-        <StepProgress steps={steps} currentIndex={currentIndex} />
-
-        {/*
-          Keyed by step so each page re-mounts with a short enter animation:
-          the whole page fades from 55% to 100% in 140ms, with no movement
-          (Bonny 12/09 prototype, #1015); skipped for users who prefer reduced
-          motion. The 42rem column is centred in the card, as in the prototype.
-        */}
         <div
-          key={current?.id}
-          data-testid="step-form-page"
-          className="motion-safe:animate-step-crossfade mx-auto w-full max-w-2xl pt-8"
+          data-testid="step-form-frame"
+          className="grid h-full grid-rows-[var(--step-rail)_minmax(0,1fr)_var(--step-rail)] [--step-rail:72px] @3xl:[--step-rail:84px] [@media(max-height:32rem)]:[--step-rail:48px] [@media(max-height:32rem)]:@3xl:[--step-rail:48px]"
         >
-          {greeting && (
-            <p className="text-brand-700 mb-1 text-center text-sm font-medium">
-              {greeting}
-            </p>
-          )}
-          <h2
-            ref={headingRef}
-            tabIndex={-1}
-            className="text-text-primary mb-8 text-center text-2xl font-bold tracking-wide outline-none sm:text-[26.88px]"
+          <StepProgress steps={steps} currentIndex={currentIndex} />
+
+          {/*
+            Only this region scrolls: the progress bar above and the buttons
+            below stay put. It bleeds out to the card edge (so the scrollbar
+            sits on the card border, not inside the padding) and gives the
+            content the same inset back, so the 2px focus rings of fields at
+            the edge of the 42rem column are never cut. Short pages are
+            centred vertically (`my-auto`); long ones scroll with 16px of air
+            above and below. "relative" makes it the containing block of absolutely
+            positioned bits inside (e.g. Radix's hidden checkbox inputs), so they are clipped with the content instead of stretching the page.
+          */}
+          <div
+            ref={scrollRef}
+            data-testid="step-form-scroll"
+            {...{ [STEP_FORM_SCROLL_ATTRIBUTE]: '' }}
+            className="relative mx-[calc(var(--step-inset)_*_-1)] min-h-0 scroll-py-3 [scrollbar-width:thin] [scrollbar-gutter:stable_both-edges] overflow-y-auto overscroll-contain"
           >
-            {current?.title}
-          </h2>
+            <div className="flex min-h-full flex-col px-[var(--step-inset)]">
+              {/*
+                Keyed by step so each page re-mounts with a short enter
+                animation: the whole page fades from 55% to 100% in 140ms, with
+                no movement (Bonny 12/09 prototype, #1015); skipped for users
+                who prefer reduced motion. The 42rem column is centred in the
+                card, as in the prototype.
+              */}
+              <div
+                key={current?.id}
+                data-testid="step-form-page"
+                className="motion-safe:animate-step-crossfade mx-auto my-auto w-full max-w-2xl py-4"
+              >
+                {greeting && (
+                  <p className="text-brand-700 mb-1 text-center text-sm font-medium">
+                    {greeting}
+                  </p>
+                )}
+                <h2
+                  ref={headingRef}
+                  tabIndex={-1}
+                  className="text-text-primary mb-8 text-center text-2xl font-bold tracking-wide outline-none sm:text-[26.88px]"
+                >
+                  {current?.title}
+                </h2>
 
-          <div className="space-y-6">{children}</div>
-        </div>
+                <div className="space-y-6">{children}</div>
+              </div>
+            </div>
+          </div>
 
-        <div className="mt-10 flex items-center justify-between gap-4">
-          {showPrev && (
+          <div
+            data-testid="step-form-actions"
+            className="border-background-border flex items-center justify-between gap-3 border-t @3xl:justify-end"
+          >
+            {showPrev && (
+              <Button
+                type="button"
+                variant="ghost"
+                // Height, 16px radius and the single no-offset focus ring come
+                // from the shared Button (#1010). 82px wide with the 20px
+                // padding, as in the prototype.
+                className="text-text-primary min-w-[76px] shrink-0 px-5 font-medium"
+                onClick={onPrev}
+                disabled={prevDisabled || isSubmitting}
+              >
+                {prevLabel}
+              </Button>
+            )}
             <Button
               type="button"
-              variant="ghost"
-              // Height, 16px radius and the single no-offset focus ring come from
-              // the shared Button (#1010).
-              className="text-text-primary min-w-[88px] shrink-0 px-4 font-medium"
-              onClick={onPrev}
-              disabled={prevDisabled || isSubmitting}
+              variant="default"
+              className={cn(
+                // Fill, text, hover, focus ring, 44px height, 16px radius and
+                // the busy (「儲存中...」) state come from the shared primary
+                // Button (#1005 → site-wide in #1010); only layout lives here.
+                // Narrow like 上一步 (76px minimum), both pushed to the right
+                // from a 48rem card up; on a narrow card they sit at the two
+                // ends of the row.
+                'min-w-[76px] shrink-0 px-5 whitespace-nowrap',
+                // Alone in the row: always at the right end.
+                !showPrev && 'ml-auto'
+              )}
+              onClick={onNext}
+              loading={isSubmitting}
             >
-              {prevLabel}
+              {isSubmitting ? (
+                <>
+                  <Loader2
+                    className="mr-2 size-4 animate-spin"
+                    aria-hidden="true"
+                  />
+                  儲存中...
+                </>
+              ) : isLast ? (
+                submitLabel
+              ) : (
+                nextLabel
+              )}
             </Button>
-          )}
-          <Button
-            type="button"
-            variant="default"
-            className={cn(
-              // Fill, text, hover, focus ring, 44px height, 16px radius and
-              // the busy (「儲存中...」) state come from the shared primary
-              // Button (#1005 → site-wide in #1010); only layout lives here.
-              'flex-1 px-6 whitespace-nowrap sm:min-w-[200px] sm:flex-none',
-              // Alone in the row: full width on mobile, right-aligned from sm up.
-              !showPrev && 'sm:ml-auto'
-            )}
-            onClick={onNext}
-            loading={isSubmitting}
-          >
-            {isSubmitting ? (
-              <>
-                <Loader2
-                  className="mr-2 size-4 animate-spin"
-                  aria-hidden="true"
-                />
-                儲存中...
-              </>
-            ) : isLast ? (
-              submitLabel
-            ) : (
-              nextLabel
-            )}
-          </Button>
+          </div>
         </div>
       </div>
     </section>

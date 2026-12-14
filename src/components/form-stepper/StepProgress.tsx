@@ -139,7 +139,7 @@ export function StepProgress({
   return (
     <div
       data-testid="step-progress-rail"
-      className="flex h-[72px] items-center @3xl:h-[84px] @3xl:border-b"
+      className="flex h-[var(--step-rail,72px)] items-center @3xl:h-[var(--step-rail,84px)] @3xl:border-b"
     >
       <div
         role="progressbar"
