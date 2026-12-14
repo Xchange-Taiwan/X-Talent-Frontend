@@ -738,6 +738,248 @@ describe('AsyncReadManager unit tests', () => {
   });
 
   describe('imperative refresh(), prefetch(), and observe()', () => {
+    it('refreshOrJoin() joins a read already in flight instead of sending a second request', async () => {
+      const manager = new AsyncReadManager<string, string>();
+      manager.set('key', 'v1');
+      const updates: AsyncReadResult<string>[] = [];
+      const unsubscribe = manager.subscribe(
+        'key',
+        () => Promise.resolve('v1'),
+        (res) => updates.push(res)
+      );
+
+      let resolveFirst: (v: string) => void = () => {};
+      const firstFetcher = vi.fn(
+        () =>
+          new Promise<string>((resolve) => {
+            resolveFirst = resolve;
+          })
+      );
+      const firstRefresh = manager.refresh('key', firstFetcher);
+
+      const joiningFetcher = vi.fn(() => Promise.resolve('never-used'));
+      const joined = manager.refreshOrJoin('key', joiningFetcher);
+
+      expect(joiningFetcher).not.toHaveBeenCalled();
+      expect(manager.getInflightCount()).toBe(1);
+
+      resolveFirst('v2');
+      const expected = { data: 'v2', isLoading: false, error: null };
+      await expect(joined).resolves.toEqual(expected);
+      await expect(firstRefresh).resolves.toEqual(expected);
+      expect(firstFetcher).toHaveBeenCalledOnce();
+      expect(manager.get('key')).toBe('v2');
+      expect(updates.at(-1)).toEqual(expected);
+
+      unsubscribe();
+    });
+
+    it('refreshOrJoin() supersedes an in-flight subscriber read (possibly pre-write, stale) instead of joining it', async () => {
+      const manager = new AsyncReadManager<string, string>();
+      let resolveMount: (v: string) => void = () => {};
+      const updates: AsyncReadResult<string>[] = [];
+      const unsubscribe = manager.subscribe(
+        'key',
+        () =>
+          new Promise<string>((resolve) => {
+            resolveMount = resolve;
+          }),
+        (res) => updates.push(res)
+      );
+      expect(manager.getInflightCount()).toBe(1);
+
+      const freshFetcher = vi.fn(() => Promise.resolve('fresh'));
+      const result = await manager.refreshOrJoin('key', freshFetcher);
+
+      expect(freshFetcher).toHaveBeenCalledOnce();
+      expect(result).toEqual({ data: 'fresh', isLoading: false, error: null });
+
+      // The superseded mount read resolving late must not overwrite it.
+      resolveMount('stale');
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(manager.get('key')).toBe('fresh');
+      expect(updates.at(-1)?.data).toBe('fresh');
+
+      unsubscribe();
+    });
+
+    it('refreshOrJoin() fetches once more with its own fetcher when the joined refresh fails', async () => {
+      const manager = new AsyncReadManager<string, string>();
+      manager.set('key', 'old');
+      let rejectFirst: (e: Error) => void = () => {};
+      const firstRefresh = manager.refresh(
+        'key',
+        () =>
+          new Promise<string>((_resolve, reject) => {
+            rejectFirst = reject;
+          })
+      );
+      const ownFetcher = vi.fn(() => Promise.resolve('fresh'));
+      const joined = manager.refreshOrJoin('key', ownFetcher);
+      expect(ownFetcher).not.toHaveBeenCalled();
+
+      rejectFirst(new Error('500'));
+      await expect(firstRefresh).resolves.toEqual({
+        data: 'old',
+        isLoading: false,
+        error: '500',
+      });
+      await expect(joined).resolves.toEqual({
+        data: 'fresh',
+        isLoading: false,
+        error: null,
+      });
+      expect(ownFetcher).toHaveBeenCalledOnce();
+      expect(manager.get('key')).toBe('fresh');
+      expect(manager.getInflightCount()).toBe(0);
+    });
+
+    it('refreshOrJoin() resolves null without re-fetching when the joined refresh is superseded by clear()', async () => {
+      const manager = new AsyncReadManager<string, string>();
+      let resolveFirst: (v: string) => void = () => {};
+      const firstRefresh = manager.refresh(
+        'key',
+        () =>
+          new Promise<string>((resolve) => {
+            resolveFirst = resolve;
+          })
+      );
+      const ownFetcher = vi.fn(() => Promise.resolve('should-not-run'));
+      const joined = manager.refreshOrJoin('key', ownFetcher);
+
+      manager.clear();
+      // The aborted fetch settling late must not be published or cached.
+      resolveFirst('stale');
+
+      await expect(firstRefresh).resolves.toBeNull();
+      await expect(joined).resolves.toBeNull();
+      expect(ownFetcher).not.toHaveBeenCalled();
+      expect(manager.get('key')).toBeUndefined();
+      expect(manager.getInflightCount()).toBe(0);
+    });
+
+    it('refreshOrJoin() joins a newer refresh instead of re-fetching when the joined refresh fails after another refresh started', async () => {
+      const manager = new AsyncReadManager<string, string>();
+      manager.set('key', 'old');
+      let resolveNewer: (v: string) => void = () => {};
+      let newer: Promise<AsyncReadResult<string> | null> | null = null;
+      // When A's failure is published (A already left the in-flight map),
+      // another caller immediately starts a newer refresh C - i.e. C exists
+      // before the joiner resumes from A's failure.
+      const unsubscribe = manager.subscribe(
+        'key',
+        () => Promise.resolve('old'),
+        (res) => {
+          if (res.error && !newer) {
+            newer = manager.refresh(
+              'key',
+              () =>
+                new Promise<string>((resolve) => {
+                  resolveNewer = resolve;
+                })
+            );
+          }
+        }
+      );
+      let rejectFirst: (e: Error) => void = () => {};
+      void manager.refresh(
+        'key',
+        () =>
+          new Promise<string>((_resolve, reject) => {
+            rejectFirst = reject;
+          })
+      );
+      const ownFetcher = vi.fn(() => Promise.resolve('own'));
+      const joined = manager.refreshOrJoin('key', ownFetcher);
+
+      rejectFirst(new Error('500'));
+      await vi.waitFor(() => expect(newer).not.toBeNull());
+      resolveNewer('newer');
+
+      const expected = { data: 'newer', isLoading: false, error: null };
+      await expect(joined).resolves.toEqual(expected);
+      await expect(newer!).resolves.toEqual(expected);
+      expect(ownFetcher).not.toHaveBeenCalled();
+      expect(manager.get('key')).toBe('newer');
+      expect(manager.getInflightCount()).toBe(0);
+      unsubscribe();
+    });
+    it('refreshOrJoin() resolves null without re-fetching when the joined refresh is superseded by another refresh()', async () => {
+      const manager = new AsyncReadManager<string, string>();
+      let resolveFirst: (v: string) => void = () => {};
+      const first = manager.refresh(
+        'key',
+        () =>
+          new Promise<string>((resolve) => {
+            resolveFirst = resolve;
+          })
+      );
+      const ownFetcher = vi.fn(() => Promise.resolve('own'));
+      const joined = manager.refreshOrJoin('key', ownFetcher);
+
+      const superseding = manager.refresh('key', () =>
+        Promise.resolve('superseding')
+      );
+      resolveFirst('stale');
+
+      await expect(first).resolves.toBeNull();
+      await expect(joined).resolves.toBeNull();
+      await expect(superseding).resolves.toEqual({
+        data: 'superseding',
+        isLoading: false,
+        error: null,
+      });
+      expect(ownFetcher).not.toHaveBeenCalled();
+      expect(manager.get('key')).toBe('superseding');
+    });
+
+    it('refreshOrJoin() keeps the joined refresh alive after the last subscriber unmounts', async () => {
+      const manager = new AsyncReadManager<string, string>();
+      const unsubscribe = manager.subscribe(
+        'key',
+        () => Promise.resolve('mount'),
+        () => {}
+      );
+      await Promise.resolve();
+      let resolveFirst: (v: string) => void = () => {};
+      let firstSignal: AbortSignal | undefined;
+      void manager.refresh('key', (signal) => {
+        firstSignal = signal;
+        return new Promise<string>((resolve) => {
+          resolveFirst = resolve;
+        });
+      });
+      const joined = manager.refreshOrJoin('key', () =>
+        Promise.resolve('unused')
+      );
+
+      unsubscribe();
+      expect(manager.getInflightCount()).toBe(1);
+      expect(firstSignal?.aborted).toBe(false);
+
+      resolveFirst('fresh');
+      await expect(joined).resolves.toEqual({
+        data: 'fresh',
+        isLoading: false,
+        error: null,
+      });
+      expect(manager.getInflightCount()).toBe(0);
+    });
+
+    it('refreshOrJoin() forces a fresh fetch like refresh() when nothing is in flight', async () => {
+      const manager = new AsyncReadManager<string, string>();
+      manager.set('key', 'v1');
+      const fetcher = vi.fn(() => Promise.resolve('v2'));
+
+      const result = await manager.refreshOrJoin('key', fetcher);
+
+      expect(fetcher).toHaveBeenCalledOnce();
+      expect(result).toEqual({ data: 'v2', isLoading: false, error: null });
+      expect(manager.get('key')).toBe('v2');
+      expect(manager.getInflightCount()).toBe(0);
+    });
+
     it('refresh() forces a network fetch even on a fresh cache hit, updates live subscribers, and survives subscriber unmount', async () => {
       const manager = new AsyncReadManager<string, string>();
       manager.set('key', 'v1');

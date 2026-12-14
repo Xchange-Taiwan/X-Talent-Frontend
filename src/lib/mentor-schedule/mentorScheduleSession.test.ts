@@ -587,6 +587,215 @@ describe('MentorScheduleSession', () => {
   });
 
   describe('month-scoped 30s TTL reservations & non-duplicate captureFlowFailure', () => {
+    it('reload() still recovers when the write-path reservation refresh it joined fails, and ignores late data after dispose', async () => {
+      const fresh: Reservation = {
+        id: 'res-fresh',
+        name: 'Mentee One',
+        roleLine: 'Engineer',
+        date: '2026-07-26',
+        time: '10:00 - 10:30',
+        messages: [],
+        scheduleId: 101,
+        dtstart: julyAllowSlot.dtstart,
+        dtend: julyAllowSlot.dtend,
+        senderUserId: 'mentee-1',
+        participantUserId: '123',
+        version: 2,
+      };
+      const { ports, spies } = makePorts({
+        loadMonthSchedule: vi.fn(async (): Promise<RawMentorTimeslot[]> => [
+          julyAllowSlot,
+        ]),
+      });
+      const session = createMentorScheduleSession(
+        {
+          backend: { userId: '123', year: 2026, month: 7 },
+          loginUserId: '123',
+          includeBookedDates: true,
+        },
+        ports
+      );
+      await vi.waitFor(() =>
+        expect(
+          session.getSnapshot().reader.slotsSnapshot.reservationsLoaded
+        ).toBe(true)
+      );
+      spies.fetchAllReservationsForState.mockClear();
+      spies.fetchAllReservationsForState.mockImplementation(
+        async (_u: string, state: ReservationState) =>
+          state === 'MENTOR_UPCOMING' ? [fresh] : []
+      );
+
+      // The write path's refresh for UPCOMING fails transiently.
+      const failingWrite = reservationReadModel.invalidateOrRefresh(
+        { userId: '123', state: 'MENTOR_UPCOMING' },
+        async () => {
+          throw new Error('upstream 503');
+        }
+      );
+      await session.getSnapshot().reader.reload!();
+      await failingWrite;
+
+      // reload() fell back to its own fetch for the failed slice only
+      // (PENDING had nothing in flight, so it was fetched once as usual).
+      expect(
+        spies.fetchAllReservationsForState.mock.calls.map((c) => c[1]).sort()
+      ).toEqual(['MENTOR_PENDING', 'MENTOR_UPCOMING']);
+      const eom = endOfMonthUnix(2026, 7);
+      expect(
+        reservationReadModel.get({
+          userId: '123',
+          state: 'MENTOR_UPCOMING',
+          endOfMonthUnix: eom,
+        })?.items
+      ).toEqual([fresh]);
+      expect(
+        session.getSnapshot().editor!.reservations.map((r) => r.id)
+      ).toEqual(['res-fresh']);
+
+      // Account switch mid-reload (clear() aborts in-flight reads): the
+      // outgoing user's late data must not be cached or published, and
+      // reload() must still resolve without throwing.
+      const late = deferred<Reservation[]>();
+      spies.fetchAllReservationsForState.mockImplementation(() => late.promise);
+      const reloadPromise = session.getSnapshot().reader.reload!();
+      reservationReadModel.clear();
+      late.resolve([{ ...fresh, id: 'res-late' }]);
+      await expect(reloadPromise).resolves.toBeUndefined();
+      expect(
+        reservationReadModel.get({
+          userId: '123',
+          state: 'MENTOR_UPCOMING',
+          endOfMonthUnix: eom,
+        })
+      ).toBeUndefined();
+      expect(
+        session.getSnapshot().editor!.reservations.map((r) => r.id)
+      ).not.toContain('res-late');
+
+      // Dispose mid-reload: the disposed session never publishes late data.
+      const late2 = deferred<Reservation[]>();
+      spies.fetchAllReservationsForState.mockImplementation(
+        () => late2.promise
+      );
+      const reloadPromise2 = session.getSnapshot().reader.reload!();
+      const listener = vi.fn();
+      session.subscribe(listener);
+      session.dispose();
+      const snapshotAfterDispose = session.getSnapshot();
+      listener.mockClear();
+      late2.resolve([{ ...fresh, id: 'res-late-2' }]);
+      await expect(reloadPromise2).resolves.toBeUndefined();
+      await Promise.resolve();
+      expect(listener).not.toHaveBeenCalled();
+      expect(session.getSnapshot()).toBe(snapshotAfterDispose);
+      expect(
+        session.getSnapshot().editor?.reservations.map((r) => r.id) ?? []
+      ).not.toContain('res-late-2');
+    });
+
+    it('reload() right after a reservation write joins the write-path refreshes instead of re-fetching reservations and schedule (#899 single refresh)', async () => {
+      const accepted: Reservation = {
+        id: 'res-1',
+        name: 'Mentee One',
+        roleLine: 'Engineer',
+        date: '2026-07-26',
+        time: '10:00 - 10:30',
+        messages: [],
+        scheduleId: 101,
+        dtstart: julyAllowSlot.dtstart,
+        dtend: julyAllowSlot.dtend,
+        senderUserId: 'mentee-1',
+        participantUserId: '123',
+        version: 2,
+      };
+      const { ports, spies } = makePorts({
+        loadMonthSchedule: vi.fn(async (): Promise<RawMentorTimeslot[]> => [
+          julyAllowSlot,
+        ]),
+      });
+      const session = createMentorScheduleSession(
+        {
+          backend: { userId: '123', year: 2026, month: 7 },
+          loginUserId: '123',
+          includeBookedDates: true,
+        },
+        ports
+      );
+      await vi.waitFor(() =>
+        expect(
+          session.getSnapshot().reader.slotsSnapshot.reservationsLoaded
+        ).toBe(true)
+      );
+      spies.loadMonthSchedule.mockClear();
+      spies.fetchAllReservationsForState.mockClear();
+
+      // The write path (reservationMutations) has just started refreshing
+      // the affected reads: unscoped reservation keys fan out to this
+      // month's slices, plus the mentor's schedule month.
+      const writeUpcoming = deferred<Reservation[]>();
+      const writePending = deferred<Reservation[]>();
+      const writeSchedule = deferred<RawMentorTimeslot[]>();
+      const writeRefreshes = Promise.all([
+        reservationReadModel.invalidateOrRefresh(
+          { userId: '123', state: 'MENTOR_UPCOMING' },
+          async () => ({
+            items: await writeUpcoming.promise,
+            next_cursor: null,
+          })
+        ),
+        reservationReadModel.invalidateOrRefresh(
+          { userId: '123', state: 'MENTOR_PENDING' },
+          async () => ({ items: await writePending.promise, next_cursor: null })
+        ),
+        scheduleReadModel.invalidateOrRefresh(
+          { userId: '123', year: 2026, month: 7 },
+          () => writeSchedule.promise
+        ),
+      ]);
+
+      const reloadPromise = session.getSnapshot().reader.reload!();
+
+      // No duplicate requests: reload waits on the in-flight write refreshes
+      expect(spies.fetchAllReservationsForState).not.toHaveBeenCalled();
+      expect(spies.loadMonthSchedule).not.toHaveBeenCalled();
+
+      writeUpcoming.resolve([accepted]);
+      writePending.resolve([]);
+      writeSchedule.resolve([{ ...julyAllowSlot, type: 'BOOKED' }]);
+      await writeRefreshes;
+      await reloadPromise;
+
+      const eom = endOfMonthUnix(2026, 7);
+      expect(
+        reservationReadModel.get({
+          userId: '123',
+          state: 'MENTOR_UPCOMING',
+          endOfMonthUnix: eom,
+        })?.items
+      ).toEqual([accepted]);
+      expect(
+        reservationReadModel.get({
+          userId: '123',
+          state: 'MENTOR_PENDING',
+          endOfMonthUnix: eom,
+        })?.items
+      ).toEqual([]);
+      expect(spies.fetchAllReservationsForState).not.toHaveBeenCalled();
+      expect(spies.loadMonthSchedule).not.toHaveBeenCalled();
+
+      // With nothing in flight (e.g. the retry button), reload fetches each
+      // slice and the schedule month exactly once.
+      await session.getSnapshot().reader.reload!();
+      expect(spies.fetchAllReservationsForState).toHaveBeenCalledTimes(2);
+      expect(
+        spies.fetchAllReservationsForState.mock.calls.map((c) => c[1]).sort()
+      ).toEqual(['MENTOR_PENDING', 'MENTOR_UPCOMING']);
+      expect(spies.loadMonthSchedule).toHaveBeenCalledTimes(1);
+
+      session.dispose();
+    });
+
     it('subscribes MENTOR_UPCOMING and MENTOR_PENDING with 30s month-boundary TTL and does not call captureFlowFailure a second time when fetchAllReservationsForState fails', async () => {
       const sampleReservation: Reservation = {
         id: 'res-1',
@@ -1076,6 +1285,7 @@ describe('MentorScheduleSession', () => {
         subscribe: (k, f, cb, opts) =>
           customManager.subscribe(toKey(k), f, cb, opts),
         refresh: (k, f) => customManager.refresh(toKey(k), f),
+        refreshOrJoin: (k, f) => customManager.refreshOrJoin(toKey(k), f),
         invalidate: (k) => customManager.invalidate(toKey(k)),
         invalidateOrRefresh: (k, f) =>
           customManager.getListenerCount(toKey(k)) > 0
