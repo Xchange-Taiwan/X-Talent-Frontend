@@ -1084,6 +1084,101 @@ test.describe('Mentee 會談回饋彈窗、歷史紀錄收合面板與版面翻�
     ]);
   });
 
+  test('編輯回饋彈窗 390px 手機版標頭 (#1024)：「編輯回饋」標題置中且與唯一關閉鈕同列、在導師資訊上方，小標「為本次會議評分」與 ⓘ 可見，無橫向溢出', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await setupMenteeAuth(page);
+
+    await page.route(
+      new RegExp(`/v1/users/${USER_ID}/reservations([?]|$)`),
+      (route) => {
+        const url = new URL(route.request().url());
+        const list =
+          url.searchParams.get('state') === 'MENTEE_HISTORY'
+            ? [
+                makeMenteeHistoryReservation(501, '陳大文', {
+                  meeting_happened: true,
+                  rating: {
+                    rating: 7,
+                    content: '準備得非常充分，直接給了我下一步該做什麼。',
+                    created_at: 1760960000,
+                    updated_at: 1760960000,
+                    author_name: '王＊明',
+                    is_public: true,
+                  },
+                  next_step: null,
+                }),
+              ]
+            : [];
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(makeReservationResponse(list)),
+        });
+      }
+    );
+
+    await page.goto(`${MENTEE_PAGE_URL}?tab=history`);
+
+    const card = page
+      .getByTestId('reservation-card')
+      .filter({ hasText: '陳大文' });
+    await card.getByRole('button', { name: '查看回饋' }).click();
+    await card.getByRole('button', { name: '編輯' }).click();
+
+    const dialog = page.getByRole('dialog', { name: '編輯回饋' });
+    const title = dialog.getByRole('heading', { level: 2, name: '編輯回饋' });
+    const closeButton = dialog.getByRole('button', { name: '關閉回饋視窗' });
+    const mentorHeader = dialog.getByTestId('feedback-mentor-header');
+    await expect(title).toBeVisible();
+    await expect(closeButton).toHaveCount(1);
+    await expect(dialog.getByText(/不限次數編輯|已送出回饋/)).toHaveCount(0);
+    await expect(
+      dialog.getByRole('heading', { level: 3, name: '為本次會議評分' })
+    ).toBeVisible();
+    await expect(
+      dialog.getByRole('button', { name: '姓名遮罩說明' })
+    ).toBeVisible();
+
+    const surface = dialog.getByTestId('feedback-dialog-surface');
+    const [titleBox, closeBox, mentorBox, surfaceBox] = await Promise.all([
+      title.boundingBox(),
+      closeButton.boundingBox(),
+      mentorHeader.boundingBox(),
+      surface.boundingBox(),
+    ]);
+    if (!titleBox || !closeBox || !mentorBox || !surfaceBox) {
+      throw new Error('edit dialog header elements are not laid out');
+    }
+
+    // Title and close button share one row, above the mentor info.
+    expect(closeBox.y).toBeLessThan(titleBox.y + titleBox.height);
+    expect(titleBox.y).toBeLessThan(closeBox.y + closeBox.height);
+    expect(titleBox.y + titleBox.height).toBeLessThanOrEqual(mentorBox.y);
+
+    // Design Hub #731 mobile: the title text is centred in the dialog.
+    const textCenterX = await title.evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const rect = range.getBoundingClientRect();
+      return rect.left + rect.width / 2;
+    });
+    expect(
+      Math.abs(textCenterX - (surfaceBox.x + surfaceBox.width / 2))
+    ).toBeLessThanOrEqual(2);
+
+    // No horizontal overflow inside the dialog at 390px.
+    const overflows = await surface.evaluate(
+      (el) => el.scrollWidth > el.clientWidth
+    );
+    expect(overflows).toBe(false);
+
+    await captureEvidence(page, 'meeting-feedback-edit-dialog-mobile-390', {
+      waitForSelector: '[role="dialog"]',
+    });
+  });
+
   test('#740 多場待填佇列：分段進度條、-5deg 傾斜底卡、略過 X Tooltip 無裁切，且送出後父層清單更新不跳場', async ({
     page,
   }) => {

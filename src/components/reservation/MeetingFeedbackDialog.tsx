@@ -149,9 +149,7 @@ export default function MeetingFeedbackDialog({
               activeReservation={ctrl.activeReservation}
               queueItems={ctrl.queueItems}
               queueIndex={ctrl.queueIndex}
-              isQueueMode={ctrl.isQueueMode}
-              isMentor={ctrl.isMentor}
-              isEditMode={ctrl.isEditMode}
+              variant={ctrl.headerVariant}
               isSubmitting={ctrl.isSubmitting}
               isTransitioningCard={ctrl.isTransitioningCard}
               tooltipDismissSignal={ctrl.tooltipDismissSignal}

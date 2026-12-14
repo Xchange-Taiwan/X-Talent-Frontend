@@ -45,9 +45,7 @@ const meta: Meta<typeof MeetingFeedbackHeader> = {
     activeReservation: queueReservations[0]!,
     queueItems: [queueReservations[0]!],
     queueIndex: 0,
-    isQueueMode: false,
-    isMentor: false,
-    isEditMode: false,
+    variant: 'mentee',
     isSubmitting: false,
     isTransitioningCard: false,
     tooltipDismissSignal: 0,
@@ -63,14 +61,14 @@ export const SingleMenteeSession: Story = {};
 
 export const SingleMentorConfirmSession: Story = {
   args: {
-    isMentor: true,
+    variant: 'mentor',
   },
 };
 
 /** Mentee edit mode (#1024): 編輯回饋 title row above the mentor info, per Design Hub #731. */
 export const SingleMenteeEditMode: Story = {
   args: {
-    isEditMode: true,
+    variant: 'edit',
   },
   decorators: [
     (Story) => (
@@ -87,7 +85,7 @@ export const MultiSessionQueueMiddleCard: Story = {
     activeReservation: queueReservations[1]!,
     queueItems: queueReservations,
     queueIndex: 1,
-    isQueueMode: true,
+    variant: 'queue',
   },
 };
 

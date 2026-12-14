@@ -271,6 +271,33 @@ export function canSubmitNotHappenedStep(values: {
   }).success;
 }
 
+/**
+ * Which header the feedback dialog shows. One value instead of separate
+ * isQueueMode / isMentor / isEditMode booleans, so the modes stay exclusive
+ * and only one place decides who owns the close button and the title (#1024).
+ */
+export type MeetingFeedbackHeaderVariant =
+  'queue' | 'edit' | 'mentor' | 'mentee';
+
+export interface ResolveMeetingFeedbackHeaderVariantInput {
+  isEditMode: boolean;
+  isQueueMode: boolean;
+  isMentor: boolean;
+}
+
+export function resolveMeetingFeedbackHeaderVariant({
+  isEditMode,
+  isQueueMode,
+  isMentor,
+}: ResolveMeetingFeedbackHeaderVariantInput): MeetingFeedbackHeaderVariant {
+  // Edit mode is mentee-only and never queued (useMeetingFeedbackController,
+  // useFeedbackQueueMotion), so it wins over the other flags.
+  if (isEditMode) return 'edit';
+  if (isQueueMode) return 'queue';
+  if (isMentor) return 'mentor';
+  return 'mentee';
+}
+
 export interface ResolveMeetingFeedbackFooterModelInput {
   step: MeetingFeedbackStep;
   mode?: MeetingFeedbackMode;
