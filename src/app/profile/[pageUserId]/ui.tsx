@@ -433,6 +433,11 @@ export default function ProfilePageUI({
                       getDateStatus={getDateStatus}
                       hasError={schedule.hasError}
                       onRetry={schedule.reload}
+                      analytics={{
+                        buttonIdPrefix: 'profile_booking',
+                        location: 'profile_booking_card',
+                        mentorId: userData?.user_id,
+                      }}
                     />
                   </div>
                   {!schedule.hasError && (

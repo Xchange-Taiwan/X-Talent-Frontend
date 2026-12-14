@@ -1,8 +1,19 @@
 import { render, screen } from '@testing-library/react';
 import dayjs from 'dayjs';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { getAnalyticsClickPayloadFromElement } from '@/lib/analytics';
 
 import { ScheduleCalendar } from './ScheduleCalendar';
+
+const { trackButtonClickMock } = vi.hoisted(() => ({
+  trackButtonClickMock: vi.fn(),
+}));
+
+vi.mock('@/lib/analytics', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/analytics')>()),
+  trackButtonClick: trackButtonClickMock,
+}));
 
 describe('ScheduleCalendar', () => {
   const today = dayjs();
@@ -218,5 +229,115 @@ describe('ScheduleCalendar', () => {
       '2xl:[--calendar-caption-font-size:1rem]',
       '2xl:[--calendar-chevron-size:1.25rem]'
     );
+  });
+
+  describe('booking analytics (X-Tracker #1030)', () => {
+    const analytics = {
+      buttonIdPrefix: 'profile_booking',
+      location: 'profile_booking_card',
+      mentorId: '7482008160728084',
+    };
+
+    beforeEach(() => {
+      trackButtonClickMock.mockClear();
+    });
+
+    it('sends one date-select click with mentor_id and no date value', () => {
+      render(<ScheduleCalendar {...defaultProps} analytics={analytics} />);
+
+      screen.getByTestId('day-' + formattedTomorrowStr).click();
+
+      expect(trackButtonClickMock).toHaveBeenCalledTimes(1);
+      expect(trackButtonClickMock).toHaveBeenCalledWith({
+        buttonId: 'profile_booking_date_select',
+        location: 'profile_booking_card',
+        feature: 'reservation',
+        metadata: { mentor_id: '7482008160728084' },
+      });
+      expect(JSON.stringify(trackButtonClickMock.mock.calls)).not.toContain(
+        formattedTomorrowStr
+      );
+    });
+
+    it('does not send a click when the selected date is clicked again (deselect) or the calendar has an error', () => {
+      const { unmount } = render(
+        <ScheduleCalendar {...defaultProps} analytics={analytics} />
+      );
+      screen.getByTestId('day-' + formattedTodayStr).click();
+      expect(trackButtonClickMock).not.toHaveBeenCalled();
+      unmount();
+
+      render(
+        <ScheduleCalendar
+          {...defaultProps}
+          analytics={analytics}
+          hasError={true}
+        />
+      );
+      screen.getByTestId('day-' + formattedTomorrowStr).click();
+      expect(trackButtonClickMock).not.toHaveBeenCalled();
+    });
+
+    it('sends a month-change click when navigating months', () => {
+      // January of the current year, so the forward arrow is never at the
+      // dropdown caption's navigation limit, whatever today's date is.
+      render(
+        <ScheduleCalendar
+          {...defaultProps}
+          selected={new Date(today.year(), 0, 15)}
+          month={new Date(today.year(), 0, 1)}
+          analytics={analytics}
+        />
+      );
+
+      screen.getByRole('button', { name: /next month/i }).click();
+
+      expect(trackButtonClickMock).toHaveBeenCalledTimes(1);
+      expect(trackButtonClickMock).toHaveBeenCalledWith({
+        buttonId: 'profile_booking_month_change',
+        location: 'profile_booking_card',
+        feature: 'reservation',
+        metadata: { mentor_id: '7482008160728084' },
+      });
+    });
+
+    it('labels the retry button as schedule_calendar_retry at the booking card location', () => {
+      render(
+        <ScheduleCalendar
+          {...defaultProps}
+          analytics={analytics}
+          hasError={true}
+          onRetry={vi.fn()}
+        />
+      );
+
+      expect(
+        getAnalyticsClickPayloadFromElement(
+          screen.getByRole('button', { name: '重新嘗試' })
+        )
+      ).toEqual({
+        buttonId: 'schedule_calendar_retry',
+        location: 'profile_booking_card',
+        feature: 'reservation',
+      });
+    });
+
+    it('sends nothing when no analytics context is given (e.g. mentor schedule settings)', () => {
+      const { unmount } = render(<ScheduleCalendar {...defaultProps} />);
+      screen.getByTestId('day-' + formattedTomorrowStr).click();
+      unmount();
+
+      render(
+        <ScheduleCalendar
+          {...defaultProps}
+          selected={new Date(today.year(), 0, 15)}
+          month={new Date(today.year(), 0, 1)}
+        />
+      );
+      screen.getByRole('button', { name: /next month/i }).click();
+      expect(defaultProps.onMonthChange).toHaveBeenCalled();
+
+      expect(trackButtonClickMock).not.toHaveBeenCalled();
+    });
   });
 });
