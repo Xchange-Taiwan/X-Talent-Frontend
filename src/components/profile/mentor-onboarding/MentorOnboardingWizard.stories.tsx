@@ -30,24 +30,37 @@ const locations = [
   { value: 'TWN', text: '臺灣' },
   { value: 'CAN', text: '加拿大' },
 ];
+// Same group sizes as Bonny's mentor prototype: 服務 0 / 5, 技能 0 / 12.
 const haveTopicCategories: Category[] = [
   {
-    key: 'career',
-    label: '職涯發展',
+    key: 'service',
+    label: '服務',
     options: [
       { value: 'resume_review', label: '履歷健檢' },
-      { value: 'mock_interview', label: '模擬面試' },
+      { value: 'portfolio_review', label: '作品集檢視' },
       { value: 'career_planning', label: '職涯規劃' },
+      { value: 'mock_interview', label: '模擬面試' },
+      { value: 'frontend_architecture', label: '前端架構設計' },
     ],
   },
 ];
 const haveSkillCategories: Category[] = [
   {
-    key: 'frontend',
-    label: '前端',
+    key: 'skill',
+    label: '技能',
     options: [
+      { value: 'ui_design', label: 'UI Design' },
+      { value: 'ux_research', label: 'UX Research' },
+      { value: 'design_system', label: '設計系統' },
+      { value: 'figma', label: 'Figma' },
+      { value: 'product_strategy', label: '產品策略' },
+      { value: 'cross_team', label: '跨部門協作' },
       { value: 'react', label: 'React' },
       { value: 'typescript', label: 'TypeScript' },
+      { value: 'nextjs', label: 'Next.js' },
+      { value: 'javascript', label: 'JavaScript' },
+      { value: 'testing', label: '軟體測試' },
+      { value: 'system_design', label: '系統設計' },
     ],
   },
 ];
@@ -192,9 +205,152 @@ export const Step2AvatarErrorMobile390: Story = {
   play: clickNext,
 };
 
+/** 導師第 3 步（#1021）：標題靠左、無問候語，欄位名後接「已選 N / 10」與一行提示。 */
 export const Step3Expertise: Story = {
   name: '第 3 步：服務與專長',
-  render: () => <WizardStory initialStepIndex={2} values={filledValues} />,
+  render: () => (
+    <WizardStory
+      initialStepIndex={2}
+      values={{ ...filledValues, have_topic: [], have_skill: [] }}
+    />
+  ),
+};
+
+export const Step3ExpertiseWithChips: Story = {
+  name: '第 3 步：服務與專長（已選標籤）',
+  render: () => (
+    <WizardStory
+      initialStepIndex={2}
+      values={{
+        ...filledValues,
+        have_topic: ['resume_review', 'career_planning'],
+        have_skill: ['react', 'typescript', 'figma'],
+      }}
+    />
+  ),
+};
+
+/** 未選就按下一步：兩欄都維持必填，錯誤訊息照舊。 */
+export const Step3ExpertiseValidationErrors: Story = {
+  name: '第 3 步：未選就按下一步（必填）',
+  render: () => (
+    <WizardStory
+      initialStepIndex={2}
+      values={{ ...filledValues, have_topic: [], have_skill: [] }}
+    />
+  ),
+  play: clickNext,
+};
+
+const openPicker =
+  (text: string, tick: string[] = []) =>
+  async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    Array.from(canvasElement.querySelectorAll('button'))
+      .find((b) => b.textContent?.includes(text))
+      ?.click();
+    if (tick.length === 0) return;
+    // The popover / sheet is portalled to <body>.
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    for (const label of tick) {
+      const box = Array.from(
+        document.querySelectorAll<HTMLElement>('[role="dialog"] label')
+      )
+        .find((l) => l.textContent?.trim() === label)
+        ?.querySelector<HTMLElement>('[role="checkbox"]');
+      // Only tick what is not ticked yet, so a re-run of the story is harmless.
+      if (box?.getAttribute('aria-checked') === 'false') box.click();
+      // Let React re-render between ticks, like a real user.
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+  };
+
+/** 「＋新增服務」：按鈕下方展開 360px 下拉（非置中對話框），分組預設展開；個人資料編輯頁不變。 */
+export const Step3ExpertiseServiceDropdown: Story = {
+  name: '第 3 步：新增服務下拉選擇器（桌機）',
+  render: () => (
+    <WizardStory
+      initialStepIndex={2}
+      values={{ ...filledValues, have_topic: [], have_skill: [] }}
+    />
+  ),
+  play: openPicker('新增服務'),
+};
+
+/** 「＋新增技能」：下方放不下 427px 高的清單，自動翻到按鈕上方。 */
+export const Step3ExpertiseSkillDropdown: Story = {
+  name: '第 3 步：新增技能下拉選擇器（桌機，翻到按鈕上方）',
+  render: () => (
+    <WizardStory
+      initialStepIndex={2}
+      values={{ ...filledValues, have_topic: [], have_skill: [] }}
+    />
+  ),
+  play: openPicker('新增技能'),
+};
+
+export const Step3ExpertiseServiceDropdownSelected: Story = {
+  name: '第 3 步：新增服務下拉選擇器（已勾 2 項）',
+  render: () => (
+    <WizardStory
+      initialStepIndex={2}
+      values={{ ...filledValues, have_topic: [], have_skill: [] }}
+    />
+  ),
+  play: openPicker('新增服務', ['履歷健檢', '職涯規劃']),
+};
+
+export const Step3ExpertiseSkillDropdownLimit: Story = {
+  name: '第 3 步：新增技能下拉選擇器（已達 10 項）',
+  render: () => (
+    <WizardStory
+      initialStepIndex={2}
+      values={{
+        ...filledValues,
+        have_topic: [],
+        have_skill: [
+          'ui_design',
+          'ux_research',
+          'design_system',
+          'figma',
+          'product_strategy',
+          'cross_team',
+          'react',
+          'typescript',
+          'nextjs',
+          'javascript',
+        ],
+      }}
+    />
+  ),
+  play: openPicker('新增技能'),
+};
+
+export const Step3ExpertiseMobile390: Story = {
+  name: '第 3 步：服務與專長（手機 390px）',
+  globals: { viewport: { value: 'mobile390', isRotated: false } },
+  render: () => (
+    <div className="mx-auto w-[390px]">
+      <WizardStory
+        initialStepIndex={2}
+        values={{ ...filledValues, have_topic: [], have_skill: [] }}
+      />
+    </div>
+  ),
+};
+
+/** 手機 390×844：選擇器改為底部面板，有「搜尋並選擇…」標題、× 與「完成選擇」。 */
+export const Step3ExpertiseSkillSheetMobile390: Story = {
+  name: '第 3 步：新增技能底部面板（手機 390px）',
+  globals: { viewport: { value: 'mobile390', isRotated: false } },
+  render: () => (
+    <div className="mx-auto w-[390px]">
+      <WizardStory
+        initialStepIndex={2}
+        values={{ ...filledValues, have_topic: [], have_skill: [] }}
+      />
+    </div>
+  ),
+  play: openPicker('新增技能'),
 };
 
 export const Step4Work: Story = {

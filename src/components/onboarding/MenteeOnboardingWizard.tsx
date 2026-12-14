@@ -4,6 +4,7 @@ import { type RefObject, useMemo } from 'react';
 import { type UseFormReturn, useWatch } from 'react-hook-form';
 
 import { StepForm, useNameGreeting } from '@/components/form-stepper/StepForm';
+import { StepHeading } from '@/components/form-stepper/StepHeading';
 import { AvatarSection } from '@/components/profile/edit/AvatarSection';
 import { FieldLengthCounter } from '@/components/profile/edit/FieldLengthCounter';
 import {
@@ -16,7 +17,10 @@ import { Section } from '@/components/profile/edit/Section';
 import { totalWorkSpanOptions } from '@/constant/seniority';
 import { useStepFormController } from '@/hooks/useStepFormController';
 import { trackFormValidationFailed } from '@/lib/analytics';
-import type { ProfileFormValues } from '@/schemas/profileSchema';
+import {
+  MENTEE_MAX_WANT_POSITIONS,
+  type ProfileFormValues,
+} from '@/schemas/profileSchema';
 import type { Category } from '@/types/category';
 import type { IndustryOption } from '@/types/tagCatalog';
 
@@ -42,6 +46,8 @@ export interface MenteeOnboardingWizardProps {
   /** Storybook / tests only. */
   initialStepIndex?: number;
 }
+
+const POSITIONS_HEADING_ID = 'mentee-positions-heading';
 
 /**
  * Registration onboarding for Mentees as a four-step wizard (#993):
@@ -83,6 +89,10 @@ export function MenteeOnboardingWizard({
   const { currentStep } = controller.stepper;
 
   const watchedName = useWatch({ control: form.control, name: 'name' });
+  const watchedPositions = useWatch({
+    control: form.control,
+    name: 'want_position',
+  });
   const greeting = useNameGreeting(form.control, 'name');
 
   const industryOptions = useMemo(
@@ -97,6 +107,31 @@ export function MenteeOnboardingWizard({
       steps={MENTEE_ONBOARDING_STEPS}
       formRef={formRef}
       greeting={greeting}
+      heading={
+        // Bonny's step 3–4 prototype (#1021): a left-aligned heading with no
+        // greeting. Step 3 asks the question, shows the count right after it
+        // and keeps the red * (the position is still required).
+        currentStep.id === 'positions' ? (
+          <StepHeading
+            id={POSITIONS_HEADING_ID}
+            title="你想探索什麼職位？"
+            required
+            subtitle="可複選"
+            aside={
+              <span
+                aria-live="polite"
+                aria-atomic="true"
+                className="text-text-tertiary shrink-0 text-xs leading-[18px] tabular-nums"
+              >
+                已選 {watchedPositions?.length ?? 0} /{' '}
+                {MENTEE_MAX_WANT_POSITIONS}
+              </span>
+            }
+          />
+        ) : currentStep.id === 'preferences' ? (
+          <StepHeading title={currentStep.title} />
+        ) : undefined
+      }
       isSubmitting={isSubmitting}
     >
       {currentStep.id === 'profile' && (
@@ -191,8 +226,11 @@ export function MenteeOnboardingWizard({
           required
           part={currentStep.id === 'positions' ? 'positions' : 'preferences'}
           // Step 3 lists every position on the page as grouped checkboxes
-          // (#996 / #1014); step 4 keeps the 「＋新增」 pickers.
+          // (#996 / #1014); step 4 has the two 「＋新增」 fields side by side
+          // with a centered dialog picker (#1021).
           positionPicker="checklist"
+          positionHeadingId={POSITIONS_HEADING_ID}
+          preferencePicker="dialog"
           // No height cap and no scroller of its own: the card's content area
           // scrolls (#1020). The list's default overflow-y-auto
           // overscroll-contain would be a scroller that cannot scroll, which

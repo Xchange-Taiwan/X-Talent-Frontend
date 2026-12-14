@@ -5,13 +5,25 @@ import { expect, type Page } from '@playwright/test';
  * (首次建立導師資料 #992, 註冊新手引導 #993).
  */
 
+/**
+ * Mentee step 3 shows the prototype's question as its h2 (#1021); the step
+ * itself is still called 探索職位 in the stepper.
+ */
+const STEP_HEADING_NAMES: Record<string, string> = {
+  探索職位: '你想探索什麼職位？',
+};
+
+function stepHeadingName(title: string): string {
+  return STEP_HEADING_NAMES[title] ?? title;
+}
+
 /** Asserts the wizard is showing the step with this title. */
 export async function expectWizardStep(
   page: Page,
   title: string
 ): Promise<void> {
   await expect(
-    page.getByRole('heading', { level: 2, name: title })
+    page.getByRole('heading', { level: 2, name: stepHeadingName(title) })
   ).toBeVisible({ timeout: 15_000 });
 }
 
@@ -29,18 +41,19 @@ export async function clickWizardNext(
 }
 
 /**
- * Opens a CompactCategoryPicker by its add button (e.g. 新增職位) and picks
- * the first option of the first category.
+ * Opens an onboarding category picker by its add button (e.g. 新增技能),
+ * which is a dialog with every group expanded (#1021), picks the first
+ * option and closes it with 完成.
  */
 export async function pickFirstCategoryOption(
   page: Page,
   addLabel: string
 ): Promise<void> {
   await page.getByRole('button', { name: addLabel }).click();
-  const popover = page.locator('[data-radix-popper-content-wrapper]');
-  await popover.locator('.max-h-80 button[type="button"]').first().click();
-  await popover.locator('[role="checkbox"]').first().click();
-  await page.keyboard.press('Escape');
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('checkbox').first().click();
+  await dialog.getByRole('button', { name: '完成', exact: true }).click();
+  await expect(dialog).toBeHidden();
 }
 
 /**
@@ -172,7 +185,7 @@ export async function expectCardTopBelowHeader(page: Page, step: string) {
   expect(m.progressBottom).toBeLessThan(m.viewportHeight);
   // Keyboard / screen-reader users land on the new step title.
   await expect(
-    page.getByRole('heading', { level: 2, name: step })
+    page.getByRole('heading', { level: 2, name: stepHeadingName(step) })
   ).toBeFocused();
   return m;
 }

@@ -3,6 +3,7 @@
 import { useWatch } from 'react-hook-form';
 
 import { StepForm, useNameGreeting } from '@/components/form-stepper/StepForm';
+import { StepHeading } from '@/components/form-stepper/StepHeading';
 import {
   AvatarFieldError,
   AvatarSection,
@@ -21,6 +22,7 @@ import {
   LazyLinksSection,
 } from '@/components/profile/edit/lazySections';
 import { MentorGuidelinesCard } from '@/components/profile/edit/MentorGuidelinesCard';
+import { OnboardingPickerField } from '@/components/profile/edit/OnboardingPickerField';
 import { RequiredIndicator } from '@/components/profile/edit/RequiredIndicator';
 import { Section } from '@/components/profile/edit/Section';
 import { totalWorkSpanOptions } from '@/constant/seniority';
@@ -37,6 +39,7 @@ import {
   isGooglePrefillAvatarUrl,
   isPresetAvatarUrl,
 } from '@/lib/avatar/avatarUrl';
+import { MENTOR_MAX_HAVE_TAGS } from '@/schemas/profileSchema';
 import type { Category } from '@/types/category';
 import type { IndustryOption } from '@/types/tagCatalog';
 
@@ -140,6 +143,10 @@ export function MentorOnboardingWizard({
     name: 'agreed_guidelines',
   });
   const guidelinesError = form.formState.errors.agreed_guidelines?.message;
+  const [watchedHaveTopic, watchedHaveSkill] = useWatch({
+    control: form.control,
+    name: ['have_topic', 'have_skill'],
+  });
 
   return (
     <StepForm
@@ -149,6 +156,13 @@ export function MentorOnboardingWizard({
       formRef={formRef}
       formId="edit-profile-form"
       greeting={greeting}
+      heading={
+        // Bonny's mentor step-3 prototype (#1021): a left-aligned heading with
+        // no greeting; the other steps keep the centered title.
+        currentStep.id === 'expertise' ? (
+          <StepHeading title={currentStep.title} />
+        ) : undefined
+      }
       isSubmitting={isSaving}
       // The mentor prototype's phone layout has 48px / 16px buttons.
       actionSize="large"
@@ -300,42 +314,48 @@ export function MentorOnboardingWizard({
       )}
 
       {currentStep.id === 'expertise' && (
-        <>
-          <Section
+        // Both fields stay required (red * and the schema); the pickers are the
+        // prototype's anchored dropdown (a bottom sheet on phones) (#1021).
+        <div className="space-y-6">
+          <OnboardingPickerField
             id="have_topic"
-            variant="option-a"
-            noBorderTop
-            title="我能提供的服務"
+            label="我能提供的服務"
             required
-            subtitle="至少選擇 1 項，最多 10 項。建議選擇 2–4 項。"
+            requiredPosition="prefix"
+            count={`已選 ${watchedHaveTopic?.length ?? 0} / ${MENTOR_MAX_HAVE_TAGS}`}
+            hint="選擇最有把握協助的項目。 建議選擇 2–4 項。"
           >
             <CategoryMultiSelectField
               form={form}
               name="have_topic"
               categories={haveTopicCategories}
-              maxSelected={10}
+              maxSelected={MENTOR_MAX_HAVE_TAGS}
               addLabel="新增服務"
-              searchPlaceholder="搜尋服務"
+              pickerTitle="搜尋並選擇服務"
+              searchPlaceholder="搜尋選項"
+              variant="mentor-onboarding"
             />
-          </Section>
-          <Section
+          </OnboardingPickerField>
+          <OnboardingPickerField
             id="have_skill"
-            variant="option-a"
-            noBorderTop
-            title="專業能力"
+            label="專業能力"
             required
-            subtitle="至少選擇 1 項，最多 10 項。建議選擇 3–8 項。"
+            requiredPosition="prefix"
+            count={`已選 ${watchedHaveSkill?.length ?? 0} / ${MENTOR_MAX_HAVE_TAGS}`}
+            hint="加入學員可能搜尋的技能。 建議選擇 3–8 項。"
           >
             <CategoryMultiSelectField
               form={form}
               name="have_skill"
               categories={haveSkillCategories}
-              maxSelected={10}
+              maxSelected={MENTOR_MAX_HAVE_TAGS}
               addLabel="新增技能"
-              searchPlaceholder="搜尋專業能力"
+              pickerTitle="搜尋並選擇技能"
+              searchPlaceholder="搜尋選項"
+              variant="mentor-onboarding"
             />
-          </Section>
-        </>
+          </OnboardingPickerField>
+        </div>
       )}
 
       {currentStep.id === 'work' && (

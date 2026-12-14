@@ -1356,26 +1356,22 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
       .locator('#have_topic')
       .getByRole('button', { name: '新增服務' })
       .click();
-    const topicDialog = page.locator('[data-radix-popper-content-wrapper]');
-    await topicDialog
-      .locator('.max-h-80 button[type="button"]')
-      .first()
-      .click();
-    await topicDialog.locator('[role="checkbox"]').first().click();
+    // Anchored dropdown with every group expanded (mentor prototype, #1021):
+    // no 完成 button, Esc closes it and keeps the pick.
+    const topicDialog = page.getByRole('dialog');
+    await topicDialog.getByRole('checkbox').first().click();
     await page.keyboard.press('Escape');
+    await expect(topicDialog).toBeHidden();
 
     // 3. Select at least one skill in '專業能力' (#have_skill)
     await page
       .locator('#have_skill')
       .getByRole('button', { name: '新增技能' })
       .click();
-    const skillDialog = page.locator('[data-radix-popper-content-wrapper]');
-    await skillDialog
-      .locator('.max-h-80 button[type="button"]')
-      .first()
-      .click();
-    await skillDialog.locator('[role="checkbox"]').first().click();
+    const skillDialog = page.getByRole('dialog');
+    await skillDialog.getByRole('checkbox').first().click();
     await page.keyboard.press('Escape');
+    await expect(skillDialog).toBeHidden();
     await clickWizardNext(page);
 
     // Step 4: at least one work experience (#work_experiences)

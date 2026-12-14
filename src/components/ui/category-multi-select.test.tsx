@@ -193,3 +193,97 @@ describe('CategoryMultiSelect disabled state', () => {
     expect(onChange).toHaveBeenCalledWith(['apple']);
   });
 });
+
+describe('CategoryMultiSelect expanded and footer options (#1021)', () => {
+  it('keeps groups collapsed by default, with aria-expanded on the header', () => {
+    render(
+      <CategoryMultiSelect
+        categories={CATEGORIES}
+        value={[]}
+        onChange={vi.fn()}
+      />
+    );
+    expect(screen.getByRole('button', { name: /水果/ })).toHaveAttribute(
+      'aria-expanded',
+      'false'
+    );
+    expect(screen.queryByText('蘋果')).not.toBeInTheDocument();
+  });
+
+  it('starts every group expanded with defaultExpanded and still lets the user collapse one', async () => {
+    render(
+      <CategoryMultiSelect
+        categories={mockCategories}
+        value={[]}
+        onChange={vi.fn()}
+        defaultExpanded
+      />
+    );
+    expect(screen.getByText('前端開發')).toBeInTheDocument();
+    expect(screen.getByText('UI/UX 設計')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: /科技資訊/ }));
+    expect(screen.queryByText('前端開發')).not.toBeInTheDocument();
+    expect(screen.getByText('UI/UX 設計')).toBeInTheDocument();
+  });
+
+  it('renders no footer when limitHelperText returns an empty string', () => {
+    const { rerender } = render(
+      <CategoryMultiSelect
+        categories={CATEGORIES}
+        value={['apple']}
+        onChange={vi.fn()}
+        limitHelperText={() => ''}
+      />
+    );
+    expect(screen.queryByText(/已選/)).not.toBeInTheDocument();
+    rerender(
+      <CategoryMultiSelect
+        categories={CATEGORIES}
+        value={['apple']}
+        onChange={vi.fn()}
+      />
+    );
+    // The default footer is unchanged.
+    expect(screen.getByText('已選 1 / 10')).toBeInTheDocument();
+  });
+});
+
+describe('CategoryMultiSelect density (#1021)', () => {
+  const renderDensity = (density?: 'default' | 'compact' | 'touch') =>
+    render(
+      <CategoryMultiSelect
+        categories={CATEGORIES}
+        value={[]}
+        onChange={vi.fn()}
+        searchPlaceholder="搜尋"
+        density={density}
+        searchInputClassName="placeholder:tracking-[0.02em]"
+        defaultExpanded
+      />
+    );
+
+  it('default keeps the shared 48px / 44px search box and plain rows', () => {
+    renderDensity();
+    const input = screen.getByPlaceholderText('搜尋');
+    expect(input).toHaveClass('h-12', 'md:h-11');
+    expect(screen.getByText('蘋果').closest('label')).not.toHaveClass(
+      'min-h-11'
+    );
+  });
+
+  it('compact makes the search box 40px at every width and takes extra input classes', () => {
+    renderDensity('compact');
+    const input = screen.getByPlaceholderText('搜尋');
+    expect(input).toHaveClass('h-10', 'md:h-10', 'text-text-primary');
+    expect(input).not.toHaveClass('h-12');
+    expect(input).not.toHaveClass('md:h-11');
+    expect(input).toHaveClass('placeholder:tracking-[0.02em]');
+  });
+
+  it('touch makes the search box and every row 44px', () => {
+    renderDensity('touch');
+    expect(screen.getByPlaceholderText('搜尋')).toHaveClass('h-11', 'md:h-11');
+    expect(screen.getByText('蘋果').closest('label')).toHaveClass('min-h-11');
+  });
+});

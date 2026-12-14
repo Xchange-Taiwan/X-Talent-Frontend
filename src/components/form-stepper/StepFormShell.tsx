@@ -12,6 +12,7 @@ import {
 import { cn } from '@/lib/utils';
 
 import { StepFormScrollRail } from './StepFormScrollRail';
+import { STEP_HEADING_SELECTOR } from './StepHeading';
 import { StepProgress, type StepProgressStep } from './StepProgress';
 
 export type StepFormShellStep = StepProgressStep;
@@ -24,6 +25,15 @@ export interface StepFormShellProps {
   onNext: () => void;
   /** Shown above the step title, e.g. 「Hi Jack」. */
   greeting?: ReactNode;
+  /**
+   * Replaces the centered greeting + title with the step's own heading, e.g.
+   * a left-aligned question with an inline counter (#1021). Neither `greeting`
+   * nor the step `title` is rendered while it is set. It must contain an
+   * element with `data-step-heading` (use `StepHeading`): that element takes
+   * focus on a step change. Without one, focus is not moved and development
+   * builds log a warning.
+   */
+  heading?: ReactNode;
   prevLabel?: string;
   nextLabel?: string;
   submitLabel?: string;
@@ -82,6 +92,7 @@ export function StepFormShell({
   onPrev,
   onNext,
   greeting,
+  heading,
   prevLabel = '上一步',
   nextLabel = '下一步',
   submitLabel = '完成建立',
@@ -115,7 +126,15 @@ export function StepFormShell({
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
     if (skipStepReveal) return;
     revealBelowHeader(cardRef.current);
-    headingRef.current?.focus({ preventScroll: true });
+    const headingTarget =
+      headingRef.current ??
+      cardRef.current?.querySelector<HTMLElement>(STEP_HEADING_SELECTOR);
+    if (!headingTarget && heading && process.env.NODE_ENV !== 'production') {
+      console.warn(
+        'StepFormShell: `heading` has no [data-step-heading] element (use StepHeading), so focus cannot move to the new step title.'
+      );
+    }
+    headingTarget?.focus({ preventScroll: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run per step change only
   }, [currentIndex]);
 
@@ -193,18 +212,20 @@ export function StepFormShell({
                   data-testid="step-form-page"
                   className="motion-safe:animate-step-crossfade mx-auto my-auto w-full max-w-2xl py-4"
                 >
-                  {greeting && (
+                  {!heading && greeting && (
                     <p className="text-brand-700 mb-1 text-center text-sm font-medium">
                       {greeting}
                     </p>
                   )}
-                  <h2
-                    ref={headingRef}
-                    tabIndex={-1}
-                    className="text-text-primary mb-8 text-center text-2xl font-bold tracking-wide outline-none sm:text-[26.88px]"
-                  >
-                    {current?.title}
-                  </h2>
+                  {heading ?? (
+                    <h2
+                      ref={headingRef}
+                      tabIndex={-1}
+                      className="text-text-primary mb-8 text-center text-2xl font-bold tracking-wide outline-none sm:text-[26.88px]"
+                    >
+                      {current?.title}
+                    </h2>
+                  )}
 
                   <div className="space-y-6">{children}</div>
                 </div>

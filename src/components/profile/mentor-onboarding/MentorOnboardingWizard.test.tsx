@@ -38,8 +38,20 @@ vi.mock('@/components/profile/edit/AvatarSection', async (importOriginal) => ({
   ),
 }));
 vi.mock('@/components/profile/edit/CategoryMultiSelectField', () => ({
-  CategoryMultiSelectField: ({ name }: { name: string }) => (
-    <div data-testid={`multiselect-${name}`} />
+  CategoryMultiSelectField: ({
+    name,
+    variant,
+    addLabel,
+  }: {
+    name: string;
+    variant?: string;
+    addLabel?: string;
+  }) => (
+    <div
+      data-testid={`multiselect-${name}`}
+      data-variant={variant}
+      data-add-label={addLabel}
+    />
   ),
 }));
 vi.mock('@/components/profile/edit/Fields', async (importOriginal) => {
@@ -431,6 +443,81 @@ describe('MentorOnboardingWizard (#992)', () => {
     expect(row.parentElement).toContainElement(error);
     expect(row.parentElement?.lastElementChild).toBe(error);
     expect(error).toHaveClass('mt-2', 'text-status-error-default');
+  });
+
+  it('puts 服務與專長 on its own left-aligned heading with no greeting, like the mentor prototype (#1021)', async () => {
+    render(<Harness initialStepIndex={2} values={completeMentorValues} />);
+    const title = await heading('服務與專長');
+    // StepHeading: left-aligned, 500 weight, takes focus like the old title.
+    expect(title).toHaveAttribute('data-step-heading');
+    expect(title).toHaveClass('font-medium', 'text-22', '@3xl:text-28');
+    expect(title).not.toHaveClass('text-center', 'font-bold');
+    expect(title).not.toHaveTextContent('*');
+    expect(screen.queryByText('Hi Jack')).toBeNull();
+    // The other steps keep the centered title and the greeting (#1005).
+    fireEvent.click(screen.getByRole('button', { name: '下一步' }));
+    const work = await heading('工作經驗');
+    expect(work).toHaveClass('text-center');
+  });
+
+  it('shows 已選 N / 10 after each label with a one-line hint, the red * and the prototype picker on 服務與專長 (#1021)', async () => {
+    render(
+      <Harness
+        initialStepIndex={2}
+        values={{
+          ...completeMentorValues,
+          have_topic: ['a', 'b'],
+          have_skill: ['x', 'y', 'z'],
+        }}
+      />
+    );
+    await heading('服務與專長');
+    const topic = document.getElementById('have_topic') as HTMLElement;
+    const skill = document.getElementById('have_skill') as HTMLElement;
+    expect(topic).not.toBeNull();
+    expect(skill).not.toBeNull();
+    // Label 14px / 500, count 12px right after it, hint 12px under it.
+    expect(within(topic).getByText('我能提供的服務')).toHaveClass(
+      'text-sm',
+      'font-medium'
+    );
+    expect(within(topic).getByText('已選 2 / 10')).toHaveClass(
+      'text-xs',
+      'text-text-tertiary'
+    );
+    expect(
+      within(topic).getByText('選擇最有把握協助的項目。 建議選擇 2–4 項。')
+    ).toHaveClass('text-xs', 'text-text-secondary', 'leading-[20.4px]');
+    expect(within(skill).getByText('專業能力')).toBeInTheDocument();
+    expect(within(skill).getByText('已選 3 / 10')).toBeInTheDocument();
+    expect(
+      within(skill).getByText('加入學員可能搜尋的技能。 建議選擇 3–8 項。')
+    ).toBeInTheDocument();
+    // Required stays required: red * before each label (and not read aloud).
+    for (const field of [topic, skill]) {
+      const star = within(field).getByText('*', { exact: false });
+      expect(star).toHaveClass('text-status-error-default');
+      expect(star).toHaveAttribute('aria-hidden', 'true');
+    }
+    // The old "至少選擇 1 項，最多 10 項" subtitle is gone; the pickers use the
+    // prototype dropdown, not the centered dialog.
+    expect(screen.queryByText(/至少選擇 1 項/)).toBeNull();
+    expect(screen.getByTestId('multiselect-have_topic')).toHaveAttribute(
+      'data-variant',
+      'mentor-onboarding'
+    );
+    expect(screen.getByTestId('multiselect-have_topic')).toHaveAttribute(
+      'data-add-label',
+      '新增服務'
+    );
+    expect(screen.getByTestId('multiselect-have_skill')).toHaveAttribute(
+      'data-variant',
+      'mentor-onboarding'
+    );
+    expect(screen.getByTestId('multiselect-have_skill')).toHaveAttribute(
+      'data-add-label',
+      '新增技能'
+    );
   });
 
   it('renders no avatar error row while the avatar is fine', async () => {

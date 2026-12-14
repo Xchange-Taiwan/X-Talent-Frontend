@@ -32,4 +32,8 @@ module.exports = {
   onboardingAvatar: '0 2px 8px rgba(29, 31, 37, 0.06)',
   // Mentee avatar dialog in the registration wizard (prototype, #1015).
   onboardingDialog: '0 12px 40px rgba(29, 31, 37, 0.16)',
+  // Onboarding category picker dialog (#1021): soft blue-grey, from the prototype.
+  onboardingPickerDialog: '0 24px 70px rgba(23, 46, 89, 0.15)',
+  // Mentor onboarding picker popover (Bonny mentor prototype, #1021).
+  onboardingPopover: '0 6px 20px rgba(30, 32, 38, 0.12)',
 };

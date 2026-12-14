@@ -52,6 +52,26 @@ const skills: Category[] = [
       { value: 'nextjs', label: 'Next.js' },
     ],
   },
+  {
+    key: 'backend',
+    label: '後端',
+    options: [
+      { value: 'nodejs', label: 'Node.js' },
+      { value: 'python', label: 'Python' },
+      { value: 'database', label: '資料庫設計' },
+    ],
+  },
+];
+/** 12 個選項：選滿 10 個後，其餘兩個鎖住（上限狀態）。 */
+const manySkills: Category[] = [
+  {
+    key: 'all',
+    label: '技能',
+    options: Array.from({ length: 12 }, (_, i) => ({
+      value: `skill_${i + 1}`,
+      label: `技能 ${i + 1}`,
+    })),
+  },
 ];
 const topics: Category[] = [
   {
@@ -70,11 +90,13 @@ function WizardStory({
   values,
   isSubmitting = false,
   positionCategories = positions,
+  skillCategories = skills,
 }: {
   initialStepIndex?: number;
   values?: Partial<ProfileFormValues>;
   isSubmitting?: boolean;
   positionCategories?: Category[];
+  skillCategories?: Category[];
 }) {
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(onboardingFormSchema),
@@ -93,7 +115,7 @@ function WizardStory({
           { subject_group: 'design', subject: '設計及創意相關業' },
         ]}
         wantPositionCategories={positionCategories}
-        wantSkillCategories={skills}
+        wantSkillCategories={skillCategories}
         wantTopicCategories={topics}
         onAvatarFileChange={() => {}}
         onSelectPresetAvatar={(code) => form.setValue('avatar', code)}
@@ -106,6 +128,13 @@ function WizardStory({
     </OnboardingStoryWrapper>
   );
 }
+
+/** Clicks the first button whose text includes `text` (stories' play steps). */
+const clickButton = (root: HTMLElement, text: string) => {
+  Array.from(root.querySelectorAll('button'))
+    .find((b) => b.textContent?.includes(text))
+    ?.click();
+};
 
 const filled: Partial<ProfileFormValues> = {
   name: '陳大明',
@@ -173,14 +202,46 @@ export const Step2CareerValidationErrors: Story = {
   },
 };
 
+/**
+ * Bonny 原型（#1021）：靠左的標題「你想探索什麼職位？」、後面跟「已選 N / 10」、
+ * 副標「可複選」，沒有「Hi 名字」。照原型的標題加紅色 *：職位仍是必填。
+ */
 export const Step3Positions: Story = {
-  name: '第 3 步：探索職位（頁內分組勾選，#1014）',
+  name: '第 3 步：探索職位（靠左標題＋已選數＋可複選，#1021）',
   render: () => (
     <WizardStory
       initialStepIndex={2}
       values={{ ...filled, want_skill: [], want_topic: [] }}
     />
   ),
+};
+
+export const Step3PositionsMobile390: Story = {
+  name: '第 3 步：探索職位（手機 390px，#1021）',
+  globals: { viewport: { value: 'mobile390', isRotated: false } },
+  render: () => (
+    <div className="mx-auto w-[390px]">
+      <WizardStory
+        initialStepIndex={2}
+        values={{ ...filled, want_skill: [], want_topic: [] }}
+      />
+    </div>
+  ),
+};
+
+/** 沒選就按下一步：標題旁仍是必填，欄位下方出現原本的錯誤訊息。 */
+export const Step3PositionsRequiredError: Story = {
+  name: '第 3 步：沒選就按下一步（必填錯誤，#1021）',
+  render: () => (
+    <WizardStory
+      initialStepIndex={2}
+      values={{ ...filled, want_position: [], want_skill: [], want_topic: [] }}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    clickButton(canvasElement, '下一步');
+  },
 };
 
 /** 正式資料量（6 組 40 個）：整個步驟在卡片內捲動，上一步／下一步留在卡片底部（#1020）。 */
@@ -215,9 +276,92 @@ export const Step3PositionsFullCatalogMobile390: Story = {
   ),
 };
 
+/** 桌機左右兩欄；「已選 N / 10」跟在欄位名後面（#1021）。 */
 export const Step4Preferences: Story = {
-  name: '第 4 步：交流偏好（技能、主題不分職位，#1000）',
+  name: '第 4 步：交流偏好（兩欄並排、計數跟在欄位名後，#1021）',
   render: () => <WizardStory initialStepIndex={3} values={filled} />,
+};
+
+export const Step4PreferencesEmpty: Story = {
+  name: '第 4 步：交流偏好（尚未選擇）',
+  render: () => (
+    <WizardStory
+      initialStepIndex={3}
+      values={{ ...filled, want_skill: [], want_topic: [] }}
+    />
+  ),
+};
+
+export const Step4PreferencesMobile390: Story = {
+  name: '第 4 步：交流偏好（手機 390px 單欄，#1021）',
+  globals: { viewport: { value: 'mobile390', isRotated: false } },
+  render: () => (
+    <div className="mx-auto w-[390px]">
+      <WizardStory
+        initialStepIndex={3}
+        values={{
+          ...filled,
+          want_skill: ['react', 'typescript', 'nextjs'],
+        }}
+      />
+    </div>
+  ),
+};
+
+/** 點「＋新增技能」：畫面置中的對話框、分組預設展開（含每組計數）、完成與 ×。 */
+export const Step4SkillDialog: Story = {
+  name: '第 4 步：選擇技能對話框（#1021）',
+  render: () => (
+    <WizardStory
+      initialStepIndex={3}
+      values={{ ...filled, want_skill: ['react'] }}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    clickButton(canvasElement, '新增技能');
+  },
+};
+
+export const Step4SkillDialogMobile390: Story = {
+  name: '第 4 步：選擇技能對話框（手機 390px，#1021）',
+  globals: { viewport: { value: 'mobile390', isRotated: false } },
+  render: () => (
+    <div className="mx-auto w-[390px]">
+      <WizardStory
+        initialStepIndex={3}
+        values={{ ...filled, want_skill: ['react'] }}
+      />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    clickButton(canvasElement, '新增技能');
+  },
+};
+
+/** 已選滿 10 項：其餘未選項目鎖住，已選的仍可取消，底部說明原因。 */
+export const Step4SkillDialogLimit: Story = {
+  name: '第 4 步：選擇技能對話框（已選滿 10 項，#1021）',
+  render: () => (
+    <WizardStory
+      initialStepIndex={3}
+      values={{
+        ...filled,
+        want_skill: Array.from({ length: 10 }, (_, i) => `skill_${i + 1}`),
+      }}
+      skillCategories={manySkills}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    clickButton(canvasElement, '新增技能');
+  },
+};
+
+export const Step4TopicDialog: Story = {
+  name: '第 4 步：選擇主題對話框（#1021）',
+  render: () => <WizardStory initialStepIndex={3} values={filled} />,
+  play: async ({ canvasElement }) => {
+    clickButton(canvasElement, '新增主題');
+  },
 };
 
 /**
