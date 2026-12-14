@@ -186,7 +186,9 @@ export default function MeetingFeedbackDialog({
                     />
                   ) : ctrl.effectiveStep === 'rating' ? (
                     <RatingStepContent
-                      isEditMode={ctrl.isEditMode}
+                      // Same source as the header: in the 'edit' variant the
+                      // header owns the DialogTitle, so this step must not (#1024).
+                      isEditMode={ctrl.headerVariant === 'edit'}
                       rating={ctrl.values.rating}
                       content={ctrl.values.content}
                       contentError={ctrl.contentError}

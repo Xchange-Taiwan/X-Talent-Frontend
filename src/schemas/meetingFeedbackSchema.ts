@@ -275,6 +275,11 @@ export function canSubmitNotHappenedStep(values: {
  * Which header the feedback dialog shows. One value instead of separate
  * isQueueMode / isMentor / isEditMode booleans, so the modes stay exclusive
  * and only one place decides who owns the close button and the title (#1024).
+ *
+ * Invariant: in dit the header renders the dialog's DialogTitle (編輯回饋),
+ * so RatingStepContent must get isEditMode from this same value and render
+ * 為本次會議評分 as an h3 instead. Every other variant leaves the DialogTitle to
+ * the step content.
  */
 export type MeetingFeedbackHeaderVariant =
   'queue' | 'edit' | 'mentor' | 'mentee';

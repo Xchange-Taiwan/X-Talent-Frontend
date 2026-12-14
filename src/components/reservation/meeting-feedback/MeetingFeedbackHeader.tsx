@@ -62,24 +62,32 @@ const FeedbackIconButton = React.forwardRef<
 ));
 FeedbackIconButton.displayName = 'FeedbackIconButton';
 
+/**
+ * Title rows above the mentor info. `edit` owns the dialog's DialogTitle
+ * (its accessible name) in the Design Hub #731 style; `mentor` is a label.
+ */
+const FEEDBACK_TITLE_ROWS = {
+  edit: { title: '編輯回饋', isDialogTitle: true },
+  mentor: { title: '確認會談', isDialogTitle: false },
+} as const satisfies Record<
+  Extract<MeetingFeedbackHeaderVariant, 'edit' | 'mentor'>,
+  { title: string; isDialogTitle: boolean }
+>;
+
 interface FeedbackTitleRowProps {
-  title: string;
-  /**
-   * Edit mode: the title is the Radix DialogTitle (the dialog's accessible
-   * name) in the Design Hub #731 style. Otherwise a plain label (確認會談).
-   */
-  isDialogTitle: boolean;
+  variant: keyof typeof FEEDBACK_TITLE_ROWS;
   disabled: boolean;
   onClose: () => void;
 }
 
 /** Title + close button row above the mentor info (edit and mentor). */
 function FeedbackTitleRow({
-  title,
-  isDialogTitle,
+  variant,
   disabled,
   onClose,
 }: FeedbackTitleRowProps) {
+  const { title, isDialogTitle } = FEEDBACK_TITLE_ROWS[variant];
+
   return (
     <div className="mb-3.5 flex items-center justify-between gap-3">
       {isDialogTitle ? (
@@ -110,7 +118,6 @@ function FeedbackTitleRow({
     </div>
   );
 }
-
 export function MeetingFeedbackHeader({
   activeReservation,
   queueItems,
@@ -193,9 +200,9 @@ export function MeetingFeedbackHeader({
         </div>
       ) : variant === 'edit' || variant === 'mentor' ? (
         <FeedbackTitleRow
-          title={variant === 'edit' ? '編輯回饋' : '確認會談'}
-          isDialogTitle={variant === 'edit'}
+          variant={variant}
           disabled={isSubmitting}
+
           onClose={onCloseOrSkipClick}
         />
       ) : null}
