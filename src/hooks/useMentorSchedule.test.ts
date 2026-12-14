@@ -1522,15 +1522,19 @@ describe('useMentorSchedule', () => {
         await result.current.reader.reload?.();
       });
 
+      // reload() now goes through the read model, which hands the fetch an
+      // AbortSignal so account switches / superseding writes can cancel it.
       expect(mockFetchAllReservationsForState).toHaveBeenCalledWith(
         'mentor-1',
         'MENTOR_UPCOMING',
-        expect.any(Number)
+        expect.any(Number),
+        expect.any(AbortSignal)
       );
       expect(mockFetchAllReservationsForState).toHaveBeenCalledWith(
         'mentor-1',
         'MENTOR_PENDING',
-        expect.any(Number)
+        expect.any(Number),
+        expect.any(AbortSignal)
       );
       expect(invalidateSpy).not.toHaveBeenCalled();
       expect(clearSpy).not.toHaveBeenCalled();

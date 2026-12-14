@@ -39,6 +39,10 @@ interface InflightEntry<V> {
   promise: Promise<AsyncReadResult<V> | null>;
   controller: AbortController;
   imperativeCount: number;
+  /** Started by `refresh()`, i.e. an explicit "fetch fresh now" (for example
+   * right after a write), as opposed to a subscriber / prefetch read that may
+   * have been issued before that write. Only these are safe to join. */
+  isRefresh?: boolean;
 }
 
 /**
@@ -302,9 +306,60 @@ export class AsyncReadManager<K, V> implements AsyncReadSource<K, V> {
       { ...options, force: true },
       1
     );
+    entry.isRefresh = true;
+    return this.releaseImperativeOnSettle(entry);
+  }
+
+  /** Resolves with `entry`'s result and drops one imperative hold on it once
+   * settled (the caller must already have counted itself in
+   * `imperativeCount`). Shared by `refresh` and `refreshOrJoin`. */
+  private releaseImperativeOnSettle(
+    entry: InflightEntry<V>
+  ): Promise<AsyncReadResult<V> | null> {
     return entry.promise.finally(() => {
       entry.imperativeCount = Math.max(0, entry.imperativeCount - 1);
     });
+  }
+
+  /**
+   * Like `refresh`, but when another `refresh()` for `key` is already in
+   * flight it joins that read instead of cancelling it and sending a second
+   * request. Use for a follow-up reload that can run right after another
+   * caller has already started a fresh read of the same key (e.g. a
+   * reservation write that refreshes its affected reads, followed by the
+   * dialog's reload). An in-flight subscriber or prefetch read is NOT joined:
+   * it may have started before that write and carry stale data, so it is
+   * superseded exactly as `refresh` would. With nothing in flight this is
+   * `refresh`.
+   *
+   * If the joined read fails, this fetches once more with its own `fetcher`
+   * (joining a newer refresh if one has started meanwhile), so a caller that
+   * would previously have re-fetched independently still recovers from a
+   * transient failure of the read it piggybacked on. A joined read that
+   * resolves `null` (superseded by a write or `clear()`, e.g. an account
+   * switch) is returned as-is: fresher data already landed or the key is no
+   * longer wanted, so re-fetching would be wasted or wrong.
+   */
+  public async refreshOrJoin(
+    key: K,
+    fetcher: (signal: AbortSignal, context?: { force?: boolean }) => Promise<V>,
+    options?: Omit<AsyncReadOptions<V>, 'force' | 'initialData'>
+  ): Promise<AsyncReadResult<V> | null> {
+    const existing = this.inflight.get(key);
+    if (!existing?.isRefresh) {
+      return this.refresh(key, fetcher, options);
+    }
+    existing.imperativeCount += 1;
+    const joined = await this.releaseImperativeOnSettle(existing);
+    if (joined === null || joined.error === null) {
+      return joined;
+    }
+    const newer = this.inflight.get(key);
+    if (newer?.isRefresh) {
+      newer.imperativeCount += 1;
+      return this.releaseImperativeOnSettle(newer);
+    }
+    return this.refresh(key, fetcher, options);
   }
 
   /**
@@ -329,9 +384,7 @@ export class AsyncReadManager<K, V> implements AsyncReadSource<K, V> {
     const existing = this.inflight.get(key);
     if (existing) {
       existing.imperativeCount += 1;
-      return existing.promise.finally(() => {
-        existing.imperativeCount = Math.max(0, existing.imperativeCount - 1);
-      });
+      return this.releaseImperativeOnSettle(existing);
     }
 
     const entry = this.launchInflight(
@@ -340,9 +393,7 @@ export class AsyncReadManager<K, V> implements AsyncReadSource<K, V> {
       { ...options, force: false },
       1
     );
-    return entry.promise.finally(() => {
-      entry.imperativeCount = Math.max(0, entry.imperativeCount - 1);
-    });
+    return this.releaseImperativeOnSettle(entry);
   }
 
   /**
