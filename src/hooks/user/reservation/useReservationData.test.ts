@@ -790,5 +790,318 @@ describe('useReservationDashboard (mentor)', () => {
 
     expect(capturedSignal?.aborted).toBe(true);
     expect(loadMoreDone).toBe(true);
+    // An aborted page (account switch / clear) is not a failure (#1018).
+    expect(result.current.tabs.upcoming.loadMoreError).toBe(false);
+  });
+});
+
+describe('useReservationDashboard load errors (#1018)', () => {
+  it('flags pending as loadError (not an empty list) when its first fetch fails, hides its badge, and retry() refetches', async () => {
+    mockFetch.mockImplementation(({ state }) =>
+      state === 'MENTEE_PENDING'
+        ? Promise.reject(new Error('Request failed with status 500'))
+        : stubFor(state)
+    );
+
+    const { result } = renderHook(() =>
+      useReservationDashboard({ role: 'mentee' })
+    );
+
+    await waitFor(() => {
+      expect(result.current.tabs.pending.loadError).toBe(true);
+    });
+    expect(result.current.tabs.pending.isInitialLoading).toBe(false);
+    expect(result.current.tabs.pending.items).toHaveLength(0);
+    expect(result.current.tabs.pending.showBadge).toBe(false);
+    expect(result.current.tabs.upcoming.loadError).toBe(false);
+    expect(result.current.tabs.upcoming.showBadge).toBe(true);
+
+    mockFetch.mockImplementation(({ state }) => stubFor(state));
+    act(() => {
+      result.current.tabs.pending.retry();
+    });
+
+    await waitFor(() => {
+      expect(result.current.tabs.pending.loadError).toBe(false);
+      expect(result.current.tabs.pending.items).toHaveLength(1);
+    });
+    expect(result.current.tabs.pending.showBadge).toBe(true);
+    expect(result.current.tabs.pending.badgeCount).toBe(1);
+  });
+
+  it('flags history as loadError when the mentor history fetch fails and retry() recovers it', async () => {
+    setQueryParams({ tab: 'history' });
+    mockFetch.mockImplementation(({ state }) =>
+      state === 'MENTOR_HISTORY'
+        ? Promise.reject(new Error('Request failed with status 500'))
+        : stubFor(state)
+    );
+
+    const { result } = renderHook(() =>
+      useReservationDashboard({ role: 'mentor' })
+    );
+
+    await waitFor(() => {
+      expect(result.current.tabs.history.loadError).toBe(true);
+    });
+    expect(result.current.tabs.history.isInitialLoading).toBe(false);
+    expect(result.current.tabs.history.isLoaded).toBe(false);
+    expect(result.current.tabs.history.showBadge).toBe(false);
+
+    mockFetch.mockImplementation(({ state }) => stubFor(state));
+    act(() => {
+      result.current.tabs.history.retry();
+    });
+
+    await waitFor(() => {
+      expect(result.current.tabs.history.loadError).toBe(false);
+      expect(result.current.tabs.history.isLoaded).toBe(true);
+      expect(result.current.tabs.history.items).toHaveLength(1);
+    });
+  });
+
+  it.each([
+    ['mentor' as const, 'upcoming' as const, 'MENTOR_UPCOMING'],
+    ['mentee' as const, 'upcoming' as const, 'MENTEE_UPCOMING'],
+    ['mentor' as const, 'pending' as const, 'MENTOR_PENDING'],
+    ['mentee' as const, 'history' as const, 'MENTEE_HISTORY'],
+  ])(
+    '%s %s tab: first-page failure sets loadError only on that tab and retry() recovers it',
+    async (role, tab, failingState) => {
+      if (tab === 'history') setQueryParams({ tab: 'history' });
+      mockFetch.mockImplementation(({ state }) =>
+        state === failingState
+          ? Promise.reject(new Error('Request failed with status 500'))
+          : stubFor(state)
+      );
+
+      const { result } = renderHook(() => useReservationDashboard({ role }));
+
+      await waitFor(() => {
+        expect(result.current.tabs[tab].loadError).toBe(true);
+      });
+      expect(result.current.tabs[tab].items).toHaveLength(0);
+      expect(result.current.tabs[tab].showBadge).toBe(false);
+      for (const other of ['pending', 'upcoming'] as const) {
+        if (other !== tab) {
+          expect(result.current.tabs[other].loadError).toBe(false);
+        }
+      }
+
+      mockFetch.mockImplementation(({ state }) => stubFor(state));
+      act(() => {
+        result.current.tabs[tab].retry();
+      });
+
+      await waitFor(() => {
+        expect(result.current.tabs[tab].loadError).toBe(false);
+        expect(result.current.tabs[tab].items.length).toBeGreaterThan(0);
+      });
+      expect(result.current.tabs[tab].showBadge).toBe(true);
+    }
+  );
+
+  it('keeps showing cached cards (no loadError, badge kept) when a refetch of already-loaded data fails', async () => {
+    setQueryParams({ tab: 'history' });
+    const { result } = renderHook(() =>
+      useReservationDashboard({ role: 'mentee' })
+    );
+    await waitFor(() => {
+      expect(result.current.tabs.pending.items).toHaveLength(1);
+      expect(result.current.tabs.history.isLoaded).toBe(true);
+    });
+    const historyCount = result.current.tabs.history.items.length;
+
+    mockFetch.mockRejectedValue(new Error('Request failed with status 500'));
+    act(() => {
+      result.current.tabs.pending.retry();
+    });
+    await waitFor(() => {
+      expect(result.current.tabs.pending.isFetching).toBe(false);
+    });
+
+    expect(result.current.tabs.pending.loadError).toBe(false);
+    expect(result.current.tabs.pending.items).toHaveLength(1);
+    expect(result.current.tabs.pending.showBadge).toBe(true);
+    expect(result.current.tabs.pending.badgeCount).toBe(1);
+    expect(result.current.tabs.history.loadError).toBe(false);
+    expect(result.current.tabs.history.showBadge).toBe(true);
+    expect(result.current.tabs.history.items).toHaveLength(historyCount);
+  });
+
+  it('clears loadMoreError as soon as a retry starts and sets it again if the retry also fails', async () => {
+    let rejectSecond: ((err: Error) => void) | undefined;
+    let pageCalls = 0;
+    mockFetch.mockImplementation(({ state, cursor }) => {
+      if (state === 'MENTEE_UPCOMING' && !cursor) {
+        return Promise.resolve({
+          items: [makeReservation('upcoming-1')],
+          next_cursor: 'cursor-2',
+        });
+      }
+      if (state === 'MENTEE_UPCOMING' && cursor === 'cursor-2') {
+        pageCalls += 1;
+        if (pageCalls === 1) {
+          return Promise.reject(new Error('Request failed with status 500'));
+        }
+        return new Promise((_, reject) => {
+          rejectSecond = reject;
+        });
+      }
+      return stubFor(state);
+    });
+
+    const { result } = renderHook(() =>
+      useReservationDashboard({ role: 'mentee' })
+    );
+    await waitFor(() =>
+      expect(result.current.tabs.upcoming.items).toHaveLength(1)
+    );
+
+    await act(async () => {
+      await result.current.tabs.upcoming.loadMore();
+    });
+    expect(result.current.tabs.upcoming.loadMoreError).toBe(true);
+
+    let retryDone: Promise<void> | undefined;
+    act(() => {
+      retryDone = result.current.tabs.upcoming.loadMore();
+    });
+    expect(result.current.tabs.upcoming.isLoadingMore).toBe(true);
+    expect(result.current.tabs.upcoming.loadMoreError).toBe(false);
+
+    await act(async () => {
+      rejectSecond?.(new Error('Request failed with status 500'));
+      await retryDone;
+    });
+    expect(result.current.tabs.upcoming.isLoadingMore).toBe(false);
+    expect(result.current.tabs.upcoming.loadMoreError).toBe(true);
+    expect(result.current.tabs.upcoming.items).toHaveLength(1);
+  });
+
+  it('drops a stale loadMoreError once the tab data is rewritten (e.g. accept/cancel refresh) or the role switches', async () => {
+    mockFetch.mockImplementation(({ state, cursor }) => {
+      if (state.endsWith('_UPCOMING') && !cursor) {
+        return Promise.resolve({
+          items: [makeReservation(`${state}-1`)],
+          next_cursor: 'cursor-2',
+        });
+      }
+      if (cursor === 'cursor-2') {
+        return Promise.reject(new Error('Request failed with status 500'));
+      }
+      return stubFor(state);
+    });
+
+    const { result, rerender } = renderHook(
+      ({ role }: { role: 'mentee' | 'mentor' }) =>
+        useReservationDashboard({ role }),
+      { initialProps: { role: 'mentee' as 'mentee' | 'mentor' } }
+    );
+    await waitFor(() =>
+      expect(result.current.tabs.upcoming.items).toHaveLength(1)
+    );
+
+    await act(async () => {
+      await result.current.tabs.upcoming.loadMore();
+    });
+    expect(result.current.tabs.upcoming.loadMoreError).toBe(true);
+
+    act(() => {
+      reservationReadModel.set(
+        { userId: String(mockSession.user.id), state: 'MENTEE_UPCOMING' },
+        {
+          items: [makeReservation('MENTEE_UPCOMING-refreshed')],
+          next_cursor: 'cursor-2',
+        }
+      );
+    });
+    await waitFor(() =>
+      expect(result.current.tabs.upcoming.items[0]?.id).toBe(
+        'MENTEE_UPCOMING-refreshed'
+      )
+    );
+    expect(result.current.tabs.upcoming.hasMore).toBe(true);
+    expect(result.current.tabs.upcoming.loadMoreError).toBe(false);
+
+    await act(async () => {
+      await result.current.tabs.upcoming.loadMore();
+    });
+    expect(result.current.tabs.upcoming.loadMoreError).toBe(true);
+
+    rerender({ role: 'mentor' });
+    await waitFor(() =>
+      expect(result.current.tabs.upcoming.items[0]?.id).toBe(
+        'MENTOR_UPCOMING-1'
+      )
+    );
+    expect(result.current.tabs.upcoming.loadMoreError).toBe(false);
+  });
+
+  it('keeps loadError false when the backend genuinely returns no reservations', async () => {
+    setQueryParams({ tab: 'history' });
+    mockFetch.mockResolvedValue({ items: [], next_cursor: null });
+
+    const { result } = renderHook(() =>
+      useReservationDashboard({ role: 'mentee' })
+    );
+
+    await waitFor(() => {
+      expect(result.current.tabs.history.isLoaded).toBe(true);
+      expect(result.current.tabs.pending.isInitialLoading).toBe(false);
+      expect(result.current.tabs.upcoming.isInitialLoading).toBe(false);
+    });
+    expect(result.current.tabs.pending.loadError).toBe(false);
+    expect(result.current.tabs.upcoming.loadError).toBe(false);
+    expect(result.current.tabs.history.loadError).toBe(false);
+  });
+
+  it('sets loadMoreError when a later page fails, keeps loaded cards, and clears it once a retry succeeds', async () => {
+    mockFetch.mockImplementation(({ state, cursor }) => {
+      if (state === 'MENTEE_UPCOMING' && !cursor) {
+        return Promise.resolve({
+          items: [makeReservation('upcoming-1')],
+          next_cursor: 'cursor-2',
+        });
+      }
+      if (state === 'MENTEE_UPCOMING' && cursor === 'cursor-2') {
+        return Promise.reject(new Error('Request failed with status 500'));
+      }
+      return stubFor(state);
+    });
+
+    const { result } = renderHook(() =>
+      useReservationDashboard({ role: 'mentee' })
+    );
+    await waitFor(() =>
+      expect(result.current.tabs.upcoming.items).toHaveLength(1)
+    );
+    expect(result.current.tabs.upcoming.loadMoreError).toBe(false);
+
+    await act(async () => {
+      await result.current.tabs.upcoming.loadMore();
+    });
+
+    expect(result.current.tabs.upcoming.loadMoreError).toBe(true);
+    expect(result.current.tabs.upcoming.items).toHaveLength(1);
+    expect(result.current.tabs.upcoming.hasMore).toBe(true);
+    expect(result.current.tabs.upcoming.loadError).toBe(false);
+
+    mockFetch.mockImplementation(({ state, cursor }) => {
+      if (state === 'MENTEE_UPCOMING' && cursor === 'cursor-2') {
+        return Promise.resolve({
+          items: [makeReservation('upcoming-2')],
+          next_cursor: null,
+        });
+      }
+      return stubFor(state);
+    });
+
+    await act(async () => {
+      await result.current.tabs.upcoming.loadMore();
+    });
+
+    expect(result.current.tabs.upcoming.loadMoreError).toBe(false);
+    expect(result.current.tabs.upcoming.items).toHaveLength(2);
   });
 });

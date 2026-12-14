@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import * as React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -120,6 +120,9 @@ function makeSlice(
     isLoaded: true,
     hasMore: false,
     loadMore: vi.fn().mockResolvedValue(undefined),
+    loadError: false,
+    loadMoreError: false,
+    retry: vi.fn(),
     ...overrides,
   };
 }
@@ -494,5 +497,78 @@ describe('ReservationDashboard', () => {
       afterSwitchHistoryCalls[afterSwitchHistoryCalls.length - 1]?.[0];
     expect(afterSwitchHistoryProps?.highlightedReservationId).toBeNull();
     expect(afterSwitchHistoryProps?.autoExpandedReservationId).toBeNull();
+  });
+
+  it.each([
+    ['pending' as const, 'mentee' as const],
+    ['upcoming' as const, 'mentor' as const],
+    ['history' as const, 'mentor' as const],
+  ])(
+    'renders a 載入失敗 alert with a 重試 button instead of the list when the %s tab failed to load (#1018)',
+    (tab, role) => {
+      const retry = vi.fn();
+      const state = buildDashboardState({ activeTab: tab });
+      state.tabs[tab] = makeSlice([], {
+        isLoaded: false,
+        showBadge: false,
+        loadError: true,
+        retry,
+      });
+      vi.mocked(useReservationDashboard).mockReturnValue(state);
+
+      render(<ReservationDashboard userRole={role} />);
+
+      const content = screen.getByTestId(`content-${tab}`);
+      const alert = within(content).getByRole('alert');
+      expect(alert).toHaveTextContent('載入失敗');
+      expect(content).not.toHaveTextContent('目前尚無資料');
+      const variant = tab === 'pending' ? `pending-${role}` : tab;
+      expect(
+        within(content).queryByTestId(`reservation-list-${variant}-${role}`)
+      ).not.toBeInTheDocument();
+
+      fireEvent.click(within(alert).getByRole('button', { name: '重試' }));
+      expect(retry).toHaveBeenCalledTimes(1);
+    }
+  );
+
+  it('hides the pending / upcoming count when that tab failed to load instead of showing a misleading 0 (#1018)', () => {
+    const state = buildDashboardState();
+    state.tabs.pending = makeSlice([], {
+      badgeCount: 0,
+      showBadge: false,
+      loadError: true,
+    });
+    state.tabs.upcoming = makeSlice([], {
+      badgeCount: 0,
+      showBadge: false,
+      loadError: true,
+    });
+    vi.mocked(useReservationDashboard).mockReturnValue(state);
+
+    render(<ReservationDashboard userRole="mentor" />);
+
+    expect(screen.getByTestId('trigger-pending')).toHaveTextContent(
+      /^待您回覆$/
+    );
+    expect(screen.getByTestId('trigger-upcoming')).toHaveTextContent(
+      /^即將到來$/
+    );
+  });
+
+  it('passes loadMoreError through to ReservationList so a failed page can be retried (#1018)', () => {
+    const state = buildDashboardState({ activeTab: 'history' });
+    state.tabs.history = makeSlice([{ id: '3', dtstart: 5000, dtend: 6000 }], {
+      hasMore: true,
+      loadMoreError: true,
+    });
+    vi.mocked(useReservationDashboard).mockReturnValue(state);
+
+    render(<ReservationDashboard userRole="mentor" />);
+
+    const historyCalls = vi
+      .mocked(ReservationList)
+      .mock.calls.filter(([props]) => props.variant === 'history');
+    expect(historyCalls[historyCalls.length - 1]?.[0].loadMoreError).toBe(true);
   });
 });

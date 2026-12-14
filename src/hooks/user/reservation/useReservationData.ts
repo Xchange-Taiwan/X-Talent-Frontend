@@ -10,6 +10,7 @@ import { isFeedbackEnabled } from '@/lib/featureFlags';
 import { captureFlowFailure } from '@/lib/monitoring';
 import { partitionReservationTabSlices } from '@/lib/reservation/reservationLifecyclePolicy';
 import {
+  type FetchReservationsResult,
   type ReservationReadKey,
   reservationReadModel,
 } from '@/lib/reservation/reservationReadModel';
@@ -46,6 +47,23 @@ const EMPTY_LOADING_MORE: LoadingMoreStates = {
   history: false,
 };
 
+/**
+ * The cached page object each tab was showing when its last load-more failed.
+ * `loadMoreError` is true only while that exact object is still on screen, so
+ * any later write (refresh, accept/cancel patch, appended page, account or
+ * role switch) replaces the object and clears the stale hint by itself.
+ */
+type LoadMoreFailures = Record<
+  ReservationTabParam,
+  FetchReservationsResult | null
+>;
+
+const NO_LOAD_MORE_FAILURES: LoadMoreFailures = {
+  upcoming: null,
+  pending: null,
+  history: null,
+};
+
 export interface ReservationTabSlice {
   items: Reservation[];
   badgeCount: number;
@@ -56,6 +74,12 @@ export interface ReservationTabSlice {
   isLoaded: boolean;
   hasMore: boolean;
   loadMore: () => Promise<void>;
+  /** First-page fetch failed and nothing is cached: show a load error, never the empty state. */
+  loadError: boolean;
+  /** The most recent `loadMore` page request failed; already loaded cards stay. */
+  loadMoreError: boolean;
+  /** Re-runs the failed first-page fetch for this tab. */
+  retry: () => void;
 }
 
 export interface ReservationDashboardTabs {
@@ -186,6 +210,9 @@ export function useReservationDashboard({
 
   const [loadingMoreStates, setLoadingMoreStates] =
     useState<LoadingMoreStates>(EMPTY_LOADING_MORE);
+  const [loadMoreFailures, setLoadMoreFailures] = useState<LoadMoreFailures>(
+    NO_LOAD_MORE_FAILURES
+  );
   const [historyLatchedScope, setHistoryLatchedScope] = useState<string | null>(
     () => (activeTab === 'history' && myUserId ? scopeKey : null)
   );
@@ -272,23 +299,46 @@ export function useReservationDashboard({
     [createReservationFetcher, states.history]
   );
 
-  const { data: upcomingResult, isLoading: isUpcomingLoading } = useAsyncRead(
-    reservationReadModel,
-    upcomingKey,
-    fetchUpcoming
-  );
+  const {
+    data: upcomingResult,
+    isLoading: isUpcomingLoading,
+    error: upcomingError,
+    refetch: refetchUpcoming,
+  } = useAsyncRead(reservationReadModel, upcomingKey, fetchUpcoming);
 
-  const { data: pendingResult, isLoading: isPendingLoading } = useAsyncRead(
-    reservationReadModel,
-    pendingKey,
-    fetchPending
-  );
+  const {
+    data: pendingResult,
+    isLoading: isPendingLoading,
+    error: pendingError,
+    refetch: refetchPending,
+  } = useAsyncRead(reservationReadModel, pendingKey, fetchPending);
 
   const {
     data: historyResult,
     isLoading: isHistoryLoading,
+    error: historyError,
     refetch: refetchHistory,
   } = useAsyncRead(reservationReadModel, historyKey, fetchHistory);
+
+  // A failed first page leaves `data === null` with an error. Without this
+  // flag the tab looks identical to a genuinely empty result and renders
+  // "目前尚無資料" (#1018). Cached data that only failed to refresh is still
+  // shown as-is, so only the no-data case counts as a load error.
+  const isUpcomingLoadError =
+    upcomingKey !== null &&
+    !isUpcomingLoading &&
+    upcomingResult === null &&
+    upcomingError !== null;
+  const isPendingLoadError =
+    pendingKey !== null &&
+    !isPendingLoading &&
+    pendingResult === null &&
+    pendingError !== null;
+  const isHistoryLoadError =
+    historyKey !== null &&
+    !isHistoryLoading &&
+    historyResult === null &&
+    historyError !== null;
 
   const isHistoryLoaded = historyResult !== null && !isHistoryLoading;
 
@@ -354,7 +404,9 @@ export function useReservationDashboard({
     pendingSorted.length === 0 && isAnyTabLoading
       ? nextRetained.pending
       : pendingSorted.length;
-  const showHistoryBadge = isHistoryLoaded || nextRetained.hasHistoryLoadedOnce;
+  const showHistoryBadge =
+    !isHistoryLoadError &&
+    (isHistoryLoaded || nextRetained.hasHistoryLoadedOnce);
   const historyBadgeCount =
     (!isHistoryLoaded || isHistoryLoading) &&
     historyItems.length === 0 &&
@@ -384,6 +436,9 @@ export function useReservationDashboard({
       const key = toReservationReadKey(myUserId, states[tab])!;
 
       setLoadingMoreStates((prev) => ({ ...prev, [tab]: true }));
+      setLoadMoreFailures((prev) =>
+        prev[tab] ? { ...prev, [tab]: null } : prev
+      );
       try {
         await reservationReadModel.loadNextPage(key, (cursor, signal) =>
           fetchReservations({
@@ -395,6 +450,8 @@ export function useReservationDashboard({
         );
       } catch (err) {
         if (!isAbortError(err)) {
+          const failedOn = reservationReadModel.getSnapshot(key)?.value ?? null;
+          setLoadMoreFailures((prev) => ({ ...prev, [tab]: failedOn }));
           captureFlowFailure({
             flow: 'reservation_load_more',
             step: 'fetch_page',
@@ -428,6 +485,10 @@ export function useReservationDashboard({
     [loadMoreForTab]
   );
 
+  const retryHistory = useCallback(() => {
+    void loadHistory();
+  }, [loadHistory]);
+
   const isSessionLoading = status === 'loading' && !myUserId;
   const isPendingInitialLoading =
     isSessionLoading ||
@@ -444,24 +505,33 @@ export function useReservationDashboard({
       pending: {
         items: pendingSorted,
         badgeCount: pendingBadgeCount,
-        showBadge: true,
+        showBadge: !isPendingLoadError,
         isInitialLoading: isPendingInitialLoading,
         isFetching: isPendingLoading,
         isLoadingMore: loadingMoreStates.pending,
         isLoaded: pendingResult !== null && !isPendingLoading,
         hasMore: (pendingResult?.next_cursor ?? null) !== null,
         loadMore: loadMorePending,
+        loadError: isPendingLoadError,
+        loadMoreError:
+          pendingResult !== null && loadMoreFailures.pending === pendingResult,
+        retry: refetchPending,
       },
       upcoming: {
         items: upcomingSorted,
         badgeCount: upcomingBadgeCount,
-        showBadge: true,
+        showBadge: !isUpcomingLoadError,
         isInitialLoading: isUpcomingInitialLoading,
         isFetching: isUpcomingLoading,
         isLoadingMore: loadingMoreStates.upcoming,
         isLoaded: upcomingResult !== null && !isUpcomingLoading,
         hasMore: (upcomingResult?.next_cursor ?? null) !== null,
         loadMore: loadMoreUpcoming,
+        loadError: isUpcomingLoadError,
+        loadMoreError:
+          upcomingResult !== null &&
+          loadMoreFailures.upcoming === upcomingResult,
+        retry: refetchUpcoming,
       },
       history: {
         items: historyItems,
@@ -473,6 +543,10 @@ export function useReservationDashboard({
         isLoaded: isHistoryLoaded,
         hasMore: (historyResult?.next_cursor ?? null) !== null,
         loadMore: loadMoreHistory,
+        loadError: isHistoryLoadError,
+        loadMoreError:
+          historyResult !== null && loadMoreFailures.history === historyResult,
+        retry: retryHistory,
       },
     }),
     [
@@ -483,6 +557,9 @@ export function useReservationDashboard({
       loadingMoreStates.pending,
       pendingResult,
       loadMorePending,
+      isPendingLoadError,
+      loadMoreFailures,
+      refetchPending,
       upcomingSorted,
       upcomingBadgeCount,
       isUpcomingInitialLoading,
@@ -490,6 +567,8 @@ export function useReservationDashboard({
       loadingMoreStates.upcoming,
       upcomingResult,
       loadMoreUpcoming,
+      isUpcomingLoadError,
+      refetchUpcoming,
       historyItems,
       historyBadgeCount,
       showHistoryBadge,
@@ -499,6 +578,8 @@ export function useReservationDashboard({
       isHistoryLoaded,
       historyResult,
       loadMoreHistory,
+      isHistoryLoadError,
+      retryHistory,
     ]
   );
 

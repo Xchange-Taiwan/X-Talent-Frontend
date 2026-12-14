@@ -27,6 +27,9 @@ function buildTabSlice(
     isLoaded: true,
     hasMore: false,
     loadMore: noopAsync,
+    loadError: false,
+    loadMoreError: false,
+    retry: () => {},
     ...overrides,
   };
 }
@@ -123,6 +126,37 @@ export const EmptyState: Story = {
     userRole: 'mentor',
     initialDashboard: buildStoryDashboard({
       myUserId: 'user-mentor-current',
+    }),
+  },
+};
+
+// 3b. Load Error (request failed: shows 載入失敗 + 重試 instead of the empty state, #1018)
+export const LoadErrorState: Story = {
+  args: {
+    userRole: 'mentor',
+    initialDashboard: buildStoryDashboard({
+      activeTab: 'history',
+      myUserId: 'user-mentor-current',
+      pendingOverrides: { isLoaded: false, showBadge: false, loadError: true },
+      upcomingOverrides: {
+        isLoaded: false,
+        showBadge: false,
+        loadError: true,
+      },
+      historyOverrides: { isLoaded: false, showBadge: false, loadError: true },
+    }),
+  },
+};
+
+// 3c. Load-more page failed: loaded cards stay, button turns into 重試 (#1018)
+export const LoadMoreErrorState: Story = {
+  args: {
+    userRole: 'mentor',
+    initialDashboard: buildStoryDashboard({
+      activeTab: 'upcoming',
+      myUserId: 'user-mentor-current',
+      upcoming: [mockReservations[4], mockReservations[5]],
+      upcomingOverrides: { hasMore: true, loadMoreError: true },
     }),
   },
 };
