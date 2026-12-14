@@ -9,7 +9,10 @@ import { Tooltip } from '@/components/ui/tooltip';
 import { getAvatarThumbUrl } from '@/lib/avatar/getAvatarThumbUrl';
 import { getInitials } from '@/lib/avatar/getInitials';
 import { cn } from '@/lib/utils';
-import type { MeetingFeedbackHeaderVariant } from '@/schemas/meetingFeedbackSchema';
+import {
+  headerOwnsDialogTitle,
+  type MeetingFeedbackHeaderVariant,
+} from '@/schemas/meetingFeedbackSchema';
 import type { Reservation } from '@/types/reservation';
 
 export interface MeetingFeedbackHeaderProps {
@@ -67,11 +70,11 @@ FeedbackIconButton.displayName = 'FeedbackIconButton';
  * (its accessible name) in the Design Hub #731 style; `mentor` is a label.
  */
 const FEEDBACK_TITLE_ROWS = {
-  edit: { title: '編輯回饋', isDialogTitle: true },
-  mentor: { title: '確認會談', isDialogTitle: false },
+  edit: { title: '編輯回饋' },
+  mentor: { title: '確認會談' },
 } as const satisfies Record<
   Extract<MeetingFeedbackHeaderVariant, 'edit' | 'mentor'>,
-  { title: string; isDialogTitle: boolean }
+  { title: string }
 >;
 
 interface FeedbackTitleRowProps {
@@ -86,7 +89,8 @@ function FeedbackTitleRow({
   disabled,
   onClose,
 }: FeedbackTitleRowProps) {
-  const { title, isDialogTitle } = FEEDBACK_TITLE_ROWS[variant];
+  const { title } = FEEDBACK_TITLE_ROWS[variant];
+  const isDialogTitle = headerOwnsDialogTitle(variant);
 
   return (
     <div className="mb-3.5 flex items-center justify-between gap-3">

@@ -88,7 +88,12 @@ export function AttendanceStepContent({
 }
 
 export interface RatingStepContentProps {
-  isEditMode: boolean;
+  /**
+   * The header already renders the dialog's DialogTitle (edit: 編輯回饋, see
+   * `headerOwnsDialogTitle`). The step then drops the 步驟 2 / 2 line and shows
+   * 為本次會議評分 as a section heading instead of the DialogTitle (#1024).
+   */
+  headerOwnsDialogTitle: boolean;
   rating: number;
   content: string;
   contentError?: string;
@@ -101,7 +106,7 @@ export interface RatingStepContentProps {
 }
 
 export function RatingStepContent({
-  isEditMode,
+  headerOwnsDialogTitle,
   rating,
   content,
   contentError,
@@ -117,17 +122,16 @@ export function RatingStepContent({
   return (
     <>
       <DialogHeader className="relative z-20 space-y-1 text-left">
-        {isEditMode ? null : (
+        {headerOwnsDialogTitle ? null : (
           <p className="text-brand-700 text-xs font-medium">
             步驟 2 / 2 · 交流回饋
           </p>
         )}
 
         <div className="flex items-center gap-1.5">
-          {isEditMode ? (
-            // Edit mode (#1024): the dialog title 編輯回饋 lives in
-            // MeetingFeedbackHeader, so this is a section heading that keeps
-            // the step-title look.
+          {headerOwnsDialogTitle ? (
+            // A section heading with the step-title look; the DialogTitle
+            // is in MeetingFeedbackHeader (#1024).
             <h3
               className={cn(
                 DIALOG_TITLE_BASE_CLASSES,

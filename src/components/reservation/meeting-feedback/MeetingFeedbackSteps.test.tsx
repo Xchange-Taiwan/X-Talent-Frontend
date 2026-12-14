@@ -224,7 +224,7 @@ describe('Meeting feedback step titles (#1007 cn() font sizes)', () => {
 
 describe('RatingStepContent header (#1024 edit-feedback design)', () => {
   const baseProps: RatingStepContentProps = {
-    isEditMode: false,
+    headerOwnsDialogTitle: false,
     rating: 8,
     content: '',
     contentFieldId: 'content-field',
@@ -251,7 +251,7 @@ describe('RatingStepContent header (#1024 edit-feedback design)', () => {
   }
 
   it('edit mode shows no eyebrow line and uses 為本次會議評分 as an h3 section heading with the masking ⓘ', () => {
-    renderRatingStep({ isEditMode: true });
+    renderRatingStep({ headerOwnsDialogTitle: true });
 
     expect(screen.queryByText(/已送出回饋/)).not.toBeInTheDocument();
     expect(screen.queryByText(/不限次數編輯/)).not.toBeInTheDocument();
@@ -275,7 +275,7 @@ describe('RatingStepContent header (#1024 edit-feedback design)', () => {
   });
 
   it('create mode keeps the 步驟 2 / 2 eyebrow and 為本次會議評分 as the dialog title', () => {
-    renderRatingStep({ isEditMode: false });
+    renderRatingStep({ headerOwnsDialogTitle: false });
 
     expect(screen.getByText('步驟 2 / 2 · 交流回饋')).toBeInTheDocument();
     expect(

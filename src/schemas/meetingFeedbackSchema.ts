@@ -276,10 +276,9 @@ export function canSubmitNotHappenedStep(values: {
  * isQueueMode / isMentor / isEditMode booleans, so the modes stay exclusive
  * and only one place decides who owns the close button and the title (#1024).
  *
- * Invariant: in dit the header renders the dialog's DialogTitle (編輯回饋),
- * so RatingStepContent must get isEditMode from this same value and render
- * 為本次會議評分 as an h3 instead. Every other variant leaves the DialogTitle to
- * the step content.
+ * Who renders the dialog's DialogTitle is decided only by
+ * `headerOwnsDialogTitle(variant)` below, which both MeetingFeedbackHeader and
+ * MeetingFeedbackDialog (for RatingStepContent) use.
  */
 export type MeetingFeedbackHeaderVariant =
   'queue' | 'edit' | 'mentor' | 'mentee';
@@ -301,6 +300,17 @@ export function resolveMeetingFeedbackHeaderVariant({
   if (isQueueMode) return 'queue';
   if (isMentor) return 'mentor';
   return 'mentee';
+}
+
+/**
+ * True when the header's title row is the dialog's DialogTitle (`edit`:
+ * 編輯回饋). The step content must then render its own heading as a plain
+ * section heading, so the dialog always has exactly one DialogTitle (#1024).
+ */
+export function headerOwnsDialogTitle(
+  variant: MeetingFeedbackHeaderVariant
+): boolean {
+  return variant === 'edit';
 }
 
 export interface ResolveMeetingFeedbackFooterModelInput {

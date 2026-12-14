@@ -6,6 +6,7 @@ import {
   canSubmitRatingStep,
   createMeetingFeedbackFormSchema,
   DEFAULT_MEETING_RATING,
+  headerOwnsDialogTitle,
   MAX_FEEDBACK_CONTENT_LENGTH,
   MAX_NOT_HAPPENED_NOTE_LENGTH,
   type MeetingFeedbackFormValues,
@@ -736,5 +737,16 @@ describe('resolveMeetingFeedbackHeaderVariant (#1024)', () => {
         isMentor: true,
       })
     ).toBe('edit');
+  });
+});
+
+describe('headerOwnsDialogTitle (#1024)', () => {
+  it.each([
+    ['edit', true],
+    ['queue', false],
+    ['mentor', false],
+    ['mentee', false],
+  ] as const)('%s -> %s', (variant, expected) => {
+    expect(headerOwnsDialogTitle(variant)).toBe(expected);
   });
 });
