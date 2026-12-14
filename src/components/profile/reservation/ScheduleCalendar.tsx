@@ -94,6 +94,22 @@ const CustomDayButton = (props: React.ComponentProps<typeof DayButton>) => {
 
 const calendarComponents = { DayButton: CustomDayButton };
 
+/**
+ * How many months past the current month the calendar can navigate to
+ * (X-Tracker #1026). Without an explicit `endMonth`, react-day-picker's
+ * dropdown caption caps navigation at the end of the current year, which
+ * locked mentors and mentees out of next year every December.
+ */
+export const SCHEDULE_CALENDAR_MONTHS_AHEAD = 12;
+
+/** First day of the last month the calendar can navigate to. */
+export function getScheduleCalendarEndMonth(today: Date = new Date()): Date {
+  return dayjs(today)
+    .startOf('month')
+    .add(SCHEDULE_CALENDAR_MONTHS_AHEAD, 'month')
+    .toDate();
+}
+
 interface ScheduleCalendarProps {
   selected: Date;
   /** Optional controlled month cursor (e.g. from useMentorSchedule). */
@@ -233,14 +249,21 @@ export const ScheduleCalendar = ({
     onSelect?.(d);
   };
 
+  const endMonth = getScheduleCalendarEndMonth();
+
   const handleMonthChange = (date: Date) => {
     setDisplayMonth(date);
     onMonthChange?.(date);
   };
 
   const swipeHandlers = useSwipeable({
-    onSwipedLeft: () =>
-      handleMonthChange(dayjs(displayMonth).add(1, 'month').toDate()),
+    onSwipedLeft: () => {
+      const next = dayjs(displayMonth).add(1, 'month');
+      // Same limit as the next-month button, so swiping can't reach a month
+      // the arrows and year dropdown can't.
+      if (next.isAfter(endMonth, 'month')) return;
+      handleMonthChange(next.toDate());
+    },
     onSwipedRight: () =>
       handleMonthChange(dayjs(displayMonth).subtract(1, 'month').toDate()),
     delta: 50,
@@ -279,6 +302,7 @@ export const ScheduleCalendar = ({
               variant={calendarVariant}
               captionLayout="dropdown"
               month={displayMonth}
+              endMonth={endMonth}
               selected={selected}
               onSelect={handleSelect}
               onMonthChange={handleMonthChange}
