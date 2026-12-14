@@ -42,6 +42,10 @@ export interface AttendanceStepContentProps {
  */
 export const FEEDBACK_STEP_TITLE_CLASSES = 'text-text-primary font-semibold';
 
+/** DialogTitle's base look, for a step heading that is not the dialog title. */
+const DIALOG_TITLE_BASE_CLASSES =
+  'text-lg leading-none font-semibold tracking-tight';
+
 export function AttendanceStepContent({
   meetingHappened,
   disabled = false,
@@ -116,14 +120,30 @@ export function RatingStepContent({
   return (
     <>
       <DialogHeader className="relative z-20 space-y-1 text-left">
-        <p className="text-brand-700 text-xs font-medium">
-          {isEditMode ? '已送出回饋 · 不限次數編輯' : '步驟 2 / 2 · 交流回饋'}
-        </p>
+        {isEditMode ? null : (
+          <p className="text-brand-700 text-xs font-medium">
+            步驟 2 / 2 · 交流回饋
+          </p>
+        )}
 
         <div className="flex items-center gap-1.5">
-          <DialogTitle className={FEEDBACK_STEP_TITLE_CLASSES}>
-            {isEditMode ? '編輯回饋' : '為本次會議評分'}
-          </DialogTitle>
+          {isEditMode ? (
+            // Edit mode (#1024): the dialog title 編輯回饋 lives in
+            // MeetingFeedbackHeader, so this is a section heading that keeps
+            // the step-title look.
+            <h3
+              className={cn(
+                DIALOG_TITLE_BASE_CLASSES,
+                FEEDBACK_STEP_TITLE_CLASSES
+              )}
+            >
+              為本次會議評分
+            </h3>
+          ) : (
+            <DialogTitle className={FEEDBACK_STEP_TITLE_CLASSES}>
+              為本次會議評分
+            </DialogTitle>
+          )}
 
           <Tooltip
             content="顯示時不會完整公開姓名與個人資料"

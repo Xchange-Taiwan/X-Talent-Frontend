@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs';
 import React from 'react';
 
 import { mockReservation } from '@/components/reservation/mocks';
+import { Dialog } from '@/components/ui/dialog';
 
 import { MeetingFeedbackHeader } from './MeetingFeedbackHeader';
 
@@ -63,6 +64,21 @@ export const SingleMentorConfirmSession: Story = {
   args: {
     isMentor: true,
   },
+};
+
+/** Mentee edit mode (#1024): 編輯回饋 title row above the mentor info, per Design Hub #731. */
+export const SingleMenteeEditMode: Story = {
+  args: {
+    isEditMode: true,
+  },
+  decorators: [
+    (Story) => (
+      // DialogTitle needs the Dialog context.
+      <Dialog open>
+        <Story />
+      </Dialog>
+    ),
+  ],
 };
 
 export const MultiSessionQueueMiddleCard: Story = {

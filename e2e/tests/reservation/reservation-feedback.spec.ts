@@ -960,8 +960,16 @@ test.describe('Mentee 會談回饋彈窗、歷史紀錄收合面板與版面翻�
     // 1. Click 編輯 -> skips Step 1 attendance question and prefills saved rating (7, NOT 10) & content
     await publicCard.getByRole('button', { name: '編輯' }).click();
 
-    const dialog = page.getByRole('dialog');
-    await expect(dialog.getByText('編輯回饋')).toBeVisible();
+    const dialog = page.getByRole('dialog', { name: '編輯回饋' });
+    // #1024: Design Hub #731 layout, title row above the mentor info and
+    // 為本次會議評分 as the section heading, with no eyebrow line.
+    await expect(
+      dialog.getByRole('heading', { level: 2, name: '編輯回饋' })
+    ).toBeVisible();
+    await expect(
+      dialog.getByRole('heading', { level: 3, name: '為本次會議評分' })
+    ).toBeVisible();
+    await expect(dialog.getByText(/不限次數編輯|已送出回饋/)).toHaveCount(0);
     await expect(dialog.getByText('這場會談是否順利進行？')).toHaveCount(0);
     await expect(dialog.getByRole('button', { name: '上一步' })).toHaveCount(0);
     await expect(dialog.getByTestId('meeting-rating-value')).toHaveText(

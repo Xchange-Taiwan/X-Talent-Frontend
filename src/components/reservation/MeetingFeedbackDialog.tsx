@@ -151,6 +151,7 @@ export default function MeetingFeedbackDialog({
               queueIndex={ctrl.queueIndex}
               isQueueMode={ctrl.isQueueMode}
               isMentor={ctrl.isMentor}
+              isEditMode={ctrl.isEditMode}
               isSubmitting={ctrl.isSubmitting}
               isTransitioningCard={ctrl.isTransitioningCard}
               tooltipDismissSignal={ctrl.tooltipDismissSignal}

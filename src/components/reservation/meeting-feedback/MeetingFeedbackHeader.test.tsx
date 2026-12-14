@@ -3,6 +3,7 @@ import { fromPartial } from '@total-typescript/shoehorn';
 import * as React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { Dialog } from '@/components/ui/dialog';
 import type { Reservation } from '@/types/reservation';
 
 import { MeetingFeedbackHeader } from './MeetingFeedbackHeader';
@@ -71,6 +72,49 @@ describe('MeetingFeedbackHeader', () => {
     expect(
       screen.getAllByRole('button', { name: '關閉回饋視窗' })
     ).toHaveLength(1);
+  });
+
+  it('edit mode (#1024): puts the 編輯回饋 dialog title row with the only close button above the mentor info', () => {
+    const onCloseOrSkipClick = vi.fn();
+
+    render(
+      <Dialog open>
+        <MeetingFeedbackHeader
+          activeReservation={sampleReservation}
+          queueItems={[sampleReservation]}
+          queueIndex={0}
+          isQueueMode={false}
+          isMentor={false}
+          isEditMode
+          isSubmitting={false}
+          isTransitioningCard={false}
+          tooltipDismissSignal={0}
+          onSkipTooltipOpenChange={() => {}}
+          onCloseOrSkipClick={onCloseOrSkipClick}
+        />
+      </Dialog>
+    );
+
+    const title = screen.getByRole('heading', { level: 2, name: '編輯回饋' });
+    expect(title).toHaveAttribute('data-testid', 'feedback-dialog-title');
+    // Design Hub #731 edit-feedback: 20px / 700 / 28px title.
+    expect(title).toHaveClass('text-xl', 'font-bold', 'text-text-primary');
+    expect(title).not.toHaveClass('text-lg', 'leading-none');
+
+    const mentorHeader = screen.getByTestId('feedback-mentor-header');
+    expect(
+      title.compareDocumentPosition(mentorHeader) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+
+    const closeButtons = screen.getAllByRole('button', {
+      name: '關閉回饋視窗',
+    });
+    expect(closeButtons).toHaveLength(1);
+    expect(mentorHeader).not.toContainElement(closeButtons[0]!);
+
+    fireEvent.click(closeButtons[0]!);
+    expect(onCloseOrSkipClick).toHaveBeenCalledTimes(1);
   });
 
   it('renders multi-session queue counter, segmented progress bar states, and skip tooltip button', () => {

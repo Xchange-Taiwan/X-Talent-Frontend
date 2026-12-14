@@ -4,6 +4,7 @@ import { X } from 'lucide-react';
 import * as React from 'react';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { DialogTitle } from '@/components/ui/dialog';
 import { Tooltip } from '@/components/ui/tooltip';
 import { getAvatarThumbUrl } from '@/lib/avatar/getAvatarThumbUrl';
 import { getInitials } from '@/lib/avatar/getInitials';
@@ -16,11 +17,46 @@ export interface MeetingFeedbackHeaderProps {
   queueIndex: number;
   isQueueMode: boolean;
   isMentor: boolean;
+  /**
+   * Mentee edit mode (#731). Renders the 編輯回饋 dialog title row with the
+   * close button above the mentor info, as in the Design Hub #731
+   * edit-feedback screen (#1024). Edit mode is never queue or mentor mode.
+   */
+  isEditMode?: boolean;
   isSubmitting: boolean;
   isTransitioningCard: boolean;
   tooltipDismissSignal: number;
   onSkipTooltipOpenChange: (open: boolean) => void;
   onCloseOrSkipClick: () => void;
+}
+
+/**
+ * Design Hub #731 edit-feedback title: 20px / 700 / 28px. `text-xl` replaces
+ * DialogTitle's text-lg + leading-none through `cn()` (#1007).
+ */
+export const EDIT_FEEDBACK_TITLE_CLASSES =
+  'text-text-primary text-xl font-bold';
+
+interface FeedbackDialogCloseButtonProps {
+  disabled: boolean;
+  onClick: () => void;
+}
+
+function FeedbackDialogCloseButton({
+  disabled,
+  onClick,
+}: FeedbackDialogCloseButtonProps) {
+  return (
+    <button
+      type="button"
+      aria-label="關閉回饋視窗"
+      disabled={disabled}
+      onClick={onClick}
+      className="text-text-secondary hover:bg-background-bottom hover:text-text-primary focus-visible:ring-brand-500 inline-flex size-7 shrink-0 items-center justify-center rounded-md transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-45"
+    >
+      <X className="size-4" aria-hidden="true" />
+    </button>
+  );
 }
 
 export function MeetingFeedbackHeader({
@@ -29,6 +65,7 @@ export function MeetingFeedbackHeader({
   queueIndex,
   isQueueMode,
   isMentor,
+  isEditMode = false,
   isSubmitting,
   isTransitioningCard,
   tooltipDismissSignal,
@@ -108,6 +145,19 @@ export function MeetingFeedbackHeader({
             })}
           </div>
         </div>
+      ) : isEditMode ? (
+        <div className="mb-3.5 flex items-center justify-between gap-3">
+          <DialogTitle
+            data-testid="feedback-dialog-title"
+            className={EDIT_FEEDBACK_TITLE_CLASSES}
+          >
+            編輯回饋
+          </DialogTitle>
+          <FeedbackDialogCloseButton
+            disabled={isSubmitting}
+            onClick={onCloseOrSkipClick}
+          />
+        </div>
       ) : isMentor ? (
         <div className="mb-3.5 flex items-center justify-between gap-3">
           <span
@@ -116,15 +166,10 @@ export function MeetingFeedbackHeader({
           >
             確認會談
           </span>
-          <button
-            type="button"
-            aria-label="關閉回饋視窗"
+          <FeedbackDialogCloseButton
             disabled={isSubmitting}
             onClick={onCloseOrSkipClick}
-            className="text-text-secondary hover:bg-background-bottom hover:text-text-primary focus-visible:ring-brand-500 inline-flex size-7 shrink-0 items-center justify-center rounded-md transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-45"
-          >
-            <X className="size-4" aria-hidden="true" />
-          </button>
+          />
         </div>
       ) : null}
 
@@ -163,16 +208,11 @@ export function MeetingFeedbackHeader({
           </div>
         </div>
 
-        {!isQueueMode && !isMentor ? (
-          <button
-            type="button"
-            aria-label="關閉回饋視窗"
+        {!isQueueMode && !isMentor && !isEditMode ? (
+          <FeedbackDialogCloseButton
             disabled={isSubmitting}
             onClick={onCloseOrSkipClick}
-            className="text-text-secondary hover:bg-background-bottom hover:text-text-primary focus-visible:ring-brand-500 inline-flex size-7 shrink-0 items-center justify-center rounded-md transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-45"
-          >
-            <X className="size-4" aria-hidden="true" />
-          </button>
+          />
         ) : null}
       </div>
 
