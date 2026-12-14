@@ -67,6 +67,16 @@ export interface MentorScheduleReadModel {
     fetcher: ScheduleFetcher
   ): Promise<AsyncReadResult<RawMentorTimeslot[]> | null>;
   /**
+   * Same as `refresh`, except that a read already in flight for `key` is
+   * joined rather than cancelled and re-sent. Used by the calendar's reload
+   * so a reload right after a reservation write (which has already started
+   * refreshing this month) does not issue a duplicate request.
+   */
+  refreshOrJoin(
+    key: ScheduleReadKey,
+    fetcher: ScheduleFetcher
+  ): Promise<AsyncReadResult<RawMentorTimeslot[]> | null>;
+  /**
    * Drops the cached month immediately and cancels any in-flight fetch for
    * `key` without starting a new request.
    */
@@ -107,6 +117,9 @@ export const scheduleReadModel: MentorScheduleReadModel = {
   },
   refresh(key, fetcher) {
     return manager.refresh(toCacheKey(key), fetcher);
+  },
+  refreshOrJoin(key, fetcher) {
+    return manager.refreshOrJoin(toCacheKey(key), fetcher);
   },
   invalidate(key) {
     manager.invalidate(toCacheKey(key));

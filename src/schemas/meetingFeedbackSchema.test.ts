@@ -6,11 +6,13 @@ import {
   canSubmitRatingStep,
   createMeetingFeedbackFormSchema,
   DEFAULT_MEETING_RATING,
+  headerOwnsDialogTitle,
   MAX_FEEDBACK_CONTENT_LENGTH,
   MAX_NOT_HAPPENED_NOTE_LENGTH,
   type MeetingFeedbackFormValues,
   MENTOR_NOT_HAPPENED_WARNING_TEXT,
   resolveMeetingFeedbackFooterModel,
+  resolveMeetingFeedbackHeaderVariant,
   toSubmitFeedbackPayload,
   toUpdateFeedbackPayload,
 } from './meetingFeedbackSchema';
@@ -713,5 +715,38 @@ describe('meetingFeedbackSchema', () => {
       });
       expect(withFieldError.primaryAction.disabled).toBe(true);
     });
+  });
+});
+
+describe('resolveMeetingFeedbackHeaderVariant (#1024)', () => {
+  it.each([
+    [{ isEditMode: true, isQueueMode: false, isMentor: false }, 'edit'],
+    [{ isEditMode: false, isQueueMode: true, isMentor: false }, 'queue'],
+    [{ isEditMode: false, isQueueMode: true, isMentor: true }, 'queue'],
+    [{ isEditMode: false, isQueueMode: false, isMentor: true }, 'mentor'],
+    [{ isEditMode: false, isQueueMode: false, isMentor: false }, 'mentee'],
+  ] as const)('%o -> %s', (input, expected) => {
+    expect(resolveMeetingFeedbackHeaderVariant(input)).toBe(expected);
+  });
+
+  it('edit wins even if other flags are set, so the edit title row always owns the DialogTitle', () => {
+    expect(
+      resolveMeetingFeedbackHeaderVariant({
+        isEditMode: true,
+        isQueueMode: true,
+        isMentor: true,
+      })
+    ).toBe('edit');
+  });
+});
+
+describe('headerOwnsDialogTitle (#1024)', () => {
+  it.each([
+    ['edit', true],
+    ['queue', false],
+    ['mentor', false],
+    ['mentee', false],
+  ] as const)('%s -> %s', (variant, expected) => {
+    expect(headerOwnsDialogTitle(variant)).toBe(expected);
   });
 });

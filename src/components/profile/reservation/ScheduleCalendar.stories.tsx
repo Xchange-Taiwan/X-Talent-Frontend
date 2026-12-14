@@ -1,7 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/nextjs';
 import dayjs from 'dayjs';
 
-import { ScheduleCalendar } from './ScheduleCalendar';
+import {
+  getScheduleCalendarEndMonth,
+  ScheduleCalendar,
+} from './ScheduleCalendar';
 
 const meta: Meta<typeof ScheduleCalendar> = {
   title: '業務模組元件/個人檔案(Profile)/Reservation/ScheduleCalendar',
@@ -89,6 +92,18 @@ const nextMonthCursor = today.add(1, 'month').startOf('month');
 const nextMonthAvailableStr = nextMonthCursor
   .add(4, 'day')
   .format('YYYY-MM-DD');
+
+// X-Tracker #1026: the calendar can move 12 months past the current month,
+// across the year boundary. Starting on the last allowed month shows the
+// next-month button disabled at the limit.
+export const LastNavigableMonth: Story = {
+  args: {
+    selected: today.toDate(),
+    month: getScheduleCalendarEndMonth(),
+    showTodayStyle: true,
+    size: 'profile',
+  },
+};
 
 export const ControlledMonthCursor: Story = {
   args: {

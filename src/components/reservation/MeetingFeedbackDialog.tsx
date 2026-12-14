@@ -16,6 +16,7 @@ import type {
   MeetingFeedbackMode,
   MeetingFeedbackStep,
 } from '@/schemas/meetingFeedbackSchema';
+import { headerOwnsDialogTitle } from '@/schemas/meetingFeedbackSchema';
 import type { Reservation } from '@/types/reservation';
 import type {
   FeedbackViewerRole,
@@ -149,8 +150,7 @@ export default function MeetingFeedbackDialog({
               activeReservation={ctrl.activeReservation}
               queueItems={ctrl.queueItems}
               queueIndex={ctrl.queueIndex}
-              isQueueMode={ctrl.isQueueMode}
-              isMentor={ctrl.isMentor}
+              variant={ctrl.headerVariant}
               isSubmitting={ctrl.isSubmitting}
               isTransitioningCard={ctrl.isTransitioningCard}
               tooltipDismissSignal={ctrl.tooltipDismissSignal}
@@ -187,7 +187,9 @@ export default function MeetingFeedbackDialog({
                     />
                   ) : ctrl.effectiveStep === 'rating' ? (
                     <RatingStepContent
-                      isEditMode={ctrl.isEditMode}
+                      headerOwnsDialogTitle={headerOwnsDialogTitle(
+                        ctrl.headerVariant
+                      )}
                       rating={ctrl.values.rating}
                       content={ctrl.values.content}
                       contentError={ctrl.contentError}

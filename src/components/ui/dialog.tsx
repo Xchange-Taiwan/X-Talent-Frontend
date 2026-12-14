@@ -155,6 +155,13 @@ const DialogFooter = ({
 DialogFooter.displayName = 'DialogFooter';
 
 /**
+ * DialogTitle 的預設樣式。不是彈窗標題、但要跟標題長得一樣的小標（例如編輯回饋的
+ * 「為本次會議評分」，#1024）共用這份，避免兩邊樣式分岔。
+ */
+const DIALOG_TITLE_BASE_CLASSES =
+  'text-lg leading-none font-semibold tracking-tight';
+
+/**
  * DialogTitle 對話框的標題元件。
  *
  * 為螢幕閱讀器與無障礙功能 (accessibility) 提供明確的標題定義。
@@ -165,10 +172,7 @@ const DialogTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
-    className={cn(
-      'text-lg leading-none font-semibold tracking-tight',
-      className
-    )}
+    className={cn(DIALOG_TITLE_BASE_CLASSES, className)}
     {...props}
   />
 ));
@@ -193,6 +197,7 @@ DialogDescription.displayName = DialogPrimitive.Description.displayName;
 
 export {
   Dialog,
+  DIALOG_TITLE_BASE_CLASSES,
   DialogClose,
   DialogContent,
   DialogContentFrame,

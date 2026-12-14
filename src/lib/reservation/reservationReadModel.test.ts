@@ -356,6 +356,35 @@ describe('ReservationReadModel', () => {
       expect(reservationReadModel.get(upcoming)).toBeUndefined();
     });
 
+    it('refreshOrJoin aborts an in-flight loadNextPage for the same slice so a stale page is never appended', async () => {
+      reservationReadModel.set(upcoming, page('cur-888', ['res-1']));
+
+      let capturedSignal: AbortSignal | undefined;
+      let resolvePage!: (res: FetchReservationsResult) => void;
+      const pendingPage = reservationReadModel.loadNextPage(
+        upcoming,
+        (_cursor: string, signal: AbortSignal) => {
+          capturedSignal = signal;
+          return new Promise<FetchReservationsResult>((resolve) => {
+            resolvePage = resolve;
+          });
+        }
+      );
+      expect(capturedSignal?.aborted).toBe(false);
+
+      await reservationReadModel.refreshOrJoin(upcoming, async () =>
+        page(null, ['res-1', 'res-2'])
+      );
+      expect(capturedSignal?.aborted).toBe(true);
+      await expect(pendingPage).resolves.toBeNull();
+
+      resolvePage(page(null, ['stale-page-item']));
+      await Promise.resolve();
+      expect(
+        reservationReadModel.get(upcoming)?.items.map((r) => r.id)
+      ).toEqual(['res-1', 'res-2']);
+    });
+
     it('absorbs late post-abort rejections and propagates non-aborted errors', async () => {
       reservationReadModel.set(upcoming, page('cur-888', ['res-1']));
 
@@ -509,6 +538,68 @@ describe('ReservationReadModel', () => {
 
       vi.advanceTimersByTime(2);
       expect(reservationReadModel.get(monthKey)).toBeUndefined();
+    });
+
+    it('refreshOrJoin on a month-scoped key caches with the 30s TTL, re-reads only that key, and joins an in-flight invalidateOrRefresh', async () => {
+      const otherMonth: ReservationReadKey = {
+        ...monthKey,
+        endOfMonthUnix: 1788220800,
+      };
+      const unsub = reservationReadModel.subscribe(
+        monthKey,
+        vi.fn().mockResolvedValue(page('mount')),
+        () => {}
+      );
+      await vi.advanceTimersByTimeAsync(0);
+
+      // A write-path refresh is in flight for (mentor-1, MENTOR_UPCOMING).
+      let resolveWrite: (v: FetchReservationsResult) => void = () => {};
+      const writeFetcher = vi.fn(
+        () =>
+          new Promise<FetchReservationsResult>((resolve) => {
+            resolveWrite = resolve;
+          })
+      );
+      const writeRefresh = reservationReadModel.invalidateOrRefresh(
+        { userId: 'mentor-1', state: 'MENTOR_UPCOMING' },
+        writeFetcher
+      );
+      const joiningFetcher = vi.fn().mockResolvedValue(page('unused'));
+      const joined = reservationReadModel.refreshOrJoin(
+        monthKey,
+        joiningFetcher
+      );
+      expect(joiningFetcher).not.toHaveBeenCalled();
+
+      resolveWrite(page('fresh'));
+      await writeRefresh;
+      await joined;
+      expect(reservationReadModel.get(monthKey)).toEqual(page('fresh'));
+
+      // Nothing in flight: refreshOrJoin fetches exactly this key itself,
+      // with no fan-out to other month slices.
+      reservationReadModel.set(otherMonth, page('other-month'));
+      const ownFetcher = vi.fn().mockResolvedValue(page('own'));
+      await reservationReadModel.refreshOrJoin(monthKey, ownFetcher);
+      expect(reservationReadModel.get(otherMonth)).toEqual(page('other-month'));
+      expect(ownFetcher).toHaveBeenCalledOnce();
+      expect(ownFetcher.mock.calls[0][0]).toEqual(monthKey);
+      expect(reservationReadModel.get(monthKey)).toEqual(page('own'));
+      unsub();
+
+      vi.advanceTimersByTime(MENTOR_SCHEDULE_RESERVATIONS_TTL_MS - 1);
+      expect(reservationReadModel.get(monthKey)).toEqual(page('own'));
+      vi.advanceTimersByTime(2);
+      expect(reservationReadModel.get(monthKey)).toBeUndefined();
+    });
+
+    it('refreshOrJoin on an unscoped key keeps the dashboard entry permanent', async () => {
+      await reservationReadModel.refreshOrJoin(
+        upcoming,
+        vi.fn().mockResolvedValue(page('dash'))
+      );
+      vi.advanceTimersByTime(MENTOR_SCHEDULE_RESERVATIONS_TTL_MS * 10);
+      expect(reservationReadModel.get(upcoming)).toEqual(page('dash'));
     });
 
     it('leaves unscoped dashboard entries permanent across the same elapsed time', () => {

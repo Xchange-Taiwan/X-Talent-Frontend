@@ -939,6 +939,44 @@ describe('MeetingFeedbackDialog', () => {
       });
     });
 
+    it('edit dialog header follows the Design Hub #731 edit-feedback layout (#1024): 編輯回饋 title row above mentor info, no eyebrow, 為本次會議評分 section', () => {
+      render(
+        <MeetingFeedbackDialog
+          mode="edit"
+          reservation={ratedReservation}
+          onUpdateFeedback={vi.fn().mockResolvedValue(undefined)}
+        />
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: '編輯' }));
+
+      const dialog = screen.getByRole('dialog', { name: '編輯回饋' });
+      expect(
+        within(dialog).queryByText(/已送出回饋|不限次數編輯/)
+      ).not.toBeInTheDocument();
+
+      const title = within(dialog).getByRole('heading', {
+        level: 2,
+        name: '編輯回饋',
+      });
+      const mentorHeader = within(dialog).getByTestId('feedback-mentor-header');
+      const section = within(dialog).getByRole('heading', {
+        level: 3,
+        name: '為本次會議評分',
+      });
+      expect(
+        title.compareDocumentPosition(mentorHeader) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+      expect(
+        mentorHeader.compareDocumentPosition(section) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+      expect(
+        within(dialog).getAllByRole('button', { name: '關閉回饋視窗' })
+      ).toHaveLength(1);
+    });
+
     it('restores saved rating & content (never resetting to 10) when manually closed via 取消 or Escape', async () => {
       const onUpdateFeedback = vi.fn().mockResolvedValue(undefined);
 
