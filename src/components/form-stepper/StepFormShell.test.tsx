@@ -1,6 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { UserRound } from 'lucide-react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { firePointer } from '@/test/pointerEvents';
 
 import { StepFormShell } from './StepFormShell';
 import { StepHeading } from './StepHeading';
@@ -96,6 +98,36 @@ describe('StepFormShell', () => {
       expect(
         screen.getByRole('heading', { level: 2, name: '基本資料' })
       ).toHaveClass('text-center');
+    });
+
+    it('warns in development when the heading has no [data-step-heading] element', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const { rerender } = render(
+        <StepFormShell
+          steps={steps}
+          currentIndex={0}
+          heading={<h2>自訂標題</h2>}
+          onPrev={vi.fn()}
+          onNext={vi.fn()}
+        >
+          <p>content</p>
+        </StepFormShell>
+      );
+      rerender(
+        <StepFormShell
+          steps={steps}
+          currentIndex={1}
+          heading={<h2>自訂標題</h2>}
+          onPrev={vi.fn()}
+          onNext={vi.fn()}
+        >
+          <p>content</p>
+        </StepFormShell>
+      );
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining('data-step-heading')
+      );
+      warn.mockRestore();
     });
 
     it('moves focus to the custom heading when the step changes', () => {
@@ -622,9 +654,13 @@ describe('StepFormShell', () => {
       renderShell();
       const scroll = screen.getByTestId('step-form-scroll');
       expect(scroll).toHaveClass(
-        'min-h-0',
+        'h-full',
         'overflow-y-auto',
         'overscroll-contain'
+      );
+      // Its wrapper takes the grid row (and may shrink to it).
+      expect(screen.getByTestId('step-form-scroll-area')).toHaveClass(
+        'min-h-0'
       );
       // Containing block for absolutely positioned bits inside (Radix's hidden
       // checkbox inputs): without it they escape the scroll area and make the
@@ -648,15 +684,180 @@ describe('StepFormShell', () => {
     it('bleeds the scroll area to the card edge and gives the content the same inset back, so focus rings at the column edge are not clipped', () => {
       renderShell();
       const scroll = screen.getByTestId('step-form-scroll');
-      expect(scroll).toHaveClass(
-        'mx-[calc(var(--step-inset)_*_-1)]',
-        'scroll-py-3'
+      expect(screen.getByTestId('step-form-scroll-area')).toHaveClass(
+        'mx-[calc(var(--step-inset)_*_-1)]'
       );
+      expect(scroll).toHaveClass('scroll-py-3');
       const inner = scroll.firstElementChild as HTMLElement;
       expect(inner).toHaveClass('px-[var(--step-inset)]', 'min-h-full');
       // The page itself keeps 16px above and below, so a ring on the first or
       // last field is never cut by the scroll edge.
       expect(screen.getByTestId('step-form-page')).toHaveClass('py-4');
+    });
+
+    it('hides the native scrollbar at every width with no gutter, so the 42rem column stays centred and fields do not move (prototype)', () => {
+      renderShell();
+      const scroll = screen.getByTestId('step-form-scroll');
+      expect(scroll).toHaveClass(
+        '[scrollbar-width:none]',
+        '[&::-webkit-scrollbar]:hidden'
+      );
+      // The old card-width-dependent thin scrollbar and gutter are gone.
+      expect(scroll.className).not.toContain('scrollbar-gutter');
+      expect(scroll.className).not.toContain('scrollbar-width:thin');
+      expect(scroll.className).not.toContain('@max-3xl:[&::-webkit-scrollbar]');
+      expect(scroll.firstElementChild).toHaveClass('px-[var(--step-inset)]');
+      expect(screen.getByTestId('step-form-page')).toHaveClass(
+        'mx-auto',
+        'max-w-2xl'
+      );
+    });
+
+    describe('custom scroll rail', () => {
+      let sizes: { scrollHeight: number; clientHeight: number };
+      const spies: Array<ReturnType<typeof vi.spyOn>> = [];
+      const frames: FrameRequestCallback[] = [];
+
+      beforeEach(() => {
+        sizes = { scrollHeight: 300, clientHeight: 300 };
+        spies.push(
+          vi
+            .spyOn(HTMLElement.prototype, 'scrollHeight', 'get')
+            .mockImplementation(() => sizes.scrollHeight),
+          vi
+            .spyOn(HTMLElement.prototype, 'clientHeight', 'get')
+            // jsdom has no layout: the scroll area and the rail are the same height.
+            .mockImplementation(() => sizes.clientHeight)
+        );
+        vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+          frames.push(cb);
+          return frames.length;
+        });
+        vi.stubGlobal('cancelAnimationFrame', vi.fn());
+      });
+      afterEach(() => {
+        for (const spy of spies.splice(0)) spy.mockRestore();
+        frames.length = 0;
+        vi.unstubAllGlobals();
+      });
+      const flushFrames = () => {
+        act(() => {
+          for (const cb of frames.splice(0)) cb(0);
+        });
+      };
+
+      it('draws no rail while the content fits', () => {
+        renderShell();
+        expect(screen.queryByTestId('step-form-scroll-rail')).toBeNull();
+      });
+
+      it('draws a hidden-from-AT rail on the scroll area once the content overflows, and drops it again when it fits', () => {
+        sizes = { scrollHeight: 600, clientHeight: 300 };
+        renderShell();
+        const rail = screen.getByTestId('step-form-scroll-rail');
+        expect(rail).toHaveAttribute('aria-hidden', 'true');
+        expect(screen.getByTestId('step-form-scroll-area')).toContainElement(
+          rail
+        );
+        // A sibling of the scrolling element, not inside what scrolls.
+        expect(screen.getByTestId('step-form-scroll')).not.toContainElement(
+          rail
+        );
+        // 24px wide on the area's right edge, 8px of air above and below.
+        expect(rail).toHaveClass(
+          'absolute',
+          'inset-y-0',
+          'right-0',
+          'w-6',
+          'py-2'
+        );
+        // 5px rounded track (#F5F5F5) and thumb (#76808F), 8px in, no arrows.
+        expect(screen.getByTestId('step-form-scroll-track')).toHaveClass(
+          'w-[5px]',
+          'right-2',
+          'rounded-full',
+          'bg-background-bottom'
+        );
+        const thumb = screen.getByTestId('step-form-scroll-thumb');
+        const bar = thumb.firstElementChild as HTMLElement;
+        expect(bar).toHaveClass(
+          'w-[5px]',
+          'right-2',
+          'rounded-full',
+          'bg-text-tertiary',
+          'group-active:bg-brand-700'
+        );
+        // No transitions to tone down for prefers-reduced-motion.
+        expect(rail.innerHTML).not.toContain('transition');
+
+        sizes = { scrollHeight: 300, clientHeight: 300 };
+        fireEvent.scroll(screen.getByTestId('step-form-scroll'));
+        flushFrames();
+        expect(screen.queryByTestId('step-form-scroll-rail')).toBeNull();
+      });
+
+      it('sizes and moves the thumb with the scroll position', () => {
+        sizes = { scrollHeight: 600, clientHeight: 300 };
+        renderShell();
+        const rail = screen.getByTestId('step-form-scroll-rail');
+        // jsdom has no layout: the rail reports the same height as the area,
+        // so the track is 300 - 16 = 284px.
+        expect(rail.style.getPropertyValue('--step-rail-thumb-size')).toBe(
+          '142px'
+        );
+        expect(rail.style.getPropertyValue('--step-rail-thumb-offset')).toBe(
+          '0px'
+        );
+        const scroll = screen.getByTestId('step-form-scroll');
+        scroll.scrollTop = 300;
+        fireEvent.scroll(scroll);
+        flushFrames();
+        expect(rail.style.getPropertyValue('--step-rail-thumb-offset')).toBe(
+          '142px'
+        );
+        scroll.scrollTop = 150;
+        fireEvent.scroll(scroll);
+        flushFrames();
+        expect(rail.style.getPropertyValue('--step-rail-thumb-offset')).toBe(
+          '71px'
+        );
+      });
+
+      it('throttles scroll updates to one per animation frame', () => {
+        sizes = { scrollHeight: 600, clientHeight: 300 };
+        renderShell();
+        frames.length = 0;
+        const scroll = screen.getByTestId('step-form-scroll');
+        fireEvent.scroll(scroll);
+        fireEvent.scroll(scroll);
+        fireEvent.scroll(scroll);
+        expect(frames).toHaveLength(1);
+      });
+
+      it('scrolls the content when the thumb is dragged or the track is clicked', () => {
+        sizes = { scrollHeight: 600, clientHeight: 300 };
+        renderShell();
+        const scroll = screen.getByTestId('step-form-scroll');
+        const thumb = screen.getByTestId('step-form-scroll-thumb');
+        firePointer(thumb, 'pointerdown', { clientY: 100 });
+        // Room to move: track 284 - thumb 142 = 142px for 300px of scroll.
+        firePointer(thumb, 'pointermove', { clientY: 171 });
+        expect(scroll.scrollTop).toBe(150);
+        firePointer(thumb, 'pointerup', { clientY: 171 });
+        firePointer(thumb, 'pointermove', { clientY: 0 });
+        expect(scroll.scrollTop).toBe(150);
+
+        // Track click: the thumb's middle goes under the pointer (rail top 0,
+        // 8px padding, thumb 142px): y = 8 + 71 puts the thumb at the top.
+        firePointer(
+          screen.getByTestId('step-form-scroll-rail'),
+          'pointerdown',
+          {
+            clientY: 8 + 71,
+          }
+        );
+        expect(scroll.scrollTop).toBe(0);
+      });
     });
 
     it('centres short pages vertically inside the scroll area', () => {

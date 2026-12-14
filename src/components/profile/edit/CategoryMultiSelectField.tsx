@@ -28,10 +28,13 @@ interface CategoryMultiSelectFieldProps<T extends FieldValues> {
   /**
    * `mentor-onboarding`: the mentor step-3 picker look (#1021): 38px chips,
    * expanded groups and the 「已選 N 項，最多 10 項」 footer in the popover, a
-   * bottom sheet on phones. Defaults to the section layout's picker (the
+   * bottom sheet on phones; it shows no count line (the step puts the count
+   * after the field label). Defaults to the section layout's picker (the
    * profile editor's popover). Needs `addLabel`.
    */
   variant?: 'mentor-onboarding';
+  /** Name of the `mentor-onboarding` picker, e.g. 「搜尋並選擇服務」 (see CompactCategoryPicker). */
+  pickerTitle?: string;
 }
 
 export function CategoryMultiSelectField<T extends FieldValues>({
@@ -44,6 +47,7 @@ export function CategoryMultiSelectField<T extends FieldValues>({
   addLabel,
   searchPlaceholder,
   variant,
+  pickerTitle,
 }: CategoryMultiSelectFieldProps<T>) {
   // The profile editor uses the Design Hub chip metrics (#1007); the
   // multi-step wizards keep their own picker look.
@@ -66,8 +70,7 @@ export function CategoryMultiSelectField<T extends FieldValues>({
                 addLabel={addLabel}
                 searchPlaceholder={searchPlaceholder ?? '搜尋'}
                 variant={variant ?? pickerVariant}
-                // The count sits after the field label on the onboarding step.
-                countText={variant === 'mentor-onboarding' ? '' : undefined}
+                pickerTitle={pickerTitle}
               />
             ) : (
               <CategoryMultiSelect

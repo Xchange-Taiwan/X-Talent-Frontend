@@ -9,7 +9,7 @@ import { OnboardingFooter } from '@/components/layout/Footer';
  * one-line onboarding footer. The page is exactly one screen tall, so the
  * stories measure the card the way it sits on the real page.
  */
-export function OnboardingStoryFrame({
+export function OnboardingStoryWrapper({
   children,
   banner = false,
 }: {

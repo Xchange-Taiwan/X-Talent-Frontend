@@ -197,7 +197,6 @@ function MenteePreferenceSectionInner({
               searchPlaceholder="搜尋技能"
               variant="onboarding"
               presentation="dialog"
-              countText=""
             />
           </OnboardingPickerField>
           <OnboardingPickerField
@@ -218,7 +217,6 @@ function MenteePreferenceSectionInner({
               searchPlaceholder="搜尋主題"
               variant="onboarding"
               presentation="dialog"
-              countText=""
             />
           </OnboardingPickerField>
         </div>

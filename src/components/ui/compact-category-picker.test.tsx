@@ -282,7 +282,6 @@ describe('CompactCategoryPicker mentor-onboarding variant (#1021)', () => {
         }}
         addLabel="新增技能"
         searchPlaceholder="搜尋選項"
-        countText={variant === 'mentor-onboarding' ? '' : undefined}
         variant={variant}
       />
     );
@@ -468,4 +467,79 @@ describe('CompactCategoryPicker mentor-onboarding variant (#1021)', () => {
       ).toBeNull();
     }
   );
+});
+
+// Counts and picker names are decided by the variant and `pickerTitle`, not by
+// callers passing `countText=""` (#1021 review).
+describe('CompactCategoryPicker onboarding defaults (#1021)', () => {
+  it.each(['onboarding', 'mentor-onboarding'] as const)(
+    'the %s variant renders no count line unless countText is given',
+    (variant) => {
+      const { rerender } = render(
+        <CompactCategoryPicker
+          categories={CATEGORIES}
+          value={['uiux']}
+          onChange={vi.fn()}
+          addLabel="新增職位"
+          variant={variant}
+        />
+      );
+      expect(screen.queryByText(/已選 \d+ \/ 10/)).toBeNull();
+      rerender(
+        <CompactCategoryPicker
+          categories={CATEGORIES}
+          value={['uiux']}
+          onChange={vi.fn()}
+          addLabel="新增職位"
+          variant={variant}
+          countText="已選 1 / 10"
+        />
+      );
+      expect(screen.getByText('已選 1 / 10')).toBeInTheDocument();
+    }
+  );
+
+  it('the default variant still shows 已選 N / 10 on its own', () => {
+    render(
+      <CompactCategoryPicker
+        categories={CATEGORIES}
+        value={['uiux']}
+        onChange={vi.fn()}
+        addLabel="新增職位"
+      />
+    );
+    expect(screen.getByText('已選 1 / 10')).toBeInTheDocument();
+  });
+
+  it('names the mentor picker by pickerTitle, falling back to addLabel', async () => {
+    const { unmount } = render(
+      <CompactCategoryPicker
+        categories={CATEGORIES}
+        value={[]}
+        onChange={vi.fn()}
+        addLabel="新增服務"
+        pickerTitle="自訂的選擇器名稱"
+        variant="mentor-onboarding"
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: '新增服務' }));
+    expect(await screen.findByRole('dialog')).toHaveAccessibleName(
+      '自訂的選擇器名稱'
+    );
+    unmount();
+
+    render(
+      <CompactCategoryPicker
+        categories={CATEGORIES}
+        value={[]}
+        onChange={vi.fn()}
+        addLabel="新增服務"
+        variant="mentor-onboarding"
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: '新增服務' }));
+    expect(await screen.findByRole('dialog')).toHaveAccessibleName(
+      '搜尋並選擇服務'
+    );
+  });
 });

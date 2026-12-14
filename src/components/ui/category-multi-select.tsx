@@ -13,6 +13,16 @@ import { toggleLimitedSelection } from './category-selection';
 
 export type { Category, CategoryOption } from '@/types/category';
 
+export type CategoryMultiSelectDensity = 'default' | 'compact' | 'touch';
+
+/** Search box height per density; both heights are set so `md:h-11` cannot win. */
+const SEARCH_INPUT_DENSITY_CLASSES: Record<CategoryMultiSelectDensity, string> =
+  {
+    default: '',
+    compact: 'text-text-primary h-10 md:h-10',
+    touch: 'text-text-primary h-11 md:h-11',
+  };
+
 export interface CategoryMultiSelectProps {
   categories: Category[];
   /**
@@ -41,6 +51,16 @@ export interface CategoryMultiSelectProps {
    * default keeps them collapsed, as in the popover pickers.
    */
   defaultExpanded?: boolean;
+  /**
+   * Size of the search box and the option rows. `default`: the shared form
+   * control (48px on phones, 44px from `md`). `compact`: a 40px search box at
+   * every width (the onboarding anchored popover and centered dialog).
+   * `touch`: a 44px search box and 44px rows (the onboarding bottom sheet).
+   * `compact` and `touch` also use the primary text colour (#1021).
+   */
+  density?: CategoryMultiSelectDensity;
+  /** Extra classes for the search `<input>`, e.g. a placeholder tracking. */
+  searchInputClassName?: string;
   className?: string;
   disabled?: boolean;
 }
@@ -57,7 +77,9 @@ function FlatList({
   onToggle,
   emptyText,
   disabled = false,
+  density = 'default',
 }: {
+  density?: CategoryMultiSelectDensity;
   options: CategoryOption[];
   selectedSet: Set<string>;
   limitReached: boolean;
@@ -82,6 +104,7 @@ function FlatList({
             <label
               className={cn(
                 'flex cursor-pointer items-center gap-3 px-4 py-2',
+                density === 'touch' && 'min-h-11',
                 itemDisabled && 'cursor-not-allowed opacity-50',
                 !itemDisabled && 'hover:bg-background-bottom'
               )}
@@ -111,6 +134,8 @@ export function CategoryMultiSelect({
   emptyText = '沒有符合的選項',
   limitHelperText = defaultLimitHelper,
   defaultExpanded = false,
+  density = 'default',
+  searchInputClassName,
   className,
   disabled = false,
 }: CategoryMultiSelectProps): React.ReactElement {
@@ -190,7 +215,11 @@ export function CategoryMultiSelect({
             onChange={(e) => setQuery(e.target.value)}
             disabled={disabled}
             placeholder={searchPlaceholder}
-            className="border-0 pl-9 shadow-none focus:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-none"
+            className={cn(
+              'border-0 pl-9 shadow-none focus:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-none',
+              SEARCH_INPUT_DENSITY_CLASSES[density],
+              searchInputClassName
+            )}
           />
         </div>
       </div>
@@ -204,6 +233,7 @@ export function CategoryMultiSelect({
             onToggle={toggle}
             emptyText={emptyText}
             disabled={disabled}
+            density={density}
           />
         )}
 
@@ -268,6 +298,7 @@ export function CategoryMultiSelect({
                           <label
                             className={cn(
                               'flex cursor-pointer items-center gap-3 px-8 py-2',
+                              density === 'touch' && 'min-h-11',
                               itemDisabled && 'cursor-not-allowed opacity-50',
                               !itemDisabled && 'hover:bg-background-bottom'
                             )}

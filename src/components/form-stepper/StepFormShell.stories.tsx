@@ -3,9 +3,11 @@ import { useState } from 'react';
 
 import { MENTEE_ONBOARDING_STEPS } from '@/components/onboarding/menteeOnboardingSteps';
 import { MENTOR_ONBOARDING_STEPS } from '@/components/profile/mentor-onboarding/mentorOnboardingSteps';
+import { cn } from '@/lib/utils';
 
-import { OnboardingStoryFrame } from './OnboardingStoryFrame';
+import { OnboardingStoryWrapper } from './OnboardingStoryWrapper';
 import { StepFormShell } from './StepFormShell';
+import { StepHeading } from './StepHeading';
 
 // The real onboarding step lists (names, captions, icons: Bonny's 12/09
 // prototypes, #1015), so the stories can't drift from the wizards.
@@ -24,20 +26,20 @@ type Story = StoryObj<typeof StepFormShell>;
 function Interactive({
   initialIndex = 0,
   isSubmitting = false,
-  contentHeight,
+  tall = false,
   banner = false,
   showPrev = true,
 }: {
   initialIndex?: number;
   isSubmitting?: boolean;
-  /** Height (px) of the placeholder fields; omit for a short page. */
-  contentHeight?: number;
+  /** Makes the placeholder fields 1400px high so the page has to scroll. */
+  tall?: boolean;
   banner?: boolean;
   showPrev?: boolean;
 }) {
   const [index, setIndex] = useState(initialIndex);
   return (
-    <OnboardingStoryFrame banner={banner}>
+    <OnboardingStoryWrapper banner={banner}>
       <StepFormShell
         steps={steps}
         currentIndex={index}
@@ -48,13 +50,15 @@ function Interactive({
         onNext={() => setIndex((i) => Math.min(steps.length - 1, i + 1))}
       >
         <div
-          style={contentHeight ? { height: contentHeight } : undefined}
-          className="border-background-border text-text-tertiary flex items-center justify-center rounded-xl border border-dashed p-8 text-center text-sm"
+          className={cn(
+            'border-background-border text-text-tertiary flex items-center justify-center rounded-xl border border-dashed p-8 text-center text-sm',
+            tall && 'h-[1400px]'
+          )}
         >
           第 {index + 1} 步的欄位
         </div>
       </StepFormShell>
-    </OnboardingStoryFrame>
+    </OnboardingStoryWrapper>
   );
 }
 
@@ -106,11 +110,13 @@ export const Mobile390: Story = {
 
 /**
  * 內容很長（#1020）：卡片高度不變，只有卡片中間的內容區捲動，進度條與
- * 上一步／下一步固定在卡片上下，一直看得到。
+ * 上一步／下一步固定在卡片上下，一直看得到。原生捲軸在所有寬度都隱藏（不佔位），改畫原型的
+ * 細捲軸：卡片右緣 24px 寬、5px 圓角軌道（#F5F5F5）與滑塊（#76808F，拖曳時 brand-700），
+ * 內容放得下時不顯示（#1020）。
  */
 export const LongContentScrollsInsideCard: Story = {
   name: '長內容：只在卡片內捲動，按鈕固定在卡片底部（#1020）',
-  render: () => <Interactive initialIndex={3} contentHeight={1400} />,
+  render: () => <Interactive initialIndex={3} tall />,
 };
 
 export const LongContentScrollsInsideCardMobile390: Story = {
@@ -118,7 +124,7 @@ export const LongContentScrollsInsideCardMobile390: Story = {
   globals: { viewport: { value: 'mobile390', isRotated: false } },
   render: () => (
     <div className="mx-auto w-[390px]">
-      <Interactive initialIndex={3} contentHeight={1400} />
+      <Interactive initialIndex={3} tall />
     </div>
   ),
 };
@@ -144,7 +150,7 @@ export const FocusRingNotClipped: Story = {
 function FocusRings() {
   const [index, setIndex] = useState(1);
   return (
-    <OnboardingStoryFrame>
+    <OnboardingStoryWrapper>
       <StepFormShell
         steps={steps}
         currentIndex={index}
@@ -161,14 +167,67 @@ function FocusRings() {
           className="border-background-border focus-visible:ring-brand-700 h-12 w-full rounded-2xl border px-4 focus-visible:ring-2 focus-visible:outline-none"
         />
       </StepFormShell>
-    </OnboardingStoryFrame>
+    </OnboardingStoryWrapper>
+  );
+}
+
+/**
+ * `heading` 欄位（#1021）：取代置中的「Hi 名字」與步驟標題，改放靠左的
+ * `StepHeading`（必填 *、後面的計數、副標題）。換步時焦點仍會移到帶有
+ * `data-step-heading` 的標題；沒有這個元素時開發環境會在 console 警告。
+ */
+export const HeadingSlot: Story = {
+  name: 'heading 欄位：靠左標題＋計數（取代問候與標題，#1021）',
+  render: () => <HeadingSlotDemo />,
+};
+
+export const HeadingSlotMobile390: Story = {
+  name: 'heading 欄位：手機 390px 計數與標題同一行（#1021）',
+  globals: { viewport: { value: 'mobile390', isRotated: false } },
+  render: () => (
+    <div className="mx-auto w-[390px]">
+      <HeadingSlotDemo />
+    </div>
+  ),
+};
+
+function HeadingSlotDemo() {
+  const [index, setIndex] = useState(2);
+  return (
+    <OnboardingStoryWrapper>
+      <StepFormShell
+        steps={MENTEE_ONBOARDING_STEPS}
+        currentIndex={index}
+        greeting="Hi Jack（有 heading 時不顯示）"
+        heading={
+          <StepHeading
+            title="你想探索什麼職位？"
+            required
+            subtitle="可複選"
+            aside={
+              <span className="text-text-tertiary shrink-0 text-xs leading-[18px] tabular-nums">
+                已選 2 / 10
+              </span>
+            }
+          />
+        }
+        onPrev={() => setIndex((i) => Math.max(0, i - 1))}
+        onNext={() =>
+          setIndex((i) => Math.min(MENTEE_ONBOARDING_STEPS.length - 1, i + 1))
+        }
+      >
+        <div className="border-background-border text-text-tertiary rounded-xl border border-dashed p-8 text-center text-sm">
+          第 {index + 1} 步的欄位
+        </div>
+      </StepFormShell>
+    </OnboardingStoryWrapper>
   );
 }
 
 export const WithoutPrev: Story = {
   name: '第 1 步不顯示上一步（下一步靠右）',
   render: () => (
-    <OnboardingStoryFrame>
+    <OnboardingStoryWrapper>
       <StepFormShell
         steps={MENTEE_ONBOARDING_STEPS}
         currentIndex={0}
@@ -180,6 +239,6 @@ export const WithoutPrev: Story = {
           第 1 步的欄位
         </div>
       </StepFormShell>
-    </OnboardingStoryFrame>
+    </OnboardingStoryWrapper>
   ),
 };

@@ -156,6 +156,8 @@ export const MAX_AVATAR_FILE_BYTES = 5 * 1024 * 1024;
 export const MENTEE_MAX_WANT_POSITIONS = 10;
 /** Max skills / topics a mentee can pick (each list). */
 export const MENTEE_MAX_WANT_TAGS = 10;
+/** Max services (have_topic) / skills (have_skill) a mentor can pick (each list). */
+export const MENTOR_MAX_HAVE_TAGS = 10;
 
 export const onboardingRoleSchema = z.enum(['mentee', 'mentor']);
 export type OnboardingRole = z.infer<typeof onboardingRoleSchema>;
@@ -208,8 +210,12 @@ const baseProfileFormObjectSchema = z.object({
   links: socialLinksFormSchema,
   is_mentor: z.boolean().optional(),
   onboarding: z.boolean().optional(),
-  have_topic: z.array(z.string()).max(10, '最多選 10 個'),
-  have_skill: z.array(z.string()).max(10, '最多選 10 個'),
+  have_topic: z
+    .array(z.string())
+    .max(MENTOR_MAX_HAVE_TAGS, `最多選 ${MENTOR_MAX_HAVE_TAGS} 個`),
+  have_skill: z
+    .array(z.string())
+    .max(MENTOR_MAX_HAVE_TAGS, `最多選 ${MENTOR_MAX_HAVE_TAGS} 個`),
   want_position: z
     .array(z.string())
     .max(MENTEE_MAX_WANT_POSITIONS, `最多選 ${MENTEE_MAX_WANT_POSITIONS} 個`),

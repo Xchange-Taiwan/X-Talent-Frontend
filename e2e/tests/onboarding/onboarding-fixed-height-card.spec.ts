@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 
 import { captureEvidence } from '../../helpers/evidence';
 import { gotoMenteeOnboarding } from '../../helpers/menteeOnboarding';
@@ -56,6 +56,47 @@ async function measureEveryStep(
   return measurements;
 }
 
+/**
+ * Focuses `field` and checks that its box, grown by the 2px focus ring, lies
+ * inside the card's scrolling area, so the scroll edge never cuts the ring.
+ */
+async function expectFocusRingInsideScrollArea(
+  page: Page,
+  field: Locator,
+  label: string
+): Promise<void> {
+  await field.focus();
+  await expect(field, `${label} focused`).toBeFocused();
+  const box = await field.boundingBox();
+  const area = await page.getByTestId('step-form-scroll').boundingBox();
+  expect(box, `${label} box`).not.toBeNull();
+  expect(area, `${label} scroll area box`).not.toBeNull();
+  const ring = { top: 2, right: 2, bottom: 2, left: 2 };
+  expect(box!.x - ring.left, `${label} ring left`).toBeGreaterThanOrEqual(
+    area!.x
+  );
+  expect(box!.y - ring.top, `${label} ring top`).toBeGreaterThanOrEqual(
+    area!.y
+  );
+  expect(
+    box!.x + box!.width + ring.right,
+    `${label} ring right`
+  ).toBeLessThanOrEqual(area!.x + area!.width);
+  expect(
+    box!.y + box!.height + ring.bottom,
+    `${label} ring bottom`
+  ).toBeLessThanOrEqual(area!.y + area!.height);
+}
+
+/** The visible, enabled controls of the current step, in tab order. */
+function stepFields(page: Page): Locator {
+  return page
+    .getByTestId('step-form-scroll')
+    .locator(
+      'input:not([type="hidden"]):not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled]), [role="combobox"]:not([disabled]), [tabindex="0"]'
+    )
+    .filter({ visible: true });
+}
 const VIEWPORTS = [
   { width: 1440, height: 900 },
   { width: 1366, height: 768 },
@@ -155,6 +196,40 @@ test.describe('onboarding fixed-height card and slim footer (#1020)', () => {
     });
   }
 
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 390, height: 844 },
+  ] as const) {
+    test(`${viewport.width}x${viewport.height}: the focus ring of the first and last field of steps 1 and 2 is not cut by the card's scroll area`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await gotoMenteeOnboarding(page);
+      await page.waitForTimeout(700);
+
+      // Step 1: first and last field.
+      const step1 = stepFields(page);
+      expect(await step1.count(), 'step 1 fields').toBeGreaterThan(1);
+      await expectFocusRingInsideScrollArea(
+        page,
+        step1.first(),
+        'step 1 first'
+      );
+      await expectFocusRingInsideScrollArea(page, step1.last(), 'step 1 last');
+
+      // Step 2: a field (the year-range select is the first control).
+      await clickWizardNext(page);
+      await expectWizardStep(page, STEP_TITLES[1]);
+      await page.waitForTimeout(700);
+      const step2 = stepFields(page);
+      expect(await step2.count(), 'step 2 fields').toBeGreaterThan(0);
+      await expectFocusRingInsideScrollArea(
+        page,
+        step2.first(),
+        'step 2 first'
+      );
+    });
+  }
   test('the server HTML of /auth/onboarding already holds the one-line footer, not the site footer', async ({
     page,
   }) => {

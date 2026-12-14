@@ -43,6 +43,7 @@ import {
   isGooglePrefillAvatarUrl,
   isPresetAvatarUrl,
 } from '@/lib/avatar/avatarUrl';
+import { MENTOR_MAX_HAVE_TAGS } from '@/schemas/profileSchema';
 import type { Category } from '@/types/category';
 import type { IndustryOption } from '@/types/tagCatalog';
 
@@ -353,15 +354,16 @@ export function MentorOnboardingWizard({
               label="我能提供的服務"
               required
               requiredPosition="prefix"
-              count={`已選 ${watchedHaveTopic?.length ?? 0} / 10`}
+              count={`已選 ${watchedHaveTopic?.length ?? 0} / ${MENTOR_MAX_HAVE_TAGS}`}
               hint="選擇最有把握協助的項目。 建議選擇 2–4 項。"
             >
               <CategoryMultiSelectField
                 form={form}
                 name="have_topic"
                 categories={haveTopicCategories}
-                maxSelected={10}
+                maxSelected={MENTOR_MAX_HAVE_TAGS}
                 addLabel="新增服務"
+                pickerTitle="搜尋並選擇服務"
                 searchPlaceholder="搜尋選項"
                 variant="mentor-onboarding"
               />
@@ -371,15 +373,16 @@ export function MentorOnboardingWizard({
               label="專業能力"
               required
               requiredPosition="prefix"
-              count={`已選 ${watchedHaveSkill?.length ?? 0} / 10`}
+              count={`已選 ${watchedHaveSkill?.length ?? 0} / ${MENTOR_MAX_HAVE_TAGS}`}
               hint="加入學員可能搜尋的技能。 建議選擇 3–8 項。"
             >
               <CategoryMultiSelectField
                 form={form}
                 name="have_skill"
                 categories={haveSkillCategories}
-                maxSelected={10}
+                maxSelected={MENTOR_MAX_HAVE_TAGS}
                 addLabel="新增技能"
+                pickerTitle="搜尋並選擇技能"
                 searchPlaceholder="搜尋選項"
                 variant="mentor-onboarding"
               />

@@ -8,30 +8,39 @@ import {
   FOCUS_RING_DELEGATED_CLASSES,
   FOCUS_WITHIN_RING_INSET_CLASSES,
 } from '@/lib/ui/focusRing';
+import { STEP_FORM_SCROLL_ATTRIBUTE } from '@/lib/ui/scrollBelowHeader';
 import { cn } from '@/lib/utils';
 import type { Category } from '@/types/category';
 
 import { toggleLimitedSelection } from './category-selection';
 
+function isOverflowingScroller(el: HTMLElement): boolean {
+  const { overflowY } = getComputedStyle(el);
+  return (
+    (overflowY === 'auto' || overflowY === 'scroll') &&
+    el.scrollHeight > el.clientHeight
+  );
+}
+
 /**
  * The element that really scrolls the list's rows: the list itself when it
- * has a height cap and overflows, else the nearest scrolling ancestor that
- * overflows (the onboarding card's content area, #1020). Falls back to the
- * list, so a list that fits keeps doing nothing.
+ * has a height cap and overflows, else the onboarding card's content area
+ * (found by its `data-step-form-scroll` marker, #1020), else the nearest
+ * scrolling ancestor that overflows. Falls back to the list, so a list that
+ * fits keeps doing nothing.
  */
 function findScroller(list: HTMLElement): HTMLElement {
+  if (isOverflowingScroller(list)) return list;
+  const stepFormScroll = list.closest<HTMLElement>(
+    `[${STEP_FORM_SCROLL_ATTRIBUTE}]`
+  );
+  if (stepFormScroll) return stepFormScroll;
   for (
-    let el: HTMLElement | null = list;
+    let el: HTMLElement | null = list.parentElement;
     el && el !== document.body;
     el = el.parentElement
   ) {
-    const { overflowY } = getComputedStyle(el);
-    if (
-      (overflowY === 'auto' || overflowY === 'scroll') &&
-      el.scrollHeight > el.clientHeight
-    ) {
-      return el;
-    }
+    if (isOverflowingScroller(el)) return el;
   }
   return list;
 }

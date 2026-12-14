@@ -243,11 +243,7 @@ export function isMentorOnboardingTarget(
   }
 
   const normalizedSearch = search.startsWith('?') ? search.slice(1) : search;
-  const params = new URLSearchParams(normalizedSearch);
-  return (
-    params.get(MENTOR_ONBOARDING_KEY) === 'true' ||
-    params.get('onboarding') === 'true'
-  );
+  return hasMentorOnboardingFlag(new URLSearchParams(normalizedSearch));
 }
 
 /**

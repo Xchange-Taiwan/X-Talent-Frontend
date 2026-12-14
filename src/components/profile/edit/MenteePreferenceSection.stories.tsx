@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs';
 import React from 'react';
 
 import { SectionLayoutProvider } from '@/components/form-layout/sectionLayout';
+import { StepHeading } from '@/components/form-stepper/StepHeading';
 import type { Category } from '@/components/ui/category-multi-select';
 import type { ProfileFormContext } from '@/hooks/user/profile/useProfileEditorSession';
 import {
@@ -80,6 +81,8 @@ function PreferenceDemo({
   required = stacked,
   requirePreferences,
   positionPicker,
+  positionHeadingId,
+  preferencePicker,
 }: {
   initialPositions: string[];
   initialSkills: string[];
@@ -89,6 +92,8 @@ function PreferenceDemo({
   required?: boolean;
   requirePreferences?: boolean;
   positionPicker?: MenteePreferenceSectionProps['positionPicker'];
+  positionHeadingId?: MenteePreferenceSectionProps['positionHeadingId'];
+  preferencePicker?: MenteePreferenceSectionProps['preferencePicker'];
 }) {
   return (
     <ProfileStoryWrapper
@@ -102,6 +107,19 @@ function PreferenceDemo({
     >
       {(form: ProfileFormContext) => (
         <SectionLayoutProvider value={{ stacked }}>
+          {positionHeadingId && (
+            <StepHeading
+              id={positionHeadingId}
+              title="你想探索什麼職位？"
+              required
+              subtitle="可複選"
+              aside={
+                <span className="text-text-tertiary text-xs tabular-nums">
+                  已選 {initialPositions.length} / 10
+                </span>
+              }
+            />
+          )}
           <MenteePreferenceSection
             form={form}
             wantPositionCategories={mockPositions}
@@ -111,6 +129,8 @@ function PreferenceDemo({
             requirePreferences={requirePreferences}
             part={part}
             positionPicker={positionPicker}
+            positionHeadingId={positionHeadingId}
+            preferencePicker={preferencePicker}
           />
         </SectionLayoutProvider>
       )}
@@ -162,6 +182,38 @@ export const WizardPositionsChecklist: Story = {
       initialTopics={[]}
       part="positions"
       positionPicker="checklist"
+      stacked
+    />
+  ),
+};
+
+/** 步驟標題負責問題、*、計數；清單自己不畫標題與計數，用 aria-labelledby 指向標題。 */
+export const WizardPositionsChecklistWithHeading: Story = {
+  name: '多步驟：頁內勾選搭配步驟標題（positionHeadingId，#1021）',
+  render: () => (
+    <PreferenceDemo
+      initialPositions={['frontend_engineer', 'product_manager']}
+      initialSkills={[]}
+      initialTopics={[]}
+      part="positions"
+      positionPicker="checklist"
+      positionHeadingId="story-positions-heading"
+      stacked
+    />
+  ),
+};
+
+/** 學員第 4 步：兩欄並排、計數跟在欄位名後、置中對話框選擇器（#1021）。 */
+export const WizardPreferencesDialog: Story = {
+  name: '多步驟：技能與主題用置中對話框選擇器（preferencePicker dialog，#1021）',
+  render: () => (
+    <PreferenceDemo
+      initialPositions={['frontend_engineer']}
+      initialSkills={['react', 'typescript']}
+      initialTopics={['portfolio_guidance']}
+      part="preferences"
+      preferencePicker="dialog"
+      requirePreferences
       stacked
     />
   ),
