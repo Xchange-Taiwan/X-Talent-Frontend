@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { useForm } from 'react-hook-form';
@@ -289,6 +289,21 @@ describe('MenteeOnboardingWizard draft (#1022)', () => {
     expect(draftOf()?.step).toBe(1);
   });
 
+  it('keeps skills picked in the #1021 dialog in the draft', async () => {
+    render(<Harness guard={{ userId: 7 }} initialStepIndex={3} />);
+    fireEvent.click(await screen.findByRole('button', { name: '新增技能' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(
+      within(dialog).getByRole('checkbox', { name: '前端工程師' })
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500);
+    });
+    expect(draftOf()).toMatchObject({
+      step: 3,
+      values: { want_skill: ['fe'] },
+    });
+  });
   it('keeps nothing until a user id is known', async () => {
     render(<Harness guard={{ userId: undefined }} />);
     fireEvent.change(screen.getByPlaceholderText('請輸入姓名'), {
@@ -332,7 +347,10 @@ describe('MenteeOnboardingWizard draft (#1022)', () => {
     );
 
     expect(
-      await screen.findByRole('heading', { level: 2, name: '探索職位' })
+      await screen.findByRole('heading', {
+        level: 2,
+        name: /你想探索什麼職位？/,
+      })
     ).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: '前端工程師' })).toBeChecked();
     expect(

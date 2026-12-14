@@ -193,3 +193,58 @@ describe('CategoryMultiSelect disabled state', () => {
     expect(onChange).toHaveBeenCalledWith(['apple']);
   });
 });
+
+describe('CategoryMultiSelect expanded and footer options (#1021)', () => {
+  it('keeps groups collapsed by default, with aria-expanded on the header', () => {
+    render(
+      <CategoryMultiSelect
+        categories={CATEGORIES}
+        value={[]}
+        onChange={vi.fn()}
+      />
+    );
+    expect(screen.getByRole('button', { name: /水果/ })).toHaveAttribute(
+      'aria-expanded',
+      'false'
+    );
+    expect(screen.queryByText('蘋果')).not.toBeInTheDocument();
+  });
+
+  it('starts every group expanded with defaultExpanded and still lets the user collapse one', async () => {
+    render(
+      <CategoryMultiSelect
+        categories={mockCategories}
+        value={[]}
+        onChange={vi.fn()}
+        defaultExpanded
+      />
+    );
+    expect(screen.getByText('前端開發')).toBeInTheDocument();
+    expect(screen.getByText('UI/UX 設計')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: /科技資訊/ }));
+    expect(screen.queryByText('前端開發')).not.toBeInTheDocument();
+    expect(screen.getByText('UI/UX 設計')).toBeInTheDocument();
+  });
+
+  it('renders no footer when limitHelperText returns an empty string', () => {
+    const { rerender } = render(
+      <CategoryMultiSelect
+        categories={CATEGORIES}
+        value={['apple']}
+        onChange={vi.fn()}
+        limitHelperText={() => ''}
+      />
+    );
+    expect(screen.queryByText(/已選/)).not.toBeInTheDocument();
+    rerender(
+      <CategoryMultiSelect
+        categories={CATEGORIES}
+        value={['apple']}
+        onChange={vi.fn()}
+      />
+    );
+    // The default footer is unchanged.
+    expect(screen.getByText('已選 1 / 10')).toBeInTheDocument();
+  });
+});

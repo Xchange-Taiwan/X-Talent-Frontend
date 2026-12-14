@@ -23,7 +23,14 @@ const STEPS: readonly StepDefinition<Values>[] = [
   { id: 'done', title: '完成', fields: [] },
 ];
 
-function Harness({ defaults }: { defaults: Values }) {
+function Harness({
+  defaults,
+  inScrollArea = false,
+}: {
+  defaults: Values;
+  /** Wrap the fields in the step card's scrolling area (#1020). */
+  inScrollArea?: boolean;
+}) {
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: defaults,
@@ -34,21 +41,32 @@ function Harness({ defaults }: { defaults: Values }) {
     isSaving: false,
     onSubmit: vi.fn(),
   });
+  const fields = (
+    <>
+      <div id="name">
+        <TextField control={form.control} name="name" />
+      </div>
+      <div id="years">
+        <SelectField
+          form={form}
+          name="years"
+          placeholder="請選擇年資"
+          options={[{ value: 'ONE', label: '1 年以下' }]}
+        />
+      </div>
+    </>
+  );
   return (
     <Form {...form}>
       <form>
         <p data-testid="step">{controller.stepper.currentStep.title}</p>
-        <div id="name">
-          <TextField control={form.control} name="name" />
-        </div>
-        <div id="years">
-          <SelectField
-            form={form}
-            name="years"
-            placeholder="請選擇年資"
-            options={[{ value: 'ONE', label: '1 年以下' }]}
-          />
-        </div>
+        {inScrollArea ? (
+          <div data-testid="scroll-area" data-step-form-scroll="">
+            {fields}
+          </div>
+        ) : (
+          fields
+        )}
         <button type="button" onClick={() => void controller.handleNext()}>
           下一步
         </button>
@@ -191,6 +209,38 @@ describe('useStepFormController: failed 下一步 (#1005)', () => {
     expect(scrollTo).toHaveBeenLastCalledWith(
       expect.objectContaining({ top: 1200 - 300 - 86 })
     );
+  });
+});
+
+describe('useStepFormController: invalid field inside the step card scroll area (#1020)', () => {
+  setupViewport();
+
+  it('scrolls the card content area so the field is fully in view (16px clear of its bottom edge)', async () => {
+    // The area spans 100..400; the invalid field sits at 500..560, below it.
+    mockRects({
+      'scroll-area': { top: 100, height: 300 },
+      years: { top: 500, height: 60 },
+    });
+    render(<Harness defaults={{ name: 'Jack', years: '' }} inScrollArea />);
+
+    fireEvent.click(screen.getByRole('button', { name: '下一步' }));
+
+    await waitFor(() => expect(screen.getByRole('combobox')).toHaveFocus());
+    // 560 - (400 - 16) = 176px.
+    expect(screen.getByTestId('scroll-area').scrollTop).toBe(176);
+  });
+
+  it('leaves the card content area where it is when the field is already in view', async () => {
+    mockRects({
+      'scroll-area': { top: 100, height: 300 },
+      years: { top: 200, height: 60 },
+    });
+    render(<Harness defaults={{ name: 'Jack', years: '' }} inScrollArea />);
+
+    fireEvent.click(screen.getByRole('button', { name: '下一步' }));
+
+    await waitFor(() => expect(screen.getByRole('combobox')).toHaveFocus());
+    expect(screen.getByTestId('scroll-area').scrollTop).toBe(0);
   });
 });
 

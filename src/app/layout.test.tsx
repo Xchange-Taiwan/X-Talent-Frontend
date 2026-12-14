@@ -54,6 +54,7 @@ vi.mock('@/components/layout/Header', () => ({
 
 vi.mock('@/components/layout/Footer', () => ({
   Footer: () => <footer data-testid="footer" />,
+  SiteFooter: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 
 vi.mock('@/components/Providers', () => ({

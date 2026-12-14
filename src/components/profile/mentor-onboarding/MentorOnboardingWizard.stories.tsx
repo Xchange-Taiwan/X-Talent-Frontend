@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { Meta, StoryObj } from '@storybook/nextjs';
 import { useForm } from 'react-hook-form';
 
+import { OnboardingStoryFrame } from '@/components/form-stepper/OnboardingStoryFrame';
 import {
   resumeOnboardingDraftSaving,
   saveOnboardingDraft,
@@ -87,7 +88,7 @@ function WizardStory({
     defaultValues: { ...defaultValues, is_mentor: true, ...values },
   });
   return (
-    <div className="bg-background-bottom min-h-screen">
+    <OnboardingStoryFrame>
       <MentorOnboardingWizard
         form={form}
         locationOptions={locations.map((l) => ({
@@ -105,7 +106,7 @@ function WizardStory({
         initialStepIndex={initialStepIndex}
         guard={guard}
       />
-    </div>
+    </OnboardingStoryFrame>
   );
 }
 
@@ -199,9 +200,52 @@ export const Step3Expertise: Story = {
   render: () => <WizardStory initialStepIndex={2} values={filledValues} />,
 };
 
+const openPicker =
+  (text: string) =>
+  async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    Array.from(canvasElement.querySelectorAll('button'))
+      .find((b) => b.textContent?.includes(text))
+      ?.click();
+  };
+
+/** 「＋新增服務」開啟置中對話框（#1021）；個人資料編輯頁仍是下拉框。 */
+export const Step3ExpertiseServiceDialog: Story = {
+  name: '第 3 步：選擇服務對話框（#1021）',
+  render: () => <WizardStory initialStepIndex={2} values={filledValues} />,
+  play: openPicker('新增服務'),
+};
+
+export const Step3ExpertiseSkillDialog: Story = {
+  name: '第 3 步：選擇技能對話框（#1021）',
+  render: () => <WizardStory initialStepIndex={2} values={filledValues} />,
+  play: openPicker('新增技能'),
+};
+
+export const Step3ExpertiseSkillDialogMobile390: Story = {
+  name: '第 3 步：選擇技能對話框（手機 390px，#1021）',
+  globals: { viewport: { value: 'mobile390', isRotated: false } },
+  render: () => (
+    <div className="mx-auto w-[390px]">
+      <WizardStory initialStepIndex={2} values={filledValues} />
+    </div>
+  ),
+  play: openPicker('新增技能'),
+};
+
 export const Step4Work: Story = {
   name: '第 4 步：工作經驗',
   render: () => <WizardStory initialStepIndex={3} values={filledValues} />,
+};
+
+/** 手機 390×844：工作經驗內容長，只在卡片內捲動，上一步／下一步固定在卡片底部（#1020）。 */
+export const Step4WorkMobile390: Story = {
+  name: '第 4 步：工作經驗（手機 390px，卡片內捲動，#1020）',
+  globals: { viewport: { value: 'mobile390', isRotated: false } },
+  render: () => (
+    <div className="mx-auto w-[390px]">
+      <WizardStory initialStepIndex={3} values={filledValues} />
+    </div>
+  ),
 };
 
 export const Step5Education: Story = {

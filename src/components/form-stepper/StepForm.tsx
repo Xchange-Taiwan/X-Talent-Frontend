@@ -38,6 +38,8 @@ export interface StepFormProps<TValues extends FieldValues> {
   formId?: string;
   /** Shown from step 2 on (e.g. 「Hi Jack」); see `useNameGreeting`. */
   greeting?: string;
+  /** The step's own heading instead of the centered title (see StepFormShell). */
+  heading?: ReactNode;
   isSubmitting: boolean;
 }
 
@@ -56,6 +58,7 @@ export function StepForm<TValues extends FieldValues>({
   formRef,
   formId,
   greeting,
+  heading,
   isSubmitting,
 }: StepFormProps<TValues>) {
   const {
@@ -89,6 +92,7 @@ export function StepForm<TValues extends FieldValues>({
           steps={steps}
           currentIndex={currentIndex}
           greeting={currentIndex > 0 ? greeting : undefined}
+          heading={heading}
           onPrev={handlePrev}
           onNext={() => void handleNext()}
           isSubmitting={isSubmitting}

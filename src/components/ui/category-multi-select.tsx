@@ -31,7 +31,16 @@ export interface CategoryMultiSelectProps {
   singleSelect?: boolean;
   searchPlaceholder?: string;
   emptyText?: string;
+  /**
+   * Footer line under the list. Return an empty string to render no footer
+   * (the dialog picker shows its count in its own title instead, #1021).
+   */
   limitHelperText?: (selected: number, max: number) => string;
+  /**
+   * Start with every category expanded (the onboarding dialog, #1021). The
+   * default keeps them collapsed, as in the popover pickers.
+   */
+  defaultExpanded?: boolean;
   className?: string;
   disabled?: boolean;
 }
@@ -101,12 +110,14 @@ export function CategoryMultiSelect({
   searchPlaceholder = 'Search...',
   emptyText = '沒有符合的選項',
   limitHelperText = defaultLimitHelper,
+  defaultExpanded = false,
   className,
   disabled = false,
 }: CategoryMultiSelectProps): React.ReactElement {
   const [query, setQuery] = React.useState('');
+  // Only the categories the user has toggled; the rest follow `defaultExpanded`.
   const [manualOpen, setManualOpen] = React.useState<Record<string, boolean>>(
-    () => Object.fromEntries(categories.map((c) => [c.key, false]))
+    {}
   );
 
   const trimmedQuery = query.trim().toLowerCase();
@@ -144,12 +155,17 @@ export function CategoryMultiSelect({
   };
 
   const isOpen = (key: string): boolean =>
-    isSearching ? true : Boolean(manualOpen[key]);
+    isSearching ? true : (manualOpen[key] ?? defaultExpanded);
 
   const toggleCategory = (key: string): void => {
     if (disabled) return;
-    setManualOpen((prev) => ({ ...prev, [key]: !prev[key] }));
+    setManualOpen((prev) => ({
+      ...prev,
+      [key]: !(prev[key] ?? defaultExpanded),
+    }));
   };
+
+  const helperText = limitHelperText(value.length, maxSelected);
 
   const countSelectedIn = (cat: Category): number =>
     cat.options.reduce((acc, o) => acc + (selectedSet.has(o.value) ? 1 : 0), 0);
@@ -211,6 +227,7 @@ export function CategoryMultiSelect({
               >
                 <button
                   type="button"
+                  aria-expanded={open}
                   onClick={() => toggleCategory(cat.key)}
                   disabled={isSearching || disabled}
                   className={cn(
@@ -274,15 +291,17 @@ export function CategoryMultiSelect({
           })}
       </div>
 
-      <div
-        className={cn(
-          'border-background-border border-t px-4 py-2 text-sm tabular-nums',
-          limitReached ? 'text-status-error-default' : 'text-text-tertiary'
-        )}
-        aria-live="polite"
-      >
-        {limitHelperText(value.length, maxSelected)}
-      </div>
+      {helperText && (
+        <div
+          className={cn(
+            'border-background-border border-t px-4 py-2 text-sm tabular-nums',
+            limitReached ? 'text-status-error-default' : 'text-text-tertiary'
+          )}
+          aria-live="polite"
+        >
+          {helperText}
+        </div>
+      )}
     </div>
   );
 }

@@ -51,6 +51,65 @@ describe('CompactCategoryPicker', () => {
     );
   });
 
+  it('uses the prototype metrics in the onboarding variant and shows no count unless given (#1021)', () => {
+    const { container } = render(
+      <CompactCategoryPicker
+        categories={CATEGORIES}
+        value={['uiux', 'frontend']}
+        onChange={vi.fn()}
+        addLabel="新增技能"
+        countText=""
+        variant="onboarding"
+      />
+    );
+    // 36px / 13px chips 10px apart, a 44px 16px-radius add button 18px below.
+    const chip = screen.getByText('產品設計／UIUX').closest('li');
+    expect(chip).toHaveClass(
+      'min-h-9',
+      'rounded-full',
+      'text-13',
+      'font-normal'
+    );
+    expect(screen.getByRole('list', { name: '已選項目' })).toHaveClass(
+      'gap-2.5',
+      '-m-0.5'
+    );
+    expect(screen.getByRole('button', { name: '新增技能' })).toHaveClass(
+      'h-11',
+      'rounded-2xl'
+    );
+    expect(container.firstElementChild).toHaveClass('flex-col', 'gap-[18px]');
+    expect(screen.queryByText(/已選/)).not.toBeInTheDocument();
+  });
+
+  it('opens the anchored popover by default and the centered dialog only on request (#1021)', async () => {
+    const { unmount } = render(
+      <CompactCategoryPicker
+        categories={CATEGORIES}
+        value={[]}
+        onChange={vi.fn()}
+        addLabel="新增技能"
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: '新增技能' }));
+    expect(screen.queryByTestId('category-picker-dialog')).toBeNull();
+    expect(screen.queryByRole('button', { name: '完成' })).toBeNull();
+    unmount();
+
+    render(
+      <CompactCategoryPicker
+        categories={CATEGORIES}
+        value={[]}
+        onChange={vi.fn()}
+        addLabel="新增技能"
+        presentation="dialog"
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: '新增技能' }));
+    expect(await screen.findByTestId('category-picker-dialog')).toBeVisible();
+    expect(screen.getByRole('heading', { name: /選擇技能/ })).toBeVisible();
+  });
+
   it('uses the profile editor metrics in the editor variant (#1007)', () => {
     const { container } = renderPicker('editor');
 

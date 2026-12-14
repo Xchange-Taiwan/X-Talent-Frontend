@@ -5,7 +5,7 @@ import type { Metadata } from 'next';
 
 import AnalyticsBootstrap from '@/components/AnalyticsBootstrap';
 import { AnnouncementBanner } from '@/components/layout/AnnouncementBanner';
-import { Footer } from '@/components/layout/Footer';
+import { Footer, SiteFooter } from '@/components/layout/Footer';
 import { Header } from '@/components/layout/Header';
 import { SkipToContentLink } from '@/components/layout/SkipToContentLink';
 import Providers from '@/components/Providers';
@@ -122,7 +122,7 @@ export default function RootLayout({
           />
         )}
         <Providers>
-          <div className="flex min-h-screen flex-col">
+          <div className="flex min-h-dvh flex-col">
             <AnnouncementBanner />
             <Header />
             <main
@@ -132,7 +132,9 @@ export default function RootLayout({
             >
               {children}
             </main>
-            <Footer />
+            <SiteFooter>
+              <Footer />
+            </SiteFooter>
           </div>
           <Toaster />
         </Providers>

@@ -38,8 +38,20 @@ vi.mock('@/components/profile/edit/AvatarSection', async (importOriginal) => ({
   ),
 }));
 vi.mock('@/components/profile/edit/CategoryMultiSelectField', () => ({
-  CategoryMultiSelectField: ({ name }: { name: string }) => (
-    <div data-testid={`multiselect-${name}`} />
+  CategoryMultiSelectField: ({
+    name,
+    presentation,
+    dialogTitle,
+  }: {
+    name: string;
+    presentation?: string;
+    dialogTitle?: string;
+  }) => (
+    <div
+      data-testid={`multiselect-${name}`}
+      data-presentation={presentation}
+      data-dialog-title={dialogTitle}
+    />
   ),
 }));
 vi.mock('@/components/profile/edit/Fields', async (importOriginal) => {
@@ -422,6 +434,20 @@ describe('MentorOnboardingWizard (#992)', () => {
     expect(row.parentElement).toContainElement(error);
     expect(row.parentElement?.lastElementChild).toBe(error);
     expect(error).toHaveClass('mt-2', 'text-status-error-default');
+  });
+
+  it('opens the service and skill pickers as centered dialogs on 服務與專長 (#1021)', async () => {
+    render(<Harness initialStepIndex={2} values={completeMentorValues} />);
+    expect(await heading('服務與專長')).toBeInTheDocument();
+    const topic = screen.getByTestId('multiselect-have_topic');
+    expect(topic).toHaveAttribute('data-presentation', 'dialog');
+    expect(topic).toHaveAttribute('data-dialog-title', '選擇服務');
+    const skill = screen.getByTestId('multiselect-have_skill');
+    expect(skill).toHaveAttribute('data-presentation', 'dialog');
+    expect(skill).toHaveAttribute('data-dialog-title', '選擇技能');
+    // Required stays required: both sections keep the red * and subtitle.
+    expect(screen.getByText('我能提供的服務')).toBeInTheDocument();
+    expect(screen.getByText('專業能力')).toBeInTheDocument();
   });
 
   it('renders no avatar error row while the avatar is fine', async () => {

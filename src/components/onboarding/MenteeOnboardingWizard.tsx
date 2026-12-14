@@ -4,6 +4,7 @@ import { type RefObject, useMemo } from 'react';
 import { type UseFormReturn, useWatch } from 'react-hook-form';
 
 import { StepForm, useNameGreeting } from '@/components/form-stepper/StepForm';
+import { StepHeading } from '@/components/form-stepper/StepHeading';
 import { AvatarSection } from '@/components/profile/edit/AvatarSection';
 import { FieldLengthCounter } from '@/components/profile/edit/FieldLengthCounter';
 import {
@@ -18,7 +19,10 @@ import { useOnboardingDraft } from '@/hooks/user/onboarding/useOnboardingDraft';
 import { useOnboardingLeavePrompt } from '@/hooks/user/onboarding/useOnboardingLeavePrompt';
 import { useStepFormController } from '@/hooks/useStepFormController';
 import { trackFormValidationFailed } from '@/lib/analytics';
-import type { ProfileFormValues } from '@/schemas/profileSchema';
+import {
+  MENTEE_MAX_WANT_POSITIONS,
+  type ProfileFormValues,
+} from '@/schemas/profileSchema';
 import type { Category } from '@/types/category';
 import type { IndustryOption } from '@/types/tagCatalog';
 
@@ -54,6 +58,8 @@ export interface MenteeOnboardingWizardProps {
   guard?: { userId: string | number | undefined };
 }
 
+const POSITIONS_HEADING_ID = 'mentee-positions-heading';
+
 /**
  * Registration onboarding for Mentees as a four-step wizard (#993):
  * 個人資料 → 職涯背景 → 探索職位 → 交流偏好. 探索職位 lists every position as
@@ -61,22 +67,6 @@ export interface MenteeOnboardingWizardProps {
  * and submit handler as the single page, so the saved data, redirect to the
  * completion card and validation rules are unchanged.
  */
-/**
- * Height cap for the step-3 (探索職位) position list: the screen height left
- * under the fixed site header (+ announcement banner, when shown) by the
- * rest of the StepFormShell card — progress bar, title, field label,
- * 上一步 / 下一步 and padding — about 380px on phones and 400px from `sm`
- * up. So the buttons stay on screen without scrolling the page (#996 / #1014),
- * e.g. at 390 × 844, 1366 × 768 (also with the banner) and 1366 × 900;
- * shorter screens keep a 240px list and scroll the page.
- * If StepFormShell's progress bar, title or button row changes height
- * (e.g. #1009), update these two numbers; the #1014 e2e cases in
- * onboarding-stepper-scroll.spec.ts fail when 下一步 leaves the screen.
- * Kept as one literal so Tailwind can see the class.
- */
-const STEP3_POSITION_LIST_MAX_H =
-  'max-h-[max(240px,calc(100dvh_-_var(--header-height)_-_var(--banner-height,0px)_-_380px))] sm:max-h-[max(240px,calc(100dvh_-_var(--header-height)_-_var(--banner-height,0px)_-_400px))]';
-
 export function MenteeOnboardingWizard({
   form,
   formRef,
@@ -121,6 +111,10 @@ export function MenteeOnboardingWizard({
   });
 
   const watchedName = useWatch({ control: form.control, name: 'name' });
+  const watchedPositions = useWatch({
+    control: form.control,
+    name: 'want_position',
+  });
   const greeting = useNameGreeting(form.control, 'name');
 
   const industryOptions = useMemo(
@@ -136,6 +130,31 @@ export function MenteeOnboardingWizard({
         steps={MENTEE_ONBOARDING_STEPS}
         formRef={formRef}
         greeting={greeting}
+        heading={
+          // Bonny's step 3–4 prototype (#1021): a left-aligned heading with no
+          // greeting. Step 3 asks the question, shows the count right after it
+          // and keeps the red * (the position is still required).
+          currentStep.id === 'positions' ? (
+            <StepHeading
+              id={POSITIONS_HEADING_ID}
+              title="你想探索什麼職位？"
+              required
+              subtitle="可複選"
+              aside={
+                <span
+                  aria-live="polite"
+                  aria-atomic="true"
+                  className="text-text-tertiary shrink-0 text-xs leading-[18px] tabular-nums"
+                >
+                  已選 {watchedPositions?.length ?? 0} /{' '}
+                  {MENTEE_MAX_WANT_POSITIONS}
+                </span>
+              }
+            />
+          ) : currentStep.id === 'preferences' ? (
+            <StepHeading title={currentStep.title} />
+          ) : undefined
+        }
         isSubmitting={isSubmitting}
       >
         {currentStep.id === 'profile' && (
@@ -238,9 +257,11 @@ export function MenteeOnboardingWizard({
             required
             part={currentStep.id === 'positions' ? 'positions' : 'preferences'}
             // Step 3 lists every position on the page as grouped checkboxes
-            // (#996 / #1014); step 4 keeps the 「＋新增」 pickers.
+            // (#996 / #1014); step 4 has the two 「＋新增」 fields side by side
+            // with a centered dialog picker (#1021).
             positionPicker="checklist"
-            positionListClassName={STEP3_POSITION_LIST_MAX_H}
+            positionHeadingId={POSITIONS_HEADING_ID}
+            preferencePicker="dialog"
           />
         )}
       </StepForm>
