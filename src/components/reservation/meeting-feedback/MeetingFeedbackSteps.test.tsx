@@ -9,6 +9,8 @@ import {
   AttendanceStepContent,
   FEEDBACK_STEP_TITLE_CLASSES,
   MeetingFeedbackFooter,
+  RatingStepContent,
+  type RatingStepContentProps,
 } from './MeetingFeedbackSteps';
 
 describe('MeetingFeedbackFooter with footerModel', () => {
@@ -217,5 +219,75 @@ describe('Meeting feedback step titles (#1007 cn() font sizes)', () => {
       'text-text-primary'
     );
     expect(title).not.toHaveClass('text-18');
+  });
+});
+
+describe('RatingStepContent header (#1024 edit-feedback design)', () => {
+  const baseProps: RatingStepContentProps = {
+    headerOwnsDialogTitle: false,
+    rating: 8,
+    content: '',
+    contentFieldId: 'content-field',
+    isSubmitting: false,
+    contentRegistration: {
+      name: 'content',
+      onChange: async () => {},
+      onBlur: async () => {},
+      ref: () => {},
+    },
+    tooltipDismissSignal: 0,
+    onMaskTooltipOpenChange: () => {},
+    onRatingChange: () => {},
+  };
+
+  function renderRatingStep(props: Partial<RatingStepContentProps>) {
+    return render(
+      <Dialog open>
+        <DialogContent>
+          <RatingStepContent {...baseProps} {...props} />
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
+  it('edit mode shows no eyebrow line and uses 為本次會議評分 as an h3 section heading with the masking ⓘ', () => {
+    renderRatingStep({ headerOwnsDialogTitle: true });
+
+    expect(screen.queryByText(/已送出回饋/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/不限次數編輯/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/步驟 2 \/ 2/)).not.toBeInTheDocument();
+    // The dialog title (編輯回饋) lives in MeetingFeedbackHeader now.
+    expect(screen.queryByText('編輯回饋')).not.toBeInTheDocument();
+
+    const section = screen.getByRole('heading', {
+      level: 3,
+      name: '為本次會議評分',
+    });
+    expect(section).toHaveClass(
+      'text-lg',
+      'leading-none',
+      'font-semibold',
+      'text-text-primary'
+    );
+    expect(
+      screen.getByRole('button', { name: '姓名遮罩說明' })
+    ).toBeInTheDocument();
+    // Tightens the gap to the stars to the Design Hub #731 spacing.
+    expect(section.parentElement?.parentElement).toHaveClass(
+      'mb-[9px]',
+      'sm:mb-[13px]'
+    );
+  });
+
+  it('create mode keeps the 步驟 2 / 2 eyebrow and 為本次會議評分 as the dialog title', () => {
+    renderRatingStep({ headerOwnsDialogTitle: false });
+
+    expect(screen.getByText('步驟 2 / 2 · 交流回饋')).toBeInTheDocument();
+    expect(
+      screen.getByRole('dialog', { name: '為本次會議評分' })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 3 })).not.toBeInTheDocument();
+    const title = screen.getByRole('heading', { name: '為本次會議評分' });
+    expect(title.parentElement?.parentElement).not.toHaveClass('mb-[9px]');
   });
 });

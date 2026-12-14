@@ -174,6 +174,15 @@ export interface ReservationReadModel {
     key: ReservationReadKey,
     fetcher: ReservationRefreshFetcher
   ): Promise<void>;
+  /** Re-reads exactly `key` (no month-slice fan-out) and publishes to its
+   * subscribers, joining a read already in flight for `key` instead of
+   * cancelling it and sending a duplicate request. Used by the mentor
+   * calendar reload, which runs right after a reservation write has already
+   * started refreshing the same month-scoped slices. */
+  refreshOrJoin(
+    key: ReservationReadKey,
+    fetcher: ReservationRefreshFetcher
+  ): Promise<void>;
   clear(): void;
 }
 
@@ -371,6 +380,19 @@ export const reservationReadModel: ReservationReadModel = {
       }
     }
     await Promise.all(refreshes);
+  },
+  async refreshOrJoin(key, fetcher) {
+    const ck = trackKey(key);
+    // Same as invalidateOrRefresh: a refresh replaces the slice, so any
+    // in-flight "load more" page for it is obsolete.
+    cancelPagination(ck);
+    await manager.refreshOrJoin(
+      ck,
+      (signal) => fetcher(key, signal),
+      key.endOfMonthUnix !== undefined
+        ? { ttlMs: MENTOR_SCHEDULE_RESERVATIONS_TTL_MS }
+        : undefined
+    );
   },
   clear() {
     const activePaginations = Array.from(paginationInflight.values());
