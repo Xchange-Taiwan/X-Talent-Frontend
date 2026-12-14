@@ -26,6 +26,7 @@ import {
 } from '@/lib/avatar/avatarUrl';
 import { getPendingFavoriteProfilePath } from '@/lib/favorites';
 import { isDualTrackV2Enabled } from '@/lib/featureFlags';
+import { clearOnboardingDraft } from '@/lib/onboarding/onboardingDraftStorage';
 import {
   commitProfileMutation,
   type ProfileSavePort,
@@ -50,6 +51,8 @@ interface Options {
 
 export interface UseOnboardingFormResult {
   isSubmitting: boolean;
+  /** The logged-in user's id (the owner of the localStorage draft, #1022). */
+  userId: number | undefined;
   role: OnboardingRole;
   setRole: (next: OnboardingRole) => void;
   form: OnboardingFormContext;
@@ -448,6 +451,8 @@ export function useOnboardingForm({
         },
         savePort
       );
+      // 完成建立 succeeded: the unfinished-form draft (#1022) is done with.
+      clearOnboardingDraft(sessionUserId, 'mentee');
     } catch (err) {
       if (isAvatarUploadFailure(err)) {
         reportAvatarUploadFailure(form, scrollToField);
@@ -463,10 +468,19 @@ export function useOnboardingForm({
       isSubmittingRef.current = false;
       setIsSubmitting(false);
     }
-  }, [form, industries, onError, savePort, scrollToField, toast]);
+  }, [
+    form,
+    industries,
+    onError,
+    savePort,
+    scrollToField,
+    sessionUserId,
+    toast,
+  ]);
 
   return {
     isSubmitting,
+    userId: sessionUserId,
     role: watchedRole,
     setRole,
     form,

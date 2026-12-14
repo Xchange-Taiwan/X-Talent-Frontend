@@ -81,7 +81,13 @@ vi.mock('@/services/profile/updateAvatar', async (importOriginal) => {
 });
 
 import { apiClient } from '@/lib/apiClient';
+import {
+  loadOnboardingDraft,
+  resumeOnboardingDraftSaving,
+  saveOnboardingDraft,
+} from '@/lib/onboarding/onboardingDraftStorage';
 import { LoggedError } from '@/lib/profile/saveProfile';
+import { defaultValues, type ProfileFormValues } from '@/schemas/profileSchema';
 import { updateAvatar } from '@/services/profile/updateAvatar';
 import { mockUserDTO } from '@/test/fixtures/profile';
 import { mockSession, mockUseSession } from '@/test/mocks/nextAuth';
@@ -840,5 +846,120 @@ describe('useProfileEditorSession (#787 / #905)', () => {
     expect(
       mockUpdateAvatar.mock.calls.filter(([file]) => file === goodFile)
     ).toHaveLength(1);
+  });
+  describe('first-time mentor draft (#1022)', () => {
+    const completeMentorValues: ProfileFormValues = {
+      ...defaultValues,
+      is_mentor: true,
+      name: 'Jack',
+      avatar: 'https://example.com/real-photo.jpg',
+      agreed_guidelines: true,
+      location: 'TWN',
+      years_of_experience: 'THREE_TO_FIVE',
+      industry: 'software',
+      about: '十年前端經驗，想協助轉職工程師。',
+      have_topic: ['resume_review'],
+      have_skill: ['react'],
+      work_experiences: [
+        {
+          id: 1,
+          job: 'Software Developer',
+          company: 'Scotiabank',
+          job_period_start: '2022',
+          job_period_end: 'now',
+          industry: 'software',
+          job_location: 'CAN',
+          description: 'Frontend',
+          is_primary: true,
+        },
+      ],
+      educations: [
+        {
+          id: 1,
+          subject: '醫學工程',
+          school: '中原大學',
+          education_period_start: '2012',
+          education_period_end: '2016',
+        },
+      ],
+      links: {
+        ...defaultValues.links,
+        linkedin: 'https://www.linkedin.com/in/jack',
+      },
+    };
+
+    beforeEach(() => {
+      window.localStorage.clear();
+      resumeOnboardingDraftSaving(1, 'mentor');
+      saveOnboardingDraft(1, 'mentor', { step: 2, values: { name: 'Draft' } });
+    });
+
+    it('clears the mentor draft once 完成建立 is saved', async () => {
+      const { result } = renderHook(() =>
+        useProfileEditorSession({
+          pageUserId: '1',
+          isAuthorized: true,
+          isMentorOnboarding: true,
+        })
+      );
+      act(() => {
+        result.current.form.reset(completeMentorValues);
+      });
+
+      await act(async () => {
+        await result.current.handleFormSubmit();
+      });
+
+      expect(mockCommitProfileMutation).toHaveBeenCalledTimes(1);
+      expect(loadOnboardingDraft(1, 'mentor')).toBeNull();
+    });
+
+    it('keeps the draft when the save fails', async () => {
+      mockCommitProfileMutation.mockRejectedValue(new Error('boom'));
+      const { result } = renderHook(() =>
+        useProfileEditorSession({
+          pageUserId: '1',
+          isAuthorized: true,
+          isMentorOnboarding: true,
+        })
+      );
+      act(() => {
+        result.current.form.reset(completeMentorValues);
+      });
+
+      await act(async () => {
+        await result.current.handleFormSubmit();
+      });
+
+      expect(loadOnboardingDraft(1, 'mentor')).not.toBeNull();
+    });
+
+    it('does not touch the mentor draft when an existing profile is saved', async () => {
+      const { result } = renderHook(() =>
+        useProfileEditorSession({
+          pageUserId: '1',
+          isAuthorized: true,
+          isMentorOnboarding: false,
+        })
+      );
+      act(() => {
+        result.current.form.reset({
+          ...result.current.form.getValues(),
+          name: 'Initial Name',
+          location: 'TWN',
+          years_of_experience: '1_3',
+          want_position: ['frontend'],
+          want_skill: ['react'],
+          want_topic: ['career'],
+        });
+      });
+
+      await act(async () => {
+        await result.current.handleFormSubmit();
+      });
+
+      expect(mockCommitProfileMutation).toHaveBeenCalledTimes(1);
+      expect(loadOnboardingDraft(1, 'mentor')).not.toBeNull();
+    });
   });
 });

@@ -174,8 +174,10 @@ export default function EditProfileContainer({
           onAvatarFileChange={handleAvatarFileChange}
           onSubmit={handleFormSubmit}
           onExit={handleGoToPrev}
+          // Always-on 離開資料建立 prompt + localStorage draft (#1022); the
+          // "unsaved changes" dialog is for editing an existing profile only.
+          guard={{ userId: pageUserId }}
         />
-        {unsavedChangesDialog}
       </div>
     );
   }

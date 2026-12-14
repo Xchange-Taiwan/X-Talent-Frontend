@@ -12,6 +12,11 @@ import {
   getPendingFavoriteMentorId,
   savePendingFavoriteMentor,
 } from '@/lib/favorites';
+import {
+  loadOnboardingDraft,
+  resumeOnboardingDraftSaving,
+  saveOnboardingDraft,
+} from '@/lib/onboarding/onboardingDraftStorage';
 import type { ProfileSavePort } from '@/lib/profile/saveProfile';
 import type { TagCatalogsByBucket } from '@/types/tagCatalog';
 import type { MentorProfileVO } from '@/types/user';
@@ -385,6 +390,85 @@ describe('useOnboardingForm (single-form + commitProfileMutation #905)', () => {
     expect(mockRevalidate).toHaveBeenCalledWith('1');
     expect(mockPush).toHaveBeenCalledWith('/profile/7482008160728084');
     expect(getPendingFavoriteMentorId()).toBe(7482008160728084);
+  });
+
+  describe('unfinished-form draft (#1022)', () => {
+    const fillValidMentee = (
+      result: ReturnType<
+        typeof renderHook<ReturnType<typeof useOnboardingForm>, unknown>
+      >['result']
+    ) => {
+      act(() => {
+        result.current.form.reset({
+          ...result.current.form.getValues(),
+          role: 'mentee',
+          name: 'John Doe',
+          avatar: 'default_2',
+          language: 'zh_TW',
+          location: 'TWN',
+          years_of_experience: '1_3',
+          industry: 'TECH',
+          want_position: ['pos1'],
+          want_skill: ['skill1'],
+          want_topic: ['topic1'],
+        });
+      });
+    };
+
+    beforeEach(() => {
+      resumeOnboardingDraftSaving(1, 'mentee');
+      saveOnboardingDraft(1, 'mentee', { step: 3, values: { name: 'Draft' } });
+    });
+
+    it('exposes the logged-in user id that owns the draft', () => {
+      const { result } = renderHook(() =>
+        useOnboardingForm({ industries: mockIndustries, port: buildPort() })
+      );
+      expect(result.current.userId).toBe(1);
+    });
+
+    it("clears this user's mentee draft once 完成建立 succeeds", async () => {
+      const { result } = renderHook(() =>
+        useOnboardingForm({ industries: mockIndustries, port: buildPort() })
+      );
+      fillValidMentee(result);
+      expect(loadOnboardingDraft(1, 'mentee')).not.toBeNull();
+
+      await act(async () => {
+        await result.current.submitOnboarding();
+      });
+
+      expect(mockWriteProfile).toHaveBeenCalledTimes(1);
+      expect(loadOnboardingDraft(1, 'mentee')).toBeNull();
+    });
+
+    it('keeps the draft when saving fails, so the user can try again', async () => {
+      mockWriteProfile.mockRejectedValue(new Error('boom'));
+      const { result } = renderHook(() =>
+        useOnboardingForm({ industries: mockIndustries, port: buildPort() })
+      );
+      fillValidMentee(result);
+
+      await act(async () => {
+        await result.current.submitOnboarding();
+      });
+
+      expect(mockToast).toHaveBeenCalled();
+      expect(loadOnboardingDraft(1, 'mentee')).not.toBeNull();
+    });
+
+    it('keeps the draft when validation fails (nothing was saved)', async () => {
+      const { result } = renderHook(() =>
+        useOnboardingForm({ industries: mockIndustries, port: buildPort() })
+      );
+
+      await act(async () => {
+        await result.current.submitOnboarding();
+      });
+
+      expect(mockWriteProfile).not.toHaveBeenCalled();
+      expect(loadOnboardingDraft(1, 'mentee')).not.toBeNull();
+    });
   });
 
   it('routes step="avatar_upload" failure to avatarFile error without toast, and retains uncommitted S3 snapshot when PUT /profile fails (#943)', async () => {

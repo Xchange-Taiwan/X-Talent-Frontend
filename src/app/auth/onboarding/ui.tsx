@@ -184,6 +184,12 @@ export interface OnboardingUIProps {
   onSubmit: () => Promise<void>;
   /** Funnel analytics for the wizard pages (1-based). */
   onStepViewed?: (step: number) => void;
+  /**
+   * Turns on the 離開資料建立 prompt and the localStorage draft of the Mentee
+   * wizard (#1022). `userId` is the logged-in user who owns the draft (undefined
+   * while the session is still loading). Omit to leave both off (Storybook).
+   */
+  leaveGuard?: { userId: number | undefined };
 }
 
 export default function OnboardingUI({
@@ -204,6 +210,7 @@ export default function OnboardingUI({
   isSubmitting,
   onSubmit,
   onStepViewed,
+  leaveGuard,
 }: OnboardingUIProps) {
   const showRoleSelector = enableDualTrackRoleSelect ?? isDualTrackV2Enabled();
   const effectiveRole: OnboardingRole = showRoleSelector ? role : 'mentee';
@@ -260,6 +267,7 @@ export default function OnboardingUI({
           isSubmitting={isSubmitting}
           onSubmit={onSubmit}
           onStepViewed={onStepViewed}
+          guard={leaveGuard}
         />
       </div>
     );

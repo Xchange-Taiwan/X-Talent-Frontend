@@ -34,6 +34,7 @@ import {
   sanitize,
 } from '@/lib/monitoring';
 import { notificationReadModel } from '@/lib/notifications';
+import { clearAllOnboardingDrafts } from '@/lib/onboarding/onboardingDraftStorage';
 import { profileReadModel } from '@/lib/profile/profileReadModel';
 import { reservationReadModel } from '@/lib/reservation/reservationReadModel';
 import {
@@ -1141,6 +1142,10 @@ function createAuthLifecycleInternal(
     resolved.clearAnalyticsUser();
     flowStore.clearAll(resolved.storage);
     clearAllClientReadModels();
+    // Unfinished onboarding drafts (#1022) go with a logout or a deleted
+    // account. A session that merely expired (refresh_token_error) keeps them:
+    // they are scoped to the user id, so signing back in picks them up again.
+    if (reason !== 'refresh_token_error') clearAllOnboardingDrafts();
 
     if (reason === 'logout') {
       try {

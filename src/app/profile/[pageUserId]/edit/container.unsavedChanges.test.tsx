@@ -106,6 +106,10 @@ vi.mock('@/components/profile/edit/LinkSection', () => ({
   LinksSection: () => <div data-testid="links-section" />,
 }));
 
+import {
+  loadOnboardingDraft,
+  resumeOnboardingDraftSaving,
+} from '@/lib/onboarding/onboardingDraftStorage';
 import { MENTOR_ONBOARDING_KEY } from '@/lib/routes';
 import type { TagCatalogsByBucket } from '@/types/tagCatalog';
 import type { MentorProfileVO } from '@/types/user';
@@ -158,7 +162,7 @@ describe('EditProfileContainer unsaved-changes interception (integration, real h
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/profile/1'));
   });
 
-  it('asks before leaving the first-time mentor wizard via 上一步 on step 1, and keeps the data on 繼續編輯 (#992)', async () => {
+  it('asks before leaving the first-time mentor wizard via 上一步 on step 1 with the 離開資料建立 dialog, and keeps the data on 繼續填寫 (#992 / #1022)', async () => {
     mockSearchParamsGet.mockImplementation((key: string) =>
       key === MENTOR_ONBOARDING_KEY ? 'true' : null
     );
@@ -187,12 +191,13 @@ describe('EditProfileContainer unsaved-changes interception (integration, real h
     await waitFor(() => expect(nameInput).toHaveValue('Jonas'));
 
     fireEvent.click(screen.getByRole('button', { name: '上一步' }));
-    expect(await screen.findByText('尚未儲存的變更')).toBeInTheDocument();
+    expect(await screen.findByText('離開資料建立')).toBeInTheDocument();
+    expect(screen.queryByText('尚未儲存的變更')).not.toBeInTheDocument();
     expect(mockPush).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: '繼續編輯' }));
+    fireEvent.click(screen.getByRole('button', { name: '繼續填寫' }));
     await waitFor(() =>
-      expect(screen.queryByText('尚未儲存的變更')).not.toBeInTheDocument()
+      expect(screen.queryByText('離開資料建立')).not.toBeInTheDocument()
     );
     expect(
       screen.getByRole('heading', { level: 2, name: '身分資料' })
@@ -200,9 +205,132 @@ describe('EditProfileContainer unsaved-changes interception (integration, real h
     expect(screen.getByPlaceholderText('請輸入姓名')).toHaveValue('Jonas');
 
     fireEvent.click(screen.getByRole('button', { name: '上一步' }));
-    expect(await screen.findByText('尚未儲存的變更')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: '離開頁面' }));
+    expect(await screen.findByText('離開資料建立')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '離開' }));
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/profile/1'));
+  });
+
+  describe('first-time mentor wizard leave prompt and draft (#1022)', () => {
+    const renderMentorWizard = () => {
+      mockSearchParamsGet.mockImplementation((key: string) =>
+        key === MENTOR_ONBOARDING_KEY ? 'true' : null
+      );
+      mockUseUserProfileDto.mockReturnValue({
+        userDto: {
+          user_id: 1,
+          name: '',
+          is_mentor: false,
+        } as unknown as MentorProfileVO,
+        error: null,
+      });
+      return render(
+        <>
+          <a
+            href="/mentors"
+            onClick={(event) => {
+              event.preventDefault();
+              mockPush(event.currentTarget.getAttribute('href'));
+            }}
+          >
+            尋找導師
+          </a>
+          <EditProfileContainer
+            pageUserId="1"
+            initialTagCatalog={{} as unknown as TagCatalogsByBucket}
+          />
+        </>
+      );
+    };
+
+    beforeEach(() => {
+      window.history.pushState({}, '', '/profile/1/edit');
+      window.localStorage.clear();
+      resumeOnboardingDraftSaving(1, 'mentor');
+    });
+
+    it('replaces the unsaved-changes dialog: a header link asks 離開資料建立 on step 1 even when nothing was typed, and 離開 follows the link', async () => {
+      renderMentorWizard();
+      await screen.findByRole('heading', { level: 2, name: '身分資料' });
+
+      fireEvent.click(screen.getByRole('link', { name: '尋找導師' }));
+
+      const dialog = await screen.findByRole('dialog');
+      expect(dialog).toHaveTextContent('離開資料建立');
+      expect(dialog).toHaveTextContent('已填寫的資料會保留');
+      expect(screen.queryByText('尚未儲存的變更')).not.toBeInTheDocument();
+      expect(mockPush).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole('button', { name: '離開' }));
+      expect(mockPush).toHaveBeenCalledTimes(1);
+      expect(mockPush).toHaveBeenCalledWith('/mentors');
+    });
+
+    it('registers no beforeunload prompt even when the form is dirty', async () => {
+      const add = vi.spyOn(window, 'addEventListener');
+      renderMentorWizard();
+      const nameInput = await screen.findByPlaceholderText('請輸入姓名');
+      fireEvent.change(nameInput, { target: { value: 'Jonas' } });
+      await waitFor(() => expect(nameInput).toHaveValue('Jonas'));
+      expect(add.mock.calls.map(([type]) => type)).not.toContain(
+        'beforeunload'
+      );
+      add.mockRestore();
+    });
+
+    it('saves what was typed for this user as a mentor draft, and 繼續上次填寫 brings it back after a reload', async () => {
+      const first = renderMentorWizard();
+      const nameInput = await screen.findByPlaceholderText('請輸入姓名');
+      fireEvent.change(nameInput, { target: { value: 'Jonas' } });
+      first.unmount();
+
+      expect(loadOnboardingDraft(1, 'mentor')).toMatchObject({
+        step: 0,
+        values: { name: 'Jonas' },
+      });
+      expect(loadOnboardingDraft(1, 'mentee')).toBeNull();
+      expect(loadOnboardingDraft(2, 'mentor')).toBeNull();
+
+      // "Reload": a fresh page that hydrates from the server profile.
+      renderMentorWizard();
+      const freshName = await screen.findByPlaceholderText('請輸入姓名');
+      expect(freshName).toHaveValue('');
+      fireEvent.click(
+        await screen.findByRole('button', { name: '繼續上次填寫' })
+      );
+      await waitFor(() =>
+        expect(screen.getByPlaceholderText('請輸入姓名')).toHaveValue('Jonas')
+      );
+      expect(
+        screen.queryByRole('button', { name: '繼續上次填寫' })
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  it('keeps the unsaved-changes dialog for editing an existing profile (header link, dirty form) (#1022)', async () => {
+    window.history.pushState({}, '', '/profile/1/edit');
+    render(
+      <>
+        <a href="/mentors">尋找導師</a>
+        <EditProfileContainer
+          pageUserId="1"
+          initialTagCatalog={{} as unknown as TagCatalogsByBucket}
+        />
+      </>
+    );
+    const nameInput = await screen.findByPlaceholderText('請填入您的姓名');
+
+    // Nothing typed yet: the link is not intercepted.
+    fireEvent.click(screen.getByRole('link', { name: '尋找導師' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    fireEvent.change(nameInput, { target: { value: 'Jonas' } });
+    await waitFor(() => expect(nameInput).toHaveValue('Jonas'));
+    fireEvent.click(screen.getByRole('link', { name: '尋找導師' }));
+
+    expect(await screen.findByText('尚未儲存的變更')).toBeInTheDocument();
+    expect(screen.queryByText('離開資料建立')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '繼續編輯' })).toBeVisible();
+    expect(screen.getByRole('button', { name: '離開頁面' })).toBeVisible();
   });
 
   it('scrolls to #name and blocks navigation when Mentee submits with empty name (#959)', async () => {
