@@ -3,7 +3,14 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useForm, type UseFormReturn } from 'react-hook-form';
 
 import { revalidateProfilePath } from '@/app/profile/[pageUserId]/actions';
@@ -41,6 +48,10 @@ import {
 } from '@/schemas/profileSchema';
 import { fetchUserById } from '@/services/profile/user';
 import type { TagCatalogsByBucket } from '@/types/tagCatalog';
+
+// `useLayoutEffect` warns during server rendering in React 18.
+const useIsomorphicLayoutEffect =
+  typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 export type OnboardingFormContext = UseFormReturn<ProfileFormValues>;
 
@@ -190,9 +201,16 @@ export function useOnboardingForm({
 
   // A different account on the same mounted page (session switched): the form
   // still holds the previous account's answers, so start it from scratch
-  // instead of letting them be saved as the new user's draft (#1022).
+  // instead of letting them be saved as the new user's draft (#1022). A layout
+  // effect on purpose: the new account's wizard (key = userId) mounts in the
+  // same commit, and every layout effect runs before any passive effect, so the
+  // form is already clean when that wizard's draft hook starts. (A passive
+  // effect here would run after the child's; a render-phase reset would update
+  // other components while rendering.) The previous wizard's pending save is a
+  // snapshot, so resetting first does not change what it writes. A refreshed
+  // session of the same user keeps its id and does not reset.
   const formUserIdRef = useRef(sessionUserId);
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const previous = formUserIdRef.current;
     formUserIdRef.current = sessionUserId;
     if (previous !== undefined && previous !== sessionUserId) {

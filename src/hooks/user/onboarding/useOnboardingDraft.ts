@@ -67,9 +67,9 @@ export function useOnboardingDraft({
   const [isEngaged, setIsEngaged] = useState(false);
   const [isRestored, setIsRestored] = useState(false);
 
-  // Reading these in render subscribes react-hook-form to them, so
-  // `formState.isDirty` is kept up to date for the check below.
-  const isDirty = form.formState.isDirty;
+  // Reading these in render subscribes react-hook-form to dirty tracking, so
+  // `getFieldState(name).isDirty` is kept up to date for the watch below.
+  void form.formState.isDirty;
   void form.formState.dirtyFields;
 
   const engagedRef = useRef(false);
@@ -77,6 +77,11 @@ export function useOnboardingDraft({
   indexRef.current = currentIndex;
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hasPendingRef = useRef(false);
+  // The form values as they were when the save was scheduled. Flushing writes
+  // this snapshot, not the live form, so a later `form.reset` by the parent (a
+  // new account on the same page) cannot change what an earlier user's pending
+  // save writes.
+  const pendingValuesRef = useRef<ProfileFormValues | null>(null);
   // The scope (user + role) the pending save was scheduled for. A save is only
   // written to that same scope's key, never to whichever scope is current when
   // the timer fires (#1022: a user switch must not carry the old form over).
@@ -100,6 +105,7 @@ export function useOnboardingDraft({
       timerRef.current = null;
     }
     hasPendingRef.current = false;
+    pendingValuesRef.current = null;
     pendingScopeKeyRef.current = null;
     engagedRef.current = false;
     setIsEngaged(false);
@@ -113,10 +119,13 @@ export function useOnboardingDraft({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- scopeKey encodes userId + role
   }, [scopeKey]);
 
-  const hasStarted = isDirty || currentIndex > 0;
+  // Moving past step 1 is the user starting. (Reading `formState.isDirty` at
+  // mount is not: a new account's wizard still sees the previous account's
+  // dirty form on its first render until the parent resets it, #1022.)
+  const hasAdvanced = currentIndex > 0;
   useEffect(() => {
-    if (active && hasStarted) markEngaged();
-  }, [active, hasStarted, markEngaged]);
+    if (active && hasAdvanced) markEngaged();
+  }, [active, hasAdvanced, markEngaged]);
 
   const flush = useCallback(() => {
     if (timerRef.current !== null) {
@@ -126,38 +135,47 @@ export function useOnboardingDraft({
     if (!hasPendingRef.current) return;
     hasPendingRef.current = false;
     const pendingScopeKey = pendingScopeKeyRef.current;
+    const pendingValues = pendingValuesRef.current;
     pendingScopeKeyRef.current = null;
+    pendingValuesRef.current = null;
     const scope = scopeRef.current;
     if (!scope.active) return;
     if (pendingScopeKey === null || pendingScopeKey !== scopeKeyRef.current) {
       return;
     }
-    if (
-      !engagedRef.current &&
-      !form.formState.isDirty &&
-      indexRef.current === 0
-    ) {
-      return;
-    }
+    if (!engagedRef.current) return;
     saveOnboardingDraft(scope.userId, scope.role, {
       step: indexRef.current,
-      values: form.getValues(),
+      values: pendingValues ?? form.getValues(),
     });
   }, [form]);
 
   const scheduleSave = useCallback(() => {
     if (!scopeRef.current.active) return;
     hasPendingRef.current = true;
+    pendingValuesRef.current = form.getValues();
     pendingScopeKeyRef.current = scopeKeyRef.current;
     if (timerRef.current !== null) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(flush, ONBOARDING_DRAFT_SAVE_DEBOUNCE_MS);
-  }, [flush]);
+  }, [flush, form]);
 
+  // The user engages by editing: a real `change` event (typing, picking), or a
+  // programmatic edit that leaves its field dirty (preset avatar, skill
+  // dialog). A reset, the session prefill and the initial values emit neither.
+  // A whole-form event (a reset: no field name) is ignored altogether: when the
+  // parent resets the form for a new account, the previous account's wizard is
+  // still subscribed for a moment and must not turn that blank form into a save.
   useEffect(() => {
     if (!active) return undefined;
-    const subscription = form.watch(() => scheduleSave());
+    const subscription = form.watch((_value, { name, type }) => {
+      if (!name) return;
+      if (type === 'change' || form.getFieldState(name).isDirty) {
+        markEngaged();
+      }
+      scheduleSave();
+    });
     return () => subscription.unsubscribe();
-  }, [active, form, scheduleSave]);
+  }, [active, form, markEngaged, scheduleSave]);
 
   // Moving between steps is saved too (the saved step is where to come back to).
   useEffect(() => {

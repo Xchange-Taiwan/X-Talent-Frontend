@@ -1,5 +1,6 @@
-import { act, renderHook } from '@testing-library/react';
-import { useForm } from 'react-hook-form';
+import { act, render, renderHook, screen } from '@testing-library/react';
+import { useLayoutEffect, useRef } from 'react';
+import { useForm,type UseFormReturn } from 'react-hook-form';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -170,5 +171,121 @@ describe('useOnboardingDraft (#1022)', () => {
       result.current.controls.resume();
     });
     expect(result.current.form.getValues('name')).toBe('Two');
+  });
+});
+
+describe('useOnboardingDraft: session switches directly from user A to user B (#1022)', () => {
+  let formRef: UseFormReturn<ProfileFormValues> | null = null;
+
+  function Wizard({
+    userId,
+    form,
+  }: {
+    userId: number;
+    form: UseFormReturn<ProfileFormValues>;
+  }) {
+    const { canResume } = useOnboardingDraft({
+      userId,
+      role: 'mentee',
+      form,
+      currentIndex: 0,
+      totalSteps: 4,
+      goTo: vi.fn(),
+    });
+    return canResume ? <button type="button">繼續上次填寫</button> : null;
+  }
+
+  // Mirrors the page: one form for the page, a wizard re-keyed by user id, and
+  // (optionally) the container's layout-effect reset when the user changes.
+  function Page({
+    userId,
+    resetOnSwitch,
+  }: {
+    userId: number;
+    resetOnSwitch: boolean;
+  }) {
+    const form = useForm<ProfileFormValues>({
+      defaultValues: onboardingDefaultValues,
+    });
+    formRef = form;
+    const previousUserId = useRef(userId);
+    useLayoutEffect(() => {
+      if (previousUserId.current !== userId && resetOnSwitch) {
+        form.reset(onboardingDefaultValues);
+      }
+      previousUserId.current = userId;
+    }, [form, userId, resetOnSwitch]);
+    return <Wizard key={userId} userId={userId} form={form} />;
+  }
+
+  const draftB = { step: 2, values: { name: 'Bob saved' } };
+  let storedB = '';
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    window.localStorage.clear();
+    for (const id of [1, 2]) resumeOnboardingDraftSaving(id, 'mentee');
+    formRef = null;
+    saveOnboardingDraft(2, 'mentee', draftB);
+    storedB = JSON.stringify(loadOnboardingDraft(2, 'mentee'));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it.each([
+    ['the page resets the form for the new user', true],
+    ['the form still holds the previous (dirty) values', false],
+  ])(
+    "keeps the new user's saved draft and offers 繼續上次填寫 when %s",
+    (_label, resetOnSwitch) => {
+      const { rerender } = render(
+        <Page userId={1} resetOnSwitch={resetOnSwitch} />
+      );
+      act(() => {
+        formRef?.setValue('name', 'Alice typed as A', { shouldDirty: true });
+      });
+
+      rerender(<Page userId={2} resetOnSwitch={resetOnSwitch} />);
+      act(() => {
+        vi.advanceTimersByTime(ONBOARDING_DRAFT_SAVE_DEBOUNCE_MS * 5);
+      });
+
+      expect(JSON.stringify(loadOnboardingDraft(2, 'mentee'))).toBe(storedB);
+      expect(
+        screen.getByRole('button', { name: '繼續上次填寫' })
+      ).toBeInTheDocument();
+      // A's own draft is what A typed, not what the page was reset to.
+      expect(loadOnboardingDraft(1, 'mentee')?.values.name).toBe(
+        'Alice typed as A'
+      );
+    }
+  );
+
+  it('still saves what B types after the switch, under B only', () => {
+    const { rerender } = render(<Page userId={1} resetOnSwitch />);
+    act(() => {
+      formRef?.setValue('name', 'Alice', { shouldDirty: true });
+    });
+    rerender(<Page userId={2} resetOnSwitch />);
+    act(() => {
+      formRef?.setValue('name', 'Bob typed', { shouldDirty: true });
+      vi.advanceTimersByTime(ONBOARDING_DRAFT_SAVE_DEBOUNCE_MS + 10);
+    });
+    expect(loadOnboardingDraft(2, 'mentee')?.values.name).toBe('Bob typed');
+    expect(
+      screen.queryByRole('button', { name: '繼續上次填寫' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('a form reset or prefill alone is not the user starting: nothing is saved', () => {
+    const { result } = renderDraftHook({ userId: 1 });
+    act(() => {
+      result.current.form.reset(onboardingDefaultValues);
+      result.current.form.setValue('name', 'Prefilled', { shouldDirty: false });
+      vi.advanceTimersByTime(ONBOARDING_DRAFT_SAVE_DEBOUNCE_MS * 5);
+    });
+    expect(loadOnboardingDraft(1, 'mentee')).toBeNull();
   });
 });

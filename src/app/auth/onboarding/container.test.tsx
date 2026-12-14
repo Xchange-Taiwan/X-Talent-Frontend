@@ -1,7 +1,13 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { useSession } from 'next-auth/react';
 import React from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -61,6 +67,7 @@ vi.mock('@/components/profile/edit/Fields', async (importOriginal) => {
   };
 });
 
+import { ONBOARDING_DRAFT_SAVE_DEBOUNCE_MS } from '@/hooks/user/onboarding/useOnboardingDraft';
 import {
   loadOnboardingDraft,
   resumeOnboardingDraftSaving,
@@ -168,6 +175,100 @@ describe('Mentee onboarding page: leave prompt and draft (#1022)', () => {
     );
     expect(loadOnboardingDraft(12, 'mentee')).toMatchObject({
       values: { name: 'Mine' },
+    });
+  });
+
+  describe('session switches directly from one account to another on the same page', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    function renderAgain(rerender: ReturnType<typeof renderPage>['rerender']) {
+      rerender(
+        <>
+          <a href="/mentors" onClick={(event) => event.preventDefault()}>
+            尋找導師
+          </a>
+          <OnboardingContainer
+            initialTagCatalog={{} as unknown as TagCatalogsByBucket}
+          />
+        </>
+      );
+    }
+
+    it("keeps the new account's own draft and still offers 繼續上次填寫 after the first account typed", async () => {
+      saveOnboardingDraft(13, 'mentee', {
+        step: 1,
+        values: { name: 'B 的草稿', location: 'TWN' },
+      });
+      const storedB = JSON.stringify(loadOnboardingDraft(13, 'mentee'));
+
+      signInAs('12');
+      const { rerender } = renderPage();
+      fireEvent.change(await screen.findByPlaceholderText('請輸入姓名'), {
+        target: { value: 'A 打的字' },
+      });
+
+      signInAs('13');
+      renderAgain(rerender);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(
+          ONBOARDING_DRAFT_SAVE_DEBOUNCE_MS * 5
+        );
+      });
+
+      expect(JSON.stringify(loadOnboardingDraft(13, 'mentee'))).toBe(storedB);
+      expect(
+        screen.getByRole('button', { name: '繼續上次填寫' })
+      ).toBeVisible();
+      expect(screen.getByPlaceholderText('請輸入姓名')).toHaveValue('');
+      // What A typed stays A's own.
+      expect(loadOnboardingDraft(12, 'mentee')?.values.name).toBe('A 打的字');
+    });
+
+    it("saves what the new account types under the new account's key only", async () => {
+      signInAs('12');
+      const { rerender } = renderPage();
+      fireEvent.change(await screen.findByPlaceholderText('請輸入姓名'), {
+        target: { value: 'A 打的字' },
+      });
+
+      signInAs('13');
+      renderAgain(rerender);
+      fireEvent.change(await screen.findByPlaceholderText('請輸入姓名'), {
+        target: { value: 'B 打的字' },
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(
+          ONBOARDING_DRAFT_SAVE_DEBOUNCE_MS * 5
+        );
+      });
+
+      expect(loadOnboardingDraft(13, 'mentee')?.values.name).toBe('B 打的字');
+      expect(loadOnboardingDraft(12, 'mentee')?.values.name).toBe('A 打的字');
+    });
+
+    it('a refreshed session of the same account keeps what was typed and the page state', async () => {
+      signInAs('12');
+      const { rerender } = renderPage();
+      fireEvent.change(await screen.findByPlaceholderText('請輸入姓名'), {
+        target: { value: '還在打' },
+      });
+
+      signInAs('12');
+      renderAgain(rerender);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(
+          ONBOARDING_DRAFT_SAVE_DEBOUNCE_MS * 5
+        );
+      });
+
+      expect(screen.getByPlaceholderText('請輸入姓名')).toHaveValue('還在打');
+      expect(loadOnboardingDraft(12, 'mentee')?.values.name).toBe('還在打');
     });
   });
 });
