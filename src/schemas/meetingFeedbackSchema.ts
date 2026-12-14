@@ -271,6 +271,48 @@ export function canSubmitNotHappenedStep(values: {
   }).success;
 }
 
+/**
+ * Which header the feedback dialog shows. One value instead of separate
+ * isQueueMode / isMentor / isEditMode booleans, so the modes stay exclusive
+ * and only one place decides who owns the close button and the title (#1024).
+ *
+ * Who renders the dialog's DialogTitle is decided only by
+ * `headerOwnsDialogTitle(variant)` below, which both MeetingFeedbackHeader and
+ * MeetingFeedbackDialog (for RatingStepContent) use.
+ */
+export type MeetingFeedbackHeaderVariant =
+  'queue' | 'edit' | 'mentor' | 'mentee';
+
+export interface ResolveMeetingFeedbackHeaderVariantInput {
+  isEditMode: boolean;
+  isQueueMode: boolean;
+  isMentor: boolean;
+}
+
+export function resolveMeetingFeedbackHeaderVariant({
+  isEditMode,
+  isQueueMode,
+  isMentor,
+}: ResolveMeetingFeedbackHeaderVariantInput): MeetingFeedbackHeaderVariant {
+  // Edit mode is mentee-only and never queued (useMeetingFeedbackController,
+  // useFeedbackQueueMotion), so it wins over the other flags.
+  if (isEditMode) return 'edit';
+  if (isQueueMode) return 'queue';
+  if (isMentor) return 'mentor';
+  return 'mentee';
+}
+
+/**
+ * True when the header's title row is the dialog's DialogTitle (`edit`:
+ * 編輯回饋). The step content must then render its own heading as a plain
+ * section heading, so the dialog always has exactly one DialogTitle (#1024).
+ */
+export function headerOwnsDialogTitle(
+  variant: MeetingFeedbackHeaderVariant
+): boolean {
+  return variant === 'edit';
+}
+
 export interface ResolveMeetingFeedbackFooterModelInput {
   step: MeetingFeedbackStep;
   mode?: MeetingFeedbackMode;

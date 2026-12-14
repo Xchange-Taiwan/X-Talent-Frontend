@@ -21,6 +21,7 @@ import {
   type MeetingFeedbackMode,
   type MeetingFeedbackStep,
   resolveMeetingFeedbackFooterModel,
+  resolveMeetingFeedbackHeaderVariant,
   toSubmitFeedbackPayload,
   toUpdateFeedbackPayload,
 } from '@/schemas/meetingFeedbackSchema';
@@ -524,6 +525,12 @@ export function useMeetingFeedbackController({
   const hasFieldError =
     effectiveStep === 'rating' ? Boolean(contentError) : Boolean(noteError);
 
+  const headerVariant = resolveMeetingFeedbackHeaderVariant({
+    isEditMode,
+    isQueueMode,
+    isMentor,
+  });
+
   const footerModel = resolveMeetingFeedbackFooterModel({
     step: effectiveStep,
     mode,
@@ -605,6 +612,7 @@ export function useMeetingFeedbackController({
     contentError,
     noteError,
     footerModel,
+    headerVariant,
     tooltipDismissSignal,
     setIsMaskTooltipOpen,
     setIsSkipTooltipOpen,
