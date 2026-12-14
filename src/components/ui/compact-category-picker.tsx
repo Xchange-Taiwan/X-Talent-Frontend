@@ -8,6 +8,7 @@ import {
   type Category,
   CategoryMultiSelect,
 } from '@/components/ui/category-multi-select';
+import { CategoryPickerDialog } from '@/components/ui/category-picker-dialog';
 import {
   Popover,
   PopoverContent,
@@ -33,8 +34,19 @@ export interface CompactCategoryPickerProps {
    * `editor`: Design Hub profile-editor metrics (#1007): 40px chips with
    * 400 weight, a 44px add button 16px below them, and the count on its own
    * row under the button. `default` keeps the multi-step wizard look.
+   * `onboarding`: Bonny's mentee step-4 prototype (#1021): 36px / 13px
+   * chips 10px apart, a 44px add button 18px below them; the count is shown
+   * only when `countText` is given (the caller puts it after the field label).
    */
-  variant?: 'default' | 'editor';
+  variant?: 'default' | 'editor' | 'onboarding';
+  /**
+   * `popover` (default): the anchored searchable popover, as in the profile
+   * editor. `dialog`: the centered dialog with 完成 and ×, used by the
+   * onboarding wizards only (#1021).
+   */
+  presentation?: 'popover' | 'dialog';
+  /** Title of the dialog; defaults to `addLabel` with 「新增」 swapped for 「選擇」. */
+  dialogTitle?: string;
 }
 
 export function CompactCategoryPicker({
@@ -51,8 +63,11 @@ export function CompactCategoryPicker({
   disabled = false,
   className,
   variant = 'default',
+  presentation = 'popover',
+  dialogTitle,
 }: CompactCategoryPickerProps): React.ReactElement {
   const isEditor = variant === 'editor';
+  const isOnboarding = variant === 'onboarding';
   const [open, setOpen] = useState(false);
 
   const labelByValue = useMemo(() => {
@@ -109,13 +124,38 @@ export function CompactCategoryPicker({
       ? countText
       : `已選 ${value.length} / ${maxSelected}`;
 
+  const addButton = (
+    <Button
+      ref={addButtonRef}
+      type="button"
+      variant="outline"
+      disabled={disabled}
+      className={cn(
+        FOCUS_RING_NO_OFFSET_CLASSES,
+        'border-background-border bg-background-white text-text-primary hover:bg-background-bottom text-sm font-medium',
+        isOnboarding ? 'h-11 rounded-2xl px-4' : 'rounded-md',
+        // Editor: 48px on mobile, 44px from md (Design Hub, #1010).
+        isEditor && 'h-12 self-start px-3 md:h-11',
+        !isEditor && !isOnboarding && 'min-h-[42px] px-3.5'
+      )}
+    >
+      <Plus
+        className={cn('size-4', isOnboarding ? 'mr-2' : 'mr-1.5')}
+        aria-hidden="true"
+      />
+      {addLabel}
+    </Button>
+  );
+
   return (
     <div
       className={cn(
         // Editor: flex gap, not space-y, because the chip list cancels its 2px
         // focus-ring padding with a negative margin, which would eat a
         // space-y margin. The wizards keep the original spacing.
-        isEditor ? 'flex flex-col gap-4' : 'space-y-2.5',
+        isEditor && 'flex flex-col gap-4',
+        isOnboarding && 'flex flex-col items-start gap-[18px]',
+        !isEditor && !isOnboarding && 'space-y-2.5',
         className
       )}
     >
@@ -125,7 +165,8 @@ export function CompactCategoryPicker({
           aria-label="已選項目"
           className={cn(
             'flex flex-wrap items-center gap-2 p-0.5',
-            isEditor && '-m-0.5'
+            isEditor && '-m-0.5',
+            isOnboarding && '-m-0.5 gap-2.5'
           )}
         >
           {value.map((code) => {
@@ -135,9 +176,13 @@ export function CompactCategoryPicker({
                 key={code}
                 className={cn(
                   'bg-brand-100 text-brand-700 inline-flex items-center gap-1 text-sm',
-                  isEditor
-                    ? 'min-h-10 rounded-3xl py-1.5 pr-2 pl-4 font-normal'
-                    : 'min-h-[38px] rounded-full py-1 pr-1.5 pl-4 font-medium'
+                  isEditor &&
+                    'min-h-10 rounded-3xl py-1.5 pr-2 pl-4 font-normal',
+                  isOnboarding &&
+                    'text-13 min-h-9 rounded-full py-1 pr-2.5 pl-3.5 leading-[22px] font-normal tracking-[0.05em]',
+                  !isEditor &&
+                    !isOnboarding &&
+                    'min-h-[38px] rounded-full py-1 pr-1.5 pl-4 font-medium'
                 )}
               >
                 <span>{label}</span>
@@ -162,49 +207,47 @@ export function CompactCategoryPicker({
 
       <div
         className={cn(
-          isEditor
+          isEditor || isOnboarding
             ? 'flex flex-col'
             : 'flex flex-wrap items-center justify-between gap-3'
         )}
       >
-        <Popover open={open} onOpenChange={setOpen}>
-          <PopoverTrigger asChild>
-            <Button
-              ref={addButtonRef}
-              type="button"
-              variant="outline"
-              disabled={disabled}
-              className={cn(
-                FOCUS_RING_NO_OFFSET_CLASSES,
-                'border-background-border bg-background-white text-text-primary hover:bg-background-bottom rounded-md text-sm font-medium',
-                // Editor: 48px on mobile, 44px from md (Design Hub, #1010).
-                isEditor
-                  ? 'h-12 self-start px-3 md:h-11'
-                  : 'min-h-[42px] px-3.5'
-              )}
+        {presentation === 'dialog' ? (
+          <CategoryPickerDialog
+            trigger={addButton}
+            open={open}
+            onOpenChange={setOpen}
+            title={dialogTitle ?? addLabel.replace(/^新增/, '選擇')}
+            categories={categories}
+            flat={flat}
+            value={value}
+            onChange={handleSelectChange}
+            maxSelected={maxSelected}
+            searchPlaceholder={searchPlaceholder}
+            disabled={disabled}
+          />
+        ) : (
+          <Popover open={open} onOpenChange={setOpen}>
+            <PopoverTrigger asChild>{addButton}</PopoverTrigger>
+            <PopoverContent
+              align="start"
+              sideOffset={6}
+              className="w-[min(360px,calc(100vw-32px))] border-0 bg-transparent p-0 shadow-lg"
             >
-              <Plus className="mr-1.5 size-4" aria-hidden="true" />
-              {addLabel}
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent
-            align="start"
-            sideOffset={6}
-            className="w-[min(360px,calc(100vw-32px))] border-0 bg-transparent p-0 shadow-lg"
-          >
-            <CategoryMultiSelect
-              categories={categories}
-              flat={flat}
-              value={value}
-              onChange={handleSelectChange}
-              maxSelected={maxSelected}
-              singleSelect={singleSelect}
-              searchPlaceholder={searchPlaceholder}
-              limitHelperText={limitHelperText}
-              disabled={disabled}
-            />
-          </PopoverContent>
-        </Popover>
+              <CategoryMultiSelect
+                categories={categories}
+                flat={flat}
+                value={value}
+                onChange={handleSelectChange}
+                maxSelected={maxSelected}
+                singleSelect={singleSelect}
+                searchPlaceholder={searchPlaceholder}
+                limitHelperText={limitHelperText}
+                disabled={disabled}
+              />
+            </PopoverContent>
+          </Popover>
+        )}
 
         {resolvedCountText && (
           <p

@@ -314,6 +314,9 @@ export function MentorOnboardingWizard({
               maxSelected={10}
               addLabel="新增服務"
               searchPlaceholder="搜尋服務"
+              // Centered dialog picker (#1021); the profile editor keeps the popover.
+              presentation="dialog"
+              dialogTitle="選擇服務"
             />
           </Section>
           <Section
@@ -331,6 +334,8 @@ export function MentorOnboardingWizard({
               maxSelected={10}
               addLabel="新增技能"
               searchPlaceholder="搜尋專業能力"
+              presentation="dialog"
+              dialogTitle="選擇技能"
             />
           </Section>
         </>

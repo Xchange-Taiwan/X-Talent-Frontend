@@ -47,6 +47,7 @@ const theme = {
       'onboarding-card': shadows.onboardingCard,
       'onboarding-avatar': shadows.onboardingAvatar,
       'onboarding-dialog': shadows.onboardingDialog,
+      'onboarding-picker-dialog': shadows.onboardingPickerDialog,
     },
     backgroundImage: {
       'auth-card': 'var(--bg-auth-card)',

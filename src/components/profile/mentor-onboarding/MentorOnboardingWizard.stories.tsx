@@ -192,6 +192,38 @@ export const Step3Expertise: Story = {
   render: () => <WizardStory initialStepIndex={2} values={filledValues} />,
 };
 
+const openPicker =
+  (text: string) =>
+  async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    Array.from(canvasElement.querySelectorAll('button'))
+      .find((b) => b.textContent?.includes(text))
+      ?.click();
+  };
+
+/** 「＋新增服務」開啟置中對話框（#1021）；個人資料編輯頁仍是下拉框。 */
+export const Step3ExpertiseServiceDialog: Story = {
+  name: '第 3 步：選擇服務對話框（#1021）',
+  render: () => <WizardStory initialStepIndex={2} values={filledValues} />,
+  play: openPicker('新增服務'),
+};
+
+export const Step3ExpertiseSkillDialog: Story = {
+  name: '第 3 步：選擇技能對話框（#1021）',
+  render: () => <WizardStory initialStepIndex={2} values={filledValues} />,
+  play: openPicker('新增技能'),
+};
+
+export const Step3ExpertiseSkillDialogMobile390: Story = {
+  name: '第 3 步：選擇技能對話框（手機 390px，#1021）',
+  globals: { viewport: { value: 'mobile390', isRotated: false } },
+  render: () => (
+    <div className="mx-auto w-[390px]">
+      <WizardStory initialStepIndex={2} values={filledValues} />
+    </div>
+  ),
+  play: openPicker('新增技能'),
+};
+
 export const Step4Work: Story = {
   name: '第 4 步：工作經驗',
   render: () => <WizardStory initialStepIndex={3} values={filledValues} />,

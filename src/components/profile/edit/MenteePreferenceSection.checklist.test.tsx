@@ -53,6 +53,8 @@ function Harness({
 }
 
 const box = (label: string) => screen.getByRole('checkbox', { name: label });
+const checkedCount = () =>
+  screen.getAllByRole('checkbox', { checked: true }).length;
 
 describe('MenteePreferenceSection positionPicker="checklist" (#1014)', () => {
   it(`locks the other positions at ${MENTEE_MAX_WANT_POSITIONS}, keeps checked ones removable, and unlocks after one is removed`, () => {
@@ -65,7 +67,7 @@ describe('MenteePreferenceSection positionPicker="checklist" (#1014)', () => {
       />
     );
 
-    expect(screen.getByText('已選 10 / 10')).toBeInTheDocument();
+    expect(checkedCount()).toBe(10);
     expect(box(eleventh.label)).toBeDisabled();
     expect(box(ten[0].label)).toBeEnabled();
 
@@ -75,11 +77,11 @@ describe('MenteePreferenceSection positionPicker="checklist" (#1014)', () => {
     ).toHaveLength(10);
 
     fireEvent.click(box(ten[0].label));
-    expect(screen.getByText('已選 9 / 10')).toBeInTheDocument();
+    expect(checkedCount()).toBe(9);
     expect(box(eleventh.label)).toBeEnabled();
 
     fireEvent.click(box(eleventh.label));
-    expect(screen.getByText('已選 10 / 10')).toBeInTheDocument();
+    expect(checkedCount()).toBe(10);
     expect(screen.getByTestId('positions').textContent).toContain(
       eleventh.value
     );
@@ -93,7 +95,8 @@ describe('MenteePreferenceSection positionPicker="checklist" (#1014)', () => {
         positionPicker="checklist"
       />
     );
-    expect(screen.getByText('已選 10 / 10')).toBeInTheDocument();
+    // 9 checkboxes are checked; the retired value fills the 10th slot.
+    expect(checkedCount()).toBe(9);
     expect(box(allPositions[9].label)).toBeDisabled();
 
     fireEvent.click(box(allPositions[0].label));
@@ -119,6 +122,17 @@ describe('MenteePreferenceSection positionPicker="checklist" (#1014)', () => {
     expect(
       screen.getByTestId('inline-category-checklist').className
     ).not.toMatch(/max-h-/);
+  });
+
+  it('draws no title or count of its own: the step heading carries them (#1021)', () => {
+    render(<Harness initialPositions={[]} positionPicker="checklist" />);
+    expect(screen.queryByText('有興趣多了解的職位')).not.toBeInTheDocument();
+    expect(screen.queryByText(/已選/)).not.toBeInTheDocument();
+    // The group keeps its id so 下一步 can focus it and report a missing pick.
+    expect(screen.getByTestId('mentee-section-preferences')).toHaveAttribute(
+      'id',
+      'want_position'
+    );
   });
 
   it('keeps the 新增職位 popover when positionPicker is not set (profile editor)', () => {

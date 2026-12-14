@@ -18,6 +18,7 @@ import {
 } from '@/schemas/profileSchema';
 
 import { useProfileSectionLayout } from './profileSectionLayout';
+import { RequiredIndicator } from './RequiredIndicator';
 import { Section } from './Section';
 
 export interface MenteePreferenceSectionProps {
@@ -43,9 +44,20 @@ export interface MenteePreferenceSectionProps {
    * How positions are picked. `popover` (default): the 「＋新增職位」 button
    * and its searchable popover, as in the profile editor. `checklist`: every
    * position listed on the page as grouped checkboxes — mentee onboarding
-   * step 3 only (#996 / #1014). Skills and topics always use the popover.
+   * step 3 only (#996 / #1014). There the step heading carries the question,
+   * the red * and the 「已選 N / 10」 counter (#1021), so the section draws
+   * no title or count of its own; `positionHeadingId` is that heading's id.
    */
   positionPicker?: 'popover' | 'checklist';
+  /** Id of the step heading that labels the on-page position list. */
+  positionHeadingId?: string;
+  /**
+   * How skills and topics are picked. `popover` (default): the anchored
+   * popover, as in the profile editor. `dialog`: mentee onboarding step 4
+   * (#1021): the two fields side by side on desktop, the count right after
+   * each label, and a centered dialog picker.
+   */
+  preferencePicker?: 'popover' | 'dialog';
   /**
    * Extra classes for the on-page position list (`positionPicker="checklist"`),
    * e.g. its height cap. The layout that hosts the section owns this, since
@@ -65,6 +77,54 @@ function FieldError({ message, id }: { message: string | null; id?: string }) {
     >
       {message}
     </p>
+  );
+}
+
+interface OnboardingPickerFieldProps {
+  id: string;
+  label: string;
+  required: boolean;
+  count: string;
+  error: string | null;
+  children: React.ReactNode;
+}
+
+/**
+ * One field of mentee step 4 (#1021): label, red * and 「已選 N / 10」 on one
+ * line (14px / 500 label, 12px count), 16px (12px on phones) above the picker.
+ */
+function OnboardingPickerField({
+  id,
+  label,
+  required,
+  count,
+  error,
+  children,
+}: OnboardingPickerFieldProps) {
+  const labelId = React.useId();
+  return (
+    <div id={id} className="min-w-0">
+      <div className="mb-3 flex flex-wrap items-baseline gap-x-2 sm:mb-4">
+        <p
+          id={labelId}
+          className="text-text-primary text-sm leading-5 font-medium"
+        >
+          {label}
+          <RequiredIndicator show={required} position="suffix" />
+        </p>
+        <span
+          aria-live="polite"
+          aria-atomic="true"
+          className="text-text-tertiary shrink-0 text-xs leading-[18px] tabular-nums"
+        >
+          {count}
+        </span>
+      </div>
+      <div role="group" aria-labelledby={labelId} className="space-y-2">
+        {children}
+        <FieldError message={error} />
+      </div>
+    </div>
   );
 }
 
@@ -88,6 +148,8 @@ function MenteePreferenceSectionInner({
   requirePreferences = required,
   part = 'all',
   positionPicker = 'popover',
+  positionHeadingId,
+  preferencePicker = 'popover',
   positionListClassName,
 }: MenteePreferenceSectionProps) {
   const positionErrorId = React.useId();
@@ -123,59 +185,108 @@ function MenteePreferenceSectionInner({
     setList('want_position', next.slice(0, MENTEE_MAX_WANT_POSITIONS));
   const skillError = errorText('want_skill');
   const topicError = errorText('want_topic');
+  const isDialog = preferencePicker === 'dialog';
 
   return (
     <div className="space-y-7">
-      {showPositions && (
+      {showPositions && isChecklist && (
+        <div
+          id="want_position"
+          data-testid="mentee-section-preferences"
+          role="group"
+          aria-labelledby={positionHeadingId}
+          className="space-y-2"
+        >
+          <InlineCategoryChecklist
+            categories={wantPositionCategories}
+            value={positions}
+            onChange={onPositionsChange}
+            maxSelected={MENTEE_MAX_WANT_POSITIONS}
+            invalid={Boolean(positionError)}
+            describedBy={positionError ? positionErrorId : undefined}
+            emptyText="目前沒有可選擇的職位"
+            className={positionListClassName}
+          />
+          <FieldError id={positionErrorId} message={positionError} />
+        </div>
+      )}
+
+      {showPositions && !isChecklist && (
         <Section
           id="want_position"
           dataTestId="mentee-section-preferences"
-          // The on-page checklist shows its count next to the label; the
-          // popover shows it inside the picker row.
-          variant={isChecklist ? 'inline' : 'option-a'}
+          variant="option-a"
           title="有興趣多了解的職位"
           required={required}
-          headerAction={
-            isChecklist ? (
-              <span
-                aria-live="polite"
-                className="text-text-tertiary shrink-0 text-xs tabular-nums"
-              >
-                {positionCountText}
-              </span>
-            ) : undefined
-          }
         >
           <div className="space-y-2">
-            {isChecklist ? (
-              <InlineCategoryChecklist
-                categories={wantPositionCategories}
-                value={positions}
-                onChange={onPositionsChange}
-                maxSelected={MENTEE_MAX_WANT_POSITIONS}
-                invalid={Boolean(positionError)}
-                describedBy={positionError ? positionErrorId : undefined}
-                emptyText="目前沒有可選擇的職位"
-                className={positionListClassName}
-              />
-            ) : (
-              <CompactCategoryPicker
-                categories={wantPositionCategories}
-                value={positions}
-                onChange={onPositionsChange}
-                maxSelected={MENTEE_MAX_WANT_POSITIONS}
-                addLabel="新增職位"
-                searchPlaceholder="搜尋職位"
-                variant={pickerVariant}
-                countText={positionCountText}
-              />
-            )}
+            <CompactCategoryPicker
+              categories={wantPositionCategories}
+              value={positions}
+              onChange={onPositionsChange}
+              maxSelected={MENTEE_MAX_WANT_POSITIONS}
+              addLabel="新增職位"
+              searchPlaceholder="搜尋職位"
+              variant={pickerVariant}
+              countText={positionCountText}
+            />
             <FieldError id={positionErrorId} message={positionError} />
           </div>
         </Section>
       )}
 
-      {showPreferences && (
+      {showPreferences && isDialog && (
+        <div
+          data-testid="mentee-preference-panel"
+          // Two columns above 600px, one below, 24px apart (prototype).
+          className="grid grid-cols-1 gap-6 min-[601px]:grid-cols-2"
+        >
+          <OnboardingPickerField
+            id="want_skill"
+            label="想加強的技能"
+            required={requirePreferences}
+            count={`已選 ${skills.length} / ${MENTEE_MAX_WANT_TAGS}`}
+            error={skillError}
+          >
+            <CompactCategoryPicker
+              categories={wantSkillCategories}
+              value={skills}
+              onChange={(next) =>
+                setList('want_skill', next.slice(0, MENTEE_MAX_WANT_TAGS))
+              }
+              maxSelected={MENTEE_MAX_WANT_TAGS}
+              addLabel="新增技能"
+              searchPlaceholder="搜尋技能"
+              variant="onboarding"
+              presentation="dialog"
+              countText=""
+            />
+          </OnboardingPickerField>
+          <OnboardingPickerField
+            id="want_topic"
+            label="想了解的主題"
+            required={requirePreferences}
+            count={`已選 ${topics.length} / ${MENTEE_MAX_WANT_TAGS}`}
+            error={topicError}
+          >
+            <CompactCategoryPicker
+              categories={wantTopicCategories}
+              value={topics}
+              onChange={(next) =>
+                setList('want_topic', next.slice(0, MENTEE_MAX_WANT_TAGS))
+              }
+              maxSelected={MENTEE_MAX_WANT_TAGS}
+              addLabel="新增主題"
+              searchPlaceholder="搜尋主題"
+              variant="onboarding"
+              presentation="dialog"
+              countText=""
+            />
+          </OnboardingPickerField>
+        </div>
+      )}
+
+      {showPreferences && !isDialog && (
         <div
           data-testid="mentee-preference-panel"
           className={preferenceListClass}

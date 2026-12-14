@@ -104,6 +104,9 @@ function Harness({
 const heading = (name: string) =>
   screen.findByRole('heading', { level: 2, name });
 
+/** Step 3 asks a question instead of repeating the step name (#1021). */
+const POSITIONS_HEADING = '你想探索什麼職位？';
+
 describe('MenteeOnboardingWizard (#993)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -216,11 +219,43 @@ describe('MenteeOnboardingWizard (#993)', () => {
         }}
       />
     );
-    expect(await heading('探索職位')).toBeInTheDocument();
-    expect(screen.getByText('有興趣多了解的職位')).toBeInTheDocument();
+    expect(await heading(POSITIONS_HEADING)).toBeInTheDocument();
     expect(screen.queryByText('想加強的技能')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
     expect(await screen.findByText('請至少選擇一個職位')).toBeInTheDocument();
+  });
+
+  it('shows the prototype heading on 探索職位: left-aligned question, inline count, 「可複選」, red * and no greeting (#1021)', async () => {
+    render(
+      <Harness
+        initialStepIndex={2}
+        values={{ ...completeValues, want_position: [] }}
+      />
+    );
+    const title = await heading(POSITIONS_HEADING);
+    // Not centered, no 「Hi 名字」 above it, and weight 500 instead of bold.
+    expect(title).not.toHaveClass('text-center');
+    expect(title).toHaveClass('font-medium');
+    expect(screen.queryByText('Hi 陳大明')).not.toBeInTheDocument();
+    // The count follows the title on the same row, outside the <h2>.
+    const count = screen.getByText('已選 0 / 10');
+    expect(title).not.toContainElement(count);
+    expect(count.parentElement).toBe(title.parentElement);
+    expect(screen.getByText('可複選')).toBeInTheDocument();
+    // The old section label is gone, but the red * stays (aria-hidden).
+    expect(screen.queryByText('有興趣多了解的職位')).not.toBeInTheDocument();
+    const star = title.querySelector('span[aria-hidden="true"]');
+    expect(star).toHaveTextContent('*');
+    expect(star).toHaveClass('text-status-error-default');
+    // The star is not part of the heading's accessible name.
+    expect(title).toHaveAccessibleName(POSITIONS_HEADING);
+    // The checkbox group is named by the heading.
+    expect(
+      screen.getByRole('group', { name: POSITIONS_HEADING })
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('checkbox', { name: '前端工程師' }));
+    expect(await screen.findByText('已選 1 / 10')).toBeInTheDocument();
   });
 
   it('lists positions on 探索職位 as grouped checkboxes, with no 新增職位 popover (#1014)', async () => {
@@ -230,7 +265,7 @@ describe('MenteeOnboardingWizard (#993)', () => {
         values={{ ...completeValues, want_position: [] }}
       />
     );
-    expect(await heading('探索職位')).toBeInTheDocument();
+    expect(await heading(POSITIONS_HEADING)).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: '新增職位' })
     ).not.toBeInTheDocument();
@@ -283,7 +318,7 @@ describe('MenteeOnboardingWizard (#993)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
     expect(await heading('交流偏好')).toBeInTheDocument();
-    // Step 4 keeps the 「＋新增」 pickers.
+    // Step 4 has the 「＋新增」 buttons that open the dialog pickers.
     expect(screen.getByRole('button', { name: '新增技能' })).toBeVisible();
     expect(
       screen.queryByTestId('inline-category-checklist')
@@ -320,8 +355,12 @@ describe('MenteeOnboardingWizard (#993)', () => {
     expect(onSubmit).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole('button', { name: '新增技能' }));
-    fireEvent.click(screen.getByRole('button', { name: /軟體開發/ }));
-    fireEvent.click(screen.getByRole('checkbox', { name: /前端工程師/ }));
+    // The dialog opens with every group expanded.
+    fireEvent.click(
+      within(await screen.findByRole('dialog')).getByRole('checkbox', {
+        name: /前端工程師/,
+      })
+    );
 
     await waitFor(() =>
       expect(screen.queryByText('請至少選擇一個技能')).not.toBeInTheDocument()
@@ -451,7 +490,7 @@ describe('MenteeOnboardingWizard (#993)', () => {
     expect(await heading('交流偏好')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: '上一步' }));
-    expect(await heading('探索職位')).toBeInTheDocument();
+    expect(await heading(POSITIONS_HEADING)).toBeInTheDocument();
 
     // Add 後端工程師 next to 前端工程師, then drop 前端工程師 (on-page
     // checkboxes since #1014).
@@ -477,5 +516,144 @@ describe('MenteeOnboardingWizard (#993)', () => {
     fireEvent.click(screen.getByRole('button', { name: '上一步' }));
     expect(await heading('個人資料')).toBeInTheDocument();
     expect(screen.getByPlaceholderText('請輸入姓名')).toHaveValue('陳大明');
+  });
+
+  describe('交流偏好 (#1021)', () => {
+    it('has a left-aligned title without a greeting, and the two fields side by side from 601px', async () => {
+      render(<Harness initialStepIndex={3} values={completeValues} />);
+      const title = await heading('交流偏好');
+      expect(title).not.toHaveClass('text-center');
+      expect(screen.queryByText('Hi 陳大明')).not.toBeInTheDocument();
+
+      const panel = screen.getByTestId('mentee-preference-panel');
+      expect(panel).toHaveClass(
+        'grid',
+        'grid-cols-1',
+        'min-[601px]:grid-cols-2'
+      );
+      expect(panel.children).toHaveLength(2);
+      expect(
+        within(panel.children[0] as HTMLElement).getByText('想加強的技能')
+      ).toBeInTheDocument();
+      expect(
+        within(panel.children[1] as HTMLElement).getByText('想了解的主題')
+      ).toBeInTheDocument();
+    });
+
+    it('puts the red * and the count right after each label, not beside the button', async () => {
+      render(
+        <Harness
+          initialStepIndex={3}
+          values={{ ...completeValues, want_skill: ['fe', 'be'] }}
+        />
+      );
+      await heading('交流偏好');
+      const skillLabel = screen.getByText('想加強的技能');
+      const skillCount = screen.getByText('已選 2 / 10');
+      // Same row as the label, in the label row above the picker.
+      expect(skillCount.parentElement).toBe(skillLabel.parentElement);
+      expect(
+        skillLabel.querySelector('[aria-hidden="true"]')
+      ).toHaveTextContent('*');
+      const addSkill = screen.getByRole('button', { name: '新增技能' });
+      expect(addSkill.parentElement).not.toContainElement(skillCount);
+      const topicLabel = screen.getByText('想了解的主題');
+      expect(
+        topicLabel.querySelector('[aria-hidden="true"]')
+      ).toHaveTextContent('*');
+      expect(screen.getByText('已選 1 / 10')).toBeInTheDocument();
+    });
+
+    it('opens a centered dialog titled 選擇技能 with a live count, search, expanded groups, 完成 and ×', async () => {
+      const formRef: { current: UseFormReturn<ProfileFormValues> | null } = {
+        current: null,
+      };
+      render(
+        <Harness
+          initialStepIndex={3}
+          values={{ ...completeValues, want_skill: [] }}
+          formRef={formRef}
+        />
+      );
+      fireEvent.click(await screen.findByRole('button', { name: '新增技能' }));
+      const dialog = await screen.findByRole('dialog');
+      expect(
+        within(dialog).getByRole('heading', { name: /選擇技能/ })
+      ).toBeInTheDocument();
+      expect(within(dialog).getByText('已選 0 / 10')).toBeInTheDocument();
+      expect(
+        within(dialog).getByPlaceholderText('搜尋技能')
+      ).toBeInTheDocument();
+      // Groups are expanded with a per-group count.
+      expect(
+        within(dialog).getByRole('button', { name: /軟體開發/, expanded: true })
+      ).toHaveTextContent('0 / 2');
+      expect(within(dialog).getAllByRole('checkbox')).toHaveLength(2);
+      expect(
+        within(dialog).getByRole('button', { name: '完成' })
+      ).toBeInTheDocument();
+      expect(
+        within(dialog).getByRole('button', { name: '關閉' })
+      ).toBeInTheDocument();
+
+      // Selections apply live: the field behind the dialog already has it.
+      fireEvent.click(within(dialog).getByRole('checkbox', { name: /前端/ }));
+      expect(formRef.current?.getValues('want_skill')).toEqual(['fe']);
+      expect(within(dialog).getByText('已選 1 / 10')).toBeInTheDocument();
+      fireEvent.click(within(dialog).getByRole('button', { name: '完成' }));
+      await waitFor(() =>
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      );
+      expect(formRef.current?.getValues('want_skill')).toEqual(['fe']);
+      // Focus goes back to the button that opened it.
+      expect(screen.getByRole('button', { name: '新增技能' })).toHaveFocus();
+    });
+
+    it('opens the topic dialog as 選擇主題 and closes with × and with Esc, keeping the picks', async () => {
+      const formRef: { current: UseFormReturn<ProfileFormValues> | null } = {
+        current: null,
+      };
+      render(
+        <Harness
+          initialStepIndex={3}
+          values={{ ...completeValues, want_skill: [], want_topic: [] }}
+          formRef={formRef}
+        />
+      );
+      fireEvent.click(await screen.findByRole('button', { name: '新增主題' }));
+      let dialog = await screen.findByRole('dialog');
+      expect(
+        within(dialog).getByRole('heading', { name: /選擇主題/ })
+      ).toBeInTheDocument();
+      fireEvent.click(within(dialog).getByRole('checkbox', { name: /後端/ }));
+      fireEvent.click(within(dialog).getByRole('button', { name: '關閉' }));
+      await waitFor(() =>
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      );
+      expect(formRef.current?.getValues('want_topic')).toEqual(['be']);
+
+      fireEvent.click(screen.getByRole('button', { name: '新增主題' }));
+      dialog = await screen.findByRole('dialog');
+      fireEvent.keyDown(dialog, { key: 'Escape' });
+      await waitFor(() =>
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      );
+      expect(formRef.current?.getValues('want_topic')).toEqual(['be']);
+      // The chip shows under the label.
+      expect(screen.getByText('後端工程師')).toBeInTheDocument();
+      expect(screen.getByText('已選 1 / 10')).toBeInTheDocument();
+    });
+
+    it('still reports the required error for an empty skill or topic list', async () => {
+      render(
+        <Harness
+          initialStepIndex={3}
+          values={{ ...completeValues, want_skill: [], want_topic: [] }}
+        />
+      );
+      fireEvent.click(await screen.findByRole('button', { name: '完成建立' }));
+      expect(await screen.findByText('請至少選擇一個技能')).toBeInTheDocument();
+      expect(screen.getByText('請至少選擇一個主題')).toBeInTheDocument();
+    });
   });
 });

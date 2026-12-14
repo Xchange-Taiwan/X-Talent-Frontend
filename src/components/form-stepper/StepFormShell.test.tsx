@@ -3,6 +3,7 @@ import { UserRound } from 'lucide-react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { StepFormShell } from './StepFormShell';
+import { StepHeading } from './StepHeading';
 
 const steps = [
   { id: 'identity', title: '身分資料' },
@@ -56,6 +57,94 @@ describe('StepFormShell', () => {
     expect(screen.getByTestId('step-segment-links')).toHaveClass(
       'bg-background-border'
     );
+  });
+
+  describe('custom heading slot (#1021)', () => {
+    it('replaces the centered title and the greeting, and keeps the default when unset', () => {
+      const { rerender } = render(
+        <StepFormShell
+          steps={steps}
+          currentIndex={1}
+          greeting="Hi Jack"
+          onPrev={vi.fn()}
+          onNext={vi.fn()}
+          heading={<StepHeading title="你想探索什麼職位？" />}
+        >
+          <p>content</p>
+        </StepFormShell>
+      );
+      expect(
+        screen.getByRole('heading', { level: 2, name: '你想探索什麼職位？' })
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole('heading', { name: '基本資料' })
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText('Hi Jack')).not.toBeInTheDocument();
+
+      rerender(
+        <StepFormShell
+          steps={steps}
+          currentIndex={1}
+          greeting="Hi Jack"
+          onPrev={vi.fn()}
+          onNext={vi.fn()}
+        >
+          <p>content</p>
+        </StepFormShell>
+      );
+      expect(screen.getByText('Hi Jack')).toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', { level: 2, name: '基本資料' })
+      ).toHaveClass('text-center');
+    });
+
+    it('moves focus to the custom heading when the step changes', () => {
+      const { rerender } = render(
+        <StepFormShell
+          steps={steps}
+          currentIndex={0}
+          onPrev={vi.fn()}
+          onNext={vi.fn()}
+        >
+          <p>content</p>
+        </StepFormShell>
+      );
+      rerender(
+        <StepFormShell
+          steps={steps}
+          currentIndex={1}
+          onPrev={vi.fn()}
+          onNext={vi.fn()}
+          heading={<StepHeading title="交流偏好" />}
+        >
+          <p>content</p>
+        </StepFormShell>
+      );
+      expect(screen.getByRole('heading', { name: '交流偏好' })).toHaveFocus();
+    });
+
+    it('StepHeading is left-aligned, 500 weight, with the red * outside the name, an inline aside and a subtitle', () => {
+      render(
+        <StepHeading
+          id="h"
+          title="你想探索什麼職位？"
+          required
+          aside={<span>已選 0 / 10</span>}
+          subtitle="可複選"
+        />
+      );
+      const title = screen.getByRole('heading', { name: '你想探索什麼職位？' });
+      expect(title).toHaveAttribute('id', 'h');
+      expect(title).not.toHaveClass('text-center');
+      expect(title).toHaveClass('text-22', 'font-medium', '@3xl:text-28');
+      expect(title.querySelector('[aria-hidden="true"]')).toHaveTextContent(
+        '*'
+      );
+      expect(screen.getByText('已選 0 / 10').parentElement).toBe(
+        title.parentElement
+      );
+      expect(screen.getByText('可複選')).toHaveClass('text-text-secondary');
+    });
   });
 
   describe('progress bar matches the Bonny 12/09 prototype (#1015)', () => {

@@ -315,11 +315,8 @@ test('complete the 4-step Mentee onboarding → saves the picked preset avatar &
   await positionList.getByRole('checkbox', { name: /前端工程師/ }).click();
   await positionList.getByRole('checkbox', { name: /後端工程師/ }).click();
   await captureEvidence(page, 'onboarding-wizard-step3-positions-checklist');
-  await expect(
-    page
-      .getByTestId('mentee-section-preferences')
-      .getByText('已選 2 / 10', { exact: true })
-  ).toBeVisible();
+  // The counter sits beside the step heading (#1021).
+  await expect(page.getByText('已選 2 / 10', { exact: true })).toBeVisible();
   await clickWizardNext(page);
 
   // Step 4: 交流偏好 — skills and topics are not tied to a position (#1000)
