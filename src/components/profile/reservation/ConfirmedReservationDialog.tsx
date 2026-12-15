@@ -98,6 +98,7 @@ export function ConfirmedReservationDialog({
               disabled={isMutating || isJoiningMeet}
               size="default"
               className="flex-1 sm:flex-none"
+              sourceRole={viewerRole ?? 'mentor'}
               onConfirmCancel={async ({ reason }) =>
                 rejectOrCancel(reservation, reason, 'cancel')
               }

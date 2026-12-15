@@ -21,6 +21,13 @@ type Story = StoryObj<typeof ReplyMessageField>;
 export const Collapsed: Story = {
   args: {
     open: false,
+    // Click tracking on the toggle; callers build it with
+    // reservationClickAttributes (X-Tracker #1031).
+    toggleAnalytics: {
+      'data-analytics-click': 'reservation_reply_message_open',
+      'data-analytics-feature': 'reservation',
+      'data-analytics-location': 'accept_reservation_dialog',
+    },
   },
   render: function CollapsedRender(args) {
     const [open, setOpen] = useState(args.open);
