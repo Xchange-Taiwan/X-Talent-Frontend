@@ -309,5 +309,28 @@ describe('AcceptReservationDialog', () => {
         )
       ).toBeNull();
     });
+
+    it('sends no confirm, dismiss or reply-toggle click while the accept is submitting', async () => {
+      render(
+        <AcceptReservationDialog
+          reservation={mockReservation}
+          myUserId="user-mentor"
+          onAccept={() => new Promise(() => {})}
+        />
+      );
+      fireEvent.click(screen.getByRole('button', { name: '接受' }));
+      const dialog = screen.getByRole('dialog');
+      await act(async () => {
+        fireEvent.click(within(dialog).getByRole('button', { name: '接受' }));
+      });
+
+      for (const name of ['接受', '取消', '附上回覆訊息（選填）']) {
+        expect(
+          getAnalyticsClickPayloadFromElement(
+            within(dialog).getByRole('button', { name })
+          )
+        ).toBeNull();
+      }
+    });
   });
 });

@@ -538,5 +538,24 @@ describe('QuickReplyDialog', () => {
         )
       ).toEqual({ buttonId: 'reservation_reply_message_open', ...base });
     });
+
+    it('sends no accept or reply-toggle click while a mutation is in flight', () => {
+      vi.mocked(useReservationActions).mockReturnValue({
+        accept: mockAccept,
+        rejectOrCancel: mockRejectOrCancel,
+        submitFeedback: mockSubmitFeedback,
+        updateFeedback: mockUpdateFeedback,
+        isMutating: true,
+      });
+      render(<QuickReplyDialog {...defaultProps} />);
+
+      for (const name of ['接受', '附上回覆訊息（選填）']) {
+        expect(
+          getAnalyticsClickPayloadFromElement(
+            screen.getByRole('button', { name })
+          )
+        ).toBeNull();
+      }
+    });
   });
 });

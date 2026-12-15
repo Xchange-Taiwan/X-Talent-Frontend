@@ -295,5 +295,35 @@ describe('ReservationReasonDialog (#977)', () => {
         )?.metadata
       ).toEqual({ reservation_id: 'res-977' });
     });
+
+    it.each(KIND_CASES)(
+      'kind="$kind": sends no dismiss or confirm click while submitting',
+      async (c) => {
+        render(
+          <ReservationReasonDialog
+            kind={c.kind}
+            reservation={reservation}
+            sourceRole="mentor"
+            onSubmit={() => new Promise(() => {})}
+          />
+        );
+        openDialog(c.trigger);
+        fireEvent.change(screen.getByPlaceholderText(c.placeholder), {
+          target: { value: '臨時有事' },
+        });
+        await act(async () => {
+          fireEvent.click(getConfirm(c.trigger));
+        });
+
+        expect(
+          getAnalyticsClickPayloadFromElement(
+            screen.getByRole('button', { name: c.dismiss })
+          )
+        ).toBeNull();
+        expect(
+          getAnalyticsClickPayloadFromElement(getConfirm(c.trigger))
+        ).toBeNull();
+      }
+    );
   });
 });
