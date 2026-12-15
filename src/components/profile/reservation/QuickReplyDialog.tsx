@@ -5,6 +5,7 @@ import * as React from 'react';
 
 import RejectReservationDialog from '@/components/reservation/RejectReservationDialog';
 import { ReplyMessageField } from '@/components/reservation/ReplyMessageField';
+import { reservationClickAttributes } from '@/components/reservation/reservationClickAnalytics';
 import { ReservationIdentity } from '@/components/reservation/ReservationIdentity';
 import { Button } from '@/components/ui/button';
 import {
@@ -77,6 +78,12 @@ export function QuickReplyDialog({
 
   if (!reservation) return null;
 
+  // Quick reply is mentor-only; clicks only, results come from the DB (#950).
+  const clickContext = {
+    sourceRole: 'mentor' as const,
+    reservationId: reservation.id,
+  };
+
   // Toasts, 409 classification, and re-entry are owned by
   // useReservationActions; success closes via onMutationSuccess above, and a
   // named failure leaves the dialog (and the draft) open.
@@ -124,6 +131,11 @@ export function QuickReplyDialog({
                 value: reply,
                 onChange: (e) => setReply(e.target.value),
               }}
+              toggleAnalytics={reservationClickAttributes(
+                'reservation_reply_message_open',
+                'quick_reply_dialog',
+                clickContext
+              )}
             />
           </div>
 
@@ -147,6 +159,11 @@ export function QuickReplyDialog({
                 // Busy while accepting; a reply error is plain disabled.
                 loading={isMutating}
                 disabled={Boolean(replyError)}
+                {...reservationClickAttributes(
+                  'reservation_accept_confirm',
+                  'quick_reply_dialog',
+                  clickContext
+                )}
               >
                 {isMutating && <Loader2 className="mr-2 size-4 animate-spin" />}
                 接受
