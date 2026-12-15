@@ -7,6 +7,7 @@ vi.mock('@/hooks/user/auth/useResolvedIdentity', () => ({
   useResolvedIdentity: () => mockUseResolvedIdentity(),
 }));
 
+import { getAnalyticsClickPayloadFromElement } from '@/lib/analytics';
 import {
   authenticatedIdentity,
   GUEST_IDENTITY,
@@ -53,6 +54,38 @@ describe('DualTrackSection (#836 A-1 & #970 release gate)', () => {
     const cta = screen.getByTestId('homepage-cta-dual-track');
     expect(cta).toHaveTextContent('加入 X-Talent');
     expect(cta).toHaveAttribute('href', '/auth/signup');
+  });
+
+  it('reports the CTA click under feature "landing" instead of falling back to navigation (X-Tracker #1029)', () => {
+    mockUseResolvedIdentity.mockReturnValue(GUEST_IDENTITY);
+    render(<DualTrackSection />);
+
+    expect(
+      getAnalyticsClickPayloadFromElement(
+        screen.getByTestId('homepage-cta-dual-track')
+      )
+    ).toEqual({
+      buttonId: 'landing_dual_track_cta',
+      location: 'dual_track_banner',
+      destination: '/auth/signup',
+      feature: 'landing',
+    });
+  });
+
+  it('sends no click for the disabled hint-only CTA (X-Tracker #1029)', () => {
+    mockUseResolvedIdentity.mockReturnValue({
+      state: 'hint-only',
+      userId: undefined,
+      isMentor: false,
+      avatar: undefined,
+    });
+    render(<DualTrackSection />);
+
+    expect(
+      getAnalyticsClickPayloadFromElement(
+        screen.getByTestId('homepage-cta-dual-track')
+      )
+    ).toBeNull();
   });
 
   it('renders the CTA as the shared primary Button link (#1010)', () => {
