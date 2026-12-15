@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import dayjs from 'dayjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -299,6 +299,47 @@ describe('ScheduleCalendar', () => {
         feature: 'reservation',
         metadata: { mentor_id: '7482008160728084' },
       });
+    });
+
+    it('sends one month-change click when a month is picked from the caption dropdown', () => {
+      render(
+        <ScheduleCalendar
+          {...defaultProps}
+          selected={new Date(today.year(), 0, 15)}
+          month={new Date(today.year(), 0, 1)}
+          analytics={analytics}
+        />
+      );
+
+      const [monthSelect] = screen.getAllByRole('combobox');
+      fireEvent.change(monthSelect, { target: { value: '1' } });
+
+      expect(trackButtonClickMock).toHaveBeenCalledTimes(1);
+      expect(trackButtonClickMock).toHaveBeenCalledWith(
+        expect.objectContaining({ buttonId: 'profile_booking_month_change' })
+      );
+    });
+
+    it('sends nothing when the parent changes the controlled month', () => {
+      const { rerender } = render(
+        <ScheduleCalendar
+          {...defaultProps}
+          selected={new Date(today.year(), 0, 15)}
+          month={new Date(today.year(), 0, 1)}
+          analytics={analytics}
+        />
+      );
+
+      rerender(
+        <ScheduleCalendar
+          {...defaultProps}
+          selected={new Date(today.year(), 0, 15)}
+          month={new Date(today.year(), 1, 1)}
+          analytics={analytics}
+        />
+      );
+
+      expect(trackButtonClickMock).not.toHaveBeenCalled();
     });
 
     it('labels the retry button as schedule_calendar_retry at the booking card location', () => {

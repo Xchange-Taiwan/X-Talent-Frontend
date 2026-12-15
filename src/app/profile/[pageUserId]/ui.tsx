@@ -433,11 +433,17 @@ export default function ProfilePageUI({
                       getDateStatus={getDateStatus}
                       hasError={schedule.hasError}
                       onRetry={schedule.reload}
-                      analytics={{
-                        buttonIdPrefix: 'profile_booking',
-                        location: 'profile_booking_card',
-                        mentorId: userData?.user_id,
-                      }}
+                      // Booking clicks are a mentee funnel step; the mentor
+                      // browsing their own calendar is not (X-Tracker #1030).
+                      analytics={
+                        isOwnMentorProfile
+                          ? undefined
+                          : {
+                              buttonIdPrefix: 'profile_booking',
+                              location: 'profile_booking_card',
+                              mentorId: userData?.user_id,
+                            }
+                      }
                     />
                   </div>
                   {!schedule.hasError && (

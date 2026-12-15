@@ -54,6 +54,7 @@ const scheduleCalendarMock = vi.hoisted(() => ({
     allowedDates?: string[];
     onMonthChange?: (date: Date) => void;
     getDateStatus?: (date: Date) => unknown;
+    analytics?: unknown;
   } | null,
 }));
 vi.mock('@/components/profile/reservation/ScheduleCalendar', () => ({
@@ -312,6 +313,42 @@ describe('ProfilePageUI - calendar status-dot gating (#603)', () => {
 
     expect(status).toBeNull();
     expect(schedule.getDayBookingStatus).not.toHaveBeenCalled();
+  });
+});
+
+// Booking-calendar clicks are a mentee funnel step (X-Tracker #1030); a mentor
+// browsing dates on their own page must not count as a booking attempt.
+describe('ProfilePageUI - booking calendar analytics gating (X-Tracker #1030)', () => {
+  it('passes booking analytics when a visitor views the mentor profile', () => {
+    render(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({ is_mentor: true }),
+          canShowOwnerControls: false,
+          schedule: buildSchedule(),
+        })}
+      />
+    );
+
+    expect(scheduleCalendarMock.lastProps?.analytics).toMatchObject({
+      buttonIdPrefix: 'profile_booking',
+      location: 'profile_booking_card',
+    });
+  });
+
+  it('passes no analytics when the mentor views their own profile', () => {
+    render(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({ is_mentor: true }),
+          canShowOwnerControls: true,
+          schedule: buildSchedule(),
+        })}
+      />
+    );
+
+    expect(scheduleCalendarMock.lastProps).not.toBeNull();
+    expect(scheduleCalendarMock.lastProps?.analytics).toBeUndefined();
   });
 });
 
