@@ -952,7 +952,10 @@ type InternalGoogleAuthIntentParams =
       email: string;
     };
 
-type RefreshTeardownFlightMap = Map<'refresh_token_error', Promise<void>>;
+type RefreshTeardownFlightMap = Map<
+  'refresh_token_error' | 'logout',
+  Promise<void>
+>;
 
 function createAuthLifecycleInternal(
   basePort: AuthLifecyclePort = {},
@@ -1163,7 +1166,11 @@ function createAuthLifecycleInternal(
         // analytics must never block sign-out
       }
     }
-    resolved.clearAnalyticsUser();
+    try {
+      resolved.clearAnalyticsUser();
+    } catch {
+      // analytics must never block sign-out
+    }
     if (reason === 'refresh_token_error') {
       try {
         resolved.trackEvent({ name: 'session_expired', feature: 'auth' });
@@ -1206,6 +1213,14 @@ function createAuthLifecycleInternal(
           level: 'warning',
         });
       }
+      // The revalidate server action ran while the NextAuth JWT was still
+      // valid, so middleware may have re-issued xt_luid on its response.
+      // Clear it again before signOut (signOut may navigate away).
+      try {
+        resolved.clearLastLoginCookie();
+      } catch {
+        // best-effort
+      }
     }
 
     const resolvedCallbackUrl =
@@ -1224,8 +1239,8 @@ function createAuthLifecycleInternal(
     reason: SessionTeardownReason,
     options?: TerminateSessionOptions
   ): Promise<void> => {
-    if (reason === 'refresh_token_error') {
-      return singleFlight(inflightRefreshTeardown, 'refresh_token_error', () =>
+    if (reason === 'refresh_token_error' || reason === 'logout') {
+      return singleFlight(inflightRefreshTeardown, reason, () =>
         executeTerminate(reason, options)
       );
     }

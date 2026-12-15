@@ -387,7 +387,9 @@ test.describe('GA4 會員身分識別 user_id、user_role 與 login/sign_up 認�
       return Array.isArray(parsed) ? parsed : [];
     }, PRE_UNLOAD_DATALAYER_KEY);
 
-    if (preUnloadEntries.length > 0) {
+    // 收據一定要抓到；不可因為沒抓到就跳過登出事件的斷言
+    expect(preUnloadEntries.length).toBeGreaterThan(0);
+    {
       const { userSyncs: preUnloadSyncs, events: preUnloadEvents } =
         parseRawDataLayer(preUnloadEntries);
       expect(

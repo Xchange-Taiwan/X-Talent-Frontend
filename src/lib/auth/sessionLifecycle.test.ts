@@ -1417,10 +1417,59 @@ describe('sessionLifecycle (#885 / #935 / #940)', () => {
           const port = buildPort();
           await terminateClientSession(reason, port.options);
 
-          expect(port.calls).toEqual(['clear', 'clearCookie']);
+          expect(port.calls).toEqual(['clear', 'clearCookie', 'clearCookie']);
           expect(port.trackEvent).not.toHaveBeenCalled();
         }
       );
+
+      // The revalidate server action runs while the NextAuth JWT is still
+      // valid, so middleware can re-issue xt_luid on that response. The cookie
+      // is cleared again after it, right before signOut.
+      it.each(['delete_account_xc', 'delete_account_google'] as const)(
+        '%s: clears the last-login cookie again after revalidate, before signOut',
+        async (reason) => {
+          const port = buildPort();
+          port.options.revalidateAfterDelete.mockImplementation(async () => {
+            port.calls.push('revalidate');
+          });
+          port.options.signOut.mockImplementation(async () => {
+            port.calls.push('signOut');
+          });
+
+          await terminateClientSession(reason, port.options);
+
+          expect(port.calls).toEqual([
+            'clear',
+            'clearCookie',
+            'revalidate',
+            'clearCookie',
+            'signOut',
+          ]);
+        }
+      );
+
+      it('logout: concurrent calls send one `logout` and sign out once', async () => {
+        const port = buildPort();
+        await Promise.all([
+          terminateClientSession('logout', port.options),
+          terminateClientSession('logout', port.options),
+        ]);
+
+        expect(port.trackEvent).toHaveBeenCalledOnce();
+        expect(port.options.signOut).toHaveBeenCalledOnce();
+      });
+
+      it('never blocks sign-out when clearing the analytics user throws', async () => {
+        const port = buildPort();
+        port.clearAnalyticsUser.mockImplementation(() => {
+          throw new Error('clarity exploded');
+        });
+
+        await expect(
+          terminateClientSession('logout', port.options)
+        ).resolves.toBeUndefined();
+        expect(port.options.signOut).toHaveBeenCalledOnce();
+      });
 
       it('never blocks sign-out when analytics throws', async () => {
         const port = buildPort();

@@ -28,6 +28,7 @@
      - 防止 `gtag.js` 背景回退讀取含敏感 Token、`?q=` 關鍵字或真實姓名之原始 DOM 狀態。
    - **身分邊界事件**：使用者主動登出時，先送 `logout`（仍為 authenticated，帶 `user_id`）再清除 `user_id`；refresh token 失效時，先清除身分再送 `session_expired`（不帶舊 `user_id`）。皆為 best-effort，不阻擋登出。
      - `session_expired` **只是下限**：若 middleware 先在整頁載入或 RSC 導覽時偵測到失效 token，會直接清掉 session cookie，前端解析結果直接是 `unauthenticated`，不會觸發這個事件。不可用來計算過期總數。
+     - `session_expired` **只涵蓋 refresh token 失效**：使用者長時間未操作、NextAuth session cookie 自然到期時，前端沒有可觀察的時間點，不會送這個事件。
    - `trackEvent` 清洗參數後同步送往 GA4 與 Microsoft Clarity（透過 `setAnalyticsTag` 安全寫入已去識別化的 Session Replay 篩選標籤；高頻事件如 `scroll_depth` 與 Web Vitals 則透過 `{ skipClarity: true }` 略過 Clarity）。
 5. **前後端數據職責邊界（Backend 算結果帳 vs. Frontend 抓未進 DB 卡關與歸因，`#950`）**
    - **已寫入資料庫之業務結果與後端 API 異常一律以資料庫與後端監控為單一真相（Single Source of Truth）**：預約審核結果（接受、拒絕、學員／導師取消、24 小時未回覆系統自動取消、導師回覆速度）、課後評價分數與未出席原因、全站真實註冊／導師建檔人數與即時排程庫存，統一由後端統計 API（`#923`）與業務資料表（`reservation_intents`、`meeting_attendance_reports`、`profiles`）計算，避免因瀏覽器 AdBlocker（約 20%–30% 阻擋率）或背景排程造成前後端報表數字兜不攏。
@@ -42,15 +43,15 @@
 
 目的：同一瀏覽器在登出、session 過期或重新進站尚未解析 session 時，仍能在 BigQuery 推定「最後登入的是誰」。**不寫進 GA4 `user_id`**（`user_id` 照舊只在登入時設定、登出設 `null`）。
 
-| 項目    | 規格                                                                                                                                                                                      |
-| :------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 寫入    | 只由 `src/middleware.ts` 以伺服器 `Set-Cookie` 寫入（不受 Safari ITP 對 JS cookie 的 7 天上限）；已登入且 `String(token.id)` 合法時才寫；換人或距上次寫入超過 30 天才重寫；轉址回應也會寫 |
-| 值      | `v1.<userId>.<firstIssuedAt>.<issuedAt>`（秒）；原始內部 user id，**未雜湊、未簽章，不可用於授權**                                                                                        |
-| 屬性    | `httpOnly: false`（前端需讀取）、正式環境 `secure`、`sameSite: lax`、`path: /`、host-only；每次寫入 90 天，自首次寫入起最長 365 天                                                        |
-| 防快取  | 帶這個 `Set-Cookie` 的回應加 `Cache-Control: private, no-store`                                                                                                                           |
-| 清除    | 登出、過期**不刪**；另一位使用者登入時覆寫；刪除帳號時清除；註冊不清                                                                                                                      |
-| 開關    | 伺服器環境變數 `ANALYTICS_LAST_LOGIN_COOKIE_ENABLED=false`（或 `0`／`off`）即停止寫入並刪除既有 cookie；未設定時預設開啟                                                                  |
-| 送給 GA | 事件參數 `last_login_user_id`；不送 Clarity；**不註冊為 GA4 自訂維度**，只在 BigQuery 使用（見 §6.4）                                                                                     |
+| 項目    | 規格                                                                                                                                                                                                                                                                         |
+| :------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 寫入    | 只由 `src/middleware.ts` 以伺服器 `Set-Cookie` 寫入（不受 Safari ITP 對 JS cookie 的 7 天上限）；已登入且 `String(token.id)` 合法時才寫；換人或距上次寫入超過 30 天才重寫；轉址回應也會寫                                                                                    |
+| 值      | `v1.<userId>.<firstIssuedAt>.<issuedAt>`（秒）；原始內部 user id，**未雜湊、未簽章，不可用於授權**                                                                                                                                                                           |
+| 屬性    | `httpOnly: false`（前端需讀取）、正式環境 `secure`、`sameSite: lax`、`path: /`、host-only；每次寫入 90 天，自首次寫入起最長 365 天                                                                                                                                           |
+| 防快取  | 帶這個 `Set-Cookie` 的回應加 `Cache-Control: private, no-store`                                                                                                                                                                                                              |
+| 清除    | 登出、過期**不刪**；另一位使用者登入時覆寫；刪除帳號時清除；註冊不清                                                                                                                                                                                                         |
+| 開關    | 伺服器環境變數 `ANALYTICS_LAST_LOGIN_COOKIE_ENABLED=false`（或 `0`／`off`）即停止寫入並刪除既有 cookie；未設定時預設開啟。改值後要**重新部署**才生效；生效後各瀏覽器在下一次經過 middleware 的請求才刪除 cookie，已開啟的分頁在那之前送出的事件仍可能帶 `last_login_user_id` |
+| 送給 GA | 事件參數 `last_login_user_id`；不送 Clarity；**不註冊為 GA4 自訂維度**，只在 BigQuery 使用（見 §6.4）                                                                                                                                                                        |
 
 決策紀錄與已知風險：`docs/decisions/0003-ga-identity-events-and-last-login-cookie.md`。
 

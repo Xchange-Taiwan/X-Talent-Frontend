@@ -51,8 +51,8 @@ The full spec is in `docs/analytics-events.md` §1.1.
 - **Clearing:**
   - Not on logout or expiry.
   - Overwritten when a different user logs in.
-  - Cleared on account deletion.
-- **Kill switch:** the server env var `ANALYTICS_LAST_LOGIN_COOKIE_ENABLED=false` stops writes and deletes existing cookies.
+  - Cleared on account deletion: once at teardown start, and again after the `revalidateAfterDelete` server action (its response can re-issue the cookie while the JWT is still valid) and before `signOut`.
+- **Kill switch:** the server env var `ANALYTICS_LAST_LOGIN_COOKIE_ENABLED=false` stops writes and deletes existing cookies. A change needs a redeploy; each browser then drops the cookie on its next request through middleware, so an already-open tab can still send `last_login_user_id` until then.
 - **Where the value goes:** it is never fed into GA4 `user_id` and never sent to Clarity. It is not registered as a GA4 custom dimension; it is used in BigQuery only.
 
 ### D5. Owner overrides (reviewer dissent recorded)
@@ -71,7 +71,7 @@ The full spec is in `docs/analytics-events.md` §1.1.
 - **Not for authorization:** the cookie is unsigned and client-writable.
 - **Tampering:** because the cookie is client-writable, its id is re-checked with `sanitizeAnalyticsUserId` before being sent, and a future-dated value is replaced by middleware.
 - **Lag:** middleware updates the cookie on the next matched request, so the `login` event and the first events after an account switch can still carry the previous user's `last_login_user_id`. Ignore it whenever the event has `user_id`.
-- **`session_expired` is a lower bound:** when middleware sees the errored token first, it scrubs the session and the client never fires the event.
+- **`session_expired` is a lower bound:** when middleware sees the errored token first, it scrubs the session and the client never fires the event. It also covers only refresh-token failure: a NextAuth session cookie that simply expires after inactivity has no client-observable moment and sends nothing.
 - **365-day cap:** it bounds one continuous issue chain. An active user whose cookie expires at the cap gets a new chain on the next authenticated request, so it is a gap, not a permanent stop.
 - **Clarity (side effect):** the Clarity `user_role` tag is no longer set on individual events while `auth_state` is `loading`; it is still set when the session resolves.
 
