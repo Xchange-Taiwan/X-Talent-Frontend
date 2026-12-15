@@ -325,6 +325,7 @@ describe('ProfilePageUI - booking calendar analytics gating (X-Tracker #1030)', 
         {...baseProps({
           userData: buildUserData({ is_mentor: true }),
           canShowOwnerControls: false,
+          isIdentityResolved: true,
           schedule: buildSchedule(),
         })}
       />
@@ -342,6 +343,23 @@ describe('ProfilePageUI - booking calendar analytics gating (X-Tracker #1030)', 
         {...baseProps({
           userData: buildUserData({ is_mentor: true }),
           canShowOwnerControls: true,
+          isIdentityResolved: true,
+          schedule: buildSchedule(),
+        })}
+      />
+    );
+
+    expect(scheduleCalendarMock.lastProps).not.toBeNull();
+    expect(scheduleCalendarMock.lastProps?.analytics).toBeUndefined();
+  });
+  // While the session resolves, the owner still looks like a visitor.
+  it('passes no analytics until the viewer identity is resolved', () => {
+    render(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({ is_mentor: true }),
+          canShowOwnerControls: false,
+          isIdentityResolved: false,
           schedule: buildSchedule(),
         })}
       />
