@@ -806,6 +806,22 @@ describe('commitProfileMutation & saveProfile (Deep Module with ProfileSavePort)
     ).toHaveLength(1);
   });
 
+  it('sends neither onboarding_completed nor profile_update_submitted when the mentor-onboarding write fails (X-Tracker #1028)', async () => {
+    const { port } = createInMemoryProfileSavePort({
+      writeProfile: vi.fn<WriteProfileFn>(async () => {
+        throw new Error('Profile update failed');
+      }),
+    });
+
+    await expect(
+      saveProfile(baseValues, makeContext({ isMentorOnboarding: true }), port)
+    ).rejects.toThrow('Profile update failed');
+
+    const sentNames = mockTrackEvent.mock.calls.map(([event]) => event.name);
+    expect(sentNames).not.toContain('onboarding_completed');
+    expect(sentNames).not.toContain('profile_update_submitted');
+  });
+
   it('reports profile_write failure and throws LoggedError when writeProfile rejects', async () => {
     const { port } = createInMemoryProfileSavePort({
       writeProfile: vi.fn<WriteProfileFn>(async () => {
