@@ -822,6 +822,29 @@ describe('commitProfileMutation & saveProfile (Deep Module with ProfileSavePort)
     expect(sentNames).not.toContain('profile_update_submitted');
   });
 
+  // `?mentor-onboarding=true` is only a URL flag: an existing mentor who opens
+  // it and saves again is editing, not completing first-time onboarding.
+  it('sends profile_update_submitted, not onboarding_completed, when an existing mentor saves via the onboarding URL (X-Tracker #1028)', async () => {
+    const { port } = createInMemoryProfileSavePort();
+    const mentorSession = {
+      ...mockSession,
+      user: { ...mockSession.user, isMentor: true },
+    } as typeof mockSession;
+
+    await saveProfile(
+      baseValues,
+      makeContext({ isMentorOnboarding: true, session: mentorSession }),
+      port
+    );
+
+    const sentNames = mockTrackEvent.mock.calls.map(([event]) => event.name);
+    expect(sentNames).not.toContain('onboarding_completed');
+    expect(mockTrackEvent).toHaveBeenCalledWith({
+      name: 'profile_update_submitted',
+      feature: 'profile',
+    });
+  });
+
   it('reports profile_write failure and throws LoggedError when writeProfile rejects', async () => {
     const { port } = createInMemoryProfileSavePort({
       writeProfile: vi.fn<WriteProfileFn>(async () => {

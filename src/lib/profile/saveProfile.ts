@@ -190,6 +190,9 @@ export async function commitProfileMutation(
   } = port;
 
   const sessionUser = session?.user;
+  // Read before the save patches the session: `?mentor-onboarding=true` is
+  // only a URL flag, so an existing mentor saving through it is an edit.
+  const wasMentorBeforeSave = Boolean(sessionUser?.isMentor);
   const resolvedPageUserId = context.pageUserId ?? sessionUser?.id ?? '';
   const sessionUserId = sessionUser?.id ? Number(sessionUser.id) : null;
   const validSessionUserId =
@@ -361,7 +364,7 @@ export async function commitProfileMutation(
       return;
     }
 
-    if (plan.isMentorOnboarding) {
+    if (plan.isMentorOnboarding && !wasMentorBeforeSave) {
       // First-time mentor creation is a funnel end, not an ordinary edit.
       trackEvent({
         name: 'onboarding_completed',
