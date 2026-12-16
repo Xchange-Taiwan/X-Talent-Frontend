@@ -1,11 +1,18 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { UserRound } from 'lucide-react';
+import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { trackButtonClick } from '@/lib/analytics';
 import { firePointer } from '@/test/pointerEvents';
 
 import { StepFormShell } from './StepFormShell';
 import { StepHeading } from './StepHeading';
+
+vi.mock('@/lib/analytics', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/analytics')>()),
+  trackButtonClick: vi.fn(),
+}));
 
 const steps = [
   { id: 'identity', title: '身分資料' },
@@ -1128,6 +1135,99 @@ describe('StepFormShell', () => {
       const title = screen.getByRole('heading', { level: 2, name: '基本資料' });
       expect(document.activeElement).toBe(title);
       expect(focusSpy).toHaveBeenCalledWith({ preventScroll: true });
+    });
+  });
+  describe('step button analytics (X-Tracker #1032)', () => {
+    beforeEach(() => {
+      vi.mocked(trackButtonClick).mockClear();
+    });
+
+    function renderShell(
+      props: Partial<ComponentProps<typeof StepFormShell>> = {}
+    ) {
+      const onPrev = vi.fn();
+      const onNext = vi.fn();
+      render(
+        <StepFormShell
+          steps={steps}
+          currentIndex={1}
+          onPrev={onPrev}
+          onNext={onNext}
+          analytics={{ formId: 'mentee_onboarding', feature: 'onboarding' }}
+          {...props}
+        >
+          <p>content</p>
+        </StepFormShell>
+      );
+      return { onPrev, onNext };
+    }
+
+    it('sends onboarding_step_next_click with the 1-based step and form_id', () => {
+      const { onNext } = renderShell();
+      fireEvent.click(screen.getByRole('button', { name: '下一步' }));
+
+      expect(onNext).toHaveBeenCalledTimes(1);
+      expect(trackButtonClick).toHaveBeenCalledTimes(1);
+      expect(trackButtonClick).toHaveBeenCalledWith({
+        buttonId: 'onboarding_step_next_click',
+        feature: 'onboarding',
+        location: 'onboarding',
+        metadata: { step: 2, form_id: 'mentee_onboarding' },
+      });
+    });
+
+    it('sends onboarding_step_next_click from 完成建立 on the last step', () => {
+      renderShell({
+        currentIndex: 2,
+        analytics: { formId: 'mentor_onboarding', feature: 'onboarding' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: '完成建立' }));
+
+      expect(trackButtonClick).toHaveBeenCalledWith({
+        buttonId: 'onboarding_step_next_click',
+        feature: 'onboarding',
+        location: 'onboarding',
+        metadata: { step: 3, form_id: 'mentor_onboarding' },
+      });
+    });
+
+    it('sends onboarding_step_prev_click with the step the user leaves', () => {
+      const { onPrev } = renderShell();
+      fireEvent.click(screen.getByRole('button', { name: '上一步' }));
+
+      expect(onPrev).toHaveBeenCalledTimes(1);
+      expect(trackButtonClick).toHaveBeenCalledTimes(1);
+      expect(trackButtonClick).toHaveBeenCalledWith({
+        buttonId: 'onboarding_step_prev_click',
+        feature: 'onboarding',
+        location: 'onboarding',
+        metadata: { step: 2, form_id: 'mentee_onboarding' },
+      });
+    });
+
+    it('sends nothing while saving (both buttons are disabled)', () => {
+      renderShell({ isSubmitting: true });
+      fireEvent.click(screen.getByRole('button', { name: /儲存中/ }));
+      fireEvent.click(screen.getByRole('button', { name: '上一步' }));
+
+      expect(trackButtonClick).not.toHaveBeenCalled();
+    });
+
+    it('sends nothing when 上一步 is disabled by the caller', () => {
+      const { onPrev } = renderShell({ prevDisabled: true });
+      fireEvent.click(screen.getByRole('button', { name: '上一步' }));
+
+      expect(onPrev).not.toHaveBeenCalled();
+      expect(trackButtonClick).not.toHaveBeenCalled();
+    });
+
+    it('sends nothing without an analytics prop (the shell hard-codes no form)', () => {
+      const { onNext } = renderShell({ analytics: undefined });
+      fireEvent.click(screen.getByRole('button', { name: '下一步' }));
+      fireEvent.click(screen.getByRole('button', { name: '上一步' }));
+
+      expect(onNext).toHaveBeenCalledTimes(1);
+      expect(trackButtonClick).not.toHaveBeenCalled();
     });
   });
 });

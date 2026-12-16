@@ -6,7 +6,7 @@ import { MENTOR_ONBOARDING_STEPS } from '@/components/profile/mentor-onboarding/
 import { cn } from '@/lib/utils';
 
 import { OnboardingStoryWrapper } from './OnboardingStoryWrapper';
-import { StepFormShell } from './StepFormShell';
+import { StepFormShell, type StepFormShellAnalytics } from './StepFormShell';
 import { StepHeading } from './StepHeading';
 
 // The real onboarding step lists (names, captions, icons: Bonny's 12/09
@@ -29,6 +29,7 @@ function Interactive({
   tall = false,
   banner = false,
   showPrev = true,
+  analytics,
 }: {
   initialIndex?: number;
   isSubmitting?: boolean;
@@ -36,6 +37,7 @@ function Interactive({
   tall?: boolean;
   banner?: boolean;
   showPrev?: boolean;
+  analytics?: StepFormShellAnalytics;
 }) {
   const [index, setIndex] = useState(initialIndex);
   return (
@@ -46,6 +48,7 @@ function Interactive({
         greeting={index > 0 ? 'Hi Jack' : undefined}
         isSubmitting={isSubmitting}
         showPrev={showPrev}
+        analytics={analytics}
         onPrev={() => setIndex((i) => Math.max(0, i - 1))}
         onNext={() => setIndex((i) => Math.min(steps.length - 1, i + 1))}
       >
@@ -75,6 +78,22 @@ export const MiddleStepWithGreeting: Story = {
 export const LastStep: Story = {
   name: '最後一步（完成建立）',
   render: () => <Interactive initialIndex={5} />,
+};
+
+/**
+ * 傳入 `analytics` 後，上一步送 `onboarding_step_prev_click`、下一步／完成建立送
+ * `onboarding_step_next_click`，帶當下的 `step`（從 1 起算，數字）與 `form_id`，
+ * `button_location=onboarding`；按鈕 disabled 時不送（X-Tracker #1032）。
+ * 外觀與中間步驟相同；表單識別由使用端傳入，共用元件不寫死。
+ */
+export const WithStepClickAnalytics: Story = {
+  name: '中間步驟：上一步／下一步送 GA 點擊（#1032）',
+  render: () => (
+    <Interactive
+      initialIndex={2}
+      analytics={{ formId: 'mentor_onboarding', feature: 'onboarding' }}
+    />
+  ),
 };
 
 export const Submitting: Story = {
