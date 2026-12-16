@@ -1186,6 +1186,7 @@ describe('StepFormShell', () => {
       });
       fireEvent.click(screen.getByRole('button', { name: '完成建立' }));
 
+      expect(trackButtonClick).toHaveBeenCalledTimes(1);
       expect(trackButtonClick).toHaveBeenCalledWith({
         buttonId: 'onboarding_step_next_click',
         feature: 'onboarding',
@@ -1223,6 +1224,23 @@ describe('StepFormShell', () => {
       expect(onPrev).not.toHaveBeenCalled();
       expect(trackButtonClick).not.toHaveBeenCalled();
     });
+
+    it.each([
+      ['下一步', 'onNext'],
+      ['上一步', 'onPrev'],
+    ] as const)(
+      'still runs the %s handler when analytics throws',
+      (name, handler) => {
+        vi.mocked(trackButtonClick).mockImplementationOnce(() => {
+          throw new Error('gtag failed');
+        });
+        const handlers = renderShell();
+        fireEvent.click(screen.getByRole('button', { name }));
+
+        expect(trackButtonClick).toHaveBeenCalledTimes(1);
+        expect(handlers[handler]).toHaveBeenCalledTimes(1);
+      }
+    );
 
     it('keeps the step buttons out of the declarative listener, so a click is sent once', () => {
       renderShell();

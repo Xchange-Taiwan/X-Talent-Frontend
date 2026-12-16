@@ -128,18 +128,23 @@ export function StepFormShell({
   const headingRef = useRef<HTMLHeadingElement>(null);
   const isFirstRender = useRef(true);
 
-  // `step` is a GA4 custom metric, so it is sent as a number through the
-  // helper rather than as a (string) data-analytics attribute.
+  // Sent through the helper so `step` stays a number, like
+  // onboarding_step_viewed (a data-analytics attribute would make it a
+  // string). Analytics must never block moving between steps.
   const trackStepClick = (
     buttonId: 'onboarding_step_prev_click' | 'onboarding_step_next_click'
   ) => {
     if (!analytics) return;
-    trackButtonClick({
-      buttonId,
-      feature: analytics.feature,
-      location: 'onboarding',
-      metadata: { step: currentIndex + 1, form_id: analytics.formId },
-    });
+    try {
+      trackButtonClick({
+        buttonId,
+        feature: analytics.feature,
+        location: 'onboarding',
+        metadata: { step: currentIndex + 1, form_id: analytics.formId },
+      });
+    } catch {
+      // A failing GA4 / Clarity call must not stop 上一步 / 下一步.
+    }
   };
 
   // On 下一步 / 上一步, bring the card top (with the progress bar) back into

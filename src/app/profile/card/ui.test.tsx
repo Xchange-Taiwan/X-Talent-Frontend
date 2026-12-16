@@ -398,6 +398,16 @@ describe('ProfileCardUI completion CTA analytics (X-Tracker #1032)', () => {
     ).toEqual(payload('profile_card_go_profile'));
   });
 
+  it('sends nothing from 開始尋找導師 once it is busy', () => {
+    renderCompletion();
+    fireEvent.click(screen.getByRole('button', { name: '開始尋找導師' }));
+    expect(
+      getAnalyticsClickPayloadFromElement(
+        screen.getByRole('button', { name: '開始尋找導師' })
+      )
+    ).toBeNull();
+  });
+
   it('sends nothing from 設定時段 once it is busy', () => {
     renderCompletion({ ...mockUserData, is_mentor: true });
     fireEvent.click(screen.getByRole('button', { name: '設定時段' }));
