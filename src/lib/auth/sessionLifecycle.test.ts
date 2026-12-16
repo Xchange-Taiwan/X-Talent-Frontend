@@ -4,6 +4,7 @@ import type { Session } from 'next-auth';
 import path from 'path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import * as analyticsModule from '@/lib/analytics';
 import { ApiError } from '@/lib/apiClient';
 import {
   AUTH_FLOW_STORAGE_KEYS,
@@ -484,7 +485,7 @@ describe('sessionLifecycle (#885 / #935 / #940)', () => {
       expect(trackEvent).toHaveBeenCalledWith({
         name: 'login',
         feature: 'auth',
-        metadata: { method: 'Email', user_role: 'mentor' },
+        metadata: { method: 'Email' },
       });
       expect(storage.getItem(PENDING_AUTH_CALLBACK_URL_KEY)).toBeNull();
       expect(navigate).toHaveBeenCalledWith('/reservation/mentee?tab=history');
@@ -665,7 +666,7 @@ describe('sessionLifecycle (#885 / #935 / #940)', () => {
       expect(signupTrack).toHaveBeenCalledWith({
         name: 'sign_up',
         feature: 'auth',
-        metadata: { method: 'Google', user_role: 'guest' },
+        metadata: { method: 'Google' },
       });
       expect(signupNavigate).toHaveBeenCalledWith('/auth/email-verify');
       expect(getPendingFavoriteMentorId()).toBe(303);
@@ -1359,6 +1360,194 @@ describe('sessionLifecycle (#885 / #935 / #940)', () => {
 
       expect(clearAnalyticsUser).toHaveBeenCalledTimes(1);
       expect(clearSessionHint).toHaveBeenCalledTimes(1);
+    });
+
+    describe('identity-boundary analytics events & last-login cookie', () => {
+      function buildPort() {
+        const calls: string[] = [];
+        const trackEvent = vi.fn((event: { name: string }) => {
+          calls.push(`track:${event.name}`);
+        });
+        const clearAnalyticsUser = vi.fn(() => {
+          calls.push('clear');
+        });
+        const clearLastLoginCookie = vi.fn(() => {
+          calls.push('clearCookie');
+        });
+        return {
+          calls,
+          trackEvent,
+          clearAnalyticsUser,
+          clearLastLoginCookie,
+          options: {
+            signOut: vi.fn().mockResolvedValue(undefined),
+            revokeBackendSession: vi.fn().mockResolvedValue(undefined),
+            revalidateAfterDelete: vi.fn().mockResolvedValue(undefined),
+            clearSessionHint: vi.fn(),
+            trackEvent,
+            clearAnalyticsUser,
+            clearLastLoginCookie,
+          },
+        };
+      }
+
+      it('logout: sends `logout` while the identity is still set, then clears it; keeps the cookie', async () => {
+        const port = buildPort();
+        await terminateClientSession('logout', port.options);
+
+        expect(port.calls).toEqual(['track:logout', 'clear']);
+        expect(port.trackEvent).toHaveBeenCalledWith({
+          name: 'logout',
+          feature: 'auth',
+        });
+        expect(port.clearLastLoginCookie).not.toHaveBeenCalled();
+      });
+
+      it('refresh_token_error: clears the identity first, then sends `session_expired`; keeps the cookie', async () => {
+        const port = buildPort();
+        await terminateClientSession('refresh_token_error', port.options);
+
+        expect(port.calls).toEqual(['clear', 'track:session_expired']);
+        expect(port.clearLastLoginCookie).not.toHaveBeenCalled();
+      });
+
+      it.each(['delete_account_xc', 'delete_account_google'] as const)(
+        '%s: clears the identity and the last-login cookie without sending logout',
+        async (reason) => {
+          const port = buildPort();
+          await terminateClientSession(reason, port.options);
+
+          expect(port.calls).toEqual(['clear', 'clearCookie', 'clearCookie']);
+          expect(port.trackEvent).not.toHaveBeenCalled();
+        }
+      );
+
+      // The revalidate server action runs while the NextAuth JWT is still
+      // valid, so middleware can re-issue xt_luid on that response. The cookie
+      // is cleared again after it, right before signOut.
+      it.each(['delete_account_xc', 'delete_account_google'] as const)(
+        '%s: clears the last-login cookie again after revalidate, before signOut',
+        async (reason) => {
+          const port = buildPort();
+          port.options.revalidateAfterDelete.mockImplementation(async () => {
+            port.calls.push('revalidate');
+          });
+          port.options.signOut.mockImplementation(async () => {
+            port.calls.push('signOut');
+          });
+
+          await terminateClientSession(reason, port.options);
+
+          expect(port.calls).toEqual([
+            'clear',
+            'clearCookie',
+            'revalidate',
+            'clearCookie',
+            'signOut',
+          ]);
+        }
+      );
+
+      it('logout: concurrent calls send one `logout` and sign out once', async () => {
+        const port = buildPort();
+        await Promise.all([
+          terminateClientSession('logout', port.options),
+          terminateClientSession('logout', port.options),
+        ]);
+
+        expect(port.trackEvent).toHaveBeenCalledOnce();
+        expect(port.options.signOut).toHaveBeenCalledOnce();
+      });
+
+      it('never blocks sign-out when clearing the analytics user throws', async () => {
+        const port = buildPort();
+        port.clearAnalyticsUser.mockImplementation(() => {
+          throw new Error('clarity exploded');
+        });
+
+        await expect(
+          terminateClientSession('logout', port.options)
+        ).resolves.toBeUndefined();
+        expect(port.options.signOut).toHaveBeenCalledOnce();
+      });
+
+      it('never blocks sign-out when analytics throws', async () => {
+        const port = buildPort();
+        port.trackEvent.mockImplementation(() => {
+          throw new Error('gtag exploded');
+        });
+
+        await expect(
+          terminateClientSession('logout', port.options)
+        ).resolves.toBeUndefined();
+        expect(port.options.signOut).toHaveBeenCalledOnce();
+        expect(port.clearAnalyticsUser).toHaveBeenCalledOnce();
+      });
+
+      describe('with the real analytics module (gtag call order)', () => {
+        let gtagCalls: unknown[][];
+
+        beforeEach(() => {
+          analyticsModule.resetAnalyticsUserState();
+          gtagCalls = [];
+          window.gtag = (...args: unknown[]) => {
+            gtagCalls.push(args);
+          };
+          analyticsModule.initGa4('G-TESTORDER1');
+          analyticsModule.setAnalyticsUserContext({
+            userId: '999998',
+            userRole: 'mentor',
+          });
+          gtagCalls = [];
+        });
+
+        afterEach(() => {
+          analyticsModule.resetAnalyticsUserState();
+          delete (window as { gtag?: unknown }).gtag;
+        });
+
+        function realPortOptions() {
+          return {
+            signOut: vi.fn().mockResolvedValue(undefined),
+            revokeBackendSession: vi.fn().mockResolvedValue(undefined),
+            revalidateAfterDelete: vi.fn().mockResolvedValue(undefined),
+            clearSessionHint: vi.fn(),
+            trackEvent: analyticsModule.trackEvent,
+            clearAnalyticsUser: analyticsModule.clearAnalyticsUser,
+            clearLastLoginCookie: vi.fn(),
+          };
+        }
+
+        function summarize() {
+          return gtagCalls
+            .filter(([command]) => command === 'event' || command === 'config')
+            .map(([command, nameOrId, params]) => {
+              const p = params as Record<string, unknown>;
+              return command === 'event'
+                ? `event:${String(nameOrId)}:${String(p.auth_state)}:${'user_id' in p ? 'uid' : 'no-uid'}`
+                : `config:user_id=${String(p.user_id)}`;
+            });
+        }
+
+        it('logout: `logout` (authenticated, with user_id) is sent before the user_id: null config', async () => {
+          await terminateClientSession('logout', realPortOptions());
+          expect(summarize()).toEqual([
+            'event:logout:authenticated:uid',
+            'config:user_id=null',
+          ]);
+        });
+
+        it('refresh_token_error: user_id: null config first, then `session_expired` as guest', async () => {
+          await terminateClientSession(
+            'refresh_token_error',
+            realPortOptions()
+          );
+          expect(summarize()).toEqual([
+            'config:user_id=null',
+            'event:session_expired:guest:no-uid',
+          ]);
+        });
+      });
     });
   });
 });

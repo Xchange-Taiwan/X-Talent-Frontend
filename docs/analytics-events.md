@@ -15,10 +15,20 @@
    - **宣告式低侵入點擊委派 `[data-analytics-click]`（`useAnalyticsClickDelegation`）**：透過單一全域 `document` Capture-phase 被動點擊委派監聽器，自動擷取含 `data-analytics-click`（以及選填 `data-analytics-event`、`data-analytics-location`、`data-analytics-feature`、`data-analytics-omit-destination`、`data-analytics-param-*`）的元素，連 Radix `DropdownMenu` / `Sheet` / `Popover` 關閉卸載前也能穩定攔截。
 3. **NextAuth 會員身分與角色同步（`src/lib/telemetrySessionCoordinator.ts` + `PageViewTracker.tsx` + `Providers.tsx`）**
    - `Providers.tsx` 於 `<SessionProvider>` 內僅掛載單一 `<PageViewTracker />`，由協調器以同一份身分同時寫入 GA4／Clarity（`setAnalyticsUserContext`）與 Sentry（`Sentry.setUser` + `user_role` Tag）；`AnalyticsUserSync` 與 `SentryUserSync` 已於 `#979` 移除。
-   - **登入狀態（`mentee` / `mentor`）**：僅讀取內部 `session.user.id` 與布林值 `session.user.isMentor`，透過 `sanitizeAnalyticsUserId` 驗證（Sentry 端 `sanitizeSentryUserId` 共用同一嚴格不透明 ID 規則，拒絕 `'null'`、`'undefined'`、`'0'`、`'guest'`、Email 與 JWT）後執行 `gtag('config', gaId, { send_page_view: false, user_id, user_role })`，並同步呼叫 `clarity('identify', userId)`（嚴禁傳入第 4 參數 `friendlyName` 明文名稱），自動將 `user_id` 與 `user_role`（`'mentee'` \| `'mentor'`）附帶於後續所有 GA4 事件，支援跨裝置與跨工作階段漏斗歸因。
+   - **登入狀態（`mentee` / `mentor`）**：僅讀取內部 `session.user.id` 與布林值 `session.user.isMentor`，透過 `sanitizeAnalyticsUserId` 驗證（Sentry 端 `sanitizeSentryUserId` 共用同一嚴格不透明 ID 規則，拒絕 `'null'`、`'undefined'`、`'0'`、`'guest'`、Email 與 JWT）後執行 `gtag('config', gaId, { send_page_view: false, user_id, user_role })`，並同步呼叫 `clarity('identify', userId)`（嚴禁傳入第 4 參數 `friendlyName` 明文名稱），GA4 透過 config 將 `user_id` 套用於後續事件，並由 `dispatchGa4Event` 於登入期間在每個事件參數再附帶一次 `user_id`（雙保險，沿用 #866 行為；登出、訪客與 loading 期間不附帶），事件層另附 `user_role`（`'mentee'` \| `'mentor'`）與 `auth_state: 'authenticated'`，支援跨裝置與跨工作階段漏斗歸因。同帳號 `useSession().update()` 重新取得 session 期間維持既有身分，不回到 `loading`。
    - **訪客與登出清除（`guest`）**：未登入訪客設定 `user_role: 'guest'`（不附帶 `user_id`）；會員執行登出（`useHeaderNavigation`、`SessionErrorWatcher`、帳號刪除登出）或 Session 失效轉為 `unauthenticated` 時，立即發送 `gtag('config', gaId, { send_page_view: false, user_id: null, user_role: 'guest' })` 將 GA4 `user_id` 設為 `null` 清除，防止共用裝置後續瀏覽誤歸因至前一位會員。
 4. **雙重分析後端同步與全域欄位防護（`src/lib/analytics.ts`）**
-   - `dispatchGa4Event` 於每次送出事件時自動帶入經清洗之 `page_location`、`page_title`，以及當前工作階段之 `user_id`（僅已登入會員）與 `user_role`（`'mentee'` \| `'mentor'` \| `'guest'`），防止 `gtag.js` 背景回退讀取含敏感 Token、`?q=` 關鍵字或真實姓名之原始 DOM 狀態。
+   - `dispatchGa4Event` 於每次送出事件時自動帶入經清洗之 `page_location`、`page_title`，以及身分參數（統一在最後一層組裝，事件 metadata **不得**設定或覆寫 `user_id`／`user_role`／`auth_state`／`last_login_user_id`，帶了也會被丟棄）：
+     - `user_id`：登入期間附帶（與 config 同值）；登出、訪客與 loading 期間不附帶
+     - `auth_state`：`'loading'`（頁面載入後 session 尚未解析）\| `'guest'`（沒有通過驗證的分析身分：未登入，或已登入但 id 未通過 `sanitizeAnalyticsUserId`）\| `'authenticated'`
+       - 首次進站即送的事件（如 Google 回呼頁的 `sign_up`、註冊頁的 `sign_up_started`）可能是 `loading` 且無 `user_role`；BigQuery 以 `user_role = 'guest'` 篩選這類事件會漏掉部分資料，請改用 `auth_state`
+     - `user_role`：`'mentee'` \| `'mentor'` \| `'guest'`；`auth_state: 'loading'` 時**不附帶**，避免把尚未解析的會員誤標為訪客
+     - `last_login_user_id`：讀自最後登入者 cookie `xt_luid`（見 §1.1），且須通過 `sanitizeAnalyticsUserId` 才附帶；登出、訪客與 loading 期間的事件也會帶
+       - **會延遲**：cookie 由 middleware 在下一個一般頁面請求才更新，所以 `login` 事件與換帳號後的第一批事件上可能仍是前一位使用者（或首次登入時沒有）。**事件有 `user_id` 時一律忽略 `last_login_user_id`**
+     - 防止 `gtag.js` 背景回退讀取含敏感 Token、`?q=` 關鍵字或真實姓名之原始 DOM 狀態。
+   - **身分邊界事件**：使用者主動登出時，先送 `logout`（仍為 authenticated，帶 `user_id`）再清除 `user_id`；refresh token 失效時，先清除身分再送 `session_expired`（不帶舊 `user_id`）。皆為 best-effort，不阻擋登出。
+     - `session_expired` **只是下限**：若 middleware 先在整頁載入或 RSC 導覽時偵測到失效 token，會直接清掉 session cookie，前端解析結果直接是 `unauthenticated`，不會觸發這個事件。不可用來計算過期總數。
+     - `session_expired` **只涵蓋 refresh token 失效**：使用者長時間未操作、NextAuth session cookie 自然到期時，前端沒有可觀察的時間點，不會送這個事件。
    - `trackEvent` 清洗參數後同步送往 GA4 與 Microsoft Clarity（透過 `setAnalyticsTag` 安全寫入已去識別化的 Session Replay 篩選標籤；高頻事件如 `scroll_depth` 與 Web Vitals 則透過 `{ skipClarity: true }` 略過 Clarity）。
 5. **前後端數據職責邊界（Backend 算結果帳 vs. Frontend 抓未進 DB 卡關與歸因，`#950`）**
    - **已寫入資料庫之業務結果與後端 API 異常一律以資料庫與後端監控為單一真相（Single Source of Truth）**：預約審核結果（接受、拒絕、學員／導師取消、24 小時未回覆系統自動取消、導師回覆速度）、課後評價分數與未出席原因、全站真實註冊／導師建檔人數與即時排程庫存，統一由後端統計 API（`#923`）與業務資料表（`reservation_intents`、`meeting_attendance_reports`、`profiles`）計算，避免因瀏覽器 AdBlocker（約 20%–30% 阻擋率）或背景排程造成前後端報表數字兜不攏。
@@ -28,6 +38,22 @@
      3. **API 異常零 GA4 噪音**：如 Google Meet 連結取得失敗（`meet_link_fetch_failed`）、排程儲存失敗（`schedule_save_failed`）、背景頭像上傳失敗（`avatar_upload_failed`）由 Sentry 與後端 Log 統計，前端僅呼叫 `upgradeClaritySession(reason)` 保留當下螢幕錄影供工程除錯，不額外發送 GA4 錯誤事件。
 
 ---
+
+### 1.1 最後登入者 cookie（`xt_luid`）
+
+目的：同一瀏覽器在登出、session 過期或重新進站尚未解析 session 時，仍能在 BigQuery 推定「最後登入的是誰」。**不寫進 GA4 `user_id`**（`user_id` 照舊只在登入時設定、登出設 `null`）。
+
+| 項目    | 規格                                                                                                                                                                                                                                                                                                                                                                                                              |
+| :------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 寫入    | 只由 `src/middleware.ts` 以伺服器 `Set-Cookie` 寫入（不受 Safari ITP 對 JS cookie 的 7 天上限）；已登入且 `String(token.id)` 合法時才寫；換人或距上次寫入超過 30 天才重寫；轉址回應也會寫                                                                                                                                                                                                                         |
+| 值      | `v1.<userId>.<firstIssuedAt>.<issuedAt>`（秒）；原始內部 user id，**未雜湊、未簽章，不可用於授權**                                                                                                                                                                                                                                                                                                                |
+| 屬性    | `httpOnly: false`（前端需讀取）、正式環境 `secure`、`sameSite: lax`、`path: /`、host-only；每次寫入 90 天，自首次寫入起最長 365 天                                                                                                                                                                                                                                                                                |
+| 防快取  | 帶這個 `Set-Cookie` 的回應加 `Cache-Control: private, no-store`                                                                                                                                                                                                                                                                                                                                                   |
+| 清除    | 登出、過期**不刪**；另一位使用者登入時覆寫；刪除帳號時清除；註冊不清                                                                                                                                                                                                                                                                                                                                              |
+| 開關    | 伺服器環境變數 `ANALYTICS_LAST_LOGIN_COOKIE_ENABLED=false`（或 `0`／`off`）即停止寫入並刪除既有 cookie；未設定時預設開啟。改值後要**重新部署**才生效；生效後各瀏覽器在下一次**執行 cookie 同步**的 middleware 回應才刪除 cookie；略過同步的提前返回（靜態資源 bypass、帶維護通行碼的 `?bypass=` 導向、維護模式的 API 503、收藏功能停用導向）不會刪除。已開啟的分頁在那之前送出的事件仍可能帶 `last_login_user_id` |
+| 送給 GA | 事件參數 `last_login_user_id`；不送 Clarity；**不註冊為 GA4 自訂維度**，只在 BigQuery 使用（見 §6.4）                                                                                                                                                                                                                                                                                                             |
+
+決策紀錄與已知風險：`docs/decisions/0003-ga-identity-events-and-last-login-cookie.md`。
 
 ## 2. 低侵入式埋點接入方式
 
@@ -175,15 +201,17 @@ trackEvent({
 
 ### 5.3 認證與註冊引導 (`auth` / `onboarding`)
 
-| 事件名稱 (`event`)                                                                | `feature`    | 觸發位置                                                                         | 關鍵參數                                                                                                       | 說明                                                                                                       |
-| :-------------------------------------------------------------------------------- | :----------- | :------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------- |
-| `auth_oauth_started`                                                              | `auth`       | `sessionLifecycle.ts` (`useGoogleAuth.ts`)                                       | `method` (`Google`), `flow` (`login` \| `sign_up`)                                                             | 點擊「使用 Google 繼續」跳轉外部授權頁前觸發，用於衡量外部內建瀏覽器（LINE / IG）跳離未歸流失率            |
-| `sign_up_started`                                                                 | `auth`       | `sessionLifecycle.ts` (`useSignUpForm.ts`)                                       | `user_role` (`guest`)                                                                                          | 進入註冊表單頁啟動註冊流程（不記錄 Email）                                                                 |
-| `sign_up`                                                                         | `auth`       | `sessionLifecycle.ts` (`useSignUpForm.ts`, `useGoogleOAuthCallback.ts` `SIGNUP`) | `method` (`Email` \| `Google`), `user_role` (`guest`)                                                          | GA4 標準註冊完成事件（供流量管道歸因；全站真實註冊總數以 `#923` 後端 `accounts` 為準）                     |
-| `login`                                                                           | `auth`       | `sessionLifecycle.ts` (`useSignInForm.ts`, `useGoogleOAuthCallback.ts` `LOGIN`)  | `method` (`Email` \| `Google`), `user_role` (`mentee` \| `mentor`), `user_id`                                  | GA4 標準登入成功事件（同步綁定內部 `user_id`，嚴禁記錄 Email；帳號刪除時呼叫 `clearAnalyticsUser()` 清除） |
-| `email_verified`                                                                  | `auth`       | `sessionLifecycle.ts` (`useConfirmRegister.ts`)                                  | —                                                                                                              | 點擊註冊驗證信連結成功開通帳號                                                                             |
-| `auth_flow_failed`                                                                | `auth`       | `sessionLifecycle.ts` (`authLifecycle`)                                          | `flow` (`login` \| `sign_up` \| `oauth_google` \| `email_verify`), `error_type`, `clarity_playback_url` (選填) | 認證與驗證流程失敗診斷（自動呼叫 `clarity('upgrade')` 保留錄影，絕不記錄 Email 或錯誤訊息內文）            |
-| `onboarding_step_viewed` / `onboarding_step_1_completed` ~ `onboarding_completed` | `onboarding` | `useOnboardingForm.ts`, `saveProfile.ts`                                         | `step` (`1`..`5`)                                                                                              | 新手引導各步驟曝光、完成與最終完賽（全站建檔總人數以 `#923` 後端 `profiles` 為準）                         |
+| 事件名稱 (`event`)                                                                | `feature`    | 觸發位置                                                                         | 關鍵參數                                                                                                       | 說明                                                                                                                     |
+| :-------------------------------------------------------------------------------- | :----------- | :------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------- |
+| `auth_oauth_started`                                                              | `auth`       | `sessionLifecycle.ts` (`useGoogleAuth.ts`)                                       | `method` (`Google`), `flow` (`login` \| `sign_up`)                                                             | 點擊「使用 Google 繼續」跳轉外部授權頁前觸發，用於衡量外部內建瀏覽器（LINE / IG）跳離未歸流失率                          |
+| `sign_up_started`                                                                 | `auth`       | `sessionLifecycle.ts` (`useSignUpForm.ts`)                                       | （共通身分參數）                                                                                               | 進入註冊表單頁啟動註冊流程（不記錄 Email）                                                                               |
+| `sign_up`                                                                         | `auth`       | `sessionLifecycle.ts` (`useSignUpForm.ts`, `useGoogleOAuthCallback.ts` `SIGNUP`) | `method` (`Email` \| `Google`)                                                                                 | GA4 標準註冊完成事件（供流量管道歸因；全站真實註冊總數以 `#923` 後端 `accounts` 為準）                                   |
+| `login`                                                                           | `auth`       | `sessionLifecycle.ts` (`useSignInForm.ts`, `useGoogleOAuthCallback.ts` `LOGIN`)  | `method` (`Email` \| `Google`)                                                                                 | GA4 標準登入成功事件（送出前先以 config 綁定內部 `user_id`，嚴禁記錄 Email；帳號刪除時呼叫 `clearAnalyticsUser()` 清除） |
+| `logout`                                                                          | `auth`       | `sessionLifecycle.ts` (`terminateSession('logout')`)                             | （共通身分參數，含 `user_id`，`auth_state: authenticated`）                                                    | 使用者主動登出；在清除 `user_id` 之前送出                                                                                |
+| `session_expired`                                                                 | `auth`       | `sessionLifecycle.ts` (`terminateSession('refresh_token_error')`)                | （共通身分參數，`auth_state: guest`）                                                                          | refresh token 失效被動登出；清除身分後送出，不帶舊 `user_id`                                                             |
+| `email_verified`                                                                  | `auth`       | `sessionLifecycle.ts` (`useConfirmRegister.ts`)                                  | —                                                                                                              | 點擊註冊驗證信連結成功開通帳號                                                                                           |
+| `auth_flow_failed`                                                                | `auth`       | `sessionLifecycle.ts` (`authLifecycle`)                                          | `flow` (`login` \| `sign_up` \| `oauth_google` \| `email_verify`), `error_type`, `clarity_playback_url` (選填) | 認證與驗證流程失敗診斷（自動呼叫 `clarity('upgrade')` 保留錄影，絕不記錄 Email 或錯誤訊息內文）                          |
+| `onboarding_step_viewed` / `onboarding_step_1_completed` ~ `onboarding_completed` | `onboarding` | `useOnboardingForm.ts`, `saveProfile.ts`                                         | `step` (`1`..`5`)                                                                                              | 新手引導各步驟曝光、完成與最終完賽（全站建檔總人數以 `#923` 後端 `profiles` 為準）                                       |
 
 ### 5.4 預約流程、Google Meet 進入與系統監控 (`reservation` / `feedback` / `performance`)
 
@@ -210,9 +238,9 @@ trackEvent({
 
 ### 6.1 內建跨裝置身分識別（GA4 Built-in User-ID & Event Identity）
 
-| 參數名稱 (`Parameter`) | GA4 後台機制 / 維度名稱 | 範圍 (`Scope`)            | 允許值 / 格式範例                            | 用途與個資防護規範                                                                                     |
-| :--------------------- | :---------------------- | :------------------------ | :------------------------------------------- | :----------------------------------------------------------------------------------------------------- |
-| `user_id`              | Built-in `User-ID`      | Identity (`config`+Event) | 內部純數值字串（如 `'999998'`）／登出 `null` | 綁定 NextAuth `session.user.id` 支援跨裝置去重歸因；嚴禁傳遞 Email、姓名或 Token，登出時設 `null` 清除 |
+| 參數名稱 (`Parameter`) | GA4 後台機制 / 維度名稱 | 範圍 (`Scope`)                          | 允許值 / 格式範例                            | 用途與個資防護規範                                                                                                                                                                                    |
+| :--------------------- | :---------------------- | :-------------------------------------- | :------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `user_id`              | Built-in `User-ID`      | Identity (`config`/`set` + event param) | 內部純數值字串（如 `'999998'`）／登出 `null` | 綁定 NextAuth `session.user.id` 支援跨裝置去重歸因；經 config/set 設定，登入期間亦由 `dispatchGa4Event` 附帶於每個事件（metadata 不可設定或覆寫）；嚴禁傳遞 Email、姓名或 Token，登出時設 `null` 清除 |
 
 ### 6.2 低基數自訂維度對照表（GA4 Admin Custom Dimensions — 嚴控 50 維度配額）
 
@@ -221,6 +249,7 @@ trackEvent({
 | 參數名稱 (`Event Parameter`) | 建議維度名稱 (`Dimension Name`) | 範圍 (`Scope`) | 允許值 / 範例                                                                                                                             | 對應事件與業務用途                                                     |
 | :--------------------------- | :------------------------------ | :------------- | :---------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------- |
 | `user_role`                  | User Role                       | Event          | `'mentee'` \| `'mentor'` \| `'guest'`                                                                                                     | 全站事件與 `config` 共通會員角色分群（學員／導師／未登入訪客）         |
+| `auth_state`                 | Auth State                      | Event          | `'loading'` \| `'guest'` \| `'authenticated'`                                                                                             | 全站事件共通：事件當下的已驗證登入狀態（**需在 GA4 Admin 註冊**）      |
 | `method`                     | Auth Method                     | Event          | `'Google'` \| `'Email'`                                                                                                                   | `login`、`sign_up`、`auth_oauth_started` 認證管道歸因                  |
 | `flow`                       | Auth Flow                       | Event          | `'login'` \| `'sign_up'` \| `'oauth_google'` \| `'email_verify'`                                                                          | `auth_oauth_started`、`auth_flow_failed` 認證子流程分群                |
 | `error_type`                 | Error Type                      | Event          | `'slot_conflict'` \| `'api_error'` \| `'confirm_token'` 等枚舉                                                                            | `booking_submit_failed`、`auth_flow_failed` 失敗原因分群               |
@@ -268,11 +297,12 @@ trackEvent({
 
 以下參數隨事件直通 BigQuery 每日匯出表之 `event_params`，供 SQL 關聯後端資料表與開啟重播診斷；因基數過高，**請勿在 GA4 Admin 註冊為自訂維度**（否則會觸發 GA4 `(other)` 列壓縮並耗盡配額）：
 
-| 參數名稱 (`Event Parameter`) | 允許值範例                                                       | BigQuery 用途說明                                                        |
-| :--------------------------- | :--------------------------------------------------------------- | :----------------------------------------------------------------------- |
-| `mentor_id`                  | 純數值或純數值字串（如 `'7482008160728084'`）                    | 於 BigQuery 關聯導師卡片點擊、無時段曝光、書籤切換與預約目標導師         |
-| `reservation_id`             | 純數值或識別字串                                                 | `reservation_conversation_opened` 於 BigQuery 關聯對話互動               |
-| `clarity_playback_url`       | `'https://clarity.microsoft.com/player/<proj>/<user>/<session>'` | 流失與驗證失敗診斷事件直通 Clarity 重播連結（`x-talent-analytics` 串接） |
+| 參數名稱 (`Event Parameter`) | 允許值範例                                                       | BigQuery 用途說明                                                                                                |
+| :--------------------------- | :--------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------- |
+| `mentor_id`                  | 純數值或純數值字串（如 `'7482008160728084'`）                    | 於 BigQuery 關聯導師卡片點擊、無時段曝光、書籤切換與預約目標導師                                                 |
+| `reservation_id`             | 純數值或識別字串                                                 | `reservation_conversation_opened` 於 BigQuery 關聯對話互動                                                       |
+| `clarity_playback_url`       | `'https://clarity.microsoft.com/player/<proj>/<user>/<session>'` | 流失與驗證失敗診斷事件直通 Clarity 重播連結（`x-talent-analytics` 串接）                                         |
+| `last_login_user_id`         | 內部 user id 字串（如 `'999998'`）                               | 最後登入者推定（cookie `xt_luid`）；只在事件無 `user_id` 時作為 `cookie_attributed` 層級使用，共用裝置可能誤歸因 |
 
 ---
 

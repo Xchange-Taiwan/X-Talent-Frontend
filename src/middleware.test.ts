@@ -19,6 +19,10 @@ vi.mock('@/lib/monitoring', () => ({
 }));
 
 import { SESSION_HINT_COOKIE } from '@/lib/auth/sessionHint';
+import {
+  LAST_LOGIN_COOKIE,
+  LAST_LOGIN_COOKIE_MAX_AGE_SECONDS,
+} from '@/lib/lastLoginCookie';
 import { captureApiFailure } from '@/lib/monitoring';
 
 import { middleware } from './middleware';
@@ -1035,5 +1039,190 @@ describe('middleware favorites feature-flag gate (#913)', () => {
     const res = await middleware(makeRequest('/favorites'));
     expect(res.status).toBe(307);
     expect(res.headers.get('location')).toBe('https://example.com/maintenance');
+  });
+});
+
+describe('middleware last-login analytics cookie (xt_luid)', () => {
+  const ORIGINAL_FLAG = process.env.ANALYTICS_LAST_LOGIN_COOKIE_ENABLED;
+
+  function makeCookieRequest(pathname: string, cookies: string): NextRequest {
+    return new NextRequest(`https://example.com${pathname}`, {
+      headers: cookies ? { cookie: cookies } : undefined,
+    });
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(1_800_000_000 * 1000));
+    delete process.env.ANALYTICS_LAST_LOGIN_COOKIE_ENABLED;
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    if (ORIGINAL_FLAG === undefined) {
+      delete process.env.ANALYTICS_LAST_LOGIN_COOKIE_ENABLED;
+    } else {
+      process.env.ANALYTICS_LAST_LOGIN_COOKIE_ENABLED = ORIGINAL_FLAG;
+    }
+  });
+
+  it('writes the cookie for an authenticated user (numeric id) and marks the response private', async () => {
+    mockGetToken.mockResolvedValue({ id: 999998, isMentor: false } as never);
+
+    const response = await middleware(makeCookieRequest('/', ''));
+
+    const cookie = response.cookies.get(LAST_LOGIN_COOKIE);
+    expect(cookie?.value).toBe('v1.999998.1800000000.1800000000');
+    expect(cookie?.maxAge).toBe(LAST_LOGIN_COOKIE_MAX_AGE_SECONDS);
+    expect(cookie?.httpOnly).toBe(false);
+    expect(cookie?.sameSite).toBe('lax');
+    expect(cookie?.path).toBe('/');
+    expect(cookie?.domain).toBeUndefined();
+    expect(response.headers.get('Cache-Control')).toBe('private, no-store');
+  });
+
+  it('does not rewrite a fresh cookie for the same user (keeps responses cacheable)', async () => {
+    mockGetToken.mockResolvedValue({ id: '999998', isMentor: false } as never);
+
+    const response = await middleware(
+      makeCookieRequest(
+        '/',
+        `${LAST_LOGIN_COOKIE}=v1.999998.1799990000.1799990000`
+      )
+    );
+
+    expect(response.cookies.get(LAST_LOGIN_COOKIE)).toBeUndefined();
+    expect(response.headers.get('Cache-Control')).not.toBe('private, no-store');
+  });
+
+  it('overwrites the cookie when a different user logs in', async () => {
+    mockGetToken.mockResolvedValue({ id: '123456', isMentor: false } as never);
+
+    const response = await middleware(
+      makeCookieRequest(
+        '/',
+        `${LAST_LOGIN_COOKIE}=v1.999998.1799990000.1799990000`
+      )
+    );
+
+    expect(response.cookies.get(LAST_LOGIN_COOKIE)?.value).toBe(
+      'v1.123456.1800000000.1800000000'
+    );
+  });
+
+  it('keeps the cookie for a guest (logout / expired session does not clear it)', async () => {
+    mockGetToken.mockResolvedValue(null);
+
+    const response = await middleware(
+      makeCookieRequest(
+        '/',
+        `${LAST_LOGIN_COOKIE}=v1.999998.1799990000.1799990000`
+      )
+    );
+
+    expect(response.cookies.get(LAST_LOGIN_COOKIE)).toBeUndefined();
+  });
+
+  it('keeps the cookie when the token has a RefreshTokenError and does not write a new one', async () => {
+    mockGetToken.mockResolvedValue({
+      id: '123456',
+      error: 'RefreshTokenError',
+    } as never);
+
+    const response = await middleware(
+      makeCookieRequest(
+        '/reservation/mentee',
+        `${LAST_LOGIN_COOKIE}=v1.999998.1799990000.1799990000`
+      )
+    );
+
+    expect(response.status).toBe(307);
+    expect(response.cookies.get(LAST_LOGIN_COOKIE)).toBeUndefined();
+  });
+
+  it('also writes the cookie on redirect responses for an authenticated user', async () => {
+    mockGetToken.mockResolvedValue({
+      id: '999998',
+      isMentor: false,
+      onBoarding: false,
+    } as never);
+
+    const response = await middleware(
+      makeCookieRequest('/reservation/mentee', '')
+    );
+
+    expect(response.status).toBe(307);
+    expect(response.cookies.get(LAST_LOGIN_COOKIE)?.value).toBe(
+      'v1.999998.1800000000.1800000000'
+    );
+    expect(response.headers.get('Cache-Control')).toBe('private, no-store');
+  });
+
+  it('kill switch: stops writing and deletes an existing cookie', async () => {
+    process.env.ANALYTICS_LAST_LOGIN_COOKIE_ENABLED = 'false';
+    mockGetToken.mockResolvedValue({ id: '999998', isMentor: false } as never);
+
+    const fresh = await middleware(makeCookieRequest('/', ''));
+    expect(fresh.cookies.get(LAST_LOGIN_COOKIE)).toBeUndefined();
+
+    const existing = await middleware(
+      makeCookieRequest(
+        '/',
+        `${LAST_LOGIN_COOKIE}=v1.999998.1799990000.1799990000`
+      )
+    );
+    expect(existing.cookies.get(LAST_LOGIN_COOKIE)?.value).toBe('');
+    // Deletion must target the same host-only Path=/ cookie that was written.
+    const setCookie = existing.headers.get('set-cookie') ?? '';
+    expect(setCookie).toMatch(/xt_luid=;/);
+    expect(setCookie).toMatch(/Path=\//i);
+    expect(setCookie).not.toMatch(/Domain=/i);
+    // A response carrying any xt_luid Set-Cookie (including the deletion)
+    // must never be stored by a shared cache.
+    expect(existing.headers.get('cache-control')).toBe('private, no-store');
+  });
+
+  it('kill switch also deletes the cookie on redirect responses', async () => {
+    process.env.ANALYTICS_LAST_LOGIN_COOKIE_ENABLED = 'off';
+    mockGetToken.mockResolvedValue({
+      id: '999998',
+      isMentor: false,
+      onBoarding: false,
+    } as never);
+
+    const response = await middleware(
+      makeCookieRequest(
+        '/reservation/mentee',
+        `${LAST_LOGIN_COOKIE}=v1.999998.1799990000.1799990000`
+      )
+    );
+
+    expect(response.status).toBe(307);
+    expect(response.cookies.get(LAST_LOGIN_COOKIE)?.value).toBe('');
+    expect(response.headers.get('cache-control')).toBe('private, no-store');
+  });
+
+  it('does not throw on a tampered cookie with future timestamps', async () => {
+    mockGetToken.mockResolvedValue({ id: '999998', isMentor: false } as never);
+
+    await expect(
+      middleware(
+        makeCookieRequest(
+          '/',
+          `${LAST_LOGIN_COOKIE}=v1.999998.999999999999.999999999999`
+        )
+      )
+    ).resolves.toBeDefined();
+  });
+
+  it('does not touch the cookie on NextAuth API routes', async () => {
+    mockGetToken.mockResolvedValue({ id: '999998', isMentor: false } as never);
+
+    const response = await middleware(
+      makeCookieRequest('/api/auth/session', '')
+    );
+
+    expect(response.cookies.get(LAST_LOGIN_COOKIE)).toBeUndefined();
   });
 });

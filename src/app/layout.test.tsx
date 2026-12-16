@@ -261,7 +261,7 @@ describe('RootLayout and global light-mode lock (#861, #902)', () => {
       expect.objectContaining({
         page_path: '/',
         page_title: 'X-Talent 首頁',
-        user_role: 'guest',
+        auth_state: 'loading',
       }),
     ]);
 
@@ -270,7 +270,6 @@ describe('RootLayout and global light-mode lock (#861, #902)', () => {
     expect(clarityQueue).toEqual([
       ['event', 'sign_up_started'],
       ['set', 'feature', 'auth'],
-      ['set', 'user_role', 'guest'],
     ]);
   });
 

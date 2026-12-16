@@ -502,6 +502,7 @@ test.describe('收藏功能跨畫面狀態同步、GA4 追蹤與無障礙整合�
     expect(addToggleEvent?.params.action).toBe('add');
     expect(addToggleEvent?.params.feature).toBe('mentor_pool');
     expect(addToggleEvent?.params.user_id).toBe('9001');
+    expect(addToggleEvent?.params.auth_state).toBe('authenticated');
     expect(addToggleEvent?.params.user_role).toBe('mentee');
 
     // 2. 展開桌面帳號選單顯示「我的收藏」並擷取證據圖 (#2)，點擊進入 /favorites
