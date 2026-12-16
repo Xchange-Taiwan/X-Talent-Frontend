@@ -3,7 +3,10 @@ import { UserRound } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { trackButtonClick } from '@/lib/analytics';
+import {
+  getAnalyticsClickPayloadFromElement,
+  trackButtonClick,
+} from '@/lib/analytics';
 import { firePointer } from '@/test/pointerEvents';
 
 import { StepFormShell } from './StepFormShell';
@@ -1219,6 +1222,20 @@ describe('StepFormShell', () => {
 
       expect(onPrev).not.toHaveBeenCalled();
       expect(trackButtonClick).not.toHaveBeenCalled();
+    });
+
+    it('keeps the step buttons out of the declarative listener, so a click is sent once', () => {
+      renderShell();
+      expect(
+        getAnalyticsClickPayloadFromElement(
+          screen.getByRole('button', { name: '下一步' })
+        )
+      ).toBeNull();
+      expect(
+        getAnalyticsClickPayloadFromElement(
+          screen.getByRole('button', { name: '上一步' })
+        )
+      ).toBeNull();
     });
 
     it('sends nothing without an analytics prop (the shell hard-codes no form)', () => {
