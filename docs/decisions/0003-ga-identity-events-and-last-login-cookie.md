@@ -52,7 +52,7 @@ The full spec is in `docs/analytics-events.md` §1.1.
   - Not on logout or expiry.
   - Overwritten when a different user logs in.
   - Cleared on account deletion: once at teardown start, and again after the `revalidateAfterDelete` server action (its response can re-issue the cookie while the JWT is still valid) and before `signOut`.
-- **Kill switch:** the server env var `ANALYTICS_LAST_LOGIN_COOKIE_ENABLED=false` stops writes and deletes existing cookies. A change needs a redeploy; each browser then drops the cookie on its next middleware response that runs the cookie sync. Early returns skip the sync and do not delete it (static bypass, maintenance redirect and API 503, disabled-favorites redirect). An already-open tab can still send `last_login_user_id` until then.
+- **Kill switch:** the server env var `ANALYTICS_LAST_LOGIN_COOKIE_ENABLED=false` stops writes and deletes existing cookies. A change needs a redeploy; each browser then drops the cookie on its next middleware response that runs the cookie sync. Early returns skip the sync and do not delete it (static bypass, the `?bypass=` maintenance-token redirect, the maintenance API 503, the disabled-favorites redirect). An already-open tab can still send `last_login_user_id` until then.
 - **Where the value goes:** it is never fed into GA4 `user_id` and never sent to Clarity. It is not registered as a GA4 custom dimension; it is used in BigQuery only.
 
 ### D5. Owner overrides (reviewer dissent recorded)
