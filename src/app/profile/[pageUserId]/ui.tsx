@@ -435,9 +435,10 @@ export default function ProfilePageUI({
                       onRetry={schedule.reload}
                       // Booking clicks are a mentee funnel step; the mentor
                       // browsing their own calendar is not (X-Tracker #1030).
-                      // Until identity resolves, the owner looks like a visitor.
+                      // Until identity and profile data resolve, the owner
+                      // looks like a visitor.
                       analytics={
-                        !isIdentityResolved || isOwnMentorProfile
+                        !isIdentityResolved || !userData || isOwnMentorProfile
                           ? undefined
                           : {
                               buttonIdPrefix: 'profile_booking',
