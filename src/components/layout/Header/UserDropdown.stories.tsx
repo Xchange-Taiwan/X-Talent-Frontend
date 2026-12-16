@@ -103,7 +103,7 @@ const mockMenteeUser: Session['user'] = {
 
 // 1. Mentor Session
 /**
- * 點頭像送 `user_menu_open`（`button_location=user_menu`），選單開著時再點一次關閉也會計一次（X-Tracker #1033）。
+ * 打開會員選單時送一次 `user_menu_open`（`button_location=user_menu`）；滑鼠、觸控、鍵盤打開都計，關閉不計（X-Tracker #1033）。
  */
 export const MentorSession: Story = {
   args: {

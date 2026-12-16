@@ -11,6 +11,7 @@ import {
   DropdownMenuItemSlot,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { trackButtonClick } from '@/lib/analytics';
 import {
   type DesktopAccountMenuModel,
   getNavAnalyticsAttributes,
@@ -32,20 +33,36 @@ export const UserDropdown = React.memo(function UserDropdown({
   menu,
 }: UserDropdownProps): JSX.Element {
   const [menuOpen, setMenuOpen] = React.useState(false);
+
+  // Radix opens this menu on pointerdown, then the modal menu turns off
+  // pointer events on <body>, so the click lands on <html> and a
+  // data-analytics attribute on the trigger would never be read. Report the
+  // open here instead (keyboard opens count too; closing does not).
+  const handleOpenChange = React.useCallback((next: boolean) => {
+    if (next) {
+      try {
+        trackButtonClick({
+          buttonId: 'user_menu_open',
+          feature: 'navigation',
+          location: 'user_menu',
+        });
+      } catch {
+        // Analytics must never stop the menu from opening.
+      }
+    }
+    setMenuOpen(next);
+  }, []);
   const closeMenu = React.useCallback(() => setMenuOpen(false), []);
 
   const { shareProfile, navItems, accountActions } = menu;
 
   return (
-    <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+    <DropdownMenu open={menuOpen} onOpenChange={handleOpenChange}>
       <DropdownMenuTrigger asChild>
         <button
           type="button"
           className="group flex items-center gap-2 focus-visible:outline-none"
           aria-label="開啟用戶選單"
-          data-analytics-click="user_menu_open"
-          data-analytics-feature="navigation"
-          data-analytics-location="user_menu"
         >
           <UserAvatar
             src={profileHeader.avatarSrc}
