@@ -452,6 +452,9 @@ export default function OnboardingUI({
             <Button
               type="submit"
               loading={isSubmitting}
+              data-analytics-click="onboarding_submit_click"
+              data-analytics-feature="onboarding"
+              data-analytics-location="onboarding"
               // Colours, 44px height, radius, focus ring and the busy state
               // come from the shared primary Button (#1010).
               className="min-w-[128px] px-6"

@@ -116,6 +116,11 @@ export interface MentorOnboardingWizardProps {
  * rules and the save request are unchanged; only the presentation is split
  * into pages.
  */
+const MENTOR_STEP_ANALYTICS = {
+  formId: 'mentor_onboarding',
+  feature: 'onboarding',
+} as const;
+
 export function MentorOnboardingWizard({
   form,
   formRef,
@@ -179,6 +184,7 @@ export function MentorOnboardingWizard({
         formRef={formRef}
         formId="edit-profile-form"
         greeting={greeting}
+        analytics={MENTOR_STEP_ANALYTICS}
         heading={
           // Bonny's mentor step-3 prototype (#1021): a left-aligned heading with
           // no greeting; the other steps keep the centered title.

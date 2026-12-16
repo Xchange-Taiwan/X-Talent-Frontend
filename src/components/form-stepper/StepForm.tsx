@@ -47,6 +47,8 @@ export interface StepFormProps<TValues extends FieldValues> {
   isSubmitting: boolean;
   /** See StepFormShellProps.actionSize. */
   actionSize?: StepFormShellProps['actionSize'];
+  /** See StepFormShellProps.analytics (上一步 / 下一步 click events). */
+  analytics?: StepFormShellProps['analytics'];
 }
 
 /**
@@ -67,6 +69,7 @@ export function StepForm<TValues extends FieldValues>({
   heading,
   isSubmitting,
   actionSize,
+  analytics,
 }: StepFormProps<TValues>) {
   const {
     stepper,
@@ -107,6 +110,7 @@ export function StepForm<TValues extends FieldValues>({
           showPrev={canGoBack}
           skipStepReveal={skipStepReveal}
           actionSize={actionSize}
+          analytics={analytics}
         >
           <SectionLayoutProvider value={sectionLayout}>
             {children}
