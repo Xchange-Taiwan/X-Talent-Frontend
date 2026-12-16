@@ -10,6 +10,7 @@ import * as React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import * as useNotificationCenterModule from '@/hooks/useNotificationCenter';
+import { getAnalyticsClickPayloadFromElement } from '@/lib/analytics';
 import { captureFlowFailure } from '@/lib/monitoring';
 import {
   createInMemoryNotificationSource,
@@ -1292,6 +1293,82 @@ describe('NotificationBell', () => {
       fireEvent.click(screen.getByRole('button', { name: '開啟通知選單' }));
       const notifBody = await screen.findByText(/李小美 Secret Mentee/);
       expect(notifBody.closest('[data-clarity-mask="true"]')).not.toBeNull();
+    });
+  });
+
+  describe('click analytics (X-Tracker #1033)', () => {
+    const openBell = () => {
+      const bell = screen.getByRole('button', { name: '開啟通知選單' });
+      fireEvent.click(bell);
+      return bell;
+    };
+
+    it('reports the bell as header_notification_open', () => {
+      renderBell({ unreadCount: 2 });
+      expect(
+        getAnalyticsClickPayloadFromElement(
+          screen.getByRole('button', { name: '開啟通知選單' })
+        )
+      ).toEqual({
+        buttonId: 'header_notification_open',
+        feature: 'navigation',
+        location: 'header',
+      });
+    });
+
+    it('reports a notification as notification_item with its fixed type, without link_url or text', () => {
+      renderBell({
+        initialNotifications: MOCK_MIXED_NOTIFICATIONS,
+        initialStatus: 'success',
+      });
+      openBell();
+      const link = screen.getByText('您有新的預約').closest('a');
+      expect(link).not.toBeNull();
+      expect(getAnalyticsClickPayloadFromElement(link)).toEqual({
+        buttonId: 'notification_item',
+        feature: 'navigation',
+        location: 'notification_center',
+        metadata: { notification_type: 'reservation_requested' },
+      });
+    });
+
+    it('omits notification_type when the API sends a type outside the known list', () => {
+      renderBell({
+        initialNotifications: [
+          fromAny({
+            id: 'unknown-1',
+            type: 'unknown_type',
+            createdAt: new Date().toISOString(),
+            unread: true,
+          }),
+        ],
+        initialStatus: 'success',
+      });
+      openBell();
+      const link = screen.getByText('您有一則新通知').closest('a');
+      expect(getAnalyticsClickPayloadFromElement(link)).toEqual({
+        buttonId: 'notification_item',
+        feature: 'navigation',
+        location: 'notification_center',
+      });
+    });
+
+    it('reports 全部標示為已讀 as notification_mark_all_read, and nothing once all are read', async () => {
+      renderBell({
+        initialNotifications: MOCK_MIXED_NOTIFICATIONS,
+        initialStatus: 'success',
+      });
+      openBell();
+      const markAll = screen.getByRole('button', { name: '全部標示為已讀' });
+      expect(getAnalyticsClickPayloadFromElement(markAll)).toEqual({
+        buttonId: 'notification_mark_all_read',
+        feature: 'navigation',
+        location: 'notification_center',
+      });
+
+      fireEvent.click(markAll);
+      await waitFor(() => expect(markAll).toBeDisabled());
+      expect(getAnalyticsClickPayloadFromElement(markAll)).toBeNull();
     });
   });
 });

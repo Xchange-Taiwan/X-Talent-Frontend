@@ -102,6 +102,9 @@ const mockMenteeUser: Session['user'] = {
 };
 
 // 1. Mentor Session
+/**
+ * 點頭像送 `user_menu_open`（`button_location=user_menu`），選單開著時再點一次關閉也會計一次（X-Tracker #1033）。
+ */
 export const MentorSession: Story = {
   args: {
     identity: authenticatedIdentity('mentor-123', {

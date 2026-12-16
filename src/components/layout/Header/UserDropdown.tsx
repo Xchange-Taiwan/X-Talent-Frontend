@@ -43,6 +43,9 @@ export const UserDropdown = React.memo(function UserDropdown({
           type="button"
           className="group flex items-center gap-2 focus-visible:outline-none"
           aria-label="開啟用戶選單"
+          data-analytics-click="user_menu_open"
+          data-analytics-feature="navigation"
+          data-analytics-location="user_menu"
         >
           <UserAvatar
             src={profileHeader.avatarSrc}

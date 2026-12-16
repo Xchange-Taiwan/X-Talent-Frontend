@@ -35,6 +35,7 @@ vi.mock('next/navigation', async () => {
 });
 
 import { useHeaderNavigation } from '@/hooks/layout/useHeaderNavigation';
+import { getAnalyticsClickPayloadFromElement } from '@/lib/analytics';
 import type { ResolvedIdentity } from '@/lib/auth/sessionHint';
 import { authenticatedIdentity } from '@/test/mocks/identity';
 
@@ -161,5 +162,34 @@ describe('UserDropdown shell', () => {
     expect(
       screen.getByRole('menuitem', { name: '我的預約' })
     ).toBeInTheDocument();
+  });
+});
+
+describe('UserDropdown analytics (X-Tracker #1033)', () => {
+  it('reports the avatar trigger as user_menu_open', () => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+      }
+    );
+    mockUsePathname.mockReturnValue('/');
+    render(
+      <UserDropdownHarness
+        identity={authenticatedIdentity('user-1', { isMentor: false })}
+      />
+    );
+    expect(
+      getAnalyticsClickPayloadFromElement(
+        screen.getByRole('button', { name: '開啟用戶選單' })
+      )
+    ).toEqual({
+      buttonId: 'user_menu_open',
+      feature: 'navigation',
+      location: 'user_menu',
+    });
+    vi.unstubAllGlobals();
   });
 });
