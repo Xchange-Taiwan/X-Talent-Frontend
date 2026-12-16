@@ -191,8 +191,11 @@ export async function commitProfileMutation(
 
   const sessionUser = session?.user;
   // Read before the save patches the session: `?mentor-onboarding=true` is
-  // only a URL flag, so an existing mentor saving through it is an edit.
-  const wasMentorBeforeSave = Boolean(sessionUser?.isMentor);
+  // only a URL flag, so an existing mentor saving through it is an edit. The
+  // session can lag behind the profile, so either source counts (same rule as
+  // useProfileEditorSession).
+  const wasMentorBeforeSave =
+    sessionUser?.isMentor === true || intent.currentDto?.is_mentor === true;
   const resolvedPageUserId = context.pageUserId ?? sessionUser?.id ?? '';
   const sessionUserId = sessionUser?.id ? Number(sessionUser.id) : null;
   const validSessionUserId =

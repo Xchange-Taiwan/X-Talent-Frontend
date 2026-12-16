@@ -845,6 +845,29 @@ describe('commitProfileMutation & saveProfile (Deep Module with ProfileSavePort)
     });
   });
 
+  // The session can lag behind the profile (same rule as useProfileEditorSession).
+  it('sends profile_update_submitted when the session is not yet a mentor but the current profile already is (X-Tracker #1028)', async () => {
+    const { port } = createInMemoryProfileSavePort();
+    const menteeSession = {
+      ...mockSession,
+      user: { ...mockSession.user, isMentor: false },
+    } as typeof mockSession;
+
+    await saveProfile(
+      baseValues,
+      makeContext({
+        isMentorOnboarding: true,
+        session: menteeSession,
+        currentDto: { ...mockUserDTO, is_mentor: true },
+      }),
+      port
+    );
+
+    const sentNames = mockTrackEvent.mock.calls.map(([event]) => event.name);
+    expect(sentNames).not.toContain('onboarding_completed');
+    expect(sentNames).toContain('profile_update_submitted');
+  });
+
   it('reports profile_write failure and throws LoggedError when writeProfile rejects', async () => {
     const { port } = createInMemoryProfileSavePort({
       writeProfile: vi.fn<WriteProfileFn>(async () => {
