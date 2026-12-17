@@ -14,7 +14,11 @@ import {
 } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/use-toast';
-import { trackEvent, upgradeClaritySession } from '@/lib/analytics';
+import {
+  trackButtonClick,
+  trackEvent,
+  upgradeClaritySession,
+} from '@/lib/analytics';
 import {
   type BookingCalendarReader,
   type BookingStatus,
@@ -104,6 +108,18 @@ export default function MentorScheduleDialog({
 
   const handleSlotAction = (item: EditorSlotWithMeta) => {
     if (isSaving) return;
+    // The row is a div with role="button": Enter/Space never become a click
+    // the document listener could see, so it is tracked here for both mouse
+    // and keyboard (X-Tracker #1036). Click count only (#950).
+    try {
+      trackButtonClick({
+        buttonId: 'mentor_schedule_slot_edit_open',
+        feature: 'reservation',
+        location: 'mentor_schedule_dialog',
+      });
+    } catch {
+      // Analytics must never block editing.
+    }
     if (item.reservationBlock) {
       showPrompt(item.reservationBlock, item.matchedReservation);
       return;
@@ -290,6 +306,9 @@ export default function MentorScheduleDialog({
                                 size="icon"
                                 className="size-8 lg:size-10"
                                 disabled={isSaving}
+                                data-analytics-click="mentor_schedule_slot_delete"
+                                data-analytics-feature="reservation"
+                                data-analytics-location="mentor_schedule_dialog"
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   if (isSaving) return;
@@ -314,6 +333,9 @@ export default function MentorScheduleDialog({
                     <Button
                       variant="ghost"
                       onClick={() => setActiveDialog({ kind: 'add' })}
+                      data-analytics-click="mentor_schedule_slot_add_open"
+                      data-analytics-feature="reservation"
+                      data-analytics-location="mentor_schedule_dialog"
                       className="h-10 w-full lg:h-11 lg:text-base"
                       disabled={!selectedDate || isSaving}
                     >
@@ -330,6 +352,10 @@ export default function MentorScheduleDialog({
               variant="outline"
               disabled={isSaving}
               onClick={() => handleDialogOpenChange(false)}
+              // Footer button only; header X, Esc and backdrop are not counted.
+              data-analytics-click="mentor_schedule_cancel"
+              data-analytics-feature="reservation"
+              data-analytics-location="mentor_schedule_dialog"
             >
               {!reader.hasError ? '取消' : '關閉'}
             </Button>
@@ -340,6 +366,10 @@ export default function MentorScheduleDialog({
                 onClick={handleSave}
                 loading={isSaving}
                 disabled={!monthLoaded}
+                // Click only; a real save is reservation_schedule_saved (#950).
+                data-analytics-click="mentor_schedule_save_click"
+                data-analytics-feature="reservation"
+                data-analytics-location="mentor_schedule_dialog"
               >
                 {isSaving ? '儲存中...' : '儲存'}
               </Button>

@@ -1138,7 +1138,7 @@ describe('MentorScheduleDialog GA clicks (X-Tracker #1036)', () => {
       feature: 'reservation',
       location: 'add_slot_modal',
     });
-    const addDialog = screen.getByRole('dialog', { name: '新增時段' });
+    const addDialog = screen.getByRole('dialog', { name: '新增可預約時段' });
     expect(
       payloadOf(within(addDialog).getByRole('button', { name: '取消' }))
     ).toBeNull();
@@ -1194,9 +1194,11 @@ describe('MentorScheduleDialog GA clicks (X-Tracker #1036)', () => {
     unmount();
 
     renderDialog(createMockSchedule(), { ...mockReader, hasError: true });
-    expect(payloadOf(screen.getByRole('button', { name: '關閉' }))).toEqual(
-      expected
-    );
+    // The header X also reads 關閉 (sr-only); the footer one has no icon.
+    const footerClose = screen
+      .getAllByRole('button', { name: '關閉' })
+      .find((b) => !b.querySelector('svg'));
+    expect(payloadOf(footerClose!)).toEqual(expected);
   });
 
   it('取消 sends nothing while saving', () => {
