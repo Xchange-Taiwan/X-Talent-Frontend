@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
+import { getAnalyticsClickPayloadFromElement } from '@/lib/analytics';
 import { DeleteAccountXCSchema } from '@/schemas/auth';
 
 import {
@@ -166,5 +167,65 @@ describe('DeleteAccountDialogView', () => {
         screen.queryByText('您目前有未完成或未來的預約，請先處理後再刪除帳號。')
       ).not.toBeInTheDocument();
     });
+  });
+});
+
+describe('DeleteAccountDialogView analytics (X-Tracker #1034)', () => {
+  const payloadOf = (name: string) =>
+    getAnalyticsClickPayloadFromElement(screen.getByRole('button', { name }));
+
+  it('reports the Google re-auth button as delete_account_google_reauth', () => {
+    render(<Harness mode="google" />);
+    expect(payloadOf('前往 Google 驗證並刪除帳號')).toEqual({
+      buttonId: 'delete_account_google_reauth',
+      feature: 'auth',
+      location: 'delete_account_dialog',
+    });
+  });
+
+  it('reports the email confirm button as delete_account_confirm', () => {
+    render(<Harness mode="xc" />);
+    expect(payloadOf('確認刪除帳號')).toEqual({
+      buttonId: 'delete_account_confirm',
+      feature: 'auth',
+      location: 'delete_account_dialog',
+    });
+  });
+
+  it.each(['google', 'xc'] as const)(
+    'reports 取消 as delete_account_cancel in %s mode',
+    (mode) => {
+      render(<Harness mode={mode} />);
+      expect(payloadOf('取消')).toEqual({
+        buttonId: 'delete_account_cancel',
+        feature: 'auth',
+        location: 'delete_account_dialog',
+      });
+    }
+  );
+
+  it.each(['google', 'xc'] as const)(
+    'sends nothing while submitting in %s mode',
+    (mode) => {
+      render(<Harness mode={mode} isSubmitting />);
+      expect(payloadOf('取消')).toBeNull();
+      expect(payloadOf('處理中…')).toBeNull();
+    }
+  );
+
+  it('never puts the email or password into the click payload', async () => {
+    render(<Harness mode="xc" />);
+    await userEvent.type(
+      screen.getByPlaceholderText('輸入您的登入密碼'),
+      'secret-pass-123'
+    );
+    const payload = JSON.stringify(payloadOf('確認刪除帳號'));
+    expect(payload).not.toContain('secret-pass-123');
+    expect(payload).not.toContain('user@example.com');
+  });
+
+  it('adds no tracking to 前往預約管理 (P2, not in this ticket)', () => {
+    render(<Harness blockedByReservations />);
+    expect(payloadOf('前往預約管理')).toBeNull();
   });
 });

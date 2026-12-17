@@ -35,8 +35,12 @@ vi.mock('next/navigation', async () => {
 });
 
 import { useHeaderNavigation } from '@/hooks/layout/useHeaderNavigation';
+import { getAnalyticsClickPayloadFromElement } from '@/lib/analytics';
 import type { ResolvedIdentity } from '@/lib/auth/sessionHint';
-import { authenticatedIdentity } from '@/test/mocks/identity';
+import {
+  authenticatedIdentity,
+  buildResolvedIdentity,
+} from '@/test/mocks/identity';
 
 import { UserDropdown } from './UserDropdown';
 
@@ -161,5 +165,60 @@ describe('UserDropdown shell', () => {
     expect(
       screen.getByRole('menuitem', { name: '我的預約' })
     ).toBeInTheDocument();
+  });
+});
+
+describe('UserDropdown delete-account analytics (X-Tracker #1034)', () => {
+  const originalDeleteEnv = process.env.NEXT_PUBLIC_CAN_DELETE_ACCOUNT;
+
+  beforeEach(() => {
+    process.env.NEXT_PUBLIC_CAN_DELETE_ACCOUNT = 'true';
+    mockUsePathname.mockReturnValue('/');
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+      }
+    );
+  });
+
+  afterEach(() => {
+    process.env.NEXT_PUBLIC_CAN_DELETE_ACCOUNT = originalDeleteEnv;
+    vi.unstubAllGlobals();
+  });
+
+  it('reports 刪除帳號 as user_menu_delete_account', () => {
+    render(
+      <UserDropdownHarness
+        identity={authenticatedIdentity('user-1', { isMentor: false })}
+      />
+    );
+    fireEvent.keyDown(screen.getByRole('button', { name: '開啟用戶選單' }), {
+      key: 'Enter',
+    });
+    const del = screen.getByRole('menuitem', { name: '刪除帳號' });
+    expect(getAnalyticsClickPayloadFromElement(del)).toEqual({
+      buttonId: 'user_menu_delete_account',
+      feature: 'auth',
+      location: 'user_dropdown',
+    });
+  });
+
+  it('sends nothing while 刪除帳號 is disabled (identity not resolved yet)', () => {
+    render(
+      <UserDropdownHarness
+        identity={buildResolvedIdentity({
+          state: 'hint-only',
+          isMentor: false,
+        })}
+      />
+    );
+    fireEvent.keyDown(screen.getByRole('button', { name: '開啟用戶選單' }), {
+      key: 'Enter',
+    });
+    const del = screen.getByRole('menuitem', { name: '刪除帳號' });
+    expect(getAnalyticsClickPayloadFromElement(del)).toBeNull();
   });
 });

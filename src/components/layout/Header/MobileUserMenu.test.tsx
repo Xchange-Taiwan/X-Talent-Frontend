@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('next/image', () => ({
   default: ({
@@ -44,8 +44,12 @@ vi.mock('@/lib/analytics', async (importOriginal) => {
 });
 
 import { useHeaderNavigation } from '@/hooks/layout/useHeaderNavigation';
+import { getAnalyticsClickPayloadFromElement } from '@/lib/analytics';
 import type { ResolvedIdentity } from '@/lib/auth/sessionHint';
-import { authenticatedIdentity } from '@/test/mocks/identity';
+import {
+  authenticatedIdentity,
+  buildResolvedIdentity,
+} from '@/test/mocks/identity';
 
 import { MobileUserMenu } from './MobileUserMenu';
 
@@ -169,5 +173,56 @@ describe('MobileUserMenu shell', () => {
       screen.queryByRole('link', { name: '我的收藏' })
     ).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: '我的預約' })).toBeInTheDocument();
+  });
+});
+
+describe('MobileUserMenu delete-account analytics (X-Tracker #1034)', () => {
+  const originalDeleteEnv = process.env.NEXT_PUBLIC_CAN_DELETE_ACCOUNT;
+
+  beforeEach(() => {
+    process.env.NEXT_PUBLIC_CAN_DELETE_ACCOUNT = 'true';
+    mockUsePathname.mockReturnValue('/');
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+      }
+    );
+  });
+
+  afterEach(() => {
+    process.env.NEXT_PUBLIC_CAN_DELETE_ACCOUNT = originalDeleteEnv;
+    vi.unstubAllGlobals();
+  });
+
+  it('reports 刪除帳號 as mobile_user_menu_delete_account', () => {
+    render(
+      <MobileUserMenuHarness
+        identity={authenticatedIdentity('user-1', { isMentor: false })}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: '開啟用戶選單' }));
+    const del = screen.getByRole('button', { name: '刪除帳號' });
+    expect(getAnalyticsClickPayloadFromElement(del)).toEqual({
+      buttonId: 'mobile_user_menu_delete_account',
+      feature: 'auth',
+      location: 'mobile_user_menu',
+    });
+  });
+
+  it('sends nothing while 刪除帳號 is disabled (identity not resolved yet)', () => {
+    render(
+      <MobileUserMenuHarness
+        identity={buildResolvedIdentity({
+          state: 'hint-only',
+          isMentor: false,
+        })}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: '開啟用戶選單' }));
+    const del = screen.getByRole('button', { name: '刪除帳號' });
+    expect(getAnalyticsClickPayloadFromElement(del)).toBeNull();
   });
 });
