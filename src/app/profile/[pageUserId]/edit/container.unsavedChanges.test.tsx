@@ -233,6 +233,11 @@ describe('EditProfileContainer unsaved-changes interception (integration, real h
     expect(await screen.findByText('離開資料建立')).toBeInTheDocument();
     expect(screen.queryByText('尚未儲存的變更')).not.toBeInTheDocument();
     expect(mockPush).not.toHaveBeenCalled();
+    // X-Tracker #1038: the profile-edit click ids belong to the regular
+    // editor only; the wizard renders none of them.
+    expect(
+      document.querySelector('[data-analytics-click^="profile_edit_"]')
+    ).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: '繼續填寫' }));
     await waitFor(() =>

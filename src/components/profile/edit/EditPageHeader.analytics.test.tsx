@@ -49,6 +49,10 @@ describe('profile edit 取消 / 儲存 clicks (X-Tracker #1038)', () => {
 
   it('sends nothing while saving', () => {
     render(<EditPageHeader isSaving onBack={vi.fn()} />);
+    expect(screen.getByRole('button', { name: '取消' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: '儲存中...' })
+    ).toBeInTheDocument();
     for (const button of screen.getAllByRole('button')) {
       expect(payloadOf(button)).toBeNull();
     }
@@ -57,6 +61,12 @@ describe('profile edit 取消 / 儲存 clicks (X-Tracker #1038)', () => {
   it('bottom save bar sends nothing while saving', () => {
     render(<EditSaveBar visible isSaving onBack={vi.fn()} />);
     const bar = screen.getByTestId('edit-save-bar');
+    expect(
+      within(bar).getByRole('button', { name: '取消' })
+    ).toBeInTheDocument();
+    expect(
+      within(bar).getByRole('button', { name: '儲存中...' })
+    ).toBeInTheDocument();
     for (const button of within(bar).getAllByRole('button')) {
       expect(payloadOf(button)).toBeNull();
     }
@@ -66,6 +76,16 @@ describe('profile edit 取消 / 儲存 clicks (X-Tracker #1038)', () => {
     render(<EditPageHeader isSaving={false} onBack={vi.fn()} submitDisabled />);
     expect(
       payloadOf(screen.getByRole('button', { name: '儲存變更' }))
+    ).toBeNull();
+  });
+
+  it('bottom save bar 儲存變更 sends nothing when submit is disabled', () => {
+    render(
+      <EditSaveBar visible isSaving={false} onBack={vi.fn()} submitDisabled />
+    );
+    const bar = screen.getByTestId('edit-save-bar');
+    expect(
+      payloadOf(within(bar).getByRole('button', { name: '儲存變更' }))
     ).toBeNull();
   });
 });
