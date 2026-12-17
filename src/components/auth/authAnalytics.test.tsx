@@ -105,6 +105,15 @@ describe('auth form analytics (X-Tracker #1035)', () => {
     });
   });
 
+  it('AuthLink without an id stays untracked', () => {
+    render(<AuthLink text="登入" href="/auth/signin" />);
+    expect(
+      getAnalyticsClickPayloadFromElement(
+        screen.getByRole('link', { name: '登入' })
+      )
+    ).toBeNull();
+  });
+
   it('ForgotPasswordLink sends signin_forgot_password_link', () => {
     render(<ForgotPasswordLink />);
     expect(
@@ -125,17 +134,20 @@ describe('auth form analytics (X-Tracker #1035)', () => {
       getAnalyticsClickPayloadFromElement(
         screen.getByRole('button', { name: '登入' })
       )
-    ).toMatchObject({
+    ).toEqual({
       buttonId: 'signin_submit_click',
+      feature: 'auth',
       location: 'signin_form',
     });
     expect(
       getAnalyticsClickPayloadFromElement(
         screen.getByRole('link', { name: '註冊 X-Talent' })
       )
-    ).toMatchObject({
+    ).toEqual({
       buttonId: 'signin_to_signup_link',
+      feature: 'auth',
       location: 'signin_form',
+      destination: '/auth/signup',
     });
   });
 
@@ -145,17 +157,20 @@ describe('auth form analytics (X-Tracker #1035)', () => {
       getAnalyticsClickPayloadFromElement(
         screen.getByRole('button', { name: '註冊' })
       )
-    ).toMatchObject({
+    ).toEqual({
       buttonId: 'signup_submit_click',
+      feature: 'auth',
       location: 'signup_form',
     });
     expect(
       getAnalyticsClickPayloadFromElement(
         screen.getByRole('link', { name: '登入 X-Talent' })
       )
-    ).toMatchObject({
+    ).toEqual({
       buttonId: 'signup_to_signin_link',
+      feature: 'auth',
       location: 'signup_form',
+      destination: '/auth/signin',
     });
   });
 });
