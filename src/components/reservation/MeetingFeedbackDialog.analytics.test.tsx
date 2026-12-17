@@ -186,4 +186,39 @@ describe('MeetingFeedbackDialog GA clicks (X-Tracker #1037)', () => {
     expect(payloadOf(screen.getByRole('button', { name: '取消' }))).toBeNull();
     expect(payloadOf(screen.getByRole('button', { name: '儲存' }))).toBeNull();
   });
+
+  it('falls back to reservation.viewerRole MENTOR when viewerRole is omitted', () => {
+    render(
+      <MeetingFeedbackDialog
+        reservation={fromPartial<Reservation>({
+          ...reservation,
+          viewerRole: 'MENTOR',
+        })}
+      />
+    );
+    expect(payloadOf(screen.getByRole('button', { name: '確認會談' }))).toEqual(
+      {
+        buttonId: 'reservation_feedback_open',
+        feature: 'reservation',
+        location: 'reservation_card',
+        metadata: { source_role: 'mentor' },
+      }
+    );
+  });
+
+  it('mentor 確定送出 sends nothing while submitting', async () => {
+    render(
+      <MeetingFeedbackDialog
+        reservation={reservation}
+        viewerRole="mentor"
+        onSubmitFeedback={() => new Promise<void>(() => {})}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: '確認會談' }));
+    fireEvent.click(screen.getByRole('radio', { name: '有進行' }));
+    fireEvent.click(screen.getByRole('button', { name: '確定送出' }));
+    const busy = await screen.findByRole('button', { name: /送出中/ });
+    expect(busy).toBeDisabled();
+    expect(payloadOf(busy)).toBeNull();
+  });
 });
