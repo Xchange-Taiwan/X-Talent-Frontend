@@ -25,6 +25,11 @@ vi.mock('next-auth/react', async () => {
   return nextAuthMockFactory();
 });
 
+vi.mock('@/lib/analytics', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/analytics')>()),
+  trackButtonClick: vi.fn(),
+}));
+
 const mockUsePathname = vi.fn<() => string>(() => '/');
 vi.mock('next/navigation', async () => {
   const { navigationMockFactory } = await import('@/test/mocks/navigation');
@@ -35,6 +40,10 @@ vi.mock('next/navigation', async () => {
 });
 
 import { useHeaderNavigation } from '@/hooks/layout/useHeaderNavigation';
+import {
+  getAnalyticsClickPayloadFromElement,
+  trackButtonClick,
+} from '@/lib/analytics';
 import type { ResolvedIdentity } from '@/lib/auth/sessionHint';
 import { authenticatedIdentity } from '@/test/mocks/identity';
 
@@ -161,5 +170,90 @@ describe('UserDropdown shell', () => {
     expect(
       screen.getByRole('menuitem', { name: '我的預約' })
     ).toBeInTheDocument();
+  });
+});
+
+describe('UserDropdown analytics (X-Tracker #1033)', () => {
+  // Radix opens the menu on pointerdown and the modal menu then sets
+  // pointer-events: none on <body>, so the following click lands on <html>
+  // and a data-analytics attribute on the trigger is never read. The open is
+  // reported from onOpenChange instead.
+  beforeEach(() => {
+    vi.mocked(trackButtonClick).mockReset();
+    mockUsePathname.mockReturnValue('/');
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+      }
+    );
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function renderMenu(): HTMLElement {
+    render(
+      <UserDropdownHarness
+        identity={authenticatedIdentity('user-1', { isMentor: false })}
+      />
+    );
+    return screen.getByRole('button', { name: '開啟用戶選單' });
+  }
+
+  it('sends user_menu_open once when the menu opens, and nothing when it closes', () => {
+    const trigger = renderMenu();
+    fireEvent.keyDown(trigger, { key: 'Enter' });
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    expect(trackButtonClick).toHaveBeenCalledTimes(1);
+    expect(trackButtonClick).toHaveBeenCalledWith({
+      buttonId: 'user_menu_open',
+      feature: 'navigation',
+      location: 'user_dropdown',
+    });
+
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(trackButtonClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends user_menu_open on a mouse pointerdown open, and again on each reopen', () => {
+    const trigger = renderMenu();
+    const press = () =>
+      fireEvent.pointerDown(trigger, {
+        button: 0,
+        ctrlKey: false,
+        pointerType: 'mouse',
+      });
+
+    press();
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    expect(trackButtonClick).toHaveBeenCalledTimes(1);
+
+    press();
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(trackButtonClick).toHaveBeenCalledTimes(1);
+
+    press();
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    expect(trackButtonClick).toHaveBeenCalledTimes(2);
+  });
+
+  it('still opens the menu when analytics throws', () => {
+    vi.mocked(trackButtonClick).mockImplementationOnce(() => {
+      throw new Error('gtag failed');
+    });
+    const trigger = renderMenu();
+    fireEvent.keyDown(trigger, { key: 'Enter' });
+    expect(trackButtonClick).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+  });
+
+  it('keeps the trigger out of the declarative click listener (no double count)', () => {
+    const trigger = renderMenu();
+    expect(getAnalyticsClickPayloadFromElement(trigger)).toBeNull();
   });
 });
