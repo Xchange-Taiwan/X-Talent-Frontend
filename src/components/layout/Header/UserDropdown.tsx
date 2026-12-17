@@ -44,7 +44,7 @@ export const UserDropdown = React.memo(function UserDropdown({
         trackButtonClick({
           buttonId: 'user_menu_open',
           feature: 'navigation',
-          location: 'user_menu',
+          location: 'user_dropdown',
         });
       } catch {
         // Analytics must never stop the menu from opening.

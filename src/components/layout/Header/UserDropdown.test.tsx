@@ -212,7 +212,7 @@ describe('UserDropdown analytics (X-Tracker #1033)', () => {
     expect(trackButtonClick).toHaveBeenCalledWith({
       buttonId: 'user_menu_open',
       feature: 'navigation',
-      location: 'user_menu',
+      location: 'user_dropdown',
     });
 
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
