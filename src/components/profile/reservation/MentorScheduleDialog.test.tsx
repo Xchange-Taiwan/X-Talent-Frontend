@@ -158,6 +158,7 @@ describe('MentorScheduleDialog', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.unstubAllGlobals();
     vi.clearAllMocks();
   });
 
@@ -1017,6 +1018,7 @@ describe('MentorScheduleDialog GA clicks (X-Tracker #1036)', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.unstubAllGlobals();
     vi.clearAllMocks();
   });
 
@@ -1037,6 +1039,10 @@ describe('MentorScheduleDialog GA clicks (X-Tracker #1036)', () => {
     screen.getByText(label).closest('[role="button"]') as HTMLElement;
 
   const payloadOf = (el: Element) => getAnalyticsClickPayloadFromElement(el);
+
+  // Found by its icon, so a tracking attribute on the wrong element fails.
+  const plusButton = () =>
+    document.querySelector('.lucide-plus')!.closest('button') as HTMLElement;
 
   const editOpenCall = {
     buttonId: 'mentor_schedule_slot_edit_open',
@@ -1084,6 +1090,8 @@ describe('MentorScheduleDialog GA clicks (X-Tracker #1036)', () => {
     });
     renderDialog();
     fireEvent.click(slotRow('10:00 – 10:30'));
+    // Proves the throwing path really ran.
+    expect(trackButtonClick).toHaveBeenCalledTimes(1);
     expect(screen.getByText('編輯時段')).toBeInTheDocument();
   });
 
@@ -1106,12 +1114,47 @@ describe('MentorScheduleDialog GA clicks (X-Tracker #1036)', () => {
     ).toBeNull();
   });
 
-  it('＋ sends mentor_schedule_slot_add_open, and nothing when disabled', () => {
-    const { container, unmount } = renderDialog();
-    const addBtn = container.ownerDocument.querySelector(
-      '[data-analytics-click="mentor_schedule_slot_add_open"]'
+  it('X on a slot with a reservation still sends mentor_schedule_slot_delete', () => {
+    renderDialog();
+    const del = within(slotRow('11:00 – 11:30')).getByRole('button');
+    expect(payloadOf(del)).toEqual({
+      buttonId: 'mentor_schedule_slot_delete',
+      feature: 'reservation',
+      location: 'mentor_schedule_dialog',
+    });
+    fireEvent.click(del);
+    expect(trackButtonClick).not.toHaveBeenCalled();
+  });
+
+  it('a past slot row sends nothing and has no X', () => {
+    const pastSlot: ParsedMentorTimeslot = fromPartial({
+      id: 9,
+      occurrenceId: 'occ-9',
+      occurrenceUnix: 1784990000,
+      start: new Date('2026-07-26T07:00:00'),
+      end: new Date('2026-07-26T07:30:00'),
+      durationMinutes: 30,
+      type: 'ALLOW',
+    });
+    renderDialog(
+      createMockSchedule({
+        draftForSelectedDate: [pastSlot, ...mockDraftForSelectedDate],
+      })
     );
-    expect(addBtn).not.toBeNull();
+    const row = screen
+      .getByText('07:00 – 07:30')
+      .closest('[aria-disabled]') as HTMLElement;
+    expect(row).not.toBeNull();
+    fireEvent.click(row);
+    fireEvent.keyDown(row, { key: 'Enter' });
+    expect(trackButtonClick).not.toHaveBeenCalled();
+    expect(payloadOf(row)).toBeNull();
+    expect(within(row).queryByRole('button')).toBeNull();
+  });
+
+  it('＋ sends mentor_schedule_slot_add_open, and nothing when disabled', () => {
+    const { unmount } = renderDialog();
+    const addBtn = plusButton();
     expect(payloadOf(addBtn!)).toEqual({
       buttonId: 'mentor_schedule_slot_add_open',
       feature: 'reservation',
@@ -1119,20 +1162,13 @@ describe('MentorScheduleDialog GA clicks (X-Tracker #1036)', () => {
     });
     unmount();
 
-    const saving = renderDialog(createMockSchedule({ isSaving: true }));
-    const disabledAdd = saving.container.ownerDocument.querySelector(
-      '[data-analytics-click="mentor_schedule_slot_add_open"]'
-    );
-    expect(payloadOf(disabledAdd!)).toBeNull();
+    renderDialog(createMockSchedule({ isSaving: true }));
+    expect(payloadOf(plusButton())).toBeNull();
   });
 
   it('AddSlotModal 建立 sends mentor_schedule_slot_add_confirm (取消 stays untracked, P2)', () => {
-    const { container } = renderDialog();
-    fireEvent.click(
-      container.ownerDocument.querySelector(
-        '[data-analytics-click="mentor_schedule_slot_add_open"]'
-      )!
-    );
+    renderDialog();
+    fireEvent.click(plusButton());
     expect(payloadOf(screen.getByRole('button', { name: '建立' }))).toEqual({
       buttonId: 'mentor_schedule_slot_add_confirm',
       feature: 'reservation',
