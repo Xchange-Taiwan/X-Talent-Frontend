@@ -220,6 +220,28 @@ describe('UserDropdown analytics (X-Tracker #1033)', () => {
     expect(trackButtonClick).toHaveBeenCalledTimes(1);
   });
 
+  it('sends user_menu_open on a mouse pointerdown open, and again on each reopen', () => {
+    const trigger = renderMenu();
+    const press = () =>
+      fireEvent.pointerDown(trigger, {
+        button: 0,
+        ctrlKey: false,
+        pointerType: 'mouse',
+      });
+
+    press();
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    expect(trackButtonClick).toHaveBeenCalledTimes(1);
+
+    press();
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(trackButtonClick).toHaveBeenCalledTimes(1);
+
+    press();
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    expect(trackButtonClick).toHaveBeenCalledTimes(2);
+  });
+
   it('still opens the menu when analytics throws', () => {
     vi.mocked(trackButtonClick).mockImplementationOnce(() => {
       throw new Error('gtag failed');

@@ -1332,6 +1332,29 @@ describe('NotificationBell', () => {
       });
     });
 
+    it('never sends the notification link, even when it carries a reservation id', () => {
+      renderBell({
+        initialNotifications: [
+          {
+            id: 'n-1',
+            type: 'reservation_success',
+            mentorName: '林導師',
+            reservationId: '98765',
+            targetHref: '/reservation/mentee?reservationId=98765',
+            createdAt: new Date().toISOString(),
+            unread: true,
+          },
+        ],
+        initialStatus: 'success',
+      });
+      openBell();
+      const link = screen.getByText('林導師 已接受您的預約').closest('a');
+      expect(link).toHaveAttribute('href', expect.stringContaining('98765'));
+      const payload = getAnalyticsClickPayloadFromElement(link);
+      expect(payload).not.toHaveProperty('destination');
+      expect(JSON.stringify(payload)).not.toContain('98765');
+    });
+
     it('omits notification_type when the API sends a type outside the known list', () => {
       renderBell({
         initialNotifications: [
