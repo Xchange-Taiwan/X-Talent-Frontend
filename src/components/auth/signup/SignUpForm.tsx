@@ -34,11 +34,19 @@ export default function SignUpForm({
             />
           ))}
           <TermsOfServiceCheckbox control={form.control} />
-          <AuthButton isSubmitting={isSubmitting}>註冊</AuthButton>
+          <AuthButton
+            isSubmitting={isSubmitting}
+            analyticsId="signup_submit_click"
+            analyticsLocation="signup_form"
+          >
+            註冊
+          </AuthButton>
           <SignInLink
             prefixText="已經有帳號了?"
             text="登入 X-Talent"
             href={SIGNIN_HREF}
+            analyticsId="signup_to_signin_link"
+            analyticsLocation="signup_form"
           />
         </form>
       </Form>

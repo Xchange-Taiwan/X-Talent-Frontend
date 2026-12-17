@@ -36,6 +36,9 @@ export default function EmailVerificationPage({
         <button
           type="button"
           disabled={isResending}
+          data-analytics-click="email_verify_resend"
+          data-analytics-feature="auth"
+          data-analytics-location="email_verify"
           className="text-text-tertiary hover:text-text-secondary inline cursor-pointer border-0 bg-transparent p-0 text-xs underline decoration-1 disabled:cursor-not-allowed disabled:opacity-50"
           onClick={onResendEmail}
         >

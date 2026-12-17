@@ -9,6 +9,8 @@ interface EmailVerifiedPresentationProps {
   title: string;
   content: string;
   btnContent: string;
+  /** Picks the GA `button_id` of the main button (X-Tracker #1035). */
+  outcome: 'success' | 'failure';
   onSetProfile: () => void;
 }
 
@@ -35,6 +37,7 @@ export default function EmailVerifiedPresentation({
   title,
   content,
   btnContent,
+  outcome,
   onSetProfile,
 }: EmailVerifiedPresentationProps) {
   return (
@@ -45,6 +48,13 @@ export default function EmailVerifiedPresentation({
         shape="pill"
         className="min-w-[135px] px-6"
         onClick={onSetProfile}
+        data-analytics-click={
+          outcome === 'success'
+            ? 'email_verified_setup_profile'
+            : 'email_verified_retry'
+        }
+        data-analytics-feature="auth"
+        data-analytics-location="email_verified"
       >
         {btnContent}
       </Button>

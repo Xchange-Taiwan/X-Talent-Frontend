@@ -35,11 +35,19 @@ export default function SignInForm({
               }
             />
           ))}
-          <AuthButton isSubmitting={isSubmitting}>登入</AuthButton>
+          <AuthButton
+            isSubmitting={isSubmitting}
+            analyticsId="signin_submit_click"
+            analyticsLocation="signin_form"
+          >
+            登入
+          </AuthButton>
           <SignUpLink
             prefixText="還不是會員?"
             text="註冊 X-Talent"
             href={SIGNUP_HREF}
+            analyticsId="signin_to_signup_link"
+            analyticsLocation="signin_form"
           />
         </form>
       </Form>
