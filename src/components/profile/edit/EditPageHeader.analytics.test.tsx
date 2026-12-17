@@ -54,6 +54,14 @@ describe('profile edit 取消 / 儲存 clicks (X-Tracker #1038)', () => {
     }
   });
 
+  it('bottom save bar sends nothing while saving', () => {
+    render(<EditSaveBar visible isSaving onBack={vi.fn()} />);
+    const bar = screen.getByTestId('edit-save-bar');
+    for (const button of within(bar).getAllByRole('button')) {
+      expect(payloadOf(button)).toBeNull();
+    }
+  });
+
   it('儲存變更 sends nothing when submit is disabled', () => {
     render(<EditPageHeader isSaving={false} onBack={vi.fn()} submitDisabled />);
     expect(
