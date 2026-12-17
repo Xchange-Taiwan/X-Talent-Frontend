@@ -177,10 +177,8 @@ describe('MobileUserMenu shell', () => {
 });
 
 describe('MobileUserMenu delete-account analytics (X-Tracker #1034)', () => {
-  const originalDeleteEnv = process.env.NEXT_PUBLIC_CAN_DELETE_ACCOUNT;
-
   beforeEach(() => {
-    process.env.NEXT_PUBLIC_CAN_DELETE_ACCOUNT = 'true';
+    vi.stubEnv('NEXT_PUBLIC_CAN_DELETE_ACCOUNT', 'true');
     mockUsePathname.mockReturnValue('/');
     vi.stubGlobal(
       'ResizeObserver',
@@ -193,7 +191,7 @@ describe('MobileUserMenu delete-account analytics (X-Tracker #1034)', () => {
   });
 
   afterEach(() => {
-    process.env.NEXT_PUBLIC_CAN_DELETE_ACCOUNT = originalDeleteEnv;
+    vi.unstubAllEnvs();
     vi.unstubAllGlobals();
   });
 

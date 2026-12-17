@@ -219,9 +219,11 @@ describe('DeleteAccountDialogView analytics (X-Tracker #1034)', () => {
       screen.getByPlaceholderText('輸入您的登入密碼'),
       'secret-pass-123'
     );
-    const payload = JSON.stringify(payloadOf('確認刪除帳號'));
-    expect(payload).not.toContain('secret-pass-123');
-    expect(payload).not.toContain('user@example.com');
+    expect(payloadOf('確認刪除帳號')).toEqual({
+      buttonId: 'delete_account_confirm',
+      feature: 'auth',
+      location: 'delete_account_dialog',
+    });
   });
 
   it('adds no tracking to 前往預約管理 (P2, not in this ticket)', () => {
