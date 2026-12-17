@@ -17,8 +17,10 @@ const meta: Meta<typeof EmailVerifiedPresentation> = {
 export default meta;
 type Story = StoryObj<typeof EmailVerifiedPresentation>;
 
+/** GA（X-Tracker #1035）：主按鈕送 `email_verified_setup_profile`（`button_location=email_verified`）。 */
 export const VerificationSuccess: Story = {
   args: {
+    outcome: 'success',
     icon: EmailVerifiedIconUrl.src ?? EmailVerifiedIconUrl,
     title: '驗證成功',
     content:
@@ -28,8 +30,10 @@ export const VerificationSuccess: Story = {
   },
 };
 
+/** GA（X-Tracker #1035）：主按鈕送 `email_verified_retry`。 */
 export const VerificationExpiredOrFailed: Story = {
   args: {
+    outcome: 'failure',
     icon: EmailVerifiedFailuredIconUrl.src ?? EmailVerifiedFailuredIconUrl,
     title: '驗證失敗',
     content: '您的驗證連結已失效，請重新輸入Email再次驗證',
