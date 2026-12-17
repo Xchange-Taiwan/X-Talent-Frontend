@@ -121,7 +121,7 @@ describe('auth flow analytics (X-Tracker #1035)', () => {
     expect(payloadOfButton('處理中...')).toBeNull();
   });
 
-  it('password forgot success: 重新寄送 and 更換信箱, never the email', () => {
+  it('password forgot success: 重新寄送 and 更換信箱 carry only fixed ids, no form values', () => {
     render(<PasswordForgotSuccessPage />);
     expect(payloadOfButton('重新寄送')).toEqual({
       buttonId: 'password_forgot_resend',
@@ -141,7 +141,7 @@ describe('auth flow analytics (X-Tracker #1035)', () => {
     expect(payloadOfButton('寄送中...')).toBeNull();
   });
 
-  it('password reset: 更改密碼 sends password_reset_submit_click without the token', () => {
+  it('password reset: 更改密碼 sends password_reset_submit_click with no token param (URL cleaning is covered in analytics.test.ts)', () => {
     render(<PasswordResetPage />);
     expect(payloadOfButton('更改密碼')).toEqual({
       buttonId: 'password_reset_submit_click',
