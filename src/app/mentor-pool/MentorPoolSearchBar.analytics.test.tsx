@@ -32,8 +32,8 @@ const SEARCH_CLICK = {
 };
 
 /**
- * X-Tracker #1039: one mentor_pool_search_submit per search, from the button
- * or Enter. The keyword never goes to GA; results stay on view_search_results.
+ * X-Tracker #1039: one mentor_pool_search_submit per search intent, from the
+ * button or Enter. The keyword never goes to GA; results stay on view_search_results.
  */
 describe('MentorPoolSearchBar GA search click (X-Tracker #1039)', () => {
   beforeEach(() => {
@@ -64,6 +64,8 @@ describe('MentorPoolSearchBar GA search click (X-Tracker #1039)', () => {
     await act(async () => {
       fireEvent.keyDown(input, { key: 'Enter' });
     });
+    expect(mockSetSearchQuery).toHaveBeenCalledTimes(1);
+    expect(mockSetSearchQuery).toHaveBeenCalledWith('PM');
     expect(trackButtonClick).toHaveBeenCalledTimes(1);
     expect(trackButtonClick).toHaveBeenCalledWith(SEARCH_CLICK);
   });
