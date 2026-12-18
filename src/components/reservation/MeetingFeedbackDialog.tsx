@@ -78,6 +78,10 @@ export default function MeetingFeedbackDialog({
   const ctrl = useMeetingFeedbackController(controllerOptions);
   const contentFieldId = React.useId();
   const noteFieldId = React.useId();
+  // X-Tracker #1037: click counts only (#950). Edit mode is mentee-only, so
+  // isMentor is false there. A custom `trigger` (the auto-opened queue host)
+  // carries no id.
+  const analyticsSourceRole = ctrl.isMentor ? 'mentor' : 'mentee';
 
   const defaultTrigger = ctrl.isEditMode ? (
     <Button
@@ -85,6 +89,10 @@ export default function MeetingFeedbackDialog({
       variant="outline"
       size="sm"
       disabled={disabled}
+      data-analytics-click="reservation_feedback_edit_open"
+      data-analytics-feature="reservation"
+      data-analytics-location="reservation_feedback_block"
+      data-analytics-param-source-role={analyticsSourceRole}
       className={cn(
         'border-background-border bg-background-white text-text-primary hover:bg-background-hover h-7 rounded-lg px-2.5 text-xs font-medium sm:h-8 sm:px-3',
         className
@@ -97,6 +105,10 @@ export default function MeetingFeedbackDialog({
       type="button"
       size="sm"
       disabled={disabled}
+      data-analytics-click="reservation_feedback_open"
+      data-analytics-feature="reservation"
+      data-analytics-location="reservation_card"
+      data-analytics-param-source-role={analyticsSourceRole}
       className={cn(
         // Primary colours come from the shared Button (#1010); this trigger
         // keeps its compact list-row size next to the 編輯 button.
