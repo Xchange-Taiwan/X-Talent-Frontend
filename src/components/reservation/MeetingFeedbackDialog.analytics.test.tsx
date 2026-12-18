@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { fromPartial } from '@total-typescript/shoehorn';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/components/ui/use-toast', () => ({
   useToast: () => ({ toast: vi.fn(), dismiss: vi.fn() }),
@@ -53,12 +53,19 @@ const payloadOf = (el: Element) => getAnalyticsClickPayloadFromElement(el);
 describe('MeetingFeedbackDialog GA clicks (X-Tracker #1037)', () => {
   beforeEach(() => {
     if (typeof globalThis.ResizeObserver === 'undefined') {
-      globalThis.ResizeObserver = class ResizeObserver {
-        observe() {}
-        unobserve() {}
-        disconnect() {}
-      };
+      vi.stubGlobal(
+        'ResizeObserver',
+        class ResizeObserver {
+          observe() {}
+          unobserve() {}
+          disconnect() {}
+        }
+      );
     }
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it('mentee 填寫回饋 trigger sends reservation_feedback_open with source_role mentee', () => {
@@ -220,5 +227,52 @@ describe('MeetingFeedbackDialog GA clicks (X-Tracker #1037)', () => {
     const busy = await screen.findByRole('button', { name: /送出中/ });
     expect(busy).toBeDisabled();
     expect(payloadOf(busy)).toBeNull();
+  });
+
+  it('mentor 沒有進行 → 下一步 sends feedback_step_next_click', () => {
+    render(
+      <MeetingFeedbackDialog reservation={reservation} viewerRole="mentor" />
+    );
+    fireEvent.click(screen.getByRole('button', { name: '確認會談' }));
+    fireEvent.click(screen.getByRole('radio', { name: '沒有進行' }));
+    expect(payloadOf(screen.getByRole('button', { name: '下一步' }))).toEqual({
+      buttonId: 'feedback_step_next_click',
+      feature: 'reservation',
+      location: 'meeting_feedback_dialog',
+    });
+  });
+
+  it('opening straight at the rating step (nextStep RATE) shows no step-1 click id', () => {
+    render(
+      <MeetingFeedbackDialog reservation={reservation} initialStep="rating" />
+    );
+    fireEvent.click(screen.getByRole('button', { name: '填寫回饋' }));
+    expect(
+      screen.getByRole('button', { name: '送出回饋' })
+    ).toBeInTheDocument();
+    expect(
+      document.querySelector(
+        '[data-analytics-click="feedback_step_next_click"]'
+      )
+    ).toBeNull();
+  });
+
+  it('auto-opened login queue (defaultOpen + hideTrigger) sends no open id but still tags step 1', () => {
+    render(
+      <MeetingFeedbackDialog
+        reservation={reservation}
+        queue={[reservation]}
+        defaultOpen
+        hideTrigger
+      />
+    );
+    expect(
+      document.querySelector('[data-analytics-click^="reservation_feedback_"]')
+    ).toBeNull();
+    expect(
+      document.querySelector(
+        '[data-analytics-click="feedback_step_next_click"]'
+      )
+    ).not.toBeNull();
   });
 });
