@@ -77,7 +77,9 @@ const SearchBar: React.FC<SearchBarProps> = ({
   // X-Tracker #1039: count a search intent once. Analytics only; the search
   // itself runs exactly as before.
   const trackSubmit = () => {
-    if (!analyticsClick || isLoading) return;
+    // Per-click count: no in-flight guard here (the button's own disabled
+    // state already blocks clicks while a slow search runs).
+    if (!analyticsClick) return;
     try {
       trackButtonClick(analyticsClick);
     } catch {
