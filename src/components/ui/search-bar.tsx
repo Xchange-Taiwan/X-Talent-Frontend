@@ -2,6 +2,7 @@ import { Loader2, Search } from 'lucide-react';
 import React, { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { type ButtonClickParams, trackButtonClick } from '@/lib/analytics';
 import { FOCUS_CONTAINER_RING_NO_OFFSET_CLASSES } from '@/lib/ui/focusRing';
 import { cn } from '@/lib/utils';
 
@@ -34,6 +35,14 @@ interface SearchBarProps {
    * 搜尋框的預設初始輸入值，預設為空字串。
    */
   defaultValue?: string;
+
+  /**
+   * 選填：送出搜尋時要送的 GA 點擊（由使用端傳入識別值）。按「搜尋」鈕或在輸入框
+   * 按 Enter 各記一次。在輸入框內按住 Enter 的 keydown 自動連發、輸入法選字確認的
+   * Enter 不計；搜尋按鈕則依實際 click 次數記錄。只送 buttonId、feature、location，
+   * 絕不帶關鍵字。不影響搜尋本身的行為。
+   */
+  analyticsClick?: Pick<ButtonClickParams, 'buttonId' | 'feature' | 'location'>;
 }
 
 const DEFAULT_PLACEHOLDER = '搜尋有興趣職位、公司或是想精進的領域';
@@ -49,6 +58,7 @@ const SearchBar: React.FC<SearchBarProps> = ({
   mobilePlaceholder,
   tabletPlaceholder,
   defaultValue = '',
+  analyticsClick,
 }) => {
   const [query, setQuery] = useState(defaultValue);
   const [isLoading, setIsLoading] = useState(false);
@@ -65,10 +75,39 @@ const SearchBar: React.FC<SearchBarProps> = ({
     }
   };
 
+  // X-Tracker #1039: count a search intent once. Analytics only; the search
+  // itself runs exactly as before.
+  const trackSubmit = () => {
+    // Per-click count: no in-flight guard here (the button's own disabled
+    // state already blocks clicks while a slow search runs).
+    if (!analyticsClick) return;
+    try {
+      // Explicit projection: only these three fields reach GA at runtime,
+      // even if a caller passes a wider object.
+      trackButtonClick({
+        buttonId: analyticsClick.buttonId,
+        feature: analyticsClick.feature,
+        location: analyticsClick.location,
+      });
+    } catch {
+      // Analytics must never block the search.
+    }
+  };
+
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Enter') {
+      // Key auto-repeat and an Enter that confirms an IME candidate (Safari
+      // reports keyCode 229 with isComposing false) are not a new search intent.
+      const isImeConfirm =
+        event.nativeEvent.isComposing || event.keyCode === 229;
+      if (!event.repeat && !isImeConfirm) trackSubmit();
       handleSearch();
     }
+  };
+
+  const handleButtonClick = () => {
+    trackSubmit();
+    handleSearch();
   };
 
   const sharedInputProps = {
@@ -115,7 +154,7 @@ const SearchBar: React.FC<SearchBarProps> = ({
       />
 
       <Button
-        onClick={handleSearch}
+        onClick={handleButtonClick}
         loading={isLoading}
         aria-label="搜尋"
         // Colours and the single offset-free focus ring come from the shared
