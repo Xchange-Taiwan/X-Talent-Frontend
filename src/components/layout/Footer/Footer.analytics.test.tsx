@@ -25,11 +25,11 @@ describe('Footer GA link clicks (X-Tracker #1040)', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    window.gtag = gtag;
+    vi.stubGlobal('gtag', gtag);
   });
 
   afterEach(() => {
-    delete window.gtag;
+    vi.unstubAllGlobals();
   });
 
   const payloadOf = (name: string) =>
@@ -98,6 +98,8 @@ describe('Footer GA link clicks (X-Tracker #1040)', () => {
       button_location: 'footer',
       link_url: 'https://www.facebook.com/XChange.tw/?locale=zh_TW',
     });
+    expect(params).not.toHaveProperty('link_text');
+    expect(JSON.stringify(params)).not.toContain('Facebook 粉絲專頁');
     expect(JSON.stringify(params)).not.toContain('粉絲專頁');
   });
 });

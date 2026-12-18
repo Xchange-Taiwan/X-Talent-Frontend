@@ -20,7 +20,10 @@ type FooterLink = {
 
 // X-Tracker #1040: one GA click id per link group. The link's own href is
 // sent as link_url (sanitized by the analytics layer); the label text is not.
-const footerLinkAnalytics = (buttonId: string) => ({
+type FooterButtonId =
+  'footer_legal_link' | 'footer_about_link' | 'footer_social_link';
+
+const footerLinkAnalytics = (buttonId: FooterButtonId) => ({
   'data-analytics-click': buttonId,
   'data-analytics-location': 'footer',
   'data-analytics-feature': 'navigation',
