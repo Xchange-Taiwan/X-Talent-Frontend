@@ -2,6 +2,11 @@ import type { Meta, StoryObj } from '@storybook/nextjs';
 
 import SearchBar from './search-bar';
 
+/**
+ * GA（X-Tracker #1039）：選填 `analyticsClick` 由使用端傳入識別值（導師池傳
+ * `mentor_pool_search_submit`）。按「搜尋」或 Enter 各記一次，按住 Enter 的連發與
+ * 輸入法選字確認的 Enter 不計；不帶關鍵字，不影響搜尋行為。沒傳就不送。
+ */
 const meta: Meta<typeof SearchBar> = {
   title: '基礎/原子元件/SearchBar',
   component: SearchBar,
