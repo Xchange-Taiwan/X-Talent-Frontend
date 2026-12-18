@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('next/image', () => ({
   default: ({ src, alt }: { src: string | { src: string }; alt: string }) => (
@@ -8,15 +8,9 @@ vi.mock('next/image', () => ({
   ),
 }));
 
-vi.mock('@/lib/analytics', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/analytics')>()),
-  trackEvent: vi.fn(),
-}));
-
 import {
   getAnalyticsClickPayloadFromElement,
   trackButtonClick,
-  trackEvent,
 } from '@/lib/analytics';
 
 import { Footer } from './Footer';
@@ -27,8 +21,15 @@ import { Footer } from './Footer';
  * to GA.
  */
 describe('Footer GA link clicks (X-Tracker #1040)', () => {
+  const gtag = vi.fn<(...args: unknown[]) => void>();
+
   beforeEach(() => {
     vi.clearAllMocks();
+    window.gtag = gtag;
+  });
+
+  afterEach(() => {
+    delete window.gtag;
   });
 
   const payloadOf = (name: string) =>
@@ -83,15 +84,20 @@ describe('Footer GA link clicks (X-Tracker #1040)', () => {
     expect(payload).not.toBeNull();
     trackButtonClick(payload!);
 
-    expect(trackEvent).toHaveBeenCalledTimes(1);
-    const event = vi.mocked(trackEvent).mock.calls[0][0];
-    expect(event.name).toBe('button_click');
-    expect(event.feature).toBe('navigation');
-    expect(event.metadata).toMatchObject({
+    const sent = gtag.mock.calls.filter((call) => call[0] === 'event');
+    expect(sent).toHaveLength(1);
+    const [, name, params] = sent[0] as [
+      string,
+      string,
+      Record<string, unknown>,
+    ];
+    expect(name).toBe('button_click');
+    expect(params).toMatchObject({
+      feature: 'navigation',
       button_id: 'footer_social_link',
       button_location: 'footer',
       link_url: 'https://www.facebook.com/XChange.tw/?locale=zh_TW',
     });
-    expect(JSON.stringify(event)).not.toContain('粉絲專頁');
+    expect(JSON.stringify(params)).not.toContain('粉絲專頁');
   });
 });
