@@ -5,8 +5,8 @@ import MentorPoolSearchBar from './MentorPoolSearchBar';
 
 /**
  * GA（X-Tracker #1039）：按「搜尋」或在輸入框按 Enter，各送一次
- * `mentor_pool_search_submit`（`search_bar`），不帶關鍵字；按住 Enter 的連發與
- * 輸入法選字確認的 Enter 不計。
+ * `mentor_pool_search_submit`（`search_bar`），不帶關鍵字；在輸入框內按住 Enter
+ * 的自動連發與輸入法選字確認的 Enter 不計，搜尋按鈕依實際 click 次數記錄。
  */
 const meta: Meta<typeof MentorPoolSearchBar> = {
   title: '業務模組元件/導師池(MentorPool)/MentorPoolSearchBar',

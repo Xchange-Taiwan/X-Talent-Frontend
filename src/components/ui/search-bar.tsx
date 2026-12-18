@@ -38,7 +38,8 @@ interface SearchBarProps {
 
   /**
    * 選填：送出搜尋時要送的 GA 點擊（由使用端傳入識別值）。按「搜尋」鈕或在輸入框
-   * 按 Enter 各記一次；按住 Enter 的自動連發與輸入法選字確認的 Enter 不計。
+   * 按 Enter 各記一次。在輸入框內按住 Enter 的 keydown 自動連發、輸入法選字確認的
+   * Enter 不計；搜尋按鈕則依實際 click 次數記錄。只送 buttonId、feature、location，
    * 絕不帶關鍵字。不影響搜尋本身的行為。
    */
   analyticsClick?: Pick<ButtonClickParams, 'buttonId' | 'feature' | 'location'>;
@@ -81,7 +82,13 @@ const SearchBar: React.FC<SearchBarProps> = ({
     // state already blocks clicks while a slow search runs).
     if (!analyticsClick) return;
     try {
-      trackButtonClick(analyticsClick);
+      // Explicit projection: only these three fields reach GA at runtime,
+      // even if a caller passes a wider object.
+      trackButtonClick({
+        buttonId: analyticsClick.buttonId,
+        feature: analyticsClick.feature,
+        location: analyticsClick.location,
+      });
     } catch {
       // Analytics must never block the search.
     }
