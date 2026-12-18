@@ -98,4 +98,56 @@ describe('MentorPoolSearchBar GA search click (X-Tracker #1039)', () => {
     expect(trackButtonClick).toHaveBeenCalledTimes(1);
     expect(mockSetSearchQuery).toHaveBeenCalledWith('UX');
   });
+
+  it('an empty search still counts one click', async () => {
+    render(<MentorPoolSearchBar />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: '搜尋' }));
+    });
+    expect(mockSetSearchQuery).toHaveBeenCalledWith('');
+    expect(trackButtonClick).toHaveBeenCalledTimes(1);
+    expect(trackButtonClick).toHaveBeenCalledWith(SEARCH_CLICK);
+  });
+
+  it('a held-down Enter (key auto-repeat) counts once but still searches as before', async () => {
+    render(<MentorPoolSearchBar />);
+    typeQuery('PM');
+    const [input] = screen.getAllByRole('textbox', { name: '搜尋' });
+    await act(async () => {
+      fireEvent.keyDown(input, { key: 'Enter' });
+    });
+    await act(async () => {
+      fireEvent.keyDown(input, { key: 'Enter', repeat: true });
+    });
+    expect(trackButtonClick).toHaveBeenCalledTimes(1);
+    expect(mockSetSearchQuery).toHaveBeenCalledTimes(2);
+  });
+
+  it('Enter that confirms an IME candidate is not counted (search behaviour unchanged)', async () => {
+    render(<MentorPoolSearchBar />);
+    typeQuery('ㄑㄧㄢ');
+    const [input] = screen.getAllByRole('textbox', { name: '搜尋' });
+    await act(async () => {
+      fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
+    });
+    await act(async () => {
+      // Safari: isComposing is false but keyCode is 229 on that keydown.
+      fireEvent.keyDown(input, { key: 'Enter', keyCode: 229 });
+    });
+    expect(trackButtonClick).not.toHaveBeenCalled();
+    expect(mockSetSearchQuery).toHaveBeenCalledTimes(2);
+  });
+
+  it('two separate clicks count twice (a click count, not a search count)', async () => {
+    render(<MentorPoolSearchBar />);
+    typeQuery('PM');
+    const button = screen.getByRole('button', { name: '搜尋' });
+    await act(async () => {
+      fireEvent.click(button);
+    });
+    await act(async () => {
+      fireEvent.click(button);
+    });
+    expect(trackButtonClick).toHaveBeenCalledTimes(2);
+  });
 });
