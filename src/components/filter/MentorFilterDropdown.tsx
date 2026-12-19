@@ -63,7 +63,10 @@ const MentorFilterDropdown = ({
     setPendingDraft(clearFilterDraft());
   }, []);
 
-  const applyAnalyticsAttrs = buildFilterApplyAnalyticsAttrs(pendingDraft);
+  const applyAnalyticsAttrs = buildFilterApplyAnalyticsAttrs(
+    pendingDraft,
+    filterOptions
+  );
 
   return (
     <Popover.Root open={open} onOpenChange={handleOpenChange}>

@@ -714,7 +714,20 @@ describe('mentorPoolQuery (#897)', () => {
         'filter_topics',
         'career,resume'
       );
-      expect(buildFilterApplyAnalyticsAttrs(draft)).toEqual({
+      const catalog = {
+        filter_skills: {
+          name: '技能',
+          options: [{ label: '前端', value: 'frontend' }],
+        },
+        filter_topics: {
+          name: '主題',
+          options: [
+            { label: '職涯', value: 'career' },
+            { label: '履歷', value: 'resume' },
+          ],
+        },
+      };
+      expect(buildFilterApplyAnalyticsAttrs(draft, catalog)).toEqual({
         'data-analytics-click': 'mentor_pool_filter_apply',
         'data-analytics-event': 'mentor_pool_filter_apply',
         'data-analytics-feature': 'mentor_pool',
