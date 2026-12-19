@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { fromPartial } from '@total-typescript/shoehorn';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { type SessionContextValue, useSession } from 'next-auth/react';
 import React from 'react';
@@ -132,6 +133,65 @@ describe('onboarding leave prompt replay is not double-counted in GA (X-Tracker 
     fireEvent.click(screen.getByText('找導師'));
     expect(followed).toHaveBeenCalledTimes(1);
     expect(navClicks()).toHaveLength(1);
+  });
+});
+
+function LinkWizard() {
+  const prompt = useOnboardingLeavePrompt(true);
+  return (
+    <div>
+      <PageViewTracker />
+      <Link
+        href="/mentor-pool"
+        prefetch={false}
+        data-analytics-click="header_nav_mentor_pool"
+        data-analytics-location="header"
+        onClick={(event) => {
+          event.preventDefault();
+          followed(event.currentTarget.getAttribute('href'));
+        }}
+      >
+        <span>找導師</span>
+      </Link>
+      <button type="button" onClick={prompt.leave}>
+        離開
+      </button>
+    </div>
+  );
+}
+
+describe('with a real next/link Link (X-Tracker #1045)', () => {
+  beforeEach(() => {
+    resetAnalyticsUserState();
+    followed.mockClear();
+    window.gtag = vi.fn<(...args: unknown[]) => void>();
+    window.dataLayer = [];
+    window.history.replaceState({}, '', '/auth/onboarding');
+    vi.mocked(usePathname).mockReturnValue('/auth/onboarding');
+    vi.mocked(useSession).mockReturnValue(
+      fromPartial<SessionContextValue>({
+        data: null,
+        status: 'unauthenticated',
+      })
+    );
+  });
+
+  afterEach(() => {
+    delete window.gtag;
+    delete window.dataLayer;
+  });
+
+  it('離開 follows the Link once and records a single button_click', () => {
+    render(<LinkWizard />);
+    fireEvent.click(screen.getByText('找導師'));
+    fireEvent.click(screen.getByText('離開'));
+    const gtag = vi.mocked(window.gtag!);
+    const clicks = gtag.mock.calls.filter(
+      ([command, eventName]) =>
+        command === 'event' && eventName === 'button_click'
+    );
+    expect(followed).toHaveBeenCalledTimes(1);
+    expect(clicks).toHaveLength(1);
   });
 });
 
