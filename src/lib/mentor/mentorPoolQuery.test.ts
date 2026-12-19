@@ -734,7 +734,8 @@ describe('mentorPoolQuery (#897)', () => {
  */
 describe('mentor_pool_filter_apply multi-value contract (X-Tracker #1041)', () => {
   // Longest code per dimension in the production zh_TW tag catalog
-  // (have_skill / have_topic leaves, industry), read 2026-12-19.
+  // (have_skill / have_topic leaves, industry), read 2026-12-19. The catalog
+  // is not in this repo: re-measure when codes are added or renamed.
   const LONGEST_SKILL = 'stakeholder_management'; // 22
   const LONGEST_TOPIC = 'project_management_practice'; // 27
   const LONGEST_INDUSTRY = 'transportation_logistics_warehouse'; // 34
@@ -775,12 +776,13 @@ describe('mentor_pool_filter_apply multi-value contract (X-Tracker #1041)', () =
 
   it('several values in one dimension (only reachable from the URL) flatten, so values cannot be mapped back by position', () => {
     const draft = createFilterDraft(
-      'filter_skills=frontend_development,stakeholder_management&filter_topics=project_management_practice'
+      'filter_skills=stakeholder_management,frontend_development&filter_topics=project_management_practice'
     );
     expect(params(draft)).toEqual({
       type: 'filter_skills,filter_topics',
+      // URL order within a dimension is kept (not sorted).
       value:
-        'frontend_development,stakeholder_management,project_management_practice',
+        'stakeholder_management,frontend_development,project_management_practice',
     });
   });
 
@@ -791,13 +793,22 @@ describe('mentor_pool_filter_apply multi-value contract (X-Tracker #1041)', () =
     expect(params(draft).value.length).toBeGreaterThan(GA4_PARAM_VALUE_LIMIT);
   });
 
-  it('duplicate values in one dimension are sent once; an empty apply sends none / cleared', () => {
+  it('duplicate values in one dimension are sent once, not across dimensions; an empty apply sends none / cleared', () => {
     const draft = createFilterDraft(
       'filter_skills=stakeholder_management,stakeholder_management'
     );
     expect(params(draft)).toEqual({
       type: 'filter_skills',
       value: 'stakeholder_management',
+    });
+    // Not deduplicated across dimensions.
+    expect(
+      params(
+        createFilterDraft('filter_skills=same_code&filter_topics=same_code')
+      )
+    ).toEqual({
+      type: 'filter_skills,filter_topics',
+      value: 'same_code,same_code',
     });
     expect(params(clearFilterDraft())).toEqual({
       type: 'none',
