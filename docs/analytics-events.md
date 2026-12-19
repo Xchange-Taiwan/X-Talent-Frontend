@@ -299,15 +299,28 @@ GA4 事件參數值上限 100 字元，超過時可能被截斷或無法完整�
 - **熱門職位標籤**（`button_id=mentor_pool_popular_chip`）也用同一個事件名稱，但 `filter_type=popular_position`、`filter_value` 是公開職稱文字；統計篩選主題時用 `button_id` 分開。
 - **高基數**：逗號串接後的組合很多（光合法組合就有約 9 千種），GA4 介面上的 `filter_value` 自訂維度不適合拿來排行，請用 BigQuery 拆值。
 
-**網址帶入的值不會比對目錄（既有行為，隱私與資料品質）**
+**網址帶入的值不會比對目錄（既有隱私缺陷，X-Tracker #1047 修正）**
 
-`filter_value` 直接取自網址，送出前不會檢查是否為目錄代碼。`sanitizeAnalyticsMetadata` 只會在值含 email、JWT、Bearer token 或特殊 URI 時，**整個丟掉 `filter_value` 參數**（同一字串裡的合法代碼一起消失，事件仍帶 `filter_type` 送出）。因此有人手動改網址或點別人做好的連結（例如 `?filter_skills=王小明`、電話號碼），這段文字會原樣進到 GA4／BigQuery；同一段文字本來也已在 `page_location` 的 query string 中。`mentor_pool_filter_remove` 有相同情形。BigQuery 排行只採用目錄內代碼，但原始值仍會留在匯出資料中；是否改成送出前比對目錄，由負責人決定（見 PR 說明）。
+`filter_value` 直接取自網址，送出前不會檢查是否為目錄代碼。`sanitizeAnalyticsMetadata` 只會在值含 email、JWT、Bearer token 或特殊 URI 時，**整個丟掉 `filter_value` 參數**（同一字串裡的合法代碼一起消失，事件仍帶 `filter_type` 送出）。因此有人手動改網址或點別人做好的連結（例如在篩選參數放姓名、電話），這段文字會原樣進到 GA4／BigQuery。`mentor_pool_filter_remove` 有相同情形；而且分析用網址清洗不擋這三個篩選參數，所以**不按任何按鈕，頁面事件的 `page_location` 也會帶出去**。BigQuery 用目錄過濾只能讓排行乾淨，不能撤回已送出的資料；送出前的防護由 #1047 處理。
 
-**BigQuery 範例：熱門篩選主題排行**
+**標籤目錄表 `<catalog_table>`**（欄位 `dimension`、`code`）
 
-`<project>`、`<property_id>`、日期請自行替換。`<catalog_table>` 是一份標籤目錄（欄位 `dimension`、`code`），由後端 `tags` 表匯出：技能、主題取有 `parent_subject_group` 的列，產業取 `kind='industry'` 的列。
+| `dimension`         | `code` 來源                                                                            |
+| :------------------ | :------------------------------------------------------------------------------------- |
+| `filter_skills`     | 正式技能下拉目錄的 leaves（`have_skill` 有 `parent_subject_group` 的 `subject_group`） |
+| `filter_topics`     | 正式主題下拉目錄的 leaves（`have_topic`）                                              |
+| `filter_industries` | 正式產業下拉目錄（`kind='industry'`）                                                  |
+
+目錄要用**與分析期間相符的快照**並記下生效日期：代碼日後刪除或改名時，拿最新目錄去對歷史事件，會把當時合法的資料判成不在目錄。不要把代碼寫死在查詢裡。
+
+**能做到與做不到**：排行是「可依目錄推定維度的代碼出現排行」。攤平格式本身不可逆，例如技能 A＋主題 B、C 和技能 A、B＋主題 C 都會送成 `filter_skills,filter_topics`／`A,B,C`，BigQuery 只能依目錄推定 B 的維度，無法還原使用者當時在網址上怎麼帶。
+
+**BigQuery 範例**（BigQuery 多段腳本，三段一起執行；`<project>`、`<property_id>`、日期、`<catalog_table>` 自行替換）
+
+第一段：把每筆下拉「套用」分成互斥的類別，排行與資料品質缺口共用同一套規則。
 
 ```sql
+CREATE TEMP TABLE classified_applies AS
 WITH applies AS (
   SELECT
     user_pseudo_id,
@@ -318,64 +331,122 @@ WITH applies AS (
   WHERE _TABLE_SUFFIX BETWEEN '20261201' AND '20261231'
     AND event_name = 'mentor_pool_filter_apply'
 ),
-dropdown AS (
-  SELECT user_pseudo_id, SPLIT(filter_value, ',') AS tokens
-  FROM applies
-  WHERE button_id = 'mentor_pool_filter_apply'
-    AND filter_type != 'none'
-    -- 缺值（超長未被記錄，或含 email 等被前端整個丟掉）不納入
-    AND filter_value IS NOT NULL
-    -- 長度到 100 視為可能被截斷，不納入
-    AND LENGTH(filter_value) < 100
+-- 同一代碼只能對應一個維度；目錄重複列不會放大次數，跨維度重複的代碼視為無法解碼
+catalog_map AS (
+  SELECT ARRAY(
+    SELECT AS STRUCT
+      code,
+      IF(COUNT(DISTINCT dimension) = 1, MIN(dimension), NULL) AS dimension
+    FROM `<catalog_table>`
+    WHERE code IS NOT NULL
+      AND code != ''
+      AND dimension IN ('filter_skills', 'filter_topics', 'filter_industries')
+    GROUP BY code
+  ) AS entries
 ),
--- 任一值不在目錄內，整筆套用排除（另計為資料品質缺口）
-decodable AS (
-  SELECT * FROM dropdown
-  WHERE NOT EXISTS (
-    SELECT 1 FROM UNNEST(tokens) AS token
-    WHERE token NOT IN (SELECT code FROM `<catalog_table>`)
-  )
+dropdown AS (
+  SELECT
+    user_pseudo_id,
+    filter_type,
+    filter_value,
+    SPLIT(COALESCE(filter_value, ''), ',') AS tokens
+  FROM applies
+  -- 熱門職位標籤用同一個事件名稱，button_id 是 mentor_pool_popular_chip
+  WHERE button_id = 'mentor_pool_filter_apply'
+),
+mapped AS (
+  SELECT
+    d.*,
+    ARRAY(
+      SELECT AS STRUCT
+        token AS code,
+        pos,
+        (SELECT c.dimension FROM UNNEST(cm.entries) AS c WHERE c.code = token) AS dimension
+      FROM UNNEST(d.tokens) AS token WITH OFFSET AS pos
+      ORDER BY pos
+    ) AS decoded
+  FROM dropdown AS d
+  CROSS JOIN catalog_map AS cm
+),
+validated AS (
+  SELECT
+    *,
+    -- 依值的順序壓縮連續相同的維度，得到目錄推定的 filter_type
+    ARRAY_TO_STRING(
+      ARRAY(
+        SELECT dimension
+        FROM (
+          SELECT dimension, pos, LAG(dimension) OVER (ORDER BY pos) AS previous_dimension
+          FROM UNNEST(decoded)
+        )
+        WHERE dimension IS DISTINCT FROM previous_dimension
+        ORDER BY pos
+      ),
+      ','
+    ) AS inferred_filter_type
+  FROM mapped
 )
 SELECT
-  c.dimension,
-  c.code,
+  user_pseudo_id,
+  decoded,
+  CASE
+    WHEN filter_type IS NULL OR filter_type = '' THEN 'missing_type'
+    -- 缺值：超長未被記錄，或含 email 等被前端整個丟掉
+    WHEN filter_value IS NULL THEN 'missing_value'
+    WHEN filter_type = 'none' AND filter_value = 'cleared' THEN 'cleared'
+    WHEN filter_type = 'none' OR filter_value = '' OR filter_value = 'cleared' THEN 'invalid_shape'
+    -- 長度到 100 視為可能被截斷（GA4 實際行為待實測）
+    WHEN LENGTH(filter_value) >= 100 THEN 'maybe_truncated'
+    WHEN EXISTS (SELECT 1 FROM UNNEST(decoded) AS item WHERE item.dimension IS NULL) THEN 'not_in_catalog'
+    -- 目錄代碼全域唯一，同一筆出現重複值視為異常
+    WHEN (SELECT COUNT(DISTINCT token) FROM UNNEST(tokens) AS token) != ARRAY_LENGTH(tokens) THEN 'invalid_shape'
+    -- 代碼放在錯誤的維度（例：filter_skills 帶主題代碼）
+    WHEN inferred_filter_type IS DISTINCT FROM filter_type THEN 'invalid_shape'
+    ELSE 'ok'
+  END AS quality_status
+FROM validated;
+```
+
+第二段：熱門篩選主題排行（只用 `ok`）。
+
+```sql
+SELECT
+  item.dimension,
+  item.code,
   COUNT(DISTINCT d.user_pseudo_id) AS users,
   COUNT(*) AS applies_including_code
-FROM decodable AS d, UNNEST(d.tokens) AS token
-JOIN `<catalog_table>` AS c ON c.code = token
-GROUP BY c.dimension, c.code
+FROM classified_applies AS d
+CROSS JOIN UNNEST(d.decoded) AS item
+WHERE d.quality_status = 'ok'
+GROUP BY item.dimension, item.code
 ORDER BY users DESC, applies_including_code DESC;
 ```
 
-`applies_including_code` 是「含該代碼的套用次數」：每次套用都會帶上既有條件，同一個條件會被重複計入，排行以 `users` 為主。
+- `users` 是不重複的 `user_pseudo_id`（受瀏覽器、裝置、Cookie、同意狀態影響），不是會員人數。
+- `applies_including_code` 是「含該代碼的套用次數」：每次套用都帶上既有條件，同一條件會重複計入，排行以 `users` 為主。
 
-**BigQuery 範例：資料品質缺口**（可單獨執行）
+第三段：資料品質缺口。各類別互斥，`total_dropdown_applies = cleared_events + rankable_events + total_quality_gap_events`。
 
 ```sql
-WITH applies AS (
-  SELECT
-    (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'button_id') AS button_id,
-    (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'filter_type') AS filter_type,
-    (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'filter_value') AS filter_value
-  FROM `<project>.analytics_<property_id>.events_*`
-  WHERE _TABLE_SUFFIX BETWEEN '20261201' AND '20261231'
-    AND event_name = 'mentor_pool_filter_apply'
-),
-dropdown AS (
-  SELECT * FROM applies
-  WHERE button_id = 'mentor_pool_filter_apply'
-    AND filter_type != 'none'
-)
 SELECT
   COUNT(*) AS total_dropdown_applies,
-  COUNTIF(filter_value IS NULL) AS missing_value_events,
-  COUNTIF(LENGTH(filter_value) >= 100) AS maybe_truncated_events,
-  COUNTIF(LENGTH(filter_value) < 100 AND EXISTS (
-    SELECT 1 FROM UNNEST(SPLIT(filter_value, ',')) AS token
-    WHERE token NOT IN (SELECT code FROM `<catalog_table>`)
-  )) AS not_in_catalog_events
-FROM dropdown;
+  COUNTIF(quality_status = 'cleared') AS cleared_events,
+  COUNTIF(quality_status = 'ok') AS rankable_events,
+  COUNTIF(quality_status = 'missing_type') AS missing_type_events,
+  COUNTIF(quality_status = 'missing_value') AS missing_value_events,
+  COUNTIF(quality_status = 'maybe_truncated') AS maybe_truncated_events,
+  COUNTIF(quality_status = 'not_in_catalog') AS not_in_catalog_events,
+  COUNTIF(quality_status = 'invalid_shape') AS invalid_shape_events,
+  COUNTIF(quality_status NOT IN ('ok', 'cleared')) AS total_quality_gap_events,
+  SAFE_DIVIDE(
+    COUNTIF(quality_status NOT IN ('ok', 'cleared')),
+    COUNTIF(quality_status != 'cleared')
+  ) AS nonempty_quality_gap_rate,
+  COUNTIF(user_pseudo_id IS NULL) AS missing_pseudo_id_events
+FROM classified_applies;
 ```
+
+缺少 `button_id` 的 `mentor_pool_filter_apply` 事件分不出是下拉還是熱門職位標籤，不放進上面的分母；需要時在原始事件層另計（`button_id IS NULL` 的筆數）。
 
 ---
 

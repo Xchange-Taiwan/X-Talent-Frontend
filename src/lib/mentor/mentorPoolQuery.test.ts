@@ -774,6 +774,17 @@ describe('mentor_pool_filter_apply multi-value contract (X-Tracker #1041)', () =
     });
   });
 
+  it('dimensions already in the URL come first; ones added in this dropdown follow in the order chosen', () => {
+    let draft = createFilterDraft(`filter_skills=${LONGEST_SKILL}`);
+    draft = setFilterDraftValue(draft, 'filter_industries', LONGEST_INDUSTRY);
+    draft = setFilterDraftValue(draft, 'filter_topics', LONGEST_TOPIC);
+
+    expect(params(draft)).toEqual({
+      type: 'filter_skills,filter_industries,filter_topics',
+      value: `${LONGEST_SKILL},${LONGEST_INDUSTRY},${LONGEST_TOPIC}`,
+    });
+  });
+
   it('several values in one dimension (only reachable from the URL) flatten, so values cannot be mapped back by position', () => {
     const draft = createFilterDraft(
       'filter_skills=stakeholder_management,frontend_development&filter_topics=project_management_practice'
@@ -790,6 +801,7 @@ describe('mentor_pool_filter_apply multi-value contract (X-Tracker #1041)', () =
     const draft = createFilterDraft(
       'filter_skills=stakeholder_management,frontend_development&filter_topics=project_management_practice,personal_brand_management&filter_industries=transportation_logistics_warehouse'
     );
+    expect(params(draft).value).toHaveLength(132);
     expect(params(draft).value.length).toBeGreaterThan(GA4_PARAM_VALUE_LIMIT);
   });
 
