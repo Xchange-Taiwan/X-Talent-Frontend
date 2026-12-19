@@ -142,19 +142,19 @@ trackEvent({
 
 ### 5.1 首頁、探索導師池與我的收藏 (`mentor_pool` / `favorites`)
 
-| 事件名稱 (`event`)                                                                     | `feature`                               | 觸發位置                                                                                         | 關鍵參數                                                                                                                                                  | 說明                                                                                                                   |
-| :------------------------------------------------------------------------------------- | :-------------------------------------- | :----------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------- |
-| `homepage_cta_click`                                                                   | —                                       | `HomePageCtaButton.tsx`                                                                          | `cta`, `variant`, `label`                                                                                                                                 | 首頁 Hero、角色區塊與頁尾轉換按鈕點擊（對齊線上既有 `HOMEPAGE_CTA_CLICK_EVENT` 名稱以維持 BigQuery 歷史連續性）        |
-| `mentor_pool_filter_apply`                                                             | `mentor_pool`                           | `PopularPositionChips.tsx` (`popular_positions`), `MentorFilterDropdown.tsx` (`filter_dropdown`) | `filter_type` (`popular_position` \| `filter_skills` \| `filter_topics` \| `filter_industries` \| `none`), `filter_value`, `button_id`, `button_location` | 點擊熱門職位快篩標籤或篩選下拉選單「套用」（僅傳受控目錄代碼或公開熱門職稱，絕不傳自由搜尋關鍵字）                     |
-| `button_click` (`mentor_pool_filter_dropdown_open` / `mentor_pool_dropdown_clear_all`) | `mentor_pool`                           | `MentorFilterDropdown.tsx` (`filter_bar` / `filter_dropdown`)                                    | `button_id`, `button_location`, `page_path`                                                                                                               | 開啟導師篩選下拉選單（`filter_bar`）或點擊選單內「清除全部」（`filter_dropdown`）                                      |
-| `mentor_pool_filter_remove`                                                            | `mentor_pool`                           | `src/app/mentor-pool/ui.tsx` (`active_filter_badges`)                                            | `filter_type`, `filter_value`, `button_id`, `button_location`                                                                                             | 點擊已選篩選條件膠囊之移除按鈕                                                                                         |
-| `mentor_pool_clear_all_filters_click`                                                  | —                                       | `useMentorPoolFilters.ts`                                                                        | —                                                                                                                                                         | 空狀態點擊「清除所有條件」重置篩選                                                                                     |
-| `view_search_results`                                                                  | `mentor_pool`                           | `useMentorPool.ts`                                                                               | `result_count`, `has_keyword`, `active_filter_count`                                                                                                      | 關鍵字或篩選條件生效且列表載入完成後觸發（嚴守 Zero-PII 絕不傳送原始搜尋字串）                                         |
-| `mentor_search_zero_results`                                                           | `mentor_pool`                           | `useMentorPool.ts`                                                                               | `has_keyword`, `active_filter_count`, `clarity_playback_url` (選填)                                                                                       | 關鍵字或篩選載入完成且 `result_count === 0` 空狀態曝光時同步觸發                                                       |
-| `auth_gate_triggered`                                                                  | `favorites` / `reservation`             | `useFavoriteMentor.ts`, `MenteeBookingForm.tsx`                                                  | `gate_feature` (`'favorites'` \| `'reservation'`), `trigger_type` (`'impression'` \| `'click_cta'`), `mentor_id`, `clarity_playback_url` (選填)           | 未登入訪客於導師頁看到預約登入提示卡曝光、點擊前往登入或點擊收藏書籤被攔截導頁時觸發                                   |
-| `mentor_card_click`                                                                    | `mentor_pool` / `favorites`             | `src/components/mentor-pool/mentor-card/index.tsx` (`mentor_pool_list` / `favorites_list`)       | `mentor_id` (純數值字串), `link_url` (`/profile/[id]`), `button_id`, `button_location`                                                                    | 於導師池（`mentor_pool`）或「我的收藏」（`favorites`）列表點擊導師卡片進入導師個人頁（嚴禁傳遞導師姓名）               |
-| `mentor_bookmark_toggle`                                                               | `mentor_pool` / `profile` / `favorites` | `MentorBookmarkButton.tsx` (`useFavoriteMentor.ts`), `useConsumePendingFavorite.ts`              | `mentor_id` (純數值 ID), `action` (`'add'` \| `'remove'`)                                                                                                 | 已登入會員於導師池卡片、導師個人頁或「我的收藏」列表切換書籤（含未登入攔截登入後自動完成收藏），嚴禁夾帶導師姓名或個資 |
-| `button_click` (`favorites_empty_explore_mentors`)                                     | `favorites`                             | `src/app/favorites/ui.tsx` 空狀態 CTA (`favorites_empty_state`)                                  | `button_id`, `button_location` (`'favorites_empty_state'`), `link_url` (`'/mentor-pool'`), `page_path`                                                    | 「我的收藏」空狀態點擊「尋找導師」CTA 前往導師池探索                                                                   |
+| 事件名稱 (`event`)                                                                     | `feature`                               | 觸發位置                                                                                         | 關鍵參數                                                                                                                                                  | 說明                                                                                                                                                                                       |
+| :------------------------------------------------------------------------------------- | :-------------------------------------- | :----------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `homepage_cta_click`                                                                   | —                                       | `HomePageCtaButton.tsx`                                                                          | `cta`, `variant`, `label`                                                                                                                                 | 首頁 Hero、角色區塊與頁尾轉換按鈕點擊（對齊線上既有 `HOMEPAGE_CTA_CLICK_EVENT` 名稱以維持 BigQuery 歷史連續性）                                                                            |
+| `mentor_pool_filter_apply`                                                             | `mentor_pool`                           | `PopularPositionChips.tsx` (`popular_positions`), `MentorFilterDropdown.tsx` (`filter_dropdown`) | `filter_type` (`popular_position` \| `filter_skills` \| `filter_topics` \| `filter_industries` \| `none`), `filter_value`, `button_id`, `button_location` | 點擊熱門職位快篩標籤或篩選下拉選單「套用」（下拉傳目錄代碼、熱門標籤傳公開職稱，絕不傳搜尋列關鍵字；網址帶入的值不會比對目錄，見 §6.5）。下拉「套用」的多值長度與 BigQuery 拆值規則見 §6.5 |
+| `button_click` (`mentor_pool_filter_dropdown_open` / `mentor_pool_dropdown_clear_all`) | `mentor_pool`                           | `MentorFilterDropdown.tsx` (`filter_bar` / `filter_dropdown`)                                    | `button_id`, `button_location`, `page_path`                                                                                                               | 開啟導師篩選下拉選單（`filter_bar`）或點擊選單內「清除全部」（`filter_dropdown`）                                                                                                          |
+| `mentor_pool_filter_remove`                                                            | `mentor_pool`                           | `src/app/mentor-pool/ui.tsx` (`active_filter_badges`)                                            | `filter_type`, `filter_value`, `button_id`, `button_location`                                                                                             | 點擊已選篩選條件膠囊之移除按鈕                                                                                                                                                             |
+| `mentor_pool_clear_all_filters_click`                                                  | —                                       | `useMentorPoolFilters.ts`                                                                        | —                                                                                                                                                         | 空狀態點擊「清除所有條件」重置篩選                                                                                                                                                         |
+| `view_search_results`                                                                  | `mentor_pool`                           | `useMentorPool.ts`                                                                               | `result_count`, `has_keyword`, `active_filter_count`                                                                                                      | 關鍵字或篩選條件生效且列表載入完成後觸發（嚴守 Zero-PII 絕不傳送原始搜尋字串）                                                                                                             |
+| `mentor_search_zero_results`                                                           | `mentor_pool`                           | `useMentorPool.ts`                                                                               | `has_keyword`, `active_filter_count`, `clarity_playback_url` (選填)                                                                                       | 關鍵字或篩選載入完成且 `result_count === 0` 空狀態曝光時同步觸發                                                                                                                           |
+| `auth_gate_triggered`                                                                  | `favorites` / `reservation`             | `useFavoriteMentor.ts`, `MenteeBookingForm.tsx`                                                  | `gate_feature` (`'favorites'` \| `'reservation'`), `trigger_type` (`'impression'` \| `'click_cta'`), `mentor_id`, `clarity_playback_url` (選填)           | 未登入訪客於導師頁看到預約登入提示卡曝光、點擊前往登入或點擊收藏書籤被攔截導頁時觸發                                                                                                       |
+| `mentor_card_click`                                                                    | `mentor_pool` / `favorites`             | `src/components/mentor-pool/mentor-card/index.tsx` (`mentor_pool_list` / `favorites_list`)       | `mentor_id` (純數值字串), `link_url` (`/profile/[id]`), `button_id`, `button_location`                                                                    | 於導師池（`mentor_pool`）或「我的收藏」（`favorites`）列表點擊導師卡片進入導師個人頁（嚴禁傳遞導師姓名）                                                                                   |
+| `mentor_bookmark_toggle`                                                               | `mentor_pool` / `profile` / `favorites` | `MentorBookmarkButton.tsx` (`useFavoriteMentor.ts`), `useConsumePendingFavorite.ts`              | `mentor_id` (純數值 ID), `action` (`'add'` \| `'remove'`)                                                                                                 | 已登入會員於導師池卡片、導師個人頁或「我的收藏」列表切換書籤（含未登入攔截登入後自動完成收藏），嚴禁夾帶導師姓名或個資                                                                     |
+| `button_click` (`favorites_empty_explore_mentors`)                                     | `favorites`                             | `src/app/favorites/ui.tsx` 空狀態 CTA (`favorites_empty_state`)                                  | `button_id`, `button_location` (`'favorites_empty_state'`), `link_url` (`'/mentor-pool'`), `page_path`                                                    | 「我的收藏」空狀態點擊「尋找導師」CTA 前往導師池探索                                                                                                                                       |
 
 ### 5.2 導師個人頁與檔案管理 (`profile` / `onboarding`)
 
@@ -236,7 +236,7 @@ trackEvent({
 | `page_path`                  | Sanitized Page Path             | Event          | `'/'`、`'/mentor-pool?filter_skills=frontend'`                                                                                            | 事件發生當下經去識別化清洗之站內路徑（自動移除 `?q=` 與憑證參數）      |
 | `action`                     | Bookmark Action                 | Event          | `'add'` \| `'remove'`                                                                                                                     | `mentor_bookmark_toggle` 導師收藏切換動作（新增收藏／取消收藏）        |
 | `filter_type`                | Mentor Filter Type              | Event          | `'popular_position'` \| `'filter_skills'` \| `'filter_topics'` \| `'filter_industries'` \| `'none'`                                       | 導師池篩選條件類型                                                     |
-| `filter_value`               | Mentor Filter Value             | Event          | 受控目錄代碼或公開熱門職稱字串（絕不含自由輸入搜尋字詞）                                                                                  | 導師池套用或移除之篩選項目值                                           |
+| `filter_value`               | Mentor Filter Value             | Event          | 目錄代碼或公開熱門職稱字串（絕不含搜尋列關鍵字；下拉多值為逗號串接、屬高基數，網址帶入的值不比對目錄，見 6.5）                            | 導師池套用或移除之篩選項目值                                           |
 | `tab_name`                   | Profile Tab Name                | Event          | `'about'` \| `'feedback'`                                                                                                                 | 導師個人頁分頁切換目標                                                 |
 | `platform`                   | Social Platform                 | Event          | `'linkedin'` \| `'github'` \| `'website'` 等                                                                                              | 導師個人頁外部連結平台類型（不記錄外部帳號網址本身）                   |
 | `cta`                        | Landing CTA ID                  | Event          | `'hero'`、`'shared'`、`'closing'`                                                                                                         | `homepage_cta_click` 首頁轉換按鈕區塊識別碼                            |
@@ -273,6 +273,192 @@ trackEvent({
 | `mentor_id`                  | 純數值或純數值字串（如 `'7482008160728084'`）                    | 於 BigQuery 關聯導師卡片點擊、無時段曝光、書籤切換與預約目標導師         |
 | `reservation_id`             | 純數值或識別字串                                                 | `reservation_conversation_opened` 於 BigQuery 關聯對話互動               |
 | `clarity_playback_url`       | `'https://clarity.microsoft.com/player/<proj>/<user>/<session>'` | 流失與驗證失敗診斷事件直通 Clarity 重播連結（`x-talent-analytics` 串接） |
+
+### 6.5 導師池篩選「套用」多值參數的長度與拆值規則（X-Tracker #1041）
+
+`mentor_pool_filter_apply`（`button_id=mentor_pool_filter_apply`，`MentorFilterDropdown.tsx` 的「套用」）的 `filter_type`／`filter_value` 是**逗號串成的多值字串**，由 `mentorPoolQuery.ts` 的 `buildFilterApplyAnalyticsAttrs` 產生。送出格式維持不變，在 BigQuery 拆值。
+
+**長度（2026-12-19 以正式站 zh_TW 標籤目錄量測；目錄新增或改名代碼時需重量）**
+
+| 情境                                                      | `filter_type` | `filter_value`                                                                                     |
+| :-------------------------------------------------------- | :------------ | :------------------------------------------------------------------------------------------------- |
+| 下拉選單（每個維度只能選一個），三個維度都選最長代碼      | 45 字元       | 85 字元（`stakeholder_management,project_management_practice,transportation_logistics_warehouse`） |
+| 各維度最長代碼                                            | —             | 技能 22、主題 27、產業 34 字元                                                                     |
+| 網址手動帶多個值（如 `?filter_skills=a,b`）後再按「套用」 | 最多 45 字元  | **可能超過 100 字元**（實測 132 字元原樣送出）                                                     |
+
+GA4 事件參數值上限 100 字元，超過時可能被截斷或無法完整收集（官方文件只寫上限，未說明 BigQuery 會留下什麼，需上線後實測）。正常用下拉選單操作不會超過；只有網址帶多個值時可能超過。後端 `tags.subject_group` 欄位上限 40 字元，若日後新增更長的代碼，三個維度合計也可能超過 100（3 × 40 + 2 = 122）。
+
+**拆值規則**
+
+- **每次「套用」送出草稿裡的全部條件**，不只這次新增的；沒有改動直接按「套用」也會再送一次。
+- **類型與值各自攤平**：`filter_type` 列出有值的維度，`filter_value` 把所有維度的值依序串起來；同一維度內的值維持網址原本的順序（送 API 的值會排序，分析參數不會）。同一維度有多個值時（只會來自網址），兩者個數對不上，**不能用位置一一對回**。
+- **類型的順序不固定**：網址既有的維度以技能→主題→產業排在前面；在這次開啟的下拉裡新加的維度接在後面（例如原本沒有條件，先選產業再選技能，會是 `filter_industries,filter_skills`）。
+- **要知道某個值屬於哪個維度**：用代碼對回標籤目錄（目前技能、主題、產業三組代碼沒有重複，可唯一對回），不要靠位置。
+- **沒有任何條件時按「套用」**（清空後套用，或從沒選過直接按）：`filter_type=none`、`filter_value=cleared`，不是篩選主題，排行時排除。
+- **重複值**：同一維度內的重複值送出前已去重；不同維度間不去重。
+- **熱門職位標籤**（`button_id=mentor_pool_popular_chip`）也用同一個事件名稱，但 `filter_type=popular_position`、`filter_value` 是公開職稱文字；統計篩選主題時用 `button_id` 分開。
+- **高基數**：逗號串接後的組合很多（光合法組合就有約 9 千種），GA4 介面上的 `filter_value` 自訂維度不適合拿來排行，請用 BigQuery 拆值。
+
+**網址帶入的值不會比對目錄（既有隱私缺陷，X-Tracker #1047 修正）**
+
+`filter_value` 直接取自網址，送出前不會檢查是否為目錄代碼。`sanitizeAnalyticsMetadata` 只會在值含 email、JWT、Bearer token 或特殊 URI 時，**整個丟掉 `filter_value` 參數**（同一字串裡的合法代碼一起消失，事件仍帶 `filter_type` 送出）。因此有人手動改網址或點別人做好的連結（例如在篩選參數放姓名、電話），這段文字會原樣進到 GA4／BigQuery。`mentor_pool_filter_remove` 有相同情形；而且分析用網址清洗不擋這三個篩選參數，所以**不按任何按鈕，頁面事件的 `page_location` 也會帶出去**。BigQuery 用目錄過濾只能讓排行乾淨，不能撤回已送出的資料；送出前的防護由 #1047 處理。
+
+**標籤目錄表 `<catalog_table>`**（欄位 `dimension`、`code`）
+
+| `dimension`         | `code` 來源                                                                            |
+| :------------------ | :------------------------------------------------------------------------------------- |
+| `filter_skills`     | 正式技能下拉目錄的 leaves（`have_skill` 有 `parent_subject_group` 的 `subject_group`） |
+| `filter_topics`     | 正式主題下拉目錄的 leaves（`have_topic`）                                              |
+| `filter_industries` | 正式產業下拉目錄（`kind='industry'`）                                                  |
+
+目錄要用**與分析期間相符的快照**並記下生效日期：代碼日後刪除或改名時，拿最新目錄去對歷史事件，會把當時合法的資料判成不在目錄。不要把代碼寫死在查詢裡。
+
+**能做到與做不到**：排行是「可依目錄推定維度的代碼出現排行」。攤平格式本身不可逆，例如技能 A＋主題 B、C 和技能 A、B＋主題 C 都會送成 `filter_skills,filter_topics`／`A,B,C`，BigQuery 只能依目錄推定 B 的維度，無法還原使用者當時在網址上怎麼帶。
+
+**BigQuery 範例**（BigQuery 多段腳本，三段加最後的 DROP TABLE 一起執行；`<project>`、`<property_id>`、日期、`<catalog_table>` 自行替換）
+
+第一段：把每筆下拉「套用」分成互斥的類別，排行與資料品質缺口共用同一套規則。
+
+```sql
+CREATE TEMP TABLE classified_applies AS
+WITH applies AS (
+  SELECT
+    user_pseudo_id,
+    (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'button_id') AS button_id,
+    (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'filter_type') AS filter_type,
+    (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'filter_value') AS filter_value
+  FROM `<project>.analytics_<property_id>.events_*`
+  WHERE _TABLE_SUFFIX BETWEEN '20261201' AND '20261231'
+    AND event_name = 'mentor_pool_filter_apply'
+),
+-- 同一代碼只能對應一個維度；目錄重複列不會放大次數，跨維度重複的代碼視為無法解碼
+catalog_map AS (
+  SELECT ARRAY(
+    SELECT AS STRUCT
+      code,
+      IF(COUNT(DISTINCT dimension) = 1, MIN(dimension), NULL) AS dimension
+    FROM `<catalog_table>`
+    WHERE code IS NOT NULL
+      AND code != ''
+      AND dimension IN ('filter_skills', 'filter_topics', 'filter_industries')
+    GROUP BY code
+  ) AS entries
+),
+dropdown AS (
+  SELECT
+    user_pseudo_id,
+    filter_type,
+    filter_value,
+    SPLIT(COALESCE(filter_value, ''), ',') AS tokens
+  FROM applies
+  -- 熱門職位標籤用同一個事件名稱，button_id 是 mentor_pool_popular_chip
+  WHERE button_id = 'mentor_pool_filter_apply'
+),
+mapped AS (
+  SELECT
+    d.*,
+    ARRAY(
+      SELECT AS STRUCT
+        token AS code,
+        pos,
+        (SELECT c.dimension FROM UNNEST(cm.entries) AS c WHERE c.code = token) AS dimension
+      FROM UNNEST(d.tokens) AS token WITH OFFSET AS pos
+      ORDER BY pos
+    ) AS decoded
+  FROM dropdown AS d
+  CROSS JOIN catalog_map AS cm
+),
+validated AS (
+  SELECT
+    *,
+    -- 依值的順序壓縮連續相同的維度，得到目錄推定的 filter_type
+    ARRAY_TO_STRING(
+      ARRAY(
+        SELECT dimension
+        FROM (
+          SELECT dimension, pos, LAG(dimension) OVER (ORDER BY pos) AS previous_dimension
+          FROM UNNEST(decoded)
+        )
+        WHERE dimension IS DISTINCT FROM previous_dimension
+        ORDER BY pos
+      ),
+      ','
+    ) AS inferred_filter_type
+  FROM mapped
+)
+SELECT
+  user_pseudo_id,
+  -- 只保留可排行事件的代碼，不合法的原始值不複製進暫存表（可能含個資）
+  IF(quality_status = 'ok', decoded, []) AS decoded,
+  quality_status
+FROM (
+SELECT
+  user_pseudo_id,
+  decoded,
+  CASE
+    WHEN filter_type IS NULL OR filter_type = '' THEN 'missing_type'
+    -- 缺值：超長未被記錄，或含 email 等被前端整個丟掉
+    WHEN filter_value IS NULL THEN 'missing_value'
+    WHEN filter_type = 'none' AND filter_value = 'cleared' THEN 'cleared'
+    WHEN filter_type = 'none' OR filter_value = '' OR filter_value = 'cleared' THEN 'invalid_shape'
+    -- 長度到 100 視為可能被截斷（GA4 實際行為待實測）
+    WHEN LENGTH(filter_value) >= 100 THEN 'maybe_truncated'
+    WHEN EXISTS (SELECT 1 FROM UNNEST(decoded) AS item WHERE item.dimension IS NULL) THEN 'not_in_catalog'
+    -- 目錄代碼全域唯一，同一筆出現重複值視為異常
+    WHEN (SELECT COUNT(DISTINCT token) FROM UNNEST(tokens) AS token) != ARRAY_LENGTH(tokens) THEN 'invalid_shape'
+    -- filter_type 裡同一維度出現兩次（正常前端不會產生）
+    WHEN (SELECT COUNT(DISTINCT t) FROM UNNEST(SPLIT(filter_type, ',')) AS t)
+      != ARRAY_LENGTH(SPLIT(filter_type, ',')) THEN 'invalid_shape'
+    -- 代碼放在錯誤的維度（例：filter_skills 帶主題代碼）
+    WHEN inferred_filter_type IS DISTINCT FROM filter_type THEN 'invalid_shape'
+    ELSE 'ok'
+  END AS quality_status
+FROM validated
+);
+```
+
+第二段：熱門篩選主題排行（只用 `ok`）。
+
+```sql
+SELECT
+  item.dimension,
+  item.code,
+  COUNT(DISTINCT d.user_pseudo_id) AS users,
+  COUNT(*) AS applies_including_code
+FROM classified_applies AS d
+CROSS JOIN UNNEST(d.decoded) AS item
+WHERE d.quality_status = 'ok'
+GROUP BY item.dimension, item.code
+ORDER BY users DESC, applies_including_code DESC;
+```
+
+- `users` 是不重複的 `user_pseudo_id`（受瀏覽器、裝置、Cookie、同意狀態影響），不是會員人數。
+- `applies_including_code` 是「含該代碼的套用次數」：每次套用都帶上既有條件，同一條件會重複計入，排行以 `users` 為主。
+
+第三段：資料品質缺口。各類別互斥，`total_dropdown_applies = cleared_events + rankable_events + total_quality_gap_events`。
+
+```sql
+SELECT
+  COUNT(*) AS total_dropdown_applies,
+  COUNTIF(quality_status = 'cleared') AS cleared_events,
+  COUNTIF(quality_status = 'ok') AS rankable_events,
+  COUNTIF(quality_status = 'missing_type') AS missing_type_events,
+  COUNTIF(quality_status = 'missing_value') AS missing_value_events,
+  COUNTIF(quality_status = 'maybe_truncated') AS maybe_truncated_events,
+  COUNTIF(quality_status = 'not_in_catalog') AS not_in_catalog_events,
+  COUNTIF(quality_status = 'invalid_shape') AS invalid_shape_events,
+  COUNTIF(quality_status NOT IN ('ok', 'cleared')) AS total_quality_gap_events,
+  SAFE_DIVIDE(
+    COUNTIF(quality_status NOT IN ('ok', 'cleared')),
+    COUNTIF(quality_status != 'cleared')
+  ) AS nonempty_quality_gap_rate,
+  COUNTIF(user_pseudo_id IS NULL) AS missing_pseudo_id_events
+FROM classified_applies;
+```
+
+跑完後執行 `DROP TABLE classified_applies;`。BigQuery 不支援對 `CREATE TEMP TABLE` 做 dry-run；要預估掃描量，把第一段去掉 `CREATE TEMP TABLE ... AS` 只 dry-run 裡面的查詢。`mapped` 的相關子查詢若遇到「Correlated subqueries ... not supported unless they can be de-correlated」，改成 `LEFT JOIN UNNEST(cm.entries) AS c ON c.code = token`（`catalog_map` 已保證每個代碼最多一列）。
+
+缺少 `button_id` 的 `mentor_pool_filter_apply` 事件分不出是下拉還是熱門職位標籤，不放進上面的分母；需要時在原始事件層另計（`button_id IS NULL` 的筆數）。
 
 ---
 
