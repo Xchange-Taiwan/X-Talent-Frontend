@@ -108,7 +108,7 @@ describe('analytics', () => {
 
       expect(initGa4('G-TEST123456')).toBe(true);
       expect(typeof window.gtag).toBe('function');
-      expect(window.dataLayer).toHaveLength(2);
+      expect(window.dataLayer).toHaveLength(3);
       expect(Object.prototype.toString.call(window.dataLayer?.[0])).toBe(
         '[object Arguments]'
       );
@@ -116,28 +116,33 @@ describe('analytics', () => {
         'js',
         expect.any(Date),
       ]);
+      // Page fields live in a safe `set` before `config` (X-Tracker #1047);
+      // filter_* keys and ?token= never reach GA
       expect(toDataLayerTuple(window.dataLayer?.[1])).toEqual([
+        'set',
+        {
+          page_location: `${window.location.origin}/mentor-pool`,
+          page_referrer: '',
+        },
+      ]);
+      expect(toDataLayerTuple(window.dataLayer?.[2])).toEqual([
         'config',
         'G-TEST123456',
-        {
-          send_page_view: false,
-          page_location: `${window.location.origin}/mentor-pool?filter_skills=frontend`,
-          page_title: '尋找導師 | XChange Talent Pool',
-        },
+        { send_page_view: false },
       ]);
 
       // Subsequent initGa4 with the same measurement ID is idempotent
       expect(initGa4('G-TEST123456')).toBe(true);
-      expect(window.dataLayer).toHaveLength(2);
+      expect(window.dataLayer).toHaveLength(3);
 
       // Chaining trackPageView pushes a queued ['event', 'page_view', payload] command
       trackPageView('/mentor-pool?token=secret123&filter_skills=frontend');
-      expect(toDataLayerTuple(window.dataLayer?.[2])).toEqual([
+      expect(toDataLayerTuple(window.dataLayer?.[3])).toEqual([
         'event',
         'page_view',
         {
-          page_path: '/mentor-pool?filter_skills=frontend',
-          page_location: `${window.location.origin}/mentor-pool?filter_skills=frontend`,
+          page_path: '/mentor-pool',
+          page_location: `${window.location.origin}/mentor-pool`,
           page_title: '尋找導師 | XChange Talent Pool',
           user_role: 'guest',
         },
@@ -497,6 +502,7 @@ describe('analytics', () => {
       delete window.gtag;
       window.dataLayer = [];
       expect(initGa4('G-TEST123456')).toBe(true);
+      // [0] js, [1] safe page context set (X-Tracker #1047), [2] init config
 
       // Login as mentor -> dispatches gtag('config', gaId, { send_page_view: false, user_id, user_role })
       setAnalyticsUserContext({ userId: '999998', userRole: 'mentor' });
@@ -504,7 +510,7 @@ describe('analytics', () => {
         userId: '999998',
         userRole: 'mentor',
       });
-      expect(toDataLayerTuple(window.dataLayer?.[2])).toEqual([
+      expect(toDataLayerTuple(window.dataLayer?.[3])).toEqual([
         'config',
         'G-TEST123456',
         {
@@ -516,7 +522,7 @@ describe('analytics', () => {
 
       // Subsequent events automatically carry user_id & user_role
       trackPageView('/mentor-pool', { title: '尋找導師' });
-      expect(toDataLayerTuple(window.dataLayer?.[3])).toEqual([
+      expect(toDataLayerTuple(window.dataLayer?.[4])).toEqual([
         'event',
         'page_view',
         {
@@ -534,7 +540,7 @@ describe('analytics', () => {
         userId: null,
         userRole: 'guest',
       });
-      expect(toDataLayerTuple(window.dataLayer?.[4])).toEqual([
+      expect(toDataLayerTuple(window.dataLayer?.[5])).toEqual([
         'config',
         'G-TEST123456',
         {
@@ -546,7 +552,7 @@ describe('analytics', () => {
 
       // Post-logout events omit user_id and attach user_role: 'guest'
       trackPageView('/', { title: 'X-Talent 首頁' });
-      expect(toDataLayerTuple(window.dataLayer?.[5])).toEqual([
+      expect(toDataLayerTuple(window.dataLayer?.[6])).toEqual([
         'event',
         'page_view',
         {
@@ -842,12 +848,14 @@ describe('analytics', () => {
       );
       expect(deepSanitized).not.toContain('deepSecret');
 
-      // Free-text search query ?q= stripped while structured catalog filter codes stay intact
+      // Free-text search query ?q= stripped; filter_* keys are dropped too because
+      // shared URLs can carry arbitrary text in them (X-Tracker #1047 reverses the
+      // earlier "catalog filter codes stay intact" contract)
       expect(
         sanitizeUrlForAnalytics(
-          '/mentor-pool?q=%E7%8E%8B%E5%B0%8F%E6%98%8E&filter_skills=frontend&filter_industries=tech'
+          '/mentor-pool?q=%E7%8E%8B%E5%B0%8F%E6%98%8E&filter_skills=frontend&filter_industries=tech&sort_by=recent'
         )
-      ).toBe('/mentor-pool?filter_skills=frontend&filter_industries=tech');
+      ).toBe('/mentor-pool?sort_by=recent');
 
       // Path segment containing email or JWT is redacted to root path
       expect(
