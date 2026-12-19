@@ -315,7 +315,7 @@ GA4 事件參數值上限 100 字元，超過時可能被截斷或無法完整�
 
 **能做到與做不到**：排行是「可依目錄推定維度的代碼出現排行」。攤平格式本身不可逆，例如技能 A＋主題 B、C 和技能 A、B＋主題 C 都會送成 `filter_skills,filter_topics`／`A,B,C`，BigQuery 只能依目錄推定 B 的維度，無法還原使用者當時在網址上怎麼帶。
 
-**BigQuery 範例**（BigQuery 多段腳本，三段一起執行；`<project>`、`<property_id>`、日期、`<catalog_table>` 自行替換）
+**BigQuery 範例**（BigQuery 多段腳本，三段加最後的 DROP TABLE 一起執行；`<project>`、`<property_id>`、日期、`<catalog_table>` 自行替換）
 
 第一段：把每筆下拉「套用」分成互斥的類別，排行與資料品質缺口共用同一套規則。
 
@@ -388,6 +388,12 @@ validated AS (
 )
 SELECT
   user_pseudo_id,
+  -- 只保留可排行事件的代碼，不合法的原始值不複製進暫存表（可能含個資）
+  IF(quality_status = 'ok', decoded, []) AS decoded,
+  quality_status
+FROM (
+SELECT
+  user_pseudo_id,
   decoded,
   CASE
     WHEN filter_type IS NULL OR filter_type = '' THEN 'missing_type'
@@ -400,11 +406,15 @@ SELECT
     WHEN EXISTS (SELECT 1 FROM UNNEST(decoded) AS item WHERE item.dimension IS NULL) THEN 'not_in_catalog'
     -- 目錄代碼全域唯一，同一筆出現重複值視為異常
     WHEN (SELECT COUNT(DISTINCT token) FROM UNNEST(tokens) AS token) != ARRAY_LENGTH(tokens) THEN 'invalid_shape'
+    -- filter_type 裡同一維度出現兩次（正常前端不會產生）
+    WHEN (SELECT COUNT(DISTINCT t) FROM UNNEST(SPLIT(filter_type, ',')) AS t)
+      != ARRAY_LENGTH(SPLIT(filter_type, ',')) THEN 'invalid_shape'
     -- 代碼放在錯誤的維度（例：filter_skills 帶主題代碼）
     WHEN inferred_filter_type IS DISTINCT FROM filter_type THEN 'invalid_shape'
     ELSE 'ok'
   END AS quality_status
-FROM validated;
+FROM validated
+);
 ```
 
 第二段：熱門篩選主題排行（只用 `ok`）。
@@ -445,6 +455,8 @@ SELECT
   COUNTIF(user_pseudo_id IS NULL) AS missing_pseudo_id_events
 FROM classified_applies;
 ```
+
+跑完後執行 `DROP TABLE classified_applies;`。BigQuery 不支援對 `CREATE TEMP TABLE` 做 dry-run；要預估掃描量，把第一段去掉 `CREATE TEMP TABLE ... AS` 只 dry-run 裡面的查詢。`mapped` 的相關子查詢若遇到「Correlated subqueries ... not supported unless they can be de-correlated」，改成 `LEFT JOIN UNNEST(cm.entries) AS c ON c.code = token`（`catalog_map` 已保證每個代碼最多一列）。
 
 缺少 `button_id` 的 `mentor_pool_filter_apply` 事件分不出是下拉還是熱門職位標籤，不放進上面的分母；需要時在原始事件層另計（`button_id IS NULL` 的筆數）。
 
