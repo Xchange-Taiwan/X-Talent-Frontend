@@ -6,11 +6,11 @@ import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import PageViewTracker from '@/components/PageViewTracker';
+import { resetAnalyticsUserState } from '@/lib/analytics';
 import {
   isClickTrackingSuppressed,
   replayClickWithoutTracking,
-  resetAnalyticsUserState,
-} from '@/lib/analytics';
+} from '@/lib/analyticsClickReplay';
 
 import { useOnboardingLeavePrompt } from './useOnboardingLeavePrompt';
 

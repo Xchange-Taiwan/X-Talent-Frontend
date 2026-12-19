@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { replayClickWithoutTracking } from '@/lib/analyticsClickReplay';
+
 export interface OnboardingLeavePrompt {
   isOpen: boolean;
   /** 繼續填寫 / × / Esc: close the dialog and stay on the page. */
@@ -81,7 +83,8 @@ export function useOnboardingLeavePrompt(
         }
         isReplayingRef.current = true;
         try {
-          anchor.click();
+          // The original click was already sent to GA; do not count the replay.
+          replayClickWithoutTracking(anchor);
         } finally {
           isReplayingRef.current = false;
         }
