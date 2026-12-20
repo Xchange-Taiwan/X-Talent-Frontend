@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
+import { getAnalyticsClickPayloadFromElement } from '@/lib/analytics';
 import { DeleteAccountXCSchema } from '@/schemas/auth';
 
 import {
@@ -165,6 +166,22 @@ describe('DeleteAccountDialogView', () => {
       expect(
         screen.queryByText('您目前有未完成或未來的預約，請先處理後再刪除帳號。')
       ).not.toBeInTheDocument();
+    });
+  });
+});
+
+// X-Tracker #1058: the way out when open reservations block deletion (M2-10).
+describe('DeleteAccountDialogView analytics (#1058)', () => {
+  it('tags 前往預約管理 when reservations block deletion', () => {
+    render(<Harness blockedByReservations />);
+    expect(
+      getAnalyticsClickPayloadFromElement(
+        screen.getByRole('button', { name: '前往預約管理' })
+      )
+    ).toMatchObject({
+      buttonId: 'delete_account_go_reservations',
+      location: 'delete_account_dialog',
+      feature: 'auth',
     });
   });
 });
