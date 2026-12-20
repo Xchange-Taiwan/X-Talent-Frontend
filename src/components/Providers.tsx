@@ -1,10 +1,8 @@
 'use client';
 
 import { getSession, SessionProvider, signOut } from 'next-auth/react';
-import { Suspense } from 'react';
 
 import ErrorBoundary from '@/components/ErrorBoundary';
-import GaPageContextSync from '@/components/GaPageContextSync';
 import PageViewTracker from '@/components/PageViewTracker';
 import PendingFeedbackQueueLauncher from '@/components/reservation/PendingFeedbackQueueLauncher';
 import SessionErrorWatcher from '@/components/SessionErrorWatcher';
@@ -23,11 +21,6 @@ export function NextAuthProvider({ children }: { children: React.ReactNode }) {
     <SessionProvider>
       {/* Single telemetry adapter: GA4 / Clarity / Sentry identity + page_view (#979) */}
       <PageViewTracker />
-      {/* Safe GA page_location / page_referrer on every SPA URL change (#1047).
-          Suspense keeps useSearchParams from opting static routes out of SSG. */}
-      <Suspense fallback={null}>
-        <GaPageContextSync />
-      </Suspense>
       <WebVitalsReporter />
       <SessionErrorWatcher />
       {isFeedbackEnabled() && <PendingFeedbackQueueLauncher />}

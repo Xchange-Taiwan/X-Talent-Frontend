@@ -240,8 +240,7 @@ describe('RootLayout and global light-mode lock (#861, #902)', () => {
 
     expect(typeof window.gtag).toBe('function');
     expect(typeof window.clarity).toBe('function');
-    // [0] js, [1] safe page context set (X-Tracker #1047), [2] config
-    expect(window.dataLayer).toHaveLength(3);
+    expect(window.dataLayer).toHaveLength(2);
     expect(Object.prototype.toString.call(window.dataLayer?.[0])).toBe(
       '[object Arguments]'
     );
@@ -250,17 +249,13 @@ describe('RootLayout and global light-mode lock (#861, #902)', () => {
       expect.any(Date),
     ]);
     expect(toQueueTuple(window.dataLayer?.[1])).toEqual([
-      'set',
-      expect.objectContaining({ page_referrer: expect.any(String) }),
-    ]);
-    expect(toQueueTuple(window.dataLayer?.[2])).toEqual([
       'config',
       'G-TEST123456',
       expect.objectContaining({ send_page_view: false }),
     ]);
 
     trackPageView('/');
-    expect(toQueueTuple(window.dataLayer?.[3])).toEqual([
+    expect(toQueueTuple(window.dataLayer?.[2])).toEqual([
       'event',
       'page_view',
       expect.objectContaining({

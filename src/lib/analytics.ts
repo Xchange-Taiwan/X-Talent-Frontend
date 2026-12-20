@@ -105,13 +105,6 @@ const PII_KEY_PATTERN =
 const SENSITIVE_QUERY_PARAM_PATTERN =
   /^(?:e[-_]?mail|password|passwd|pwd|.*token.*|secret|code|state|session|auth|phone|mobile|tel|name|user[-_]?name|full[-_]?name|first[-_]?name|last[-_]?name|real[-_]?name|display[-_]?name|q|query|search|search[-_]?pattern|keyword)$/i;
 
-/**
- * Mentor-pool filter query keys (`filter_skills`, `filter_topics`, ...) carry
- * untrusted free text from shared URLs, so analytics URLs drop every
- * `filter_` / `filter-` key. The product URL itself is untouched (X-Tracker #1047).
- */
-const FILTER_QUERY_KEY_PATTERN = /^filter[-_]/i;
-
 const EMAIL_VALUE_PATTERN = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
 const JWT_VALUE_PATTERN =
   /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/;
@@ -190,21 +183,6 @@ let activeClarityProjectId: string | null = null;
 let activeClaritySessionUrl: string | null = null;
 let currentAnalyticsUserId: string | null = null;
 let currentAnalyticsUserRole: AnalyticsUserRole | null = null;
-
-/**
- * Safe GA page context owned by `gtag('set')` (X-Tracker #1047). `config` no
- * longer carries page fields, so a later identity `config` cannot reset them,
- * and gtag.js events that bypass `dispatchGa4Event` read these defaults
- * instead of the raw `location.href` / `document.referrer`.
- */
-interface GaPageContext {
-  pathname: string;
-  page_location: string;
-  page_path: string;
-  page_referrer: string;
-}
-
-let currentGaPageContext: GaPageContext | null = null;
 
 function safeDecodeURIComponent(value: string): string {
   try {
@@ -439,12 +417,7 @@ function sanitizeUrlInternal(rawUrlOrPath: string, depth: number): string {
 
   const safeParams = new URLSearchParams();
   parsed.searchParams.forEach((val, key) => {
-    if (
-      SENSITIVE_QUERY_PARAM_PATTERN.test(key) ||
-      FILTER_QUERY_KEY_PATTERN.test(key)
-    ) {
-      return;
-    }
+    if (SENSITIVE_QUERY_PARAM_PATTERN.test(key)) return;
 
     const trimmedVal = val.trim();
     const fullyDecoded = unwrapPercentEncoding(trimmedVal).trim();
@@ -542,122 +515,26 @@ export function resolveSafePageTitle(
   return candidate;
 }
 
-/**
- * `page_referrer` contract (X-Tracker #1047): an allowed http(s) or internal
- * URL is sanitized like any analytics URL; an empty or disallowed value
- * becomes an explicit empty string (never `'/'`), so it is not mistaken for
- * the site root and gtag.js has an explicit value instead of the raw referrer.
- */
-function resolveSafeReferrer(rawReferrer: string): string {
-  if (!rawReferrer || !isAllowedAnalyticsUrl(rawReferrer)) {
-    return '';
-  }
-  return sanitizeUrlForAnalytics(rawReferrer);
-}
-
-function pushGaPageContextSet(context: GaPageContext): void {
-  const setParams = {
-    page_location: context.page_location,
-    page_referrer: context.page_referrer,
-  };
-  if (typeof window.gtag === 'function') {
-    window.gtag('set', setParams);
-  } else {
-    pushGtagArguments('set', setParams);
-  }
-}
-
-function syncGaPageContextInternal(forcePush: boolean): GaPageContext | null {
-  if (typeof window === 'undefined') return null;
-
-  const pathname = window.location?.pathname || '/';
-  const pagePath = sanitizeUrlForAnalytics(
-    `${pathname}${window.location?.search ?? ''}`
-  );
-  const rawHref = window.location?.href ?? '';
-  const pageLocation =
-    rawHref && isAllowedAnalyticsUrl(rawHref)
-      ? sanitizeUrlForAnalytics(rawHref)
-      : pagePath;
-
-  const previous = currentGaPageContext;
-  // First view of this document: sanitized document.referrer. A new pathname
-  // (virtual page): the previous safe location. Query-only change: unchanged.
-  const pageReferrer = !previous
-    ? resolveSafeReferrer(
-        typeof document !== 'undefined' ? (document.referrer ?? '') : ''
-      )
-    : previous.pathname !== pathname
-      ? previous.page_location
-      : previous.page_referrer;
-
-  const next: GaPageContext = {
-    pathname,
-    page_location: pageLocation,
-    page_path: pagePath,
-    page_referrer: pageReferrer,
-  };
-  const changed =
-    !previous ||
-    previous.page_location !== next.page_location ||
-    previous.page_referrer !== next.page_referrer;
-  currentGaPageContext = next;
-
-  if (activeGaMeasurementId && (changed || forcePush)) {
-    pushGaPageContextSet(next);
-  }
-  return next;
-}
-
-/**
- * Syncs the safe GA page context (`page_location`, `page_referrer`) with the
- * current browser URL and, once GA4 is initialized, queues `gtag('set')` when
- * it changed. Independent of session resolution and `page_view` de-duplication:
- * call it on every SPA URL change, including query-only changes (X-Tracker #1047).
- */
-export function syncGaPageContext(): void {
-  syncGaPageContextInternal(false);
-}
-
 function resolveDefaultGaPageContext(): {
   page_location?: string;
   page_title?: string;
 } {
-  const context = syncGaPageContextInternal(false);
-  if (!context) return {};
+  if (typeof window === 'undefined') return {};
 
-  const cleanPath = sanitizeUrlForAnalytics(context.pathname);
+  const rawPathname = window.location?.pathname || '/';
+  const cleanPath = sanitizeUrlForAnalytics(rawPathname);
+  const rawHref = window.location?.href ?? '';
+  const safeLocation =
+    rawHref && isAllowedAnalyticsUrl(rawHref)
+      ? sanitizeUrlForAnalytics(rawHref)
+      : cleanPath;
   const rawTitle = typeof document !== 'undefined' ? document.title : undefined;
   const safeTitle = resolveSafePageTitle(cleanPath, rawTitle);
 
   return {
-    page_location: context.page_location,
+    page_location: safeLocation,
     page_title: safeTitle,
   };
-}
-
-const GA_URL_PAYLOAD_FIELDS = ['page_location', 'page_path', 'link_url'];
-
-/**
- * Last line of defence before GA (X-Tracker #1047): URL fields that callers
- * may pass through metadata are sanitized again, so no caller can bypass the
- * filter-key and sensitive-value rules. Applies to gtag and dataLayer alike.
- */
-function sanitizeGaUrlPayloadFields(
-  payload: Record<string, string | number | boolean>
-): void {
-  for (const field of GA_URL_PAYLOAD_FIELDS) {
-    const value = payload[field];
-    if (value === undefined) continue;
-    if (typeof value === 'string' && isAllowedAnalyticsUrl(value)) {
-      payload[field] = sanitizeUrlForAnalytics(value);
-    } else {
-      delete payload[field];
-    }
-  }
-  if (payload.page_referrer !== undefined) {
-    payload.page_referrer = resolveSafeReferrer(String(payload.page_referrer));
-  }
 }
 
 function resolveConfiguredGaId(explicitGaId?: string): string | null {
@@ -704,12 +581,11 @@ export function initGa4(gaId: string): boolean {
 
   if (!configuredTargets.has(trimmedId)) {
     configuredTargets.add(trimmedId);
+    const defaultContext = resolveDefaultGaPageContext();
     window.gtag('js', new Date());
-    // Page fields live in `set` only (X-Tracker #1047): `config` outranks
-    // `set`, so a page field here would shadow later SPA updates.
-    syncGaPageContextInternal(true);
     window.gtag('config', trimmedId, {
       send_page_view: false,
+      ...defaultContext,
       ...(currentAnalyticsUserId ? { user_id: currentAnalyticsUserId } : {}),
       ...(currentAnalyticsUserRole
         ? { user_role: currentAnalyticsUserRole }
@@ -1015,7 +891,6 @@ export function resetAnalyticsUserState(): void {
   createdClarityStubs = new WeakSet<object>();
   registeredMetadataByClarityFn = new WeakSet<object>();
   lastIdentifiedClarityUserByFn = new WeakMap<object, string>();
-  currentGaPageContext = null;
 }
 
 function dispatchGa4Event(
@@ -1030,7 +905,6 @@ function dispatchGa4Event(
     user_role: currentAnalyticsUserRole ?? 'guest',
     ...params,
   };
-  sanitizeGaUrlPayloadFields(payload);
 
   if (typeof window.gtag === 'function') {
     window.gtag('event', eventName, payload);
