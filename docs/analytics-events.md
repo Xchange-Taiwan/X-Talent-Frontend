@@ -136,6 +136,20 @@ trackEvent({
 | `user_menu_my_favorites` / `mobile_user_menu_my_favorites`               | `UserDropdown.tsx` / `MobileUserMenu.tsx`  | `navigation`  | 已登入會員點擊「我的收藏」進入 `/favorites`     |
 | `user_menu_logout` / `mobile_user_menu_logout`                           | `UserDropdown.tsx` / `MobileUserMenu.tsx`  | `auth`        | 已登入會員點擊「登出」                          |
 
+### 4.3 死路與錯誤頁出口 (`button_id` 對照，X-Tracker #1054)
+
+皆為 `button_click`，只用 `data-analytics-*` 屬性。連結類由點擊委派自動帶出 `link_url`。重試與重新整理只代表使用者按了，**不能拿來算錯誤量**。
+
+| `button_id`                                                              | 觸發元件與位置 (`button_location`)                            | `feature`     | 對應動作                                                                                                          |
+| :----------------------------------------------------------------------- | :------------------------------------------------------------ | :------------ | :---------------------------------------------------------------------------------------------------------------- |
+| `not_found_home` / `not_found_mentor_pool`                               | `not-found.tsx` (`not_found`)                                 | `navigation`  | 404 頁點擊「返回首頁」／「探索導師」                                                                              |
+| `error_boundary_retry` / `error_boundary_reload` / `error_boundary_home` | `ErrorBoundary.tsx` `DefaultErrorFallback` (`error_boundary`) | `navigation`  | 錯誤畫面點擊「重試區塊」／「重新整理頁面」／「返回首頁」。`error.tsx` 與 `ErrorBoundary` 共用此畫面，無法區分來源 |
+| `maintenance_reload`                                                     | `maintenance/page.tsx` (`maintenance`)                        | `navigation`  | 維護頁點擊「重新整理」                                                                                            |
+| `mentor_pool_load_retry`                                                 | `mentor-pool/ui.tsx` (`mentor_pool_error`)                    | `mentor_pool` | 導師列表載入失敗時點擊「重新嘗試」                                                                                |
+| `favorites_load_retry`                                                   | `favorites/ui.tsx` (`favorites_error`)                        | `favorites`   | 收藏清單載入失敗時點擊「重新載入」                                                                                |
+
+`error_boundary_reload`（`window.location.reload()`）與 `maintenance_reload`（`window.location.href = '/'`）點擊後會整頁重新載入或跳轉；點擊委派會先送事件，但不保證送達，可能漏記。
+
 ---
 
 ## 5. 核心業務漏斗事件總表
