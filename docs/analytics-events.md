@@ -273,7 +273,7 @@ trackEvent({
 | `mentor_id`                                           | 純數值或純數值字串（如 `'7482008160728084'`）                    | 於 BigQuery 關聯導師卡片點擊、無時段曝光、書籤切換與預約目標導師                                                                                                                                                                  |
 | `reservation_id`                                      | 純數值或識別字串                                                 | `reservation_conversation_opened` 於 BigQuery 關聯對話互動                                                                                                                                                                        |
 | `clarity_playback_url`                                | `'https://clarity.microsoft.com/player/<proj>/<user>/<session>'` | 流失與驗證失敗診斷事件直通 Clarity 重播連結（`x-talent-analytics` 串接）                                                                                                                                                          |
-| `filter_skills`、`filter_topics`、`filter_industries` | `'skill_react,skill_go'`（該維度目錄代碼，逗號串接）             | `view_search_results`、`mentor_search_zero_results` 當下生效的篩選（X-Tracker #1052）。該維度任一值不在自己維度目錄、目錄未載入、或串接超過 100 字元時，整個參數不送、事件照送；與 `active_filter_count` 對不上即代表有被略過的值 |
+| `filter_skills`、`filter_topics`、`filter_industries` | `'<代碼A>,<代碼B>'`（該維度目錄代碼，逗號串接，格式同網址）      | `view_search_results`、`mentor_search_zero_results` 當下生效的篩選（X-Tracker #1052）。該維度任一值不在自己維度目錄、目錄未載入、或串接超過 100 字元時，整個參數不送、事件照送；與 `active_filter_count` 對不上即代表有被略過的值 |
 
 **篩選分析 BigQuery 範例（#1052）**：哪些技能篩選最常用、零結果比例多高。
 
@@ -289,14 +289,14 @@ WITH searches AS (
 )
 SELECT
   skill,
-  COUNTIF(event_name = 'view_search_results') AS searches,
+  COUNTIF(event_name = 'view_search_results') AS search_count,
   COUNTIF(event_name = 'mentor_search_zero_results') AS zero_results,
   SAFE_DIVIDE(COUNTIF(event_name = 'mentor_search_zero_results'),
               COUNTIF(event_name = 'view_search_results')) AS zero_result_rate
 FROM searches, UNNEST(SPLIT(filter_skills, ',')) AS skill
 WHERE filter_skills IS NOT NULL
 GROUP BY skill
-ORDER BY searches DESC;
+ORDER BY search_count DESC;
 ```
 
 ---
