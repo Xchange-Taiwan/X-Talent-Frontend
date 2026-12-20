@@ -350,3 +350,27 @@ describe('EducationSection (#959)', () => {
     expect(screen.getByText('請選擇學校')).toHaveClass('text-text-tertiary');
   });
 });
+
+describe('EducationSection analytics (#1055)', () => {
+  it('tags the remove button', () => {
+    render(
+      <EducationSectionHarness
+        isMentor={false}
+        initialItems={[
+          {
+            id: 1,
+            school: '測試大學',
+            subject: '測試學系',
+            education_period_start: '2016',
+            education_period_end: '2020',
+          },
+        ]}
+      />
+    );
+
+    const remove = screen.getByRole('button', { name: '移除' });
+    expect(remove).toHaveAttribute('data-analytics-click', 'profile_edit_remove_education');
+    expect(remove).toHaveAttribute('data-analytics-location', 'education_section');
+    expect(remove).toHaveAttribute('data-analytics-feature', 'profile');
+  });
+});

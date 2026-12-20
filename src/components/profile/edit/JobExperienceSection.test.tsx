@@ -580,3 +580,44 @@ describe('JobExperienceSection field error spacing (#1007 review)', () => {
     }
   });
 });
+
+describe('JobExperienceSection analytics (#1055)', () => {
+  it('tags the remove button and the confirm dialog actions', () => {
+    render(
+      <Harness defaultValue={[createMockExperience()]} isMentor={false} />
+    );
+
+    const remove = screen.getByRole('button', { name: '移除' });
+    expect(remove).toHaveAttribute(
+      'data-analytics-click',
+      'profile_edit_remove_job'
+    );
+    expect(remove).toHaveAttribute(
+      'data-analytics-location',
+      'job_experience_section'
+    );
+    expect(remove).toHaveAttribute('data-analytics-feature', 'profile');
+
+    fireEvent.click(remove);
+    const confirm = screen.getByRole('button', { name: '確認' });
+    const cancel = screen.getByRole('button', { name: '取消' });
+    expect(confirm).toHaveAttribute(
+      'data-analytics-click',
+      'profile_edit_remove_confirm'
+    );
+    expect(confirm).toHaveAttribute(
+      'data-analytics-location',
+      'profile_edit_confirm_dialog'
+    );
+    expect(confirm).toHaveAttribute('data-analytics-feature', 'profile');
+    expect(cancel).toHaveAttribute(
+      'data-analytics-click',
+      'profile_edit_remove_cancel'
+    );
+    expect(cancel).toHaveAttribute(
+      'data-analytics-location',
+      'profile_edit_confirm_dialog'
+    );
+    expect(cancel).toHaveAttribute('data-analytics-feature', 'profile');
+  });
+});

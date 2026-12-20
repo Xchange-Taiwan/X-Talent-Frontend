@@ -45,3 +45,18 @@ describe('MentorGuidelinesCard (#961 & #970)', () => {
     expect(screen.getByText('成長計畫')).toBeInTheDocument();
   });
 });
+
+describe('MentorGuidelinesCard analytics (#1055)', () => {
+  it('tags the guidelines toggle with the action about to happen', () => {
+    render(<MentorGuidelinesCard checked={false} onCheckedChange={vi.fn()} />);
+
+    const toggle = screen.getByRole('button', { name: '查看規範' });
+    expect(toggle).toHaveAttribute('data-analytics-click', 'mentor_guidelines_toggle');
+    expect(toggle).toHaveAttribute('data-analytics-location', 'mentor_guidelines_card');
+    expect(toggle).toHaveAttribute('data-analytics-feature', 'profile');
+    expect(toggle).toHaveAttribute('data-analytics-param-action', 'expand');
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('data-analytics-param-action', 'collapse');
+  });
+});
