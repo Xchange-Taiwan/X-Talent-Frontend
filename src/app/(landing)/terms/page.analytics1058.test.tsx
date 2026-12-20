@@ -49,6 +49,7 @@ describe('terms page analytics (#1058)', () => {
       buttonId: 'legal_feedback_form_link',
       location: 'terms_page',
       feature: 'navigation',
+      destination: formLinks[0]!.getAttribute('href'),
     });
   });
 });
