@@ -708,7 +708,7 @@ describe('WelcomeFlipCard analytics (#1055)', () => {
     const edit = screen.getByRole('button', { name: '編輯資料', hidden: true });
     expect(edit).toHaveAttribute('data-analytics-click', 'welcome_card_edit_profile');
     expect(edit).toHaveAttribute('data-analytics-location', 'welcome_card');
-    expect(edit).toHaveAttribute('data-analytics-feature', 'profile');
+    expect(edit).toHaveAttribute('data-analytics-feature', 'onboarding');
     expect(edit).not.toHaveAttribute('data-analytics-param-role');
   });
 });
