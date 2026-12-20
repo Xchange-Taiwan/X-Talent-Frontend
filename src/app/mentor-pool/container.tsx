@@ -58,6 +58,7 @@ export default function MentorPoolContainer({
     query,
     queryKey,
     initialError,
+    filterOptions,
   });
 
   return (

@@ -594,6 +594,41 @@ export function isCatalogFilterValue(
   );
 }
 
+/** GA4 limit for a single event parameter value (characters). */
+export const GA4_EVENT_PARAM_VALUE_MAX_LENGTH = 100;
+
+export type SearchResultsFilterParams = Partial<
+  Record<MentorPoolFilterKey, string>
+>;
+
+/**
+ * Filter params for `view_search_results` / `mentor_search_zero_results`
+ * (X-Tracker #1052). Per dimension, sends the comma-joined codes only when
+ * every code is in that dimension's catalog and the value fits the GA4
+ * 100-char limit; otherwise that dimension is omitted (fail-closed).
+ */
+export function buildSearchResultsFilterParams(
+  query: Readonly<MentorPoolQuery>,
+  filterOptions?: FilterOptions
+): SearchResultsFilterParams {
+  const params: SearchResultsFilterParams = {};
+  for (const dim of MENTOR_POOL_FILTER_DIMENSIONS) {
+    const tokens = parseFilterTokens(query[dim.key]);
+    if (tokens.length === 0) continue;
+    if (
+      !tokens.every((token) =>
+        isCatalogFilterValue(filterOptions, dim.key, token)
+      )
+    ) {
+      continue;
+    }
+    const joined = tokens.join(',');
+    if (joined.length > GA4_EVENT_PARAM_VALUE_MAX_LENGTH) continue;
+    params[dim.key] = joined;
+  }
+  return params;
+}
+
 /**
  * Declarative GA4 attributes for the filter dropdown "apply" button.
  *

@@ -149,8 +149,8 @@ trackEvent({
 | `button_click` (`mentor_pool_filter_dropdown_open` / `mentor_pool_dropdown_clear_all`) | `mentor_pool`                           | `MentorFilterDropdown.tsx` (`filter_bar` / `filter_dropdown`)                                    | `button_id`, `button_location`, `page_path`                                                                                                               | 開啟導師篩選下拉選單（`filter_bar`）或點擊選單內「清除全部」（`filter_dropdown`）                                                                                                                                                   |
 | `mentor_pool_filter_remove`                                                            | `mentor_pool`                           | `src/app/mentor-pool/ui.tsx` (`active_filter_badges`)                                            | `filter_type`, `filter_value`, `button_id`, `button_location`                                                                                             | 點擊已選篩選條件膠囊之移除按鈕。`filter_value` 只在值屬於該維度目錄時才送，`filter_type` 只在維度已知時才送（X-Tracker #1047）                                                                                                      |
 | `mentor_pool_clear_all_filters_click`                                                  | —                                       | `useMentorPoolFilters.ts`                                                                        | —                                                                                                                                                         | 空狀態點擊「清除所有條件」重置篩選                                                                                                                                                                                                  |
-| `view_search_results`                                                                  | `mentor_pool`                           | `useMentorPool.ts`                                                                               | `result_count`, `has_keyword`, `active_filter_count`                                                                                                      | 關鍵字或篩選條件生效且列表載入完成後觸發（嚴守 Zero-PII 絕不傳送原始搜尋字串）                                                                                                                                                      |
-| `mentor_search_zero_results`                                                           | `mentor_pool`                           | `useMentorPool.ts`                                                                               | `has_keyword`, `active_filter_count`, `clarity_playback_url` (選填)                                                                                       | 關鍵字或篩選載入完成且 `result_count === 0` 空狀態曝光時同步觸發                                                                                                                                                                    |
+| `view_search_results`                                                                  | `mentor_pool`                           | `useMentorPool.ts`                                                                               | `result_count`, `has_keyword`, `active_filter_count`, `filter_skills`, `filter_topics`, `filter_industries`                                               | 關鍵字或篩選條件生效且列表載入完成後觸發（嚴守 Zero-PII 絕不傳送原始搜尋字串）。三個篩選參數見 §6.4（X-Tracker #1052），直接開分享連結、沒按套用也會帶                                                                              |
+| `mentor_search_zero_results`                                                           | `mentor_pool`                           | `useMentorPool.ts`                                                                               | `has_keyword`, `active_filter_count`, `filter_skills`, `filter_topics`, `filter_industries`, `clarity_playback_url` (選填)                                | 關鍵字或篩選載入完成且 `result_count === 0` 空狀態曝光時同步觸發；篩選參數同 `view_search_results`                                                                                                                                  |
 | `auth_gate_triggered`                                                                  | `favorites` / `reservation`             | `useFavoriteMentor.ts`, `MenteeBookingForm.tsx`                                                  | `gate_feature` (`'favorites'` \| `'reservation'`), `trigger_type` (`'impression'` \| `'click_cta'`), `mentor_id`, `clarity_playback_url` (選填)           | 未登入訪客於導師頁看到預約登入提示卡曝光、點擊前往登入或點擊收藏書籤被攔截導頁時觸發                                                                                                                                                |
 | `mentor_card_click`                                                                    | `mentor_pool` / `favorites`             | `src/components/mentor-pool/mentor-card/index.tsx` (`mentor_pool_list` / `favorites_list`)       | `mentor_id` (純數值字串), `link_url` (`/profile/[id]`), `button_id`, `button_location`                                                                    | 於導師池（`mentor_pool`）或「我的收藏」（`favorites`）列表點擊導師卡片進入導師個人頁（嚴禁傳遞導師姓名）                                                                                                                            |
 | `mentor_bookmark_toggle`                                                               | `mentor_pool` / `profile` / `favorites` | `MentorBookmarkButton.tsx` (`useFavoriteMentor.ts`), `useConsumePendingFavorite.ts`              | `mentor_id` (純數值 ID), `action` (`'add'` \| `'remove'`)                                                                                                 | 已登入會員於導師池卡片、導師個人頁或「我的收藏」列表切換書籤（含未登入攔截登入後自動完成收藏），嚴禁夾帶導師姓名或個資                                                                                                              |
@@ -268,11 +268,36 @@ trackEvent({
 
 以下參數隨事件直通 BigQuery 每日匯出表之 `event_params`，供 SQL 關聯後端資料表與開啟重播診斷；因基數過高，**請勿在 GA4 Admin 註冊為自訂維度**（否則會觸發 GA4 `(other)` 列壓縮並耗盡配額）：
 
-| 參數名稱 (`Event Parameter`) | 允許值範例                                                       | BigQuery 用途說明                                                        |
-| :--------------------------- | :--------------------------------------------------------------- | :----------------------------------------------------------------------- |
-| `mentor_id`                  | 純數值或純數值字串（如 `'7482008160728084'`）                    | 於 BigQuery 關聯導師卡片點擊、無時段曝光、書籤切換與預約目標導師         |
-| `reservation_id`             | 純數值或識別字串                                                 | `reservation_conversation_opened` 於 BigQuery 關聯對話互動               |
-| `clarity_playback_url`       | `'https://clarity.microsoft.com/player/<proj>/<user>/<session>'` | 流失與驗證失敗診斷事件直通 Clarity 重播連結（`x-talent-analytics` 串接） |
+| 參數名稱 (`Event Parameter`)                          | 允許值範例                                                       | BigQuery 用途說明                                                                                                                                                                                                                 |
+| :---------------------------------------------------- | :--------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mentor_id`                                           | 純數值或純數值字串（如 `'7482008160728084'`）                    | 於 BigQuery 關聯導師卡片點擊、無時段曝光、書籤切換與預約目標導師                                                                                                                                                                  |
+| `reservation_id`                                      | 純數值或識別字串                                                 | `reservation_conversation_opened` 於 BigQuery 關聯對話互動                                                                                                                                                                        |
+| `clarity_playback_url`                                | `'https://clarity.microsoft.com/player/<proj>/<user>/<session>'` | 流失與驗證失敗診斷事件直通 Clarity 重播連結（`x-talent-analytics` 串接）                                                                                                                                                          |
+| `filter_skills`、`filter_topics`、`filter_industries` | `'skill_react,skill_go'`（該維度目錄代碼，逗號串接）             | `view_search_results`、`mentor_search_zero_results` 當下生效的篩選（X-Tracker #1052）。該維度任一值不在自己維度目錄、目錄未載入、或串接超過 100 字元時，整個參數不送、事件照送；與 `active_filter_count` 對不上即代表有被略過的值 |
+
+**篩選分析 BigQuery 範例（#1052）**：哪些技能篩選最常用、零結果比例多高。
+
+```sql
+-- 請替換 <project>.<dataset>；只讀匯出表
+WITH searches AS (
+  SELECT
+    event_name,
+    (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'filter_skills') AS filter_skills
+  FROM `<project>.<dataset>.events_*`
+  WHERE _TABLE_SUFFIX BETWEEN '20270101' AND '20270131'
+    AND event_name IN ('view_search_results', 'mentor_search_zero_results')
+)
+SELECT
+  skill,
+  COUNTIF(event_name = 'view_search_results') AS searches,
+  COUNTIF(event_name = 'mentor_search_zero_results') AS zero_results,
+  SAFE_DIVIDE(COUNTIF(event_name = 'mentor_search_zero_results'),
+              COUNTIF(event_name = 'view_search_results')) AS zero_result_rate
+FROM searches, UNNEST(SPLIT(filter_skills, ',')) AS skill
+WHERE filter_skills IS NOT NULL
+GROUP BY skill
+ORDER BY searches DESC;
+```
 
 ---
 

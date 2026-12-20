@@ -11,8 +11,10 @@ import {
 import { useToast } from '@/components/ui/use-toast';
 import { trackEvent } from '@/lib/analytics';
 import {
+  buildSearchResultsFilterParams,
   countActiveMentorPoolFilters,
   DEFAULT_MENTOR_PAGE_LIMIT,
+  type FilterOptions,
   type MentorPoolQuery,
   normalizeMentorPoolQuery,
   parseMentorPoolQuery,
@@ -38,6 +40,8 @@ export interface UseMentorPoolProps {
   queryKey?: string;
   params?: SearchParamReader | string | null;
   initialError?: boolean;
+  /** Tag catalog used to validate filter codes sent with search events (#1052). */
+  filterOptions?: FilterOptions;
 }
 
 export function useMentorPool({
@@ -48,6 +52,7 @@ export function useMentorPool({
   queryKey: providedQueryKey,
   params,
   initialError,
+  filterOptions,
 }: UseMentorPoolProps) {
   const { toast } = useToast();
 
@@ -154,6 +159,8 @@ export function useMentorPool({
     if (lastTrackedSearchKeyRef.current === queryKey) return;
     lastTrackedSearchKeyRef.current = queryKey;
 
+    const filterParams = buildSearchResultsFilterParams(query, filterOptions);
+
     trackEvent({
       name: 'view_search_results',
       feature: 'mentor_pool',
@@ -161,6 +168,7 @@ export function useMentorPool({
         result_count: snapshot.mentorCount,
         has_keyword: hasKeyword,
         active_filter_count: activeFilterCount,
+        ...filterParams,
       },
     });
 
@@ -171,12 +179,15 @@ export function useMentorPool({
         metadata: {
           has_keyword: hasKeyword,
           active_filter_count: activeFilterCount,
+          ...filterParams,
         },
       });
     }
   }, [
     activeFilterCount,
+    filterOptions,
     hasKeyword,
+    query,
     queryKey,
     snapshot.hasError,
     snapshot.isLoading,
