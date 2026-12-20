@@ -136,6 +136,16 @@ trackEvent({
 | `user_menu_my_favorites` / `mobile_user_menu_my_favorites`               | `UserDropdown.tsx` / `MobileUserMenu.tsx`  | `navigation`  | 已登入會員點擊「我的收藏」進入 `/favorites`     |
 | `user_menu_logout` / `mobile_user_menu_logout`                           | `UserDropdown.tsx` / `MobileUserMenu.tsx`  | `auth`        | 已登入會員點擊「登出」                          |
 
+### 4.4 法律頁內文連結 (`button_id` 對照，X-Tracker #1058)
+
+| `button_id`                | 觸發元件與位置 (`button_location`)                                                                     | `feature`    | 對應動作                                                                             |
+| :------------------------- | :----------------------------------------------------------------------------------------------------- | :----------- | :----------------------------------------------------------------------------------- |
+| `legal_privacy_link`       | `app/(landing)/terms/page.tsx` (`terms_page`)                                                          | `navigation` | 服務條款內文連到隱私權政策（2 處），站內連結，`link_url` 為 `/privacy`               |
+| `legal_contact_email_link` | `app/(landing)/privacy/page.tsx` (`privacy_page`，2 處)、`app/(landing)/terms/page.tsx` (`terms_page`) | `navigation` | 聯絡信箱 `mailto:` 連結。`mailto:` 不在網址允許清單，不送 `link_url`，信箱不會進 GA4 |
+| `legal_feedback_form_link` | `app/(landing)/privacy/page.tsx` (`privacy_page`)、`app/(landing)/terms/page.tsx` (`terms_page`)       | `navigation` | 外部意見回饋 Google 表單，`link_url` 為表單網址                                      |
+
+只記點擊，不代表對方網站已開啟或信件已寄出。
+
 ---
 
 ## 5. 核心業務漏斗事件總表
@@ -184,6 +194,9 @@ trackEvent({
 | `email_verified`                                                                  | `auth`       | `sessionLifecycle.ts` (`useConfirmRegister.ts`)                                  | —                                                                                                              | 點擊註冊驗證信連結成功開通帳號                                                                             |
 | `auth_flow_failed`                                                                | `auth`       | `sessionLifecycle.ts` (`authLifecycle`)                                          | `flow` (`login` \| `sign_up` \| `oauth_google` \| `email_verify`), `error_type`, `clarity_playback_url` (選填) | 認證與驗證流程失敗診斷（自動呼叫 `clarity('upgrade')` 保留錄影，絕不記錄 Email 或錯誤訊息內文）            |
 | `onboarding_step_viewed` / `onboarding_step_1_completed` ~ `onboarding_completed` | `onboarding` | `useOnboardingForm.ts`, `saveProfile.ts`                                         | `step` (`1`..`5`)                                                                                              | 新手引導各步驟曝光、完成與最終完賽（全站建檔總人數以 `#923` 後端 `profiles` 為準）                         |
+| `button_click` (`email_verify_go_home`)                                           | `auth`       | `app/auth/email-verify/ui.tsx` (`email_verify`)                                  | `button_id`, `button_location`, `page_path`                                                                    | 驗證信頁點「回首頁」離開註冊流程（X-Tracker #1058）                                                        |
+| `button_click` (`password_reset_back_to_signin`)                                  | `auth`       | `app/auth/password-reset/page.tsx` (`password_reset`)                            | `button_id`, `button_location`, `page_path`, `link_url`                                                        | 重設密碼頁點「返回登入頁」放棄重設（X-Tracker #1058）                                                      |
+| `button_click` (`delete_account_go_reservations`)                                 | `auth`       | `DeleteAccountDialog.tsx` (`delete_account_dialog`)                              | `button_id`, `button_location`, `page_path`                                                                    | 因有未完成預約而無法刪除帳號時，點「前往預約管理」（X-Tracker #1058）                                      |
 
 ### 5.4 預約流程、Google Meet 進入與系統監控 (`reservation` / `feedback` / `performance`)
 
@@ -201,6 +214,8 @@ trackEvent({
 | `reservation_feedback_submitted`                                 | `reservation` | `usePendingFeedbackQueue.ts`, `useReservationActions.ts`                                                                                                                  | `meeting_happened`                                                                                                              | 送出課後評價（實際評分、完課率與未出席原因統計統一以 `#739` 後端 `meeting_attendance_reports` 為準）                                                                      |
 | `feedback_open`                                                  | —             | `useHeaderNavigation.ts`                                                                                                                                                  | —                                                                                                                               | 點擊外部「提供回饋」表單連結                                                                                                                                              |
 | `performance_*_measured`                                         | `performance` | `WebVitalsReporter.tsx`                                                                                                                                                   | `raw_value`, `rating`                                                                                                           | Core Web Vitals 效能指標（`skipClarity: true`）                                                                                                                           |
+| `button_click` (`schedule_block_prompt_go_reservations`)         | `reservation` | `ReservationBlockPromptDialog.tsx` (`schedule_block_prompt`)                                                                                                              | `button_id`, `button_location`, `page_path`                                                                                     | 導師調整已被預約的時段時跳出提示，點「前往預約管理」（X-Tracker #1058）                                                                                                   |
+| `button_click` (`reservation_feedback_form_link`)                | `reservation` | `ReservationFeedbackBlock.tsx` (`reservation_feedback_block`)                                                                                                             | `button_id`, `button_location`, `page_path`, `link_url`                                                                         | 未公開回饋的說明文字裡，點外部「回饋表單」連結（X-Tracker #1058）                                                                                                         |
 
 ---
 

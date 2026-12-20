@@ -26,6 +26,9 @@ export default function EmailVerificationPage({
       <Button
         shape="pill"
         className="min-w-[135px] px-6"
+        data-analytics-click="email_verify_go_home"
+        data-analytics-location="email_verify"
+        data-analytics-feature="auth"
         onClick={onNavigateHome}
       >
         回首頁

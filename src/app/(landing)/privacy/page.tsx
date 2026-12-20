@@ -203,6 +203,9 @@ export default function PrivacyPolicyPage() {
           <li>
             <a
               href="mailto:leo.yao@xchange.com.tw"
+              data-analytics-click="legal_contact_email_link"
+              data-analytics-location="privacy_page"
+              data-analytics-feature="navigation"
               className="text-brand-500 underline"
             >
               leo.yao@xchange.com.tw
@@ -214,6 +217,9 @@ export default function PrivacyPolicyPage() {
           <li>
             <a
               href="https://forms.gle/enXCV4fdnZk9KZv1A"
+              data-analytics-click="legal_feedback_form_link"
+              data-analytics-location="privacy_page"
+              data-analytics-feature="navigation"
               target="_blank"
               rel="noreferrer"
               className="text-brand-500 underline"
@@ -238,6 +244,9 @@ export default function PrivacyPolicyPage() {
         <p>
           <a
             href="mailto:leo.yao@xchange.com.tw"
+            data-analytics-click="legal_contact_email_link"
+            data-analytics-location="privacy_page"
+            data-analytics-feature="navigation"
             className="text-brand-500 underline"
           >
             leo.yao@xchange.com.tw

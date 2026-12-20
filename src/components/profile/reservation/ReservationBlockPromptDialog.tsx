@@ -85,7 +85,14 @@ export function ReservationBlockPromptDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             取消
           </Button>
-          <Button onClick={onNavigateToReservations}>前往預約管理</Button>
+          <Button
+            onClick={onNavigateToReservations}
+            data-analytics-click="schedule_block_prompt_go_reservations"
+            data-analytics-location="schedule_block_prompt"
+            data-analytics-feature="reservation"
+          >
+            前往預約管理
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
