@@ -150,6 +150,8 @@ trackEvent({
 
 `error_boundary_reload`（`window.location.reload()`）與 `maintenance_reload`（`window.location.href = '/'`）點擊後會整頁重新載入或跳轉；點擊委派會先送事件，但不保證送達，可能漏記。
 
+未登入的使用者進入不存在的路徑時，會被中介層導向 `/auth/signin`，看不到 404 頁，所以 `not_found_*` 只會來自已登入使用者。
+
 ---
 
 ## 5. 核心業務漏斗事件總表
