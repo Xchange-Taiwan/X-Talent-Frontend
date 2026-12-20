@@ -49,13 +49,13 @@ function mentors(from: number, count: number): MentorType[] {
   );
 }
 
-function renderPool(rawQuery: MentorPoolQuery = {}) {
+function renderPool(rawQuery: MentorPoolQuery = {}, initialMentorCount = 9) {
   const query = normalizeMentorPoolQuery(rawQuery);
   return renderHook(() =>
     useMentorPool({
       initialMentors: mentors(1, 9),
       initialNextCursor: 'cursor-1',
-      initialMentorCount: 9,
+      initialMentorCount,
       query,
       queryKey: serializeMentorPoolQuery(query),
     })
@@ -160,5 +160,19 @@ describe('useMentorPool load more analytics (#1056)', () => {
     });
 
     expect(loadMoreCalls()).toHaveLength(1);
+  });
+
+  it('counts the mentors on screen, not the total result count', async () => {
+    mockFetchMentors.mockResolvedValue({
+      mentors: mentors(10, 9),
+      nextCursor: 'cursor-2',
+    });
+    const { result } = renderPool({}, 40);
+
+    await act(async () => {
+      await result.current.handleScrollToBottom();
+    });
+
+    expect(loadMoreCalls()[0][0].metadata?.loaded_count).toBe(18);
   });
 });
