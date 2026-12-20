@@ -130,6 +130,21 @@ export function useMentorPool({
     if (outcome.status === 'error' && !outcome.deduplicated) {
       showErrorToast();
     }
+    if (
+      outcome.status === 'appended' &&
+      !outcome.deduplicated &&
+      outcome.data.mentors.length > snapshot.mentors.length
+    ) {
+      trackEvent({
+        name: 'mentor_pool_load_more',
+        feature: 'mentor_pool',
+        metadata: {
+          loaded_count: outcome.data.mentors.length,
+          has_keyword: Boolean(query.search_pattern),
+          active_filter_count: countActiveMentorPoolFilters(query),
+        },
+      });
+    }
   }, [query, snapshot, showErrorToast]);
 
   const handleRetry = useCallback(() => {
