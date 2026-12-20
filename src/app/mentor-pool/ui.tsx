@@ -12,8 +12,6 @@ import { Button } from '@/components/ui/button';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import {
   type ActiveFilterBadge,
-  isCatalogFilterValue,
-  isKnownFilterDimension,
   resolveActiveFilterBadges,
   resolvePrioritizedCardTagCodes,
 } from '@/lib/mentor/mentorPoolQuery';
@@ -107,14 +105,8 @@ export default function MentorPoolUI({
                 data-analytics-event="mentor_pool_filter_remove"
                 data-analytics-feature="mentor_pool"
                 data-analytics-location="active_filter_badges"
-                data-analytics-param-filter-type={
-                  isKnownFilterDimension(key) ? key : undefined
-                }
-                data-analytics-param-filter-value={
-                  isCatalogFilterValue(filterOptions, key, value)
-                    ? value
-                    : undefined
-                }
+                data-analytics-param-filter-type={key}
+                data-analytics-param-filter-value={value}
                 className="focus-visible:ring-ring inline-flex items-center rounded-sm bg-transparent p-0 hover:opacity-70 focus:outline-none focus-visible:ring-2"
               >
                 <XIcon className="size-4" aria-hidden />

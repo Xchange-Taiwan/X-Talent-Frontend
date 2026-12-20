@@ -21,7 +21,6 @@ vi.mock('@/lib/analytics', () => ({
 
 import { trackEvent } from '@/lib/analytics';
 import {
-  type FilterOptions,
   type MentorPoolQuery,
   normalizeMentorPoolQuery,
   serializeMentorPoolQuery,
@@ -32,22 +31,10 @@ import type { MentorType } from '@/types/mentor';
 
 import { useMentorPool } from './useMentorPool';
 
-// X-Tracker #1052: search result events carry catalog-validated filter codes.
+// X-Tracker #1052: search result events carry the applied filter codes.
 
 const mockTrackEvent = vi.mocked(trackEvent);
 const mockFetchMentors = vi.mocked(fetchMentors);
-
-const catalog: FilterOptions = {
-  filter_skills: {
-    name: '技能',
-    options: [{ label: 'React', value: 'skill_react' }],
-  },
-  filter_topics: {
-    name: '主題',
-    options: [{ label: '轉職', value: 'topic_career' }],
-  },
-  filter_industries: { name: '產業', options: [] },
-};
 
 const mentor = {
   user_id: 1,
@@ -56,11 +43,7 @@ const mentor = {
   have_topic: [],
 } as unknown as MentorType;
 
-function renderPool(
-  rawQuery: MentorPoolQuery,
-  mentors: MentorType[],
-  filterOptions?: FilterOptions
-) {
+function renderPool(rawQuery: MentorPoolQuery, mentors: MentorType[]) {
   mockFetchMentors.mockResolvedValue({ mentors, nextCursor: null });
   const query = normalizeMentorPoolQuery(rawQuery);
   return renderHook(() =>
@@ -69,7 +52,6 @@ function renderPool(
       initialMentorCount: mentors.length,
       query,
       queryKey: serializeMentorPoolQuery(query),
-      filterOptions,
     })
   );
 }
@@ -84,15 +66,15 @@ describe('useMentorPool search result filter params (#1052)', () => {
     mentorPoolReadModel.clear();
   });
 
-  it('adds catalog filter codes to view_search_results', async () => {
+  it('adds the applied filter codes to view_search_results, keeping existing params', async () => {
     renderPool(
       { filter_skills: 'skill_react', filter_topics: 'topic_career' },
-      [mentor],
-      catalog
+      [mentor]
     );
 
     await waitFor(() => expect(eventCall('view_search_results')).toBeTruthy());
-    expect(eventCall('view_search_results')?.metadata).toEqual(
+    const metadata = eventCall('view_search_results')?.metadata;
+    expect(metadata).toEqual(
       expect.objectContaining({
         has_keyword: false,
         active_filter_count: 2,
@@ -100,13 +82,12 @@ describe('useMentorPool search result filter params (#1052)', () => {
         filter_topics: 'topic_career',
       })
     );
-    expect(eventCall('view_search_results')?.metadata).not.toHaveProperty(
-      'filter_industries'
-    );
+    expect(metadata).toHaveProperty('result_count');
+    expect(metadata).not.toHaveProperty('filter_industries');
   });
 
   it('adds the same params to mentor_search_zero_results', async () => {
-    renderPool({ filter_skills: 'skill_react' }, [], catalog);
+    renderPool({ filter_skills: 'skill_react' }, []);
 
     await waitFor(() =>
       expect(eventCall('mentor_search_zero_results')).toBeTruthy()
@@ -118,47 +99,20 @@ describe('useMentorPool search result filter params (#1052)', () => {
     });
   });
 
-  it('omits a dimension with a non-catalog value but still sends the event', async () => {
-    renderPool(
-      { filter_skills: 'synthetic_free_text', filter_topics: 'topic_career' },
-      [mentor],
-      catalog
-    );
+  it('keeps codes outside any catalog so analysis sees what was applied', async () => {
+    renderPool({ filter_skills: 'legacy_code' }, [mentor]);
 
     await waitFor(() => expect(eventCall('view_search_results')).toBeTruthy());
-    const metadata = eventCall('view_search_results')?.metadata ?? {};
-    expect(metadata).not.toHaveProperty('filter_skills');
-    expect(metadata.filter_topics).toBe('topic_career');
-    expect(metadata.active_filter_count).toBe(2);
-  });
-
-  it('sends no filter params when no catalog is provided', async () => {
-    renderPool({ filter_skills: 'skill_react' }, [mentor]);
-
-    await waitFor(() => expect(eventCall('view_search_results')).toBeTruthy());
-    expect(eventCall('view_search_results')?.metadata).not.toHaveProperty(
-      'filter_skills'
+    expect(eventCall('view_search_results')?.metadata?.filter_skills).toBe(
+      'legacy_code'
     );
   });
 
-  it('sends view_search_results only once per query even if the catalog object changes', async () => {
-    const query = normalizeMentorPoolQuery({ filter_skills: 'skill_react' });
-    const queryKey = serializeMentorPoolQuery(query);
-    mockFetchMentors.mockResolvedValue({ mentors: [mentor], nextCursor: null });
-    const { rerender } = renderHook(
-      ({ options }: { options: FilterOptions }) =>
-        useMentorPool({
-          initialMentors: [mentor],
-          initialMentorCount: 1,
-          query,
-          queryKey,
-          filterOptions: options,
-        }),
-      { initialProps: { options: catalog } }
-    );
+  it('sends view_search_results only once per query across rerenders', async () => {
+    const { rerender } = renderPool({ filter_skills: 'skill_react' }, [mentor]);
 
     await waitFor(() => expect(eventCall('view_search_results')).toBeTruthy());
-    rerender({ options: { ...catalog } });
+    rerender();
     await new Promise((resolve) => setTimeout(resolve, 20));
 
     expect(

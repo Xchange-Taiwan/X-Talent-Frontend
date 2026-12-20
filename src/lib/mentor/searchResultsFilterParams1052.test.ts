@@ -2,55 +2,34 @@ import { describe, expect, it } from 'vitest';
 
 import {
   buildSearchResultsFilterParams,
-  type FilterOptions,
   GA4_EVENT_PARAM_VALUE_MAX_LENGTH,
 } from './mentorPoolQuery';
 
 // X-Tracker #1052: view_search_results / mentor_search_zero_results carry the
-// active filter codes per dimension, catalog-validated and fail-closed.
-
-const catalog: FilterOptions = {
-  filter_skills: {
-    name: '技能',
-    options: [
-      { label: 'React', value: 'skill_react' },
-      { label: 'Go', value: 'skill_go' },
-    ],
-  },
-  filter_topics: {
-    name: '主題',
-    options: [{ label: '轉職', value: 'topic_career' }],
-  },
-  filter_industries: {
-    name: '產業',
-    options: [{ label: '軟體', value: 'industry_software' }],
-  },
-};
+// active filter codes per dimension exactly as applied (no catalog filtering),
+// truncated on a comma boundary to fit the GA4 100-char value limit.
 
 describe('buildSearchResultsFilterParams (#1052)', () => {
   it('returns no params when no filter is active', () => {
-    expect(buildSearchResultsFilterParams({}, catalog)).toEqual({});
-    expect(
-      buildSearchResultsFilterParams({ search_pattern: 'react' }, catalog)
-    ).toEqual({});
+    expect(buildSearchResultsFilterParams({})).toEqual({});
+    expect(buildSearchResultsFilterParams({ search_pattern: 'react' })).toEqual(
+      {}
+    );
   });
 
-  it('sends a single catalog code for its dimension', () => {
+  it('sends a single code for its dimension', () => {
     expect(
-      buildSearchResultsFilterParams({ filter_skills: 'skill_react' }, catalog)
+      buildSearchResultsFilterParams({ filter_skills: 'skill_react' })
     ).toEqual({ filter_skills: 'skill_react' });
   });
 
   it('joins multiple codes with commas and keeps all three dimensions', () => {
     expect(
-      buildSearchResultsFilterParams(
-        {
-          filter_skills: 'skill_react,skill_go',
-          filter_topics: 'topic_career',
-          filter_industries: 'industry_software',
-        },
-        catalog
-      )
+      buildSearchResultsFilterParams({
+        filter_skills: 'skill_react,skill_go',
+        filter_topics: 'topic_career',
+        filter_industries: 'industry_software',
+      })
     ).toEqual({
       filter_skills: 'skill_react,skill_go',
       filter_topics: 'topic_career',
@@ -58,51 +37,47 @@ describe('buildSearchResultsFilterParams (#1052)', () => {
     });
   });
 
-  it('drops a whole dimension when any value is not in its catalog, keeping other dimensions', () => {
+  it('keeps values that are not in any catalog, as the product applies them', () => {
     expect(
-      buildSearchResultsFilterParams(
-        {
-          filter_skills: 'skill_react,synthetic_free_text',
-          filter_topics: 'topic_career',
-        },
-        catalog
-      )
-    ).toEqual({ filter_topics: 'topic_career' });
+      buildSearchResultsFilterParams({
+        filter_skills: 'skill_react,legacy_code',
+      })
+    ).toEqual({ filter_skills: 'skill_react,legacy_code' });
   });
 
-  it('drops a code that belongs to a different dimension', () => {
-    expect(
-      buildSearchResultsFilterParams({ filter_topics: 'skill_react' }, catalog)
-    ).toEqual({});
-  });
-
-  it('sends nothing when the catalog is empty or missing', () => {
-    expect(
-      buildSearchResultsFilterParams({ filter_skills: 'skill_react' }, {})
-    ).toEqual({});
-    expect(
-      buildSearchResultsFilterParams({ filter_skills: 'skill_react' })
-    ).toEqual({});
-  });
-
-  it('drops a dimension whose joined value exceeds the GA4 100-char limit', () => {
+  it('truncates on a comma boundary to at most 100 chars without a partial code', () => {
     const codes = Array.from({ length: 12 }, (_, i) => `skill_code_${i}`);
-    const longCatalog: FilterOptions = {
-      filter_skills: {
-        name: '技能',
-        options: codes.map((value) => ({ label: value, value })),
-      },
-    };
     const joined = codes.join(',');
     expect(joined.length).toBeGreaterThan(GA4_EVENT_PARAM_VALUE_MAX_LENGTH);
-    expect(
-      buildSearchResultsFilterParams({ filter_skills: joined }, longCatalog)
-    ).toEqual({});
 
-    const fits = codes.slice(0, 3).join(',');
+    const value = buildSearchResultsFilterParams({ filter_skills: joined })
+      .filter_skills as string;
+
+    expect(value.length).toBeLessThanOrEqual(GA4_EVENT_PARAM_VALUE_MAX_LENGTH);
+    expect(joined.startsWith(value)).toBe(true);
+    expect(value.split(',').every((code) => codes.includes(code))).toBe(true);
+    // greedy: the next whole code would not fit
+    const next = codes[value.split(',').length];
+    expect(`${value},${next}`.length).toBeGreaterThan(
+      GA4_EVENT_PARAM_VALUE_MAX_LENGTH
+    );
+  });
+
+  it('keeps a value of exactly 100 chars untouched', () => {
+    const exact = `${'a'.repeat(49)},${'b'.repeat(50)}`;
+    expect(exact.length).toBe(100);
+    expect(buildSearchResultsFilterParams({ filter_topics: exact })).toEqual({
+      filter_topics: exact,
+    });
+  });
+
+  it('omits a dimension whose first code alone exceeds 100 chars', () => {
     expect(
-      buildSearchResultsFilterParams({ filter_skills: fits }, longCatalog)
-    ).toEqual({ filter_skills: fits });
+      buildSearchResultsFilterParams({
+        filter_skills: `${'x'.repeat(101)},skill_react`,
+        filter_topics: 'topic_career',
+      })
+    ).toEqual({ filter_topics: 'topic_career' });
   });
 
   it('exposes the GA4 limit as 100', () => {

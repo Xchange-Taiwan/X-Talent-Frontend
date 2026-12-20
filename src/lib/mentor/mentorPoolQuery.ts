@@ -149,10 +149,8 @@ export interface FilterApplyAnalyticsAttrs {
   'data-analytics-event': 'mentor_pool_filter_apply';
   'data-analytics-feature': 'mentor_pool';
   'data-analytics-location': 'filter_dropdown';
-  /** Omitted when the draft holds only unknown dimension keys (X-Tracker #1047). */
-  'data-analytics-param-filter-type': string | undefined;
-  /** Omitted unless every code is in its own dimension's catalog (X-Tracker #1047). */
-  'data-analytics-param-filter-value': string | undefined;
+  'data-analytics-param-filter-type': string;
+  'data-analytics-param-filter-value': string;
 }
 
 const CANONICAL_QUERIES = new WeakSet<MentorPoolQuery>([
@@ -568,105 +566,21 @@ export function applyFilterDraftToParams(
   return next;
 }
 
-/**
- * True only for the registered mentor-pool filter dimension keys
- * (`MENTOR_POOL_FILTER_DIMENSIONS`), compared case-sensitively.
- */
-export function isKnownFilterDimension(key: string): boolean {
-  return MENTOR_POOL_FILTER_DIMENSIONS.some(
-    (dimension) => dimension.key === key
-  );
-}
-
-/**
- * True only when `value` is an option of the trusted catalog for the same
- * dimension `key`. An unknown key, an empty (not yet loaded) catalog or a
- * missing `options` argument all fail closed (X-Tracker #1047).
- */
-export function isCatalogFilterValue(
-  options: FilterOptions | undefined,
-  key: string,
-  value: string
-): boolean {
-  if (!isKnownFilterDimension(key)) return false;
-  return (
-    options?.[key]?.options.some((option) => option.value === value) === true
-  );
-}
-
-/** GA4 limit for a single event parameter value (characters). */
-export const GA4_EVENT_PARAM_VALUE_MAX_LENGTH = 100;
-
-export type SearchResultsFilterParams = Partial<
-  Record<MentorPoolFilterKey, string>
->;
-
-/**
- * Filter params for `view_search_results` / `mentor_search_zero_results`
- * (X-Tracker #1052). Per dimension, sends the comma-joined codes only when
- * every code is in that dimension's catalog and the value fits the GA4
- * 100-char limit; otherwise that dimension is omitted (fail-closed).
- */
-export function buildSearchResultsFilterParams(
-  query: Readonly<MentorPoolQuery>,
-  filterOptions?: FilterOptions
-): SearchResultsFilterParams {
-  const params: SearchResultsFilterParams = {};
-  for (const dim of MENTOR_POOL_FILTER_DIMENSIONS) {
-    const tokens = parseFilterTokens(query[dim.key]);
-    if (tokens.length === 0) continue;
-    if (
-      !tokens.every((token) =>
-        isCatalogFilterValue(filterOptions, dim.key, token)
-      )
-    ) {
-      continue;
-    }
-    const joined = tokens.join(',');
-    if (joined.length > GA4_EVENT_PARAM_VALUE_MAX_LENGTH) continue;
-    params[dim.key] = joined;
-  }
-  return params;
-}
-
-/**
- * Declarative GA4 attributes for the filter dropdown "apply" button.
- *
- * X-Tracker #1047: URL filter values are untrusted free text, so
- * `filter_value` is sent only when every code belongs to its own dimension's
- * catalog; otherwise the whole param is omitted (the event still fires).
- * Valid values keep the #1041 contract: comma-joined, draft insertion order.
- * `filter_type` lists only known dimension keys. A truly empty draft still
- * sends `none` / `cleared`; a draft with only unknown keys sends neither.
- */
 export function buildFilterApplyAnalyticsAttrs(
-  draftOrFilters: FilterDraft | SelectFilters | null | undefined,
-  filterOptions?: FilterOptions
+  draftOrFilters: FilterDraft | SelectFilters | null | undefined
 ): FilterApplyAnalyticsAttrs {
   const normalizedDraft = createFilterDraft(draftOrFilters);
   const activeEntries = Object.entries(normalizedDraft).filter(
     ([, tokens]) => tokens.length > 0
   );
-  const knownEntries = activeEntries.filter(([key]) =>
-    isKnownFilterDimension(key)
-  );
-  const isEmptyApply = activeEntries.length === 0;
-  const allValuesInCatalog =
-    knownEntries.length === activeEntries.length &&
-    knownEntries.every(([key, tokens]) =>
-      tokens.every((token) => isCatalogFilterValue(filterOptions, key, token))
-    );
-
-  const activeFilterTypes = isEmptyApply
-    ? 'none'
-    : knownEntries.length > 0
-      ? knownEntries.map(([key]) => key).join(',')
-      : undefined;
-  const activeFilterValues = isEmptyApply
-    ? 'cleared'
-    : allValuesInCatalog
-      ? knownEntries.map(([, tokens]) => tokens.join(',')).join(',')
-      : undefined;
+  const activeFilterTypes =
+    activeEntries.length > 0
+      ? activeEntries.map(([key]) => key).join(',')
+      : 'none';
+  const activeFilterValues =
+    activeEntries.length > 0
+      ? activeEntries.map(([, tokens]) => tokens.join(',')).join(',')
+      : 'cleared';
 
   return {
     'data-analytics-click': 'mentor_pool_filter_apply',

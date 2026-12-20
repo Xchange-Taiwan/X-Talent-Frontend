@@ -14,7 +14,6 @@ import {
   buildSearchResultsFilterParams,
   countActiveMentorPoolFilters,
   DEFAULT_MENTOR_PAGE_LIMIT,
-  type FilterOptions,
   type MentorPoolQuery,
   normalizeMentorPoolQuery,
   parseMentorPoolQuery,
@@ -40,8 +39,6 @@ export interface UseMentorPoolProps {
   queryKey?: string;
   params?: SearchParamReader | string | null;
   initialError?: boolean;
-  /** Tag catalog used to validate filter codes sent with search events (#1052). */
-  filterOptions?: FilterOptions;
 }
 
 export function useMentorPool({
@@ -52,7 +49,6 @@ export function useMentorPool({
   queryKey: providedQueryKey,
   params,
   initialError,
-  filterOptions,
 }: UseMentorPoolProps) {
   const { toast } = useToast();
 
@@ -159,7 +155,7 @@ export function useMentorPool({
     if (lastTrackedSearchKeyRef.current === queryKey) return;
     lastTrackedSearchKeyRef.current = queryKey;
 
-    const filterParams = buildSearchResultsFilterParams(query, filterOptions);
+    const filterParams = buildSearchResultsFilterParams(query);
 
     trackEvent({
       name: 'view_search_results',
@@ -185,7 +181,6 @@ export function useMentorPool({
     }
   }, [
     activeFilterCount,
-    filterOptions,
     hasKeyword,
     query,
     queryKey,
