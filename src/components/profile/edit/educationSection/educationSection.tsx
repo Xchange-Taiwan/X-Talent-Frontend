@@ -299,6 +299,9 @@ export const EducationSection = ({ form, isMentor }: Props) => {
                         type="button"
                         variant="destructive"
                         className="focus-visible:ring-offset-0"
+                        data-analytics-click="profile_edit_remove_education"
+                        data-analytics-location="education_section"
+                        data-analytics-feature="profile"
                       >
                         <TrashIcon className="mr-2 size-5" />
                         移除
