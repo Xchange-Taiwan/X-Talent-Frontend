@@ -42,14 +42,16 @@ import OnboardingUI from './ui';
 // X-Tracker #1055: the shared experience sections on /auth/onboarding belong
 // to onboarding, like every other event on this page.
 
+const role = 'mentor' as const;
+
 function Harness() {
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(onboardingFormSchema),
-    defaultValues: { ...onboardingDefaultValues, role: 'mentor', name: '測試' },
+    defaultValues: { ...onboardingDefaultValues, role, name: '測試' },
   });
   return (
     <OnboardingUI
-      role="mentor"
+      role={role}
       onRoleChange={() => {}}
       form={form}
       locations={[]}
