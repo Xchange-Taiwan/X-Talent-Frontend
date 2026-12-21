@@ -112,9 +112,7 @@ describe('MentorFeedbackSection analytics (#1053)', () => {
       />
     );
 
-    expect(
-      payloadOf(screen.getByRole('button', { name: '重新載入' }))
-    ).toEqual(
+    expect(payloadOf(screen.getByRole('button', { name: '重新載入' }))).toEqual(
       expect.objectContaining({
         buttonId: 'profile_feedback_retry',
         location: 'profile_feedback_error',
@@ -132,9 +130,7 @@ describe('MentorFeedbackSection analytics (#1053)', () => {
       />
     );
 
-    expect(
-      payloadOf(screen.getByRole('button', { name: '重新載入' }))
-    ).toEqual(
+    expect(payloadOf(screen.getByRole('button', { name: '重新載入' }))).toEqual(
       expect.objectContaining({
         buttonId: 'profile_feedback_retry',
         location: 'profile_feedback_empty',
