@@ -175,4 +175,24 @@ describe('useMentorPool load more analytics (#1056)', () => {
 
     expect(loadMoreCalls()[0][0].metadata?.loaded_count).toBe(18);
   });
+
+  it('sends nothing when an earlier callback loads a batch of repeats', async () => {
+    mockFetchMentors
+      .mockResolvedValueOnce({ mentors: mentors(10, 9), nextCursor: 'cursor-2' })
+      .mockResolvedValueOnce({ mentors: mentors(10, 9), nextCursor: 'cursor-3' });
+    const { result } = renderPool();
+    const staleHandleScrollToBottom = result.current.handleScrollToBottom;
+
+    await act(async () => {
+      await result.current.handleScrollToBottom();
+    });
+    expect(result.current.mentors).toHaveLength(18);
+
+    await act(async () => {
+      await staleHandleScrollToBottom();
+    });
+
+    expect(mockFetchMentors).toHaveBeenCalledTimes(2);
+    expect(loadMoreCalls()).toHaveLength(1);
+  });
 });
