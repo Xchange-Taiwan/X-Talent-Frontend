@@ -55,7 +55,11 @@ describe('MeetingFeedbackFooter step 2 analytics (#1059)', () => {
       resolveMeetingFeedbackFooterModel({
         step: 'not-happened',
         role: 'mentor',
-        values: { meetingHappened: false, notHappenedReason: null },
+        values: {
+          meetingHappened: false,
+          notHappenedReason: 'MENTEE_ABSENT',
+          notHappenedNote: '',
+        },
       })
     );
     expect(
