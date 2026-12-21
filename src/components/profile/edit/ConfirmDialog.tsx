@@ -15,6 +15,8 @@ interface ConfirmDialogProps {
   description: string;
   onConfirm: () => void;
   trigger: React.ReactNode;
+  /** GA `feature` for the cancel/confirm clicks; the mentor wizard passes `onboarding`. */
+  analyticsFeature?: 'profile' | 'onboarding';
 }
 
 export function ConfirmDialog({
@@ -22,6 +24,7 @@ export function ConfirmDialog({
   description,
   onConfirm,
   trigger,
+  analyticsFeature = 'profile',
 }: ConfirmDialogProps) {
   return (
     <Dialog>
@@ -41,7 +44,7 @@ export function ConfirmDialog({
                 variant="outline"
                 data-analytics-click="profile_edit_remove_cancel"
                 data-analytics-location="profile_edit_confirm_dialog"
-                data-analytics-feature="profile"
+                data-analytics-feature={analyticsFeature}
               >
                 取消
               </Button>
@@ -52,7 +55,7 @@ export function ConfirmDialog({
                 onClick={onConfirm}
                 data-analytics-click="profile_edit_remove_confirm"
                 data-analytics-location="profile_edit_confirm_dialog"
-                data-analytics-feature="profile"
+                data-analytics-feature={analyticsFeature}
               >
                 確認
               </Button>

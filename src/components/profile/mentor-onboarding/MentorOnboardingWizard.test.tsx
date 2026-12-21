@@ -68,7 +68,11 @@ vi.mock('@/components/profile/edit/Fields', async (importOriginal) => {
   };
 });
 vi.mock('@/components/profile/edit/JobExperienceSection', () => ({
-  JobExperienceSection: ({ analyticsFeature }: { analyticsFeature?: string }) => (
+  JobExperienceSection: ({
+    analyticsFeature,
+  }: {
+    analyticsFeature?: string;
+  }) => (
     <div
       data-testid="job-experience-section"
       data-analytics-feature-prop={analyticsFeature}

@@ -55,6 +55,8 @@ interface Props {
   }[];
   form: UseFormReturn<ProfileFormValues>;
   isMentor: boolean;
+  /** GA `feature` for the remove flow; the mentor wizard passes `onboarding`. */
+  analyticsFeature?: 'profile' | 'onboarding';
 }
 
 export const JobExperienceSection = ({
@@ -62,6 +64,7 @@ export const JobExperienceSection = ({
   locations,
   form,
   isMentor,
+  analyticsFeature = 'profile',
 }: Props) => {
   const {
     control,
@@ -323,6 +326,7 @@ export const JobExperienceSection = ({
               {canRemove && (
                 <div className="mt-6">
                   <ConfirmDialog
+                    analyticsFeature={analyticsFeature}
                     title="要刪除這段工作經驗嗎？"
                     description="您確定要移除這個區塊嗎？"
                     onConfirm={() => {
@@ -340,7 +344,7 @@ export const JobExperienceSection = ({
                         className="focus-visible:ring-offset-0"
                         data-analytics-click="profile_edit_remove_job"
                         data-analytics-location="job_experience_section"
-                        data-analytics-feature="profile"
+                        data-analytics-feature={analyticsFeature}
                       >
                         <TrashIcon className="mr-2 size-5" />
                         移除

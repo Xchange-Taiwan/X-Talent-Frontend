@@ -402,13 +402,18 @@ export function MentorOnboardingWizard({
               locations={locations}
               form={form}
               isMentor
+              analyticsFeature="onboarding"
             />
           </div>
         )}
 
         {currentStep.id === 'education' && (
           <div id="educations">
-            <LazyEducationSection form={form} isMentor />
+            <LazyEducationSection
+              form={form}
+              isMentor
+              analyticsFeature="onboarding"
+            />
           </div>
         )}
 

@@ -375,8 +375,14 @@ describe('EducationSection analytics (#1055)', () => {
     );
 
     const remove = screen.getByRole('button', { name: '移除' });
-    expect(remove).toHaveAttribute('data-analytics-click', 'profile_edit_remove_education');
-    expect(remove).toHaveAttribute('data-analytics-location', 'education_section');
+    expect(remove).toHaveAttribute(
+      'data-analytics-click',
+      'profile_edit_remove_education'
+    );
+    expect(remove).toHaveAttribute(
+      'data-analytics-location',
+      'education_section'
+    );
     expect(remove).toHaveAttribute('data-analytics-feature', 'profile');
   });
 
