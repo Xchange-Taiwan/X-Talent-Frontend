@@ -51,8 +51,14 @@ describe('MentorGuidelinesCard analytics (#1055)', () => {
     render(<MentorGuidelinesCard checked={false} onCheckedChange={vi.fn()} />);
 
     const toggle = screen.getByRole('button', { name: '查看規範' });
-    expect(toggle).toHaveAttribute('data-analytics-click', 'mentor_guidelines_toggle');
-    expect(toggle).toHaveAttribute('data-analytics-location', 'mentor_guidelines_card');
+    expect(toggle).toHaveAttribute(
+      'data-analytics-click',
+      'mentor_guidelines_toggle'
+    );
+    expect(toggle).toHaveAttribute(
+      'data-analytics-location',
+      'mentor_guidelines_card'
+    );
     expect(toggle).toHaveAttribute('data-analytics-feature', 'profile');
     expect(toggle).toHaveAttribute('data-analytics-param-action', 'expand');
 
