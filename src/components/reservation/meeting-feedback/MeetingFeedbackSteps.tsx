@@ -470,6 +470,15 @@ export function MeetingFeedbackFooter({
       <Button
         type="submit"
         disabled={primaryAction.disabled}
+        // X-Tracker #1059: step-2 submit intent; a real submit stays on
+        // reservation_feedback_submitted.
+        data-analytics-click={
+          secondaryAction.actionKind === 'cancel-edit'
+            ? 'feedback_edit_save_click'
+            : 'feedback_submit_click'
+        }
+        data-analytics-location="meeting_feedback_dialog"
+        data-analytics-feature="reservation"
         // Shared primary Button (#1010); loading keeps the normal fill.
         loading={primaryAction.isLoading}
       >
