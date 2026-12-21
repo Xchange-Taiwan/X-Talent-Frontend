@@ -123,6 +123,12 @@ export function useMentorPool({
 
   const handleScrollToBottom = useCallback(async () => {
     if (!snapshot.hasMore || snapshot.isLoading) return;
+    // Compare against the read model's current list, not this render's
+    // snapshot, which can be stale when an older callback is invoked.
+    const mentorCountBefore = mentorPoolReadModel.getSnapshot(
+      query,
+      ssrSeedRef.current
+    ).mentors.length;
     const outcome = await mentorPoolReadModel.loadMore(query, {
       limit: DEFAULT_MENTOR_PAGE_LIMIT,
       fallbackState: snapshot,
@@ -133,7 +139,7 @@ export function useMentorPool({
     if (
       outcome.status === 'appended' &&
       !outcome.deduplicated &&
-      outcome.data.mentors.length > snapshot.mentors.length
+      outcome.data.mentors.length > mentorCountBefore
     ) {
       trackEvent({
         name: 'mentor_pool_load_more',
