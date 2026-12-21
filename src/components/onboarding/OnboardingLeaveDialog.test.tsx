@@ -110,8 +110,8 @@ describe('OnboardingLeaveDialog analytics (#1057)', () => {
 
   it('leaves the close × untracked', () => {
     setup();
-    expect(
-      screen.getByRole('button', { name: '關閉' })
-    ).not.toHaveAttribute('data-analytics-click');
+    expect(screen.getByRole('button', { name: '關閉' })).not.toHaveAttribute(
+      'data-analytics-click'
+    );
   });
 });
