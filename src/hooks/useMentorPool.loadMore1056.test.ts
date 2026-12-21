@@ -178,8 +178,14 @@ describe('useMentorPool load more analytics (#1056)', () => {
 
   it('sends nothing when an earlier callback loads a batch of repeats', async () => {
     mockFetchMentors
-      .mockResolvedValueOnce({ mentors: mentors(10, 9), nextCursor: 'cursor-2' })
-      .mockResolvedValueOnce({ mentors: mentors(10, 9), nextCursor: 'cursor-3' });
+      .mockResolvedValueOnce({
+        mentors: mentors(10, 9),
+        nextCursor: 'cursor-2',
+      })
+      .mockResolvedValueOnce({
+        mentors: mentors(10, 9),
+        nextCursor: 'cursor-3',
+      });
     const { result } = renderPool();
     const staleHandleScrollToBottom = result.current.handleScrollToBottom;
 
