@@ -68,10 +68,20 @@ vi.mock('@/components/profile/edit/Fields', async (importOriginal) => {
   };
 });
 vi.mock('@/components/profile/edit/JobExperienceSection', () => ({
-  JobExperienceSection: () => <div data-testid="job-experience-section" />,
+  JobExperienceSection: ({ analyticsFeature }: { analyticsFeature?: string }) => (
+    <div
+      data-testid="job-experience-section"
+      data-analytics-feature-prop={analyticsFeature}
+    />
+  ),
 }));
 vi.mock('@/components/profile/edit/educationSection/educationSection', () => ({
-  EducationSection: () => <div data-testid="education-section" />,
+  EducationSection: ({ analyticsFeature }: { analyticsFeature?: string }) => (
+    <div
+      data-testid="education-section"
+      data-analytics-feature-prop={analyticsFeature}
+    />
+  ),
 }));
 vi.mock('@/components/profile/edit/LinkSection', () => ({
   LinksSection: ({
@@ -647,5 +657,27 @@ describe('MentorOnboardingWizard (#992)', () => {
     fireEvent.submit(form as HTMLFormElement);
     expect(await heading('基本資料')).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+});
+
+describe('MentorOnboardingWizard analytics feature (#1055)', () => {
+  beforeEach(() => {
+    Element.prototype.scrollIntoView = vi.fn();
+  });
+
+  it('marks the shared work section as onboarding', async () => {
+    render(<Harness initialStepIndex={3} />);
+    expect(await screen.findByTestId('job-experience-section')).toHaveAttribute(
+      'data-analytics-feature-prop',
+      'onboarding'
+    );
+  });
+
+  it('marks the shared education section as onboarding', async () => {
+    render(<Harness initialStepIndex={4} />);
+    expect(await screen.findByTestId('education-section')).toHaveAttribute(
+      'data-analytics-feature-prop',
+      'onboarding'
+    );
   });
 });

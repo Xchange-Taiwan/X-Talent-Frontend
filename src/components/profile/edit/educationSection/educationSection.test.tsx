@@ -156,9 +156,11 @@ type EducationEntry = z.infer<typeof educationSchema>;
 function EducationSectionHarness({
   initialItems = [],
   isMentor = true,
+  analyticsFeature,
 }: {
   initialItems?: EducationEntry[];
   isMentor?: boolean;
+  analyticsFeature?: 'profile' | 'onboarding';
 }) {
   const form = useForm<ProfileFormInput, unknown, ProfileFormValues>({
     resolver: zodResolver(createProfileFormSchema(isMentor)),
@@ -172,7 +174,11 @@ function EducationSectionHarness({
   return (
     <Form {...form}>
       <form onSubmit={(e) => e.preventDefault()}>
-        <EducationSection form={form} isMentor={isMentor} />
+        <EducationSection
+          form={form}
+          isMentor={isMentor}
+          analyticsFeature={analyticsFeature}
+        />
       </form>
     </Form>
   );
@@ -372,5 +378,35 @@ describe('EducationSection analytics (#1055)', () => {
     expect(remove).toHaveAttribute('data-analytics-click', 'profile_edit_remove_education');
     expect(remove).toHaveAttribute('data-analytics-location', 'education_section');
     expect(remove).toHaveAttribute('data-analytics-feature', 'profile');
+  });
+
+  it('tags the remove flow as onboarding inside the mentor wizard', () => {
+    render(
+      <EducationSectionHarness
+        isMentor={false}
+        analyticsFeature="onboarding"
+        initialItems={[
+          {
+            id: 1,
+            school: '測試大學',
+            subject: '測試學系',
+            education_period_start: '2016',
+            education_period_end: '2020',
+          },
+        ]}
+      />
+    );
+
+    const remove = screen.getByRole('button', { name: '移除' });
+    expect(remove).toHaveAttribute('data-analytics-feature', 'onboarding');
+    fireEvent.click(remove);
+    expect(screen.getByRole('button', { name: '確認' })).toHaveAttribute(
+      'data-analytics-feature',
+      'onboarding'
+    );
+    expect(screen.getByRole('button', { name: '取消' })).toHaveAttribute(
+      'data-analytics-feature',
+      'onboarding'
+    );
   });
 });
