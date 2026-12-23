@@ -332,52 +332,36 @@ async function readFlipStates(page: Page): Promise<string[]> {
   );
 }
 
-/** Tag catalog with short positions and long skills (+N layout checks). */
-function makeLongInterestCatalog() {
-  const leaves = (prefix: string, subjects: string[], from: number) =>
-    subjects.map((subject, i) => ({
-      tag_id: from + i,
-      subject_group: `${prefix}_${i}`,
-      subject,
-      language: 'zh_TW',
-    }));
-  const group = (subject_group: string, subject: string, items: unknown[]) => ({
-    groups: [{ subject_group, subject, language: 'zh_TW', leaves: items }],
-  });
-  return {
-    code: '0',
-    msg: 'ok',
-    data: {
-      catalogs: {
-        position: group(
-          'POS_GROUP',
-          '工程職位',
-          leaves('POS', ['前端', '後端', '全端'], 100)
-        ),
-        skill: group(
-          'SKILL_GROUP',
-          '技術能力',
-          leaves(
-            'SKILL',
-            [
-              'React Server Components 進階實作',
-              'TypeScript 型別體操與泛型設計',
-              'Next.js App Router 效能調校',
-              '軟體測試',
-              '效能優化',
-            ],
-            200
-          )
-        ),
-        topic: group(
-          'TOPIC_GROUP',
-          '服務主題',
-          leaves('TOPIC', ['履歷健檢', '模擬面試'], 300)
-        ),
-        industry: group('TECH', '科技業', []),
-      },
-    },
+/**
+ * Long skills for the +N layout checks. `/profile/card` loads the tag catalog
+ * on the server, where `page.route` cannot mock it. A code missing from the
+ * catalog is shown as it is, so using the text as the code gives the layout
+ * the same long tags whatever the catalog holds.
+ */
+const LONG_SKILLS = [
+  'React Server Components 進階實作',
+  'TypeScript 型別體操與泛型設計',
+  'Next.js App Router 效能調校',
+  '軟體測試',
+  '效能優化',
+];
+
+/** A real skill from the catalog the server renders with. */
+async function readCatalogSkill(
+  page: Page
+): Promise<{ code: string; name: string }> {
+  const res = await page.request.get('/api/tags/zh_TW/catalog');
+  expect(res.ok()).toBe(true);
+  const { want_skill: groups = [] } = (await res.json()) as {
+    want_skill?: Array<{
+      leaves?: Array<{ subject_group: string; subject: string }>;
+    }>;
   };
+  const leaf = groups
+    .flatMap((group) => group.leaves ?? [])
+    .find((item) => item.subject && item.subject !== item.subject_group);
+  if (!leaf) throw new Error('The tag catalog has no named skill');
+  return { code: leaf.subject_group, name: leaf.subject };
 }
 
 /**
@@ -391,6 +375,9 @@ async function readSkillRow(page: Page) {
     .getByTestId('mentee-card-skills')
     .evaluate((row) => {
       const el = row as HTMLElement;
+      // Compare centres: 「+N」 is a shorter pill centred beside the tags.
+      const centerY = (node: HTMLElement) =>
+        node.offsetTop + node.offsetHeight / 2;
       const tags = Array.from(
         el.querySelectorAll<HTMLElement>('[data-welcome-tag]')
       );
@@ -401,7 +388,7 @@ async function readSkillRow(page: Page) {
       return {
         tags: tags.length,
         more: chip?.textContent?.match(/\+(\d+)/)?.[1] ?? null,
-        sameRow: chip ? chip.offsetTop === last.offsetTop : null,
+        sameRow: chip ? Math.abs(centerY(chip) - centerY(last)) <= 1 : null,
         chipAfterLast: chip ? chip.previousElementSibling === last : null,
         chipInside: chip
           ? chip.offsetLeft + chip.offsetWidth <=
@@ -409,7 +396,7 @@ async function readSkillRow(page: Page) {
           : null,
         lastTagTruncated: last.scrollWidth > last.clientWidth,
         rowLines: new Set(
-          Array.from(el.children, (c) => (c as HTMLElement).offsetTop)
+          Array.from(el.children, (c) => Math.round(centerY(c as HTMLElement)))
         ).size,
         rowOverflows: el.scrollWidth > el.clientWidth,
       };
@@ -738,6 +725,7 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
   }) => {
     await seedProfileUser(page, false);
     await mockDropdowns(page);
+    const skill = await readCatalogSkill(page);
 
     await mockApiRoute(
       page,
@@ -745,6 +733,7 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
       {
         body: makeProfile({
           isMentor: false,
+          wantSkill: [skill.code],
           about: '前端工程師，想轉做產品設計，希望導師看作品集。',
         }),
       }
@@ -782,7 +771,7 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
     );
     await expect(
       cardFront.getByRole('group', { name: '想加強的技能' })
-    ).toContainText('測試技能');
+    ).toContainText(skill.name);
     await expect(cardFront.getByTestId('mentee-card-meta')).toHaveText(
       /台灣.*1–3 年/
     );
@@ -934,10 +923,6 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
   }) => {
     await seedProfileUser(page, false);
     await mockDropdowns(page);
-    // Registered last, so it wins over the default catalog mock.
-    await mockApiRoute(page, /\/v1\/users\/zh_TW\/tags\/catalog/, {
-      body: makeLongInterestCatalog(),
-    });
     await mockApiRoute(
       page,
       new RegExp(`/v1/mentors/${USER_ID}/zh_TW/profile`),
@@ -945,7 +930,7 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
         body: makeProfile({
           isMentor: false,
           wantPosition: ['POS_0', 'POS_1', 'POS_2'],
-          wantSkill: ['SKILL_0', 'SKILL_1', 'SKILL_2', 'SKILL_3', 'SKILL_4'],
+          wantSkill: LONG_SKILLS,
           wantTopic: ['TOPIC_0', 'TOPIC_1'],
         }),
       }
@@ -998,16 +983,13 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
     await page.setViewportSize({ width: 320, height: 844 });
     await seedProfileUser(page, false);
     await mockDropdowns(page);
-    await mockApiRoute(page, /\/v1\/users\/zh_TW\/tags\/catalog/, {
-      body: makeLongInterestCatalog(),
-    });
     await mockApiRoute(
       page,
       new RegExp(`/v1/mentors/${USER_ID}/zh_TW/profile`),
       {
         body: makeProfile({
           isMentor: false,
-          wantSkill: ['SKILL_0', 'SKILL_1', 'SKILL_2'],
+          wantSkill: LONG_SKILLS.slice(0, 3),
         }),
       }
     );

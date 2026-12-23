@@ -129,6 +129,9 @@ export async function addFavoriteMentor(
     {
       auth: true,
       signal,
+      // Let the write finish if the page is reloaded or closed right after
+      // the click, so the old state does not come back (X-Tracker #1062).
+      keepalive: true,
     }
   );
   assertMutationSuccess(result);
@@ -151,6 +154,9 @@ export async function removeFavoriteMentor(
     {
       auth: true,
       signal,
+      // Let the write finish if the page is reloaded or closed right after
+      // the click, so the old state does not come back (X-Tracker #1062).
+      keepalive: true,
     }
   );
   assertMutationSuccess(result);
