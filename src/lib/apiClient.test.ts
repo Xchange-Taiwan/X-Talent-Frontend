@@ -70,6 +70,18 @@ describe('apiClient', () => {
       expect(mockFetch.mock.calls[0][0]).toBe('/v1/test');
     });
 
+    it('passes keepalive through to fetch (X-Tracker #1062)', async () => {
+      await apiClient.delete('/v1/test', undefined, {
+        auth: false,
+        keepalive: true,
+      });
+
+      expect(mockFetch.mock.calls[0][1]).toMatchObject({
+        method: 'DELETE',
+        keepalive: true,
+      });
+    });
+
     it('isLocal: true → path is used as-is, without prefixing BASE_URL', async () => {
       await apiClient.get('/api/announcement', {
         auth: false,

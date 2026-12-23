@@ -395,9 +395,9 @@ async function readSkillRow(page: Page) {
             el.offsetLeft + el.clientWidth + 0.5
           : null,
         lastTagTruncated: last.scrollWidth > last.clientWidth,
-        rowLines: new Set(
-          Array.from(el.children, (c) => Math.round(centerY(c as HTMLElement)))
-        ).size,
+        rowLines: Array.from(el.children, (c) => centerY(c as HTMLElement))
+          .sort((a, b) => a - b)
+          .filter((y, i, all) => i === 0 || y - all[i - 1] > 1).length,
         rowOverflows: el.scrollWidth > el.clientWidth,
       };
     });
