@@ -109,7 +109,7 @@ export default function ProfileCardUI({
               開放可預約時段
             </h3>
             <Button
-              className="min-w-24 sm:min-w-[112px]"
+              className="min-w-[104px] max-sm:h-12 sm:min-w-[112px]"
               loading={pendingCta === 'schedule'}
               onClick={() =>
                 runCta('schedule', onSetupSchedule ?? onBackToProfile)

@@ -229,7 +229,7 @@ export function Header(): JSX.Element {
 
             {/* Mobile + Tablet */}
             <div
-              className="flex items-center gap-2 sm:gap-3 lg:hidden"
+              className="flex items-center gap-3 lg:hidden"
               data-testid="mobile-header-right"
             >
               <AuthHintGate when="unhinted">

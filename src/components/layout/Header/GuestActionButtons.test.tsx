@@ -37,8 +37,7 @@ describe('GuestActionButtons', () => {
     expect(container.firstElementChild).toHaveClass(
       'hidden',
       'items-center',
-      'gap-2',
-      'sm:gap-3',
+      'gap-3',
       'group-data-[auth-state=guest]/auth-state:flex'
     );
 
@@ -73,6 +72,9 @@ describe('GuestActionButtons', () => {
       'hover:bg-action-primary',
       'text-text-white'
     );
+    // 8px apart on phones, against the header's shared 12px gap.
+    expect(signup).toHaveClass('max-sm:-mr-1');
+    expect(signin).toHaveClass('max-sm:-mr-1');
     expect(signin).not.toHaveClass('bg-brand-500');
     expect(signin).not.toHaveClass('hover:bg-brand-600');
 

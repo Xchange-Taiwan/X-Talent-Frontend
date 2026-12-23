@@ -22,6 +22,8 @@ describe('Dialog radius (#1061)', () => {
 
     const dialog = screen.getByRole('dialog');
     expect(dialog).toHaveClass('rounded-2xl');
+    // Phones keep a 16px gutter so the rounded corners never touch the edge.
+    expect(dialog).toHaveClass('w-[calc(100%-2rem)]');
     expect(dialog).not.toHaveClass('sm:rounded-lg');
     // Content stays scrollable inside the rounded frame, never clipped.
     expect(dialog).toHaveClass('max-h-[90dvh]', 'overflow-y-auto');

@@ -23,8 +23,9 @@ export type GuestActionButtonsProps = {
 /**
  * The "註冊" and "登入" button pair shown in the header for guests: rendered in
  * both the desktop and the mobile / tablet header (#1061). Below `sm` the
- * buttons use 12px side padding and never shrink, so 註冊 + 登入 + the menu
- * button fit at 320px (the logo gives way instead).
+ * buttons use 12px side padding, sit 8px apart (`-mr-1` against the 12px gap,
+ * so the signed-in header keeps its spacing) and never shrink: 註冊 + 登入 +
+ * the menu button fit at 320px (the logo gives way instead).
  *
  * Pre-hydration (`unknown`), `<AuthHintGate>` wraps them in ADR-0001 CSS
  * selectors so they appear flash-free when `data-auth-state="guest"`. Once
@@ -41,11 +42,11 @@ export function GuestActionButtons({
       when={['guest']}
       identity={identity}
       display="flex"
-      className="items-center gap-2 sm:gap-3"
+      className="items-center gap-3"
     >
       <Button
         variant="outline"
-        className="border-brand-500 text-brand-500 hover:text-brand-500 shrink-0 max-sm:px-3"
+        className="border-brand-500 text-brand-500 hover:text-brand-500 shrink-0 max-sm:-mr-1 max-sm:px-3"
         asChild
       >
         <Link
@@ -58,7 +59,10 @@ export function GuestActionButtons({
       </Button>
 
       {/* Shared primary colours (#1010); the header keeps its flat hover. */}
-      <Button className="hover:bg-action-primary shrink-0 max-sm:px-3" asChild>
+      <Button
+        className="hover:bg-action-primary shrink-0 max-sm:-mr-1 max-sm:px-3"
+        asChild
+      >
         <Link
           href={signin.href}
           aria-current={signin.isCurrent ? 'page' : undefined}
