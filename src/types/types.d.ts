@@ -34,7 +34,7 @@ declare module 'next-auth/jwt' {
     id?: string;
     token?: string;
     refreshToken?: string;
-    email?: string;
+    email?: string | null;
     onBoarding?: boolean;
     name?: string | null;
     avatar?: string | null;
