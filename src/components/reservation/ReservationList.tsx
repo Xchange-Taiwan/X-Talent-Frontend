@@ -299,7 +299,6 @@ function ReservationItem({
                 reservation={reservation}
                 myUserId={myUserId}
                 disabled={isMutating}
-                className="text-xs sm:text-sm"
                 onAccept={async ({ message }) => accept(reservation, message)}
               />
             </div>

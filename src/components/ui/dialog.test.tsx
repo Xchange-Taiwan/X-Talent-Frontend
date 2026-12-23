@@ -10,7 +10,7 @@ import {
 } from './dialog';
 
 describe('Dialog radius (#1061)', () => {
-  it('DialogContent uses a 16px radius from sm up and keeps scrolling inside the frame', () => {
+  it('DialogContent uses a 16px radius at every width and keeps scrolling inside the frame', () => {
     render(
       <Dialog open>
         <DialogContent>
@@ -21,7 +21,7 @@ describe('Dialog radius (#1061)', () => {
     );
 
     const dialog = screen.getByRole('dialog');
-    expect(dialog).toHaveClass('sm:rounded-2xl');
+    expect(dialog).toHaveClass('rounded-2xl');
     expect(dialog).not.toHaveClass('sm:rounded-lg');
     // Content stays scrollable inside the rounded frame, never clipped.
     expect(dialog).toHaveClass('max-h-[90dvh]', 'overflow-y-auto');
@@ -39,6 +39,6 @@ describe('Dialog radius (#1061)', () => {
 
     const dialog = screen.getByRole('dialog');
     expect(dialog).toHaveClass('rounded-[24px]', 'sm:rounded-[24px]');
-    expect(dialog).not.toHaveClass('sm:rounded-2xl');
+    expect(dialog).not.toHaveClass('rounded-2xl');
   });
 });

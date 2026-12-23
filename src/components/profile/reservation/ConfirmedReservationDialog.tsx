@@ -72,7 +72,7 @@ export function ConfirmedReservationDialog({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="w-[90vw] max-w-[420px] p-0 sm:max-w-lg">
-        <div className="p-4 sm:p-6">
+        <div className="min-w-0 p-4 sm:p-6">
           <DialogHeader className="mb-4">
             <DialogTitle className="text-center sm:text-left">
               已確認預約詳情
