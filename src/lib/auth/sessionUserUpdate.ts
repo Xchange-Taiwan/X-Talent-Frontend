@@ -1,19 +1,14 @@
 import type { JWT } from 'next-auth/jwt';
 
+import type { IdentitySnapshot } from '@/lib/identity/identityProjection';
 import type { PersonalLink } from '@/lib/profile/socialLinks';
 
-/** The only JWT fields a browser `useSession().update({ user })` may change. */
-export type SessionUserUpdate = Pick<
-  JWT,
-  | 'name'
-  | 'avatar'
-  | 'avatarUpdatedAt'
-  | 'isMentor'
-  | 'onBoarding'
-  | 'jobTitle'
-  | 'company'
-  | 'personalLinks'
->;
+/**
+ * The only JWT fields a browser `useSession().update({ user })` may change:
+ * what a profile save projects onto the session. A field added to
+ * `IdentitySnapshot` fails type-check here until it gets a guard below.
+ */
+type SessionUserUpdate = Pick<JWT, keyof IdentitySnapshot>;
 
 type FieldGuards = {
   [K in keyof Required<SessionUserUpdate>]: (
