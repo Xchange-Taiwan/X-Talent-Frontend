@@ -73,6 +73,9 @@ const colorSystemTokens = {
   'status-success-active': { hsl: '137 62% 48%', hex: '#2EC659' },
   'status-error-default': { hsl: '11 87% 50%', hex: '#EE3911' },
   'status-error-active': { hsl: '11 87% 59%', hex: '#F15D3C' },
+  // Soft (low-emphasis) error button: 婉拒預約 / 移除 (#1061).
+  'status-error-surface': { hsl: '10 90% 96.1%', hex: '#FEEFEC' },
+  'status-error-text': { hsl: '10.4 74.3% 36.7%', hex: '#A33018' },
   'status-warning-default': { hsl: '47 87% 50%', hex: '#EEBE11' },
   'status-warning-active': { hsl: '47 87% 59%', hex: '#F1CA3C' },
   'status-warning-surface': { hsl: '39 100% 95%', hex: '#FFF7E6' },

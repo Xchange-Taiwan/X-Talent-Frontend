@@ -33,6 +33,7 @@ const ToastViewport = React.forwardRef<
 ));
 ToastViewport.displayName = ToastPrimitives.Viewport.displayName;
 
+// eslint-disable-next-line tailwindcss/no-custom-classname
 const toastVariants = cva(
   'group pointer-events-auto relative flex w-full items-center justify-between space-x-4 overflow-hidden rounded-md border p-6 pr-8 shadow-lg transition-all data-[state=closed]:animate-out data-[state=closed]:fade-out-80 data-[state=closed]:slide-out-to-right-full data-[state=open]:animate-in data-[state=open]:slide-in-from-top-full data-[swipe=cancel]:translate-x-0 data-[swipe=end]:translate-x-[var(--radix-toast-swipe-end-x)] data-[swipe=end]:animate-out data-[swipe=move]:translate-x-[var(--radix-toast-swipe-move-x)] data-[swipe=move]:transition-none',
   {
@@ -42,6 +43,11 @@ const toastVariants = cva(
         // eslint-disable-next-line tailwindcss/no-custom-classname
         destructive:
           'destructive group border-status-error-default bg-status-error-default text-text-white',
+        // Success toast (#1061, Design Hub `.xt-toast`): white fill, #E6E8EA
+        // border, 16px radius, 16px / 20px padding, #1A7A7A text. 14px / 600
+        // comes from ToastTitle; the × follows via `group-[.success]`.
+        success:
+          'success group border-background-border bg-background-white text-brand-700 rounded-2xl px-5 py-4 pr-12',
       },
     },
     defaultVariants: {
@@ -77,7 +83,7 @@ function composeHandlers<E extends React.SyntheticEvent>(
  * 是透過 `useLeftSwipeDismiss` 以原生 Pointer Event 補上，並沿用 Radix 相同的
  * data-swipe / --radix-toast-swipe-* CSS 變數，讓退場動畫共用同一套樣式。
  *
- * @param variant - 吐司通知樣式變體：'default' | 'destructive'。
+ * @param variant - 吐司通知樣式變體：'default' | 'destructive' | 'success'。
  */
 const Toast = React.forwardRef<
   React.ElementRef<typeof ToastPrimitives.Root>,
@@ -144,7 +150,7 @@ const ToastClose = React.forwardRef<
   <ToastPrimitives.Close
     ref={ref}
     className={cn(
-      'text-text-primary/70 group-[.destructive]:text-text-white/80 hover:text-text-primary group-[.destructive]:hover:text-text-white group-[.destructive]:focus-visible:ring-status-error-active group-[.destructive]:focus-visible:ring-offset-status-error-default absolute top-2 right-2 rounded-md p-1 opacity-80 transition-opacity group-hover:opacity-100 hover:opacity-100 focus:opacity-100 focus-visible:ring-2 focus-visible:outline-none',
+      'text-text-primary/70 group-[.destructive]:text-text-white/80 group-[.success]:text-brand-700 group-[.success]:hover:text-brand-700 hover:text-text-primary group-[.destructive]:hover:text-text-white group-[.destructive]:focus-visible:ring-status-error-active group-[.destructive]:focus-visible:ring-offset-status-error-default absolute top-2 right-2 rounded-md p-1 opacity-80 transition-opacity group-hover:opacity-100 group-[.success]:top-1/2 group-[.success]:right-4 group-[.success]:-translate-y-1/2 hover:opacity-100 focus:opacity-100 focus-visible:ring-2 focus-visible:outline-none',
       className
     )}
     toast-close=""

@@ -45,23 +45,23 @@ export function Header(): JSX.Element {
   return (
     <AuthHintProvider identity={identity}>
       <header className="bg-light fixed inset-x-0 top-[var(--banner-height,0px)] z-50 px-5">
-        <div className="flex h-[var(--header-height)] items-center justify-between">
+        <div className="flex h-[var(--header-height)] items-center justify-between gap-2">
           {/* Left: Logo + Nav */}
-          <div className="flex items-center gap-10">
+          <div className="flex min-w-0 items-center gap-10">
             <Link
               href="/"
               aria-label="Go to homepage"
               data-analytics-click="header_logo"
               data-analytics-location="header"
               data-analytics-feature="navigation"
-              className={`rounded-sm ${FOCUS_RING_CLASSES}`}
+              className={`min-w-0 shrink rounded-sm ${FOCUS_RING_CLASSES}`}
             >
               <Image
                 src={LogoImgUrl}
                 alt="X-Talent Logo"
                 width={158}
                 height={33}
-                className="h-auto w-auto"
+                className="h-auto w-auto max-w-full"
                 priority
               />
             </Link>
@@ -190,7 +190,7 @@ export function Header(): JSX.Element {
           </div>
 
           {/* Right: Auth buttons / User menu / Mobile menus */}
-          <div className="flex items-center gap-3 lg:mr-20">
+          <div className="flex shrink-0 items-center gap-3">
             {/* Desktop */}
             <div
               className="hidden items-center gap-3 lg:flex"
@@ -229,7 +229,7 @@ export function Header(): JSX.Element {
 
             {/* Mobile + Tablet */}
             <div
-              className="flex items-center gap-3 lg:hidden"
+              className="flex items-center gap-2 sm:gap-3 lg:hidden"
               data-testid="mobile-header-right"
             >
               <AuthHintGate when="unhinted">
@@ -242,6 +242,12 @@ export function Header(): JSX.Element {
               >
                 <div className="size-8 rounded-full bg-[image:var(--auth-avatar)] bg-cover bg-center" />
               </AuthHintGate>
+
+              {/* Guests see 註冊 / 登入 in the mobile header too (#1061). */}
+              <GuestActionButtons
+                signup={desktopGuestAuth.signup}
+                signin={desktopGuestAuth.signin}
+              />
 
               {isMemberState && (
                 <>

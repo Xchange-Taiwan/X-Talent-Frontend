@@ -100,15 +100,15 @@ export default function ProfileCardUI({
         <div className="border-background-border mx-auto max-w-[560px] border-t pt-4 max-[700px]:pt-3">
           <section
             aria-label="開放可預約時段"
-            className="border-background-border bg-brand-50/55 grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border p-4 max-sm:grid-cols-[32px_minmax(0,1fr)] max-sm:items-start"
+            className="bg-background-bottom grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl p-4 max-sm:grid-cols-[32px_minmax(0,1fr)] max-sm:items-start"
           >
             <span
               aria-hidden="true"
-              className="bg-completion-task-icon-bg text-completion-task-icon grid size-8 shrink-0 place-items-center rounded-full"
+              className="text-brand-700 grid size-8 shrink-0 place-items-center"
             >
               <CalendarDays className="size-5" strokeWidth={1.7} />
             </span>
-            <h3 className="text-text-primary text-base leading-[22px] font-bold max-sm:self-center">
+            <h3 className="text-text-secondary text-sm leading-[22px] font-normal max-sm:self-center">
               開放可預約時段
             </h3>
             <Button

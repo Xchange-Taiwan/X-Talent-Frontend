@@ -41,6 +41,20 @@ export const MenteeConfirmedDialog: Story = {
   },
 };
 
+/**
+ * 手機（< 640px）：整排寬、高 48px、文字「加入 Google Meet」；桌機高 44px、依內容寬（#1061）。
+ */
+export const MobileFullWidth: Story = {
+  parameters: { viewport: { defaultViewport: 'mobile1' } },
+  decorators: [
+    (Story) => (
+      <div className="w-[342px]">
+        <Story />
+      </div>
+    ),
+  ],
+};
+
 export const PendingState: Story = {
   args: {
     isPending: true,
