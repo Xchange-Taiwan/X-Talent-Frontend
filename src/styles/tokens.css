@@ -36,6 +36,8 @@
   --color-status-success-active: 137 62% 48%; /* #2EC659 */
   --color-status-error-default: 11 87% 50%; /* #EE3911 */
   --color-status-error-active: 11 87% 59%; /* #F15D3C */
+  --color-status-error-surface: 10 90% 96.1%; /* #FEEFEC */
+  --color-status-error-text: 10.4 74.3% 36.7%; /* #A33018 */
   --color-status-warning-default: 47 87% 50%; /* #EEBE11 */
   --color-status-warning-active: 47 87% 59%; /* #F1CA3C */
   --color-status-warning-surface: 39 100% 95%; /* #FFF7E6 */

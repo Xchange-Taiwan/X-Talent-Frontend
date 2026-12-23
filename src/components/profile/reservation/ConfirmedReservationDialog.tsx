@@ -72,7 +72,7 @@ export function ConfirmedReservationDialog({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="w-[90vw] max-w-[420px] p-0 sm:max-w-lg">
-        <div className="p-4 sm:p-6">
+        <div className="min-w-0 p-4 sm:p-6">
           <DialogHeader className="mb-4">
             <DialogTitle className="text-center sm:text-left">
               已確認預約詳情
@@ -92,12 +92,12 @@ export function ConfirmedReservationDialog({
           </div>
 
           {/* Footer action buttons */}
-          <div className="mt-6 flex w-full items-center gap-2 sm:justify-end">
+          <div className="mt-6 flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
             <CancelReservationDialog
               reservation={reservation}
               disabled={isMutating || isJoiningMeet}
               size="default"
-              className="flex-1 sm:flex-none"
+              className="w-full sm:w-auto"
               onConfirmCancel={async ({ reason }) =>
                 rejectOrCancel(reservation, reason, 'cancel')
               }
@@ -108,7 +108,6 @@ export function ConfirmedReservationDialog({
               disabled={isMutating}
               sourceRole={viewerRole ?? 'mentor'}
               analyticsLocation="confirmed_reservation_dialog"
-              className="flex-1 font-semibold sm:flex-none"
             />
           </div>
         </div>

@@ -113,6 +113,37 @@ describe('ConfirmedReservationDialog', () => {
     ).toBeInTheDocument();
   });
 
+  it('stacks 取消預約 above a full-width 48px 加入 Google Meet on mobile, one right-aligned row from sm (#1061)', () => {
+    render(<ConfirmedReservationDialog {...defaultProps} />);
+
+    const join = screen.getByRole('button', { name: '加入 Google Meet' });
+    const cancel = screen.getByTestId('mock-cancel-dialog-trigger');
+    const footer = join.parentElement!;
+
+    expect(footer).toContainElement(cancel);
+    expect(footer).toHaveClass(
+      'flex',
+      'flex-col',
+      'sm:flex-row',
+      'sm:items-center',
+      'sm:justify-end'
+    );
+    expect(
+      cancel.compareDocumentPosition(join) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+
+    expect(join).toHaveClass(
+      'h-12',
+      'w-full',
+      'sm:h-11',
+      'sm:w-auto',
+      'rounded-2xl'
+    );
+    expect(join).not.toHaveClass('font-semibold');
+    expect(join).not.toHaveClass('flex-1');
+    expect(join).toHaveTextContent('加入 Google Meet');
+  });
+
   it('does not render "會議連結已寄至您的信箱"', () => {
     render(<ConfirmedReservationDialog {...defaultProps} />);
     expect(

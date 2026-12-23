@@ -36,7 +36,20 @@ export const Default: Story = {
   ),
 };
 
-// 2. Destructive Toast Style
+// 2. Success Toast Style (#1061): favorite / unfavorite confirmation
+export const Success: Story = {
+  render: (args) => (
+    <ToastProvider>
+      <Toast {...args} variant="success">
+        <ToastTitle>已收藏導師</ToastTitle>
+        <ToastClose />
+      </Toast>
+      <ToastViewport className="relative top-0 right-0 max-w-sm rounded border p-4 sm:right-0" />
+    </ToastProvider>
+  ),
+};
+
+// 3. Destructive Toast Style
 export const Destructive: Story = {
   render: (args) => (
     <ToastProvider>
