@@ -53,8 +53,8 @@ export type NotificationBellProps = {
 type NotificationListProps = {
   notifications: ProjectedNotificationItem[];
   scrollRefCallback: React.RefCallback<HTMLDivElement>;
-  onMouseEnter: () => void;
-  onMouseLeave: () => void;
+  /** Whether the list has more content than fits (so it can scroll). */
+  isScrollable: boolean;
   onItemClick: (id: string) => void;
   onNavigate: () => void;
   isLoadingMore?: boolean;
@@ -72,8 +72,7 @@ type NotificationListProps = {
 const NotificationList = React.memo(function NotificationList({
   notifications,
   scrollRefCallback,
-  onMouseEnter,
-  onMouseLeave,
+  isScrollable,
   onItemClick,
   onNavigate,
   isLoadingMore,
@@ -100,9 +99,12 @@ const NotificationList = React.memo(function NotificationList({
   return (
     <div
       ref={scrollRefCallback}
-      onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
-      className="flex max-h-[360px] [scrollbar-width:none] flex-col overflow-y-auto [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+      className={cn(
+        'flex max-h-[360px] [scrollbar-width:none] flex-col overflow-y-auto [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden',
+        // At the end of the list the wheel must not move the page behind it.
+        // Only while it can scroll: a short list would swallow the wheel.
+        isScrollable && 'overscroll-contain'
+      )}
     >
       <div
         data-clarity-mask="true"
@@ -254,7 +256,12 @@ export const NotificationBell = React.memo(function NotificationBell({
         collisionPadding={16}
         className="border-background-border bg-background-white w-[calc(100vw-32px)] max-w-[360px] rounded-2xl border p-0 shadow-xl outline-none"
       >
-        <div className="overflow-hidden rounded-2xl py-5">
+        <div
+          ref={scrollThumbHandlers.panelRefCallback}
+          onMouseEnter={scrollThumbHandlers.onMouseEnter}
+          onMouseLeave={scrollThumbHandlers.onMouseLeave}
+          className="overflow-hidden rounded-2xl py-5"
+        >
           <div ref={scrollThumbHandlers.trackRefCallback} className="relative">
             <div className="flex items-center justify-between px-5 pb-3">
               <span className="text-text-primary text-lg font-bold">通知</span>
@@ -308,8 +315,7 @@ export const NotificationBell = React.memo(function NotificationBell({
               <NotificationList
                 notifications={notifications}
                 scrollRefCallback={scrollThumbHandlers.scrollRefCallback}
-                onMouseEnter={scrollThumbHandlers.onMouseEnter}
-                onMouseLeave={scrollThumbHandlers.onMouseLeave}
+                isScrollable={scrollThumb.visible}
                 onItemClick={handleNotificationClick}
                 onNavigate={closePopover}
                 isLoadingMore={isLoadingMore}
@@ -321,14 +327,20 @@ export const NotificationBell = React.memo(function NotificationBell({
             )}
 
             {scrollThumb.visible && (
+              // Wider than the visible bar so a mouse can grab it. Touch-only
+              // devices swipe the list itself, so it stays out of their way.
               <div
                 aria-hidden="true"
+                data-testid="notification-scroll-thumb"
+                {...scrollThumbHandlers.thumbProps}
                 className={cn(
-                  'bg-background-border pointer-events-none absolute right-0.5 w-1.5 rounded-full transition-opacity duration-200',
+                  'pointer-events-none absolute right-0 w-3 cursor-grab touch-none transition-opacity duration-200 select-none active:cursor-grabbing [@media(hover:hover)]:pointer-events-auto',
                   scrollThumb.active ? 'opacity-100' : 'opacity-0'
                 )}
                 style={{ top: scrollThumb.top, height: scrollThumb.height }}
-              />
+              >
+                <span className="bg-background-border absolute inset-y-0 right-0.5 w-1.5 rounded-full" />
+              </div>
             )}
           </div>
 

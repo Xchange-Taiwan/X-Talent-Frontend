@@ -538,6 +538,69 @@ test.describe('Notification Center E2E Tests', () => {
     ).toBeVisible();
   });
 
+  test('Desktop mouse can scroll the notification history by wheel and by dragging the scrollbar (#1066)', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const notifications = Array.from({ length: 20 }, (_, i) =>
+      makeNotificationVO(
+        String(200 + i),
+        'reservation_success',
+        false,
+        `Mentor ${i + 1}`,
+        'mentee'
+      )
+    );
+    await seedNotificationRole(page, false);
+    await mockUnreadCount(page, 0);
+    await mockNotificationList(page, notifications);
+
+    await page.goto(PAGE_URL);
+    await page.getByRole('button', { name: '開啟通知選單' }).click();
+
+    const popover = page.getByRole('dialog');
+    const first = popover.getByText('Mentor 1 已接受您的預約');
+    const last = popover.getByText('Mentor 20 已接受您的預約');
+    const title = popover.getByText('通知', { exact: true });
+    const markAllRead = popover.getByRole('button', { name: '全部標示為已讀' });
+    const thumb = popover.getByTestId('notification-scroll-thumb');
+    const pageScrollY = () => page.evaluate(() => window.scrollY);
+    await expect(first).toBeInViewport();
+    await expect(last).not.toBeInViewport();
+
+    const dragThumbBy = async (deltaY: number) => {
+      const box = (await thumb.boundingBox())!;
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x, y + deltaY, { steps: 8 });
+      await page.mouse.up();
+    };
+    await dragThumbBy(600);
+    await expect(last).toBeInViewport();
+    // Keep the pointer on the list, so the scrollbar stays visible.
+    await last.hover();
+    await captureEvidence(page, 'notification-list-scrolled');
+
+    // At the end of the list the wheel must not move the page behind it.
+    await page.mouse.wheel(0, 400);
+    await dragThumbBy(-600);
+    await expect(first).toBeInViewport();
+    expect(await pageScrollY()).toBe(0);
+
+    // The wheel works over the list, the title and the footer.
+    for (const target of [first, title, markAllRead]) {
+      const box = (await target.boundingBox())!;
+      await page.mouse.move(box.x + 5, box.y + box.height / 2);
+      await page.mouse.wheel(0, 3000);
+      await expect(last).toBeInViewport();
+      await page.mouse.wheel(0, -3000);
+      await expect(first).toBeInViewport();
+    }
+    expect(await pageScrollY()).toBe(0);
+  });
+
   test('Mobile viewport (375x812) opens notification popover with responsive width and without truncating content (#807)', async ({
     page,
   }) => {
