@@ -84,7 +84,7 @@ describe('FavoritesPageUI', () => {
 
     const cards = screen.getAllByRole('article');
     expect(cards).toHaveLength(2);
-    expect(cards[0]).toHaveClass('w-[334px]', 'md:w-full', 'md:max-w-[413px]');
+    expect(cards[0]).toHaveClass('w-full', 'max-w-[334px]', 'md:max-w-[413px]');
     expect(cards[0]).not.toHaveClass('xl:w-[413px]');
 
     const gridContainer = cards[0].parentElement;
