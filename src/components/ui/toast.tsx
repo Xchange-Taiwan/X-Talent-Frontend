@@ -47,7 +47,7 @@ const toastVariants = cva(
         // border, 16px radius, 16px / 20px padding, #1A7A7A text. 14px / 600
         // comes from ToastTitle; the × follows via `group-[.success]`.
         success:
-          'success group border-background-border bg-background-white text-brand-700 rounded-2xl px-5 py-4 pr-12',
+          'success group border-background-border bg-background-white text-brand-700 min-h-[65px] rounded-2xl px-5 py-4 pr-16 md:ml-auto md:max-w-[360px]',
       },
     },
     defaultVariants: {
@@ -150,13 +150,13 @@ const ToastClose = React.forwardRef<
   <ToastPrimitives.Close
     ref={ref}
     className={cn(
-      'text-text-primary/70 group-[.destructive]:text-text-white/80 group-[.success]:text-brand-700 group-[.success]:hover:text-brand-700 hover:text-text-primary group-[.destructive]:hover:text-text-white group-[.destructive]:focus-visible:ring-status-error-active group-[.destructive]:focus-visible:ring-offset-status-error-default absolute top-2 right-2 rounded-md p-1 opacity-80 transition-opacity group-hover:opacity-100 group-[.success]:top-1/2 group-[.success]:right-4 group-[.success]:-translate-y-1/2 hover:opacity-100 focus:opacity-100 focus-visible:ring-2 focus-visible:outline-none',
+      'text-text-primary/70 group-[.destructive]:text-text-white/80 group-[.success]:text-brand-700 group-[.success]:hover:text-brand-700 hover:text-text-primary group-[.destructive]:hover:text-text-white group-[.destructive]:focus-visible:ring-status-error-active group-[.destructive]:focus-visible:ring-offset-status-error-default absolute top-2 right-2 rounded-md p-1 opacity-80 transition-opacity group-hover:opacity-100 group-[.success]:top-1/2 group-[.success]:right-4 group-[.success]:-translate-y-1/2 group-[.success]:p-1.5 hover:opacity-100 focus:opacity-100 focus-visible:ring-2 focus-visible:outline-none',
       className
     )}
     toast-close=""
     {...props}
   >
-    <X className="size-4" />
+    <X className="size-4 group-[.success]:size-5" />
   </ToastPrimitives.Close>
 ));
 ToastClose.displayName = ToastPrimitives.Close.displayName;

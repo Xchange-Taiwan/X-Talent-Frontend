@@ -41,7 +41,7 @@ export function GuestActionButtons({
       when={['guest']}
       identity={identity}
       display="flex"
-      className="items-center gap-3"
+      className="items-center gap-2 sm:gap-3"
     >
       <Button
         variant="outline"

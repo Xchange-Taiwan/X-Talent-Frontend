@@ -37,7 +37,8 @@ describe('GuestActionButtons', () => {
     expect(container.firstElementChild).toHaveClass(
       'hidden',
       'items-center',
-      'gap-3',
+      'gap-2',
+      'sm:gap-3',
       'group-data-[auth-state=guest]/auth-state:flex'
     );
 

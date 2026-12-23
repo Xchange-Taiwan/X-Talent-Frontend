@@ -139,7 +139,8 @@ describe('Toast', () => {
       'bg-background-white',
       'border-background-border',
       'text-brand-700',
-      'rounded-2xl'
+      'rounded-2xl',
+      'min-h-[65px]'
     );
     expect(toast).not.toHaveClass('rounded-md');
     expect(toast).not.toHaveClass('bg-status-error-default');
