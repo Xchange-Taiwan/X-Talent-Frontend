@@ -230,6 +230,58 @@ describe('fetchMentorSchedule', () => {
     );
   });
 
+  it.each([
+    ['a 500', new ApiError(500, 'Internal server error')],
+    ['a network error', new Error('Network error')],
+  ])('retries once after %s (#1068)', async (_label, error) => {
+    const mockData = { segments: [] };
+    vi.mocked(apiClient.getUnwrapped)
+      .mockRejectedValueOnce(error)
+      .mockResolvedValueOnce(mockData);
+
+    const result = await fetchMentorSchedule({
+      userId: '42',
+      year: 2025,
+      month: 12,
+    });
+
+    expect(result).toBe(mockData);
+    expect(apiClient.getUnwrapped).toHaveBeenCalledTimes(2);
+  });
+
+  it('gives up after the second failure and returns an empty schedule', async () => {
+    vi.mocked(apiClient.getUnwrapped)
+      .mockRejectedValueOnce(new ApiError(500, 'Internal server error'))
+      .mockRejectedValueOnce(new ApiError(500, 'Internal server error'));
+
+    const result = await fetchMentorSchedule({
+      userId: '42',
+      year: 2025,
+      month: 12,
+    });
+
+    expect(result).toEqual({});
+    expect(apiClient.getUnwrapped).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not retry a 4xx or a request the caller cancelled', async () => {
+    const ref = { userId: '42', year: 2025, month: 12 };
+    vi.mocked(apiClient.getUnwrapped).mockRejectedValueOnce(
+      new ApiError(400, 'Bad request')
+    );
+    await fetchMentorSchedule(ref);
+    expect(apiClient.getUnwrapped).toHaveBeenCalledTimes(1);
+
+    // Cancelled while waiting to retry: the month is no longer on screen.
+    const controller = new AbortController();
+    vi.mocked(apiClient.getUnwrapped).mockImplementationOnce(async () => {
+      setTimeout(() => controller.abort(), 0);
+      throw new ApiError(500, 'Internal server error');
+    });
+    expect(await fetchMentorSchedule(ref, controller.signal)).toEqual({});
+    expect(apiClient.getUnwrapped).toHaveBeenCalledTimes(2);
+  });
+
   it('swallows ApiError and returns empty object safely', async () => {
     const apiError = new ApiError(400, 'Custom error message');
     vi.mocked(apiClient.getUnwrapped).mockRejectedValueOnce(apiError);
