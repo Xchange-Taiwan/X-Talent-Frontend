@@ -37,7 +37,7 @@ describe('Design Tokens Configuration', () => {
   describe('Canonical color registry and builders', () => {
     it('exports matching raw HSL and HEX maps for every canonical color token', () => {
       const tokenKeys = Object.keys(colorTokens);
-      expect(tokenKeys.length).toBe(111);
+      expect(tokenKeys.length).toBe(112);
       expect(Object.keys(rawColors)).toEqual(tokenKeys);
       expect(Object.keys(hexColors)).toEqual(tokenKeys);
 
@@ -53,6 +53,7 @@ describe('Design Tokens Configuration', () => {
       );
 
       // #1012: add-only history status badge fill (Design Hub .status-badge).
+      expect(hexColors['background-onboarding']).toBe('#F8FAFB');
       expect(hexColors['background-status-done']).toBe('#F2F5F8');
       expect(hexColors['background-status-cancelled']).toBe('#F3F1F5');
       expect(rawColors['brand-500']).toBe('180 64% 48%');

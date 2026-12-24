@@ -25,7 +25,7 @@ export function OnboardingStoryWrapper({
   }, [banner]);
 
   return (
-    <div className="bg-background-bottom flex min-h-dvh flex-col">
+    <div className="bg-background-onboarding flex min-h-dvh flex-col">
       {banner && (
         <div className="bg-brand-700 text-text-white fixed inset-x-0 top-0 z-50 flex h-11 items-center justify-center text-sm">
           公告橫幅（--banner-height）

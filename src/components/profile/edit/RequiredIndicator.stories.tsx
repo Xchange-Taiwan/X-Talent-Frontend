@@ -20,7 +20,7 @@ const meta: Meta<typeof RequiredIndicator> = {
       control: 'inline-radio',
       options: ['prefix', 'suffix'],
       description:
-        '星號位置：prefix 放在標籤前（「* 標籤」），suffix 放在標籤後（「標籤 *」，多步驟表單使用）',
+        '星號位置：prefix 放在標籤前（「* 標籤」），suffix 放在標籤後（「標籤 *」，編輯頁姓名、學員第 4 步使用）',
       table: {
         type: { summary: "'prefix' | 'suffix'" },
         defaultValue: { summary: 'prefix' },

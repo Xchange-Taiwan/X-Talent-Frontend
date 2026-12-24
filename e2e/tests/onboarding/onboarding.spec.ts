@@ -298,7 +298,8 @@ test('complete the 4-step Mentee onboarding → saves the picked preset avatar &
 
   // Step 2: 職涯背景 (地區 defaults to 台灣; 工作年資 is required)
   await expectWizardStep(page, '職涯背景');
-  await expect(page.getByText('Hi Test User')).toBeVisible();
+  // Left-aligned title only, no 「Hi 名字」 (#1060).
+  await expect(page.getByText('Hi Test User')).toHaveCount(0);
   await page.getByText('請選擇您的年資區間').click();
   await page.getByRole('option', { name: '1 年以下' }).click();
   await clickWizardNext(page);

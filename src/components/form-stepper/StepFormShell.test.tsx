@@ -62,12 +62,11 @@ describe('StepFormShell', () => {
   });
 
   describe('custom heading slot (#1021)', () => {
-    it('replaces the centered title and the greeting, and keeps the default when unset', () => {
+    it('replaces the default step title, and shows it when unset', () => {
       const { rerender } = render(
         <StepFormShell
           steps={steps}
           currentIndex={1}
-          greeting="Hi Jack"
           onPrev={vi.fn()}
           onNext={vi.fn()}
           heading={<StepHeading title="你想探索什麼職位？" />}
@@ -81,23 +80,20 @@ describe('StepFormShell', () => {
       expect(
         screen.queryByRole('heading', { name: '基本資料' })
       ).not.toBeInTheDocument();
-      expect(screen.queryByText('Hi Jack')).not.toBeInTheDocument();
 
       rerender(
         <StepFormShell
           steps={steps}
           currentIndex={1}
-          greeting="Hi Jack"
           onPrev={vi.fn()}
           onNext={vi.fn()}
         >
           <p>content</p>
         </StepFormShell>
       );
-      expect(screen.getByText('Hi Jack')).toBeInTheDocument();
       expect(
         screen.getByRole('heading', { level: 2, name: '基本資料' })
-      ).toHaveClass('text-center');
+      ).toBeInTheDocument();
     });
 
     it('warns in development when the heading has no [data-step-heading] element', () => {
@@ -594,7 +590,6 @@ describe('StepFormShell', () => {
           currentIndex={index}
           onPrev={vi.fn()}
           onNext={vi.fn()}
-          greeting="Hi Jack"
         >
           <p>content</p>
         </StepFormShell>
@@ -891,29 +886,7 @@ describe('StepFormShell', () => {
       expect(screen.getByTestId('step-form-scroll').scrollTop).toBe(0);
     });
   });
-  it('renders the optional greeting centered in brand-700, 14px 500, 4px above the title (#1005)', () => {
-    render(
-      <StepFormShell
-        steps={steps}
-        currentIndex={1}
-        onPrev={vi.fn()}
-        onNext={vi.fn()}
-        greeting="Hi Jack"
-      >
-        <p>content</p>
-      </StepFormShell>
-    );
-    const greeting = screen.getByText('Hi Jack');
-    expect(greeting).toHaveClass(
-      'text-center',
-      'text-sm',
-      'font-medium',
-      'text-brand-700',
-      'mb-1'
-    );
-  });
-
-  it('has no eyebrow line above the greeting or title (#1005)', () => {
+  it('has no eyebrow line above the title (#1005)', () => {
     render(
       <StepFormShell
         steps={steps}
@@ -928,7 +901,7 @@ describe('StepFormShell', () => {
     expect(screen.queryByText('歡迎加入 X-Talent')).not.toBeInTheDocument();
   });
 
-  it('centers the step title: 24px on mobile, 26.88px from sm, bold with .025em tracking (#1005)', () => {
+  it('left-aligns the default step title like StepHeading: 22px on a narrow card, 28px on a wide one, weight 500 (#1060)', () => {
     render(
       <StepFormShell
         steps={steps}
@@ -940,16 +913,26 @@ describe('StepFormShell', () => {
       </StepFormShell>
     );
     const title = screen.getByRole('heading', { level: 2, name: '身分資料' });
-    expect(title).toHaveClass(
-      'text-center',
-      'text-2xl',
-      'sm:text-[26.88px]',
-      'font-bold',
-      'tracking-wide'
-    );
-    expect(title).not.toHaveClass('font-semibold');
-    expect(title).not.toHaveClass('sm:text-3xl');
+    expect(title).toHaveClass('text-22', '@3xl:text-28', 'font-medium');
+    expect(title).not.toHaveClass('text-center');
     expect(title).toHaveAttribute('tabindex', '-1');
+    expect(title).toHaveAttribute('data-step-heading');
+  });
+
+  it('draws 上一步 in text-secondary (#474D57) at weight 400, like the Design Hub (#1060)', () => {
+    render(
+      <StepFormShell
+        steps={steps}
+        currentIndex={1}
+        onPrev={vi.fn()}
+        onNext={vi.fn()}
+      >
+        <p>content</p>
+      </StepFormShell>
+    );
+    const prev = screen.getByRole('button', { name: '上一步' });
+    expect(prev).toHaveClass('text-text-secondary', 'font-normal');
+    expect(prev).not.toHaveClass('text-text-primary', 'font-medium');
   });
 
   it('uses the shared primary button: v25 light teal fill, white 14px 400 text, brand-600 hover (#1005, #1010)', () => {

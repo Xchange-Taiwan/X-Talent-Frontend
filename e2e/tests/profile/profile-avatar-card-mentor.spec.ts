@@ -1772,6 +1772,81 @@ test.describe('Mentor onboarding wizard scroll (#1003)', () => {
 });
 
 /**
+ * Design Hub layout of mentor step 2 (#1060): guidelines card between the
+ * avatar and 地區, the three selects on one desktop row, one column on a phone.
+ */
+test.describe('Mentor onboarding step 2 layout (#1060)', () => {
+  for (const viewport of [
+    { width: 1280, height: 800 },
+    { width: 390, height: 844 },
+  ]) {
+    test(`${viewport.width}px: left title, guidelines under the avatar, selects ${viewport.width === 390 ? 'stacked' : 'on one row'}, no sideways scroll`, async ({
+      browser,
+      baseURL,
+    }) => {
+      const isPhone = viewport.width === 390;
+      // Phone mode: overlay scrollbar, as on a real phone.
+      const context = await browser.newContext({
+        baseURL,
+        viewport,
+        isMobile: isPhone,
+        hasTouch: isPhone,
+      });
+      const page = await context.newPage();
+      await openMentorWizardWithData(page);
+      await page
+        .getByPlaceholder('https://www.linkedin.com/in/yourname')
+        .fill('https://www.linkedin.com/in/test-mentee');
+      await clickWizardNext(page);
+      await expectWizardStep(page, '基本資料');
+      await expect(page.getByText(/^Hi /)).toHaveCount(0);
+
+      const box = async (selector: string) => {
+        const b = await page.locator(selector).boundingBox();
+        expect(b, selector).not.toBeNull();
+        return b!;
+      };
+      const title = await box('[data-step-heading]');
+      const avatar = await box('#avatarFile');
+      const card = await box('#agreed_guidelines');
+      const location = await box('#location');
+      const years = await box('#years_of_experience');
+      const industry = await box('#industry');
+
+      expect(Math.abs(title.x - card.x)).toBeLessThanOrEqual(1);
+      expect(card.y).toBeGreaterThanOrEqual(avatar.y + avatar.height);
+      expect(location.y).toBeGreaterThanOrEqual(card.y + card.height);
+
+      if (isPhone) {
+        expect(years.y).toBeGreaterThan(location.y);
+        expect(industry.y).toBeGreaterThan(years.y);
+        expect(industry.width).toBeCloseTo(location.width, 0);
+        // 查看規範 stays on the checkbox row.
+        const label = (await page
+          .getByText('我已閱讀並同意導師規範', { exact: true })
+          .boundingBox())!;
+        const toggle = (await page
+          .getByRole('button', { name: '查看規範' })
+          .boundingBox())!;
+        expect(toggle.y).toBeLessThan(label.y + label.height);
+      } else {
+        expect(Math.abs(years.y - location.y)).toBeLessThanOrEqual(1);
+        expect(Math.abs(industry.y - location.y)).toBeLessThanOrEqual(1);
+        expect(years.width).toBeCloseTo(location.width, 0);
+        expect(industry.width / location.width).toBeCloseTo(1.2, 1);
+      }
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth
+        )
+      ).toBe(true);
+      await captureEvidence(page, `mentor-wizard-step-2-${viewport.width}`);
+      await context.close();
+    });
+  }
+});
+
+/**
  * #1020: first-time mentor creation (profile edit with ?mentor-onboarding=true)
  * gets the same fixed-height card and one-line footer as the mentee wizard, and
  * the mentor prototype's 48px / 16px buttons on a phone.

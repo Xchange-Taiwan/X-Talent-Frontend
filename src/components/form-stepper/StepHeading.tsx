@@ -20,11 +20,11 @@ export interface StepHeadingProps {
 }
 
 /**
- * Left-aligned step heading for StepFormShell's `heading` slot (Bonny mentee
- * steps 3–4 prototype, #1021): 22px (text-22) on phones, 28px from a 48rem card, 500
- * weight, with an optional inline counter and a subtitle under it. 24px
- * (8px when a subtitle follows) separates it from the fields. Takes focus
- * like the default centered title when the step changes.
+ * Left-aligned step heading of StepFormShell (Bonny mentee steps 3–4
+ * prototype, #1021; every onboarding step since #1060): 22px (text-22) on
+ * phones, 28px from a 48rem card, 500 weight, with an optional inline counter
+ * and a subtitle under it. 24px (8px when a subtitle follows) separates it from
+ * the fields. The shell moves focus to it when the step changes.
  */
 export function StepHeading({
   title,
