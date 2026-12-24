@@ -54,7 +54,7 @@ export interface UseOnboardingFormResult {
   isSubmitting: boolean;
   /** The logged-in user's id (the owner of the localStorage draft, #1022). */
   userId: number | undefined;
-  /** True until next-auth knows who is logged in (also in the server HTML). */
+  /** True until next-auth first knows who is logged in (also in the server HTML). */
   isAccountLoading: boolean;
   role: OnboardingRole;
   setRole: (next: OnboardingRole) => void;
@@ -509,7 +509,9 @@ export function useOnboardingForm({
   return {
     isSubmitting,
     userId: sessionUserId,
-    isAccountLoading: status === 'loading',
+    // Not while `update()` runs: next-auth says `loading` then too, but the
+    // session is known and the user may be typing.
+    isAccountLoading: status === 'loading' && !session,
     role: watchedRole,
     setRole,
     form,

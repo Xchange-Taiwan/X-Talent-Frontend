@@ -220,6 +220,21 @@ describe('Mentee onboarding page: leave prompt and draft (#1022)', () => {
     expect(screen.getByPlaceholderText('請輸入姓名')).toHaveValue('草稿測試員');
   });
 
+  // next-auth reports `loading` again while `update()` runs (the background
+  // backfill of a missing name / avatar), with the session still there: the
+  // field must not lock again and drop what is being typed (#1067).
+  it('keeps the name field editable while a known session is being updated', async () => {
+    mockUseSession.mockReturnValue({
+      data: { user: { id: '12', name: 'Account Name', avatar: '' } },
+      status: 'loading',
+      update: vi.fn(),
+    } as unknown as ReturnType<typeof useSession>);
+    renderPage();
+    expect(
+      await screen.findByPlaceholderText('請輸入姓名')
+    ).not.toHaveAttribute('readonly');
+  });
+
   // The site footer is back on this page (#1067): its links leave the wizard.
   it('asks 離開資料建立 for an internal footer link, and lets an external one open its new tab', async () => {
     signInAs('12');
