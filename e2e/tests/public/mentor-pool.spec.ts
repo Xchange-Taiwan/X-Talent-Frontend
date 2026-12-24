@@ -926,7 +926,7 @@ test('多選逗號分隔篩選標籤逐一解析為在地化膠囊並忽略空�
   await page.goto('/mentor-pool?q=probe');
   await expect(page.locator('article')).toHaveCount(3);
 
-  await page.getByRole('button', { name: /篩選/ }).click();
+  await page.getByRole('button', { name: '篩選', exact: true }).click();
   await page.getByRole('combobox').first().click();
   const options = page.getByRole('option');
   const optionCount = await options.count();
@@ -944,7 +944,7 @@ test('多選逗號分隔篩選標籤逐一解析為在地化膠囊並忽略空�
 
   let secondCode = 'UNKNOWN_SKILL_CODE';
   if (optionCount > 1) {
-    await page.getByRole('button', { name: /篩選/ }).click();
+    await page.getByRole('button', { name: '篩選', exact: true }).click();
     await page.getByRole('combobox').first().click();
     await page.getByRole('option').nth(1).click();
     await page.getByRole('button', { name: '套用' }).click();
@@ -998,7 +998,11 @@ test('多選逗號分隔篩選標籤逐一解析為在地化膠囊並忽略空�
   expect(clearedParams.get('filter_skills')).toBeNull();
   expect(clearedParams.get('sort_by')).toBeNull();
   expect(clearedParams.get('utm_source')).toBe('newsletter');
-  await expect(page.locator('article')).toHaveCount(3);
+  // Without filters the list is rendered on the server from the real test
+  // backend, so the count is not the mocked 3: mentors are back, and the
+  // no-result state is gone.
+  await expect(page.locator('article').first()).toBeVisible();
+  await expect(clearAllBtn).toHaveCount(0);
 
   await captureEvidence(
     page,
