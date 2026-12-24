@@ -241,7 +241,9 @@ describe('MenteeOnboardingWizard (#993)', () => {
     const count = screen.getByText('已選 0 / 10');
     expect(title).not.toContainElement(count);
     expect(count.parentElement).toBe(title.parentElement);
-    expect(screen.getByText('可複選')).toBeInTheDocument();
+    // 14px #474D57 count, 16px subtitle, as on the Design Hub (#1067).
+    expect(count).toHaveClass('text-sm', 'leading-5', 'text-text-secondary');
+    expect(screen.getByText('可複選')).toHaveClass('text-base', 'leading-6');
     // The old section label is gone, but the red * stays (aria-hidden).
     expect(screen.queryByText('有興趣多了解的職位')).not.toBeInTheDocument();
     const star = title.querySelector('span[aria-hidden="true"]');
@@ -584,6 +586,13 @@ describe('MenteeOnboardingWizard (#993)', () => {
         /^想了解的主題\s*\*$/
       );
       const skillCount = screen.getByText('已選 2 / 10');
+      // 16px label, 14px #474D57 count, as on the Design Hub (#1067).
+      expect(skillLabel).toHaveClass('text-base', 'leading-6', 'font-medium');
+      expect(skillCount).toHaveClass(
+        'text-sm',
+        'leading-5',
+        'text-text-secondary'
+      );
       // Same row as the label, in the label row above the picker.
       expect(skillCount.parentElement).toBe(skillLabel.parentElement);
       expect(

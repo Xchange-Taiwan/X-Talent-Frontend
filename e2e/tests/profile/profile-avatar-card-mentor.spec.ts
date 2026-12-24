@@ -1726,7 +1726,9 @@ test.describe('Mentor onboarding wizard scroll (#1003)', () => {
     const jobInputs = page.getByRole('textbox', { name: '職稱' });
     await expect(jobInputs).toHaveCount(2);
 
-    await scrollToBottom(page);
+    // The page itself can scroll again (site footer, #1067): start at its top,
+    // so scrollY below shows that only the card's content area moved.
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
     await clickWizardNext(page);
 
     const secondJob = jobInputs.nth(1);
@@ -1888,11 +1890,11 @@ test.describe('Mentor onboarding step 2 layout (#1060)', () => {
 
 /**
  * #1020: first-time mentor creation (profile edit with ?mentor-onboarding=true)
- * gets the same fixed-height card and one-line footer as the mentee wizard, and
+ * gets the same fixed-height card and site footer as the mentee wizard, and
  * the mentor prototype's 48px / 16px buttons on a phone.
  */
-test.describe('Mentor onboarding fixed-height card and slim footer (#1020)', () => {
-  test('1440x900: same card height on every step, centred, one-screen page, slim footer, 82x44 buttons', async ({
+test.describe('Mentor onboarding fixed-height card above the site footer (#1020, #1067)', () => {
+  test('1440x900: same card height on every step, centred above the site footer, 82x44 buttons', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -1904,16 +1906,18 @@ test.describe('Mentor onboarding fixed-height card and slim footer (#1020)', () 
     })();
     expect(Math.abs(first.cardHeight - 608)).toBeLessThanOrEqual(1);
     expect(Math.abs(first.gapAbove - first.gapBelow)).toBeLessThanOrEqual(1);
-    expect(first.pageScrollHeight).toBeLessThanOrEqual(first.innerHeight);
-    expect(first.hasOnboardingFooter).toBe(true);
-    expect(first.hasSiteFooter).toBe(false);
+    expect(
+      Math.abs(first.footerTop! - (first.innerHeight - 70))
+    ).toBeLessThanOrEqual(1);
+    expect(first.footerCount).toBe(1);
+    expect(first.hasSiteFooter).toBe(true);
 
     await walkMentorWizardToWork(page);
     await page.waitForTimeout(700);
     const work = await measureOnboardingLayout(page);
     expect(Math.abs(work.cardHeight - first.cardHeight)).toBeLessThanOrEqual(1);
     expect(Math.abs(work.gapAbove - work.gapBelow)).toBeLessThanOrEqual(1);
-    expect(work.pageScrollHeight).toBeLessThanOrEqual(work.innerHeight);
+    expect(Math.abs(work.cardTop - first.cardTop)).toBeLessThanOrEqual(1);
     for (const b of work.buttons) {
       expect(b.height).toBeCloseTo(44, 0);
       expect(b.fontSize).toBe('14px');
@@ -1921,7 +1925,7 @@ test.describe('Mentor onboarding fixed-height card and slim footer (#1020)', () 
     await captureEvidence(page, 'mentor-wizard-fixed-card-1440x900');
   });
 
-  test('390x844: slim footer, one-screen page, buttons 48px high with 16px text (上一步 / 下一步 88x48)', async ({
+  test('390x844: site footer, no horizontal scroll, buttons 48px high with 16px text (上一步 / 下一步 88x48)', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -1930,9 +1934,9 @@ test.describe('Mentor onboarding fixed-height card and slim footer (#1020)', () 
     await page.waitForTimeout(700);
 
     const m = await measureOnboardingLayout(page);
-    expect(m.hasOnboardingFooter).toBe(true);
-    expect(m.hasSiteFooter).toBe(false);
-    expect(m.pageScrollHeight).toBeLessThanOrEqual(m.innerHeight);
+    expect(m.footerCount).toBe(1);
+    expect(m.hasSiteFooter).toBe(true);
+    expect(m.pageScrollWidth).toBeLessThanOrEqual(m.innerWidth);
     expect(m.buttons.map((b) => b.text)).toEqual(['上一步', '下一步']);
     for (const b of m.buttons) {
       expect(b.height).toBeCloseTo(48, 0);
@@ -1942,7 +1946,7 @@ test.describe('Mentor onboarding fixed-height card and slim footer (#1020)', () 
     await captureEvidence(page, 'mentor-wizard-fixed-card-390x844');
   });
 
-  test('the server HTML already holds the one-line footer for ?mentor-onboarding=true, and the site footer for the normal editor', async ({
+  test('the server HTML holds the site footer for ?mentor-onboarding=true and for the normal editor', async ({
     page,
   }) => {
     await openMentorWizardWithData(page);
@@ -1953,16 +1957,12 @@ test.describe('Mentor onboarding fixed-height card and slim footer (#1020)', () 
     );
     expect(wizard.ok()).toBe(true);
     const wizardHtml = await wizard.text();
-    // The flight payload also carries the (server-rendered) site footer as a
-    // prop of SiteFooter, so look at the rendered elements, not at the text.
-    expect(wizardHtml).toContain('<footer data-testid="onboarding-footer"');
-    expect(wizardHtml).not.toMatch(/<footer[^>]*class="bg-dark/);
+    expect(wizardHtml).toMatch(/<footer[^>]*class="bg-dark/);
 
     const editor = await page.request.get(`/profile/${USER_ID}/edit`);
     expect(editor.ok()).toBe(true);
     const editorHtml = await editor.text();
     expect(editorHtml).toMatch(/<footer[^>]*class="bg-dark/);
-    expect(editorHtml).not.toContain('<footer data-testid="onboarding-footer"');
   });
 });
 
