@@ -1,4 +1,4 @@
-import { apiClient, BASE_URL } from '@/lib/apiClient';
+import { apiClient, ApiError, BASE_URL } from '@/lib/apiClient';
 import { normalizePositiveUserId } from '@/lib/profile/userId';
 import type { components } from '@/types/api';
 import type { MentorProfileVO } from '@/types/user';
@@ -14,6 +14,17 @@ export interface FetchUserByIdServerOptions {
   bypassCache?: boolean;
 }
 
+/** 4xx means "no such user" (or a bad id); 408 / 429 are only temporary. */
+function isUserMissing(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    error.status >= 400 &&
+    error.status < 500 &&
+    error.status !== 408 &&
+    error.status !== 429
+  );
+}
+
 /**
  * Server-only mentor profile fetch for SSR rendering of /profile/[id].
  * Uses Next.js ISR (next.revalidate + profile-{id} cache tag) so concurrent
@@ -23,9 +34,10 @@ export interface FetchUserByIdServerOptions {
  * Returns null when:
  *  - BASE_URL is unset (build-time prerender without .env) — lets the client
  *    take over at runtime instead of throwing during build,
- *  - the user does not exist (404 / API code !== '0') — caller should call
- *    notFound(),
- *  - any network or parse error — caller should treat as not-found.
+ *  - the user does not exist (4xx) — caller should call notFound().
+ *
+ * Throws when the backend is only temporarily failing (5xx, network, parse
+ * error): the user may well exist, so callers must not answer 404 (#1068).
  */
 export async function fetchUserByIdServer(
   userId: number | string,
@@ -52,7 +64,8 @@ export async function fetchUserByIdServer(
     });
     return data ?? null;
   } catch (error) {
+    if (isUserMissing(error)) return null;
     console.error('SSR fetchUserById error:', error);
-    return null;
+    throw error;
   }
 }
