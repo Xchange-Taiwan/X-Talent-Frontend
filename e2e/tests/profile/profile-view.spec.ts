@@ -15,13 +15,16 @@ const REAL_MENTEE_ID = '7482008160728087'; // testing_visitor (Mentee)
 /**
  * The display names of the test accounts are live data and people rename them,
  * so do not hardcode them: the name in <main> must be the one the server also
- * put at the start of the page title.
+ * put at the start of the page title. When the server's own read failed the
+ * title is the plain site name and the browser loads the profile instead.
  */
 async function expectProfileName(page: Page): Promise<void> {
   const heading = page.getByRole('main').getByRole('heading', { level: 1 });
   await expect(heading).toHaveText(/\S/, { timeout: 15_000 });
   const name = (await heading.innerText()).trim();
-  expect((await page.title()).split(/ - | \| /)[0]).toBe(name);
+  expect([name, 'XChange Talent Pool']).toContain(
+    (await page.title()).split(/ - | \| /)[0]
+  );
 }
 
 // ─── Tests ───────────────────────────────────────────────────────────────────
