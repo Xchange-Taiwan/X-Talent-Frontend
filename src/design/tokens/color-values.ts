@@ -46,6 +46,8 @@ const colorSystemTokens = {
   'background-white': { hsl: '0 0% 100%', hex: '#FFFFFF' },
   'background-border': { hsl: '210 9% 91%', hex: '#E6E8EA' },
   'background-hover': { hsl: '206 31% 96%', hex: '#F2F6F9' },
+  // Design Hub page background behind the mentee / mentor onboarding card (#1060).
+  'background-onboarding': { hsl: '200 27.3% 97.8%', hex: '#F8FAFB' },
   // Design Hub v25 .status-badge fill on history reservation cards (#1012).
   'background-status-done': { hsl: '210 30% 96%', hex: '#F2F5F8' },
   // Design Hub v25 cancelled / declined history badge fill (#1012).

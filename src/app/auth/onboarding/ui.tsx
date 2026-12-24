@@ -253,7 +253,7 @@ export default function OnboardingUI({
   // reworks the role selection.
   if (!showRoleSelector) {
     return (
-      <div className="bg-background-bottom">
+      <div className="bg-background-onboarding">
         <MenteeOnboardingWizard
           // A different account starts a fresh wizard (step, draft, prompt).
           key={String(leaveGuard?.userId ?? 'anonymous')}

@@ -37,7 +37,7 @@ describe('Design Tokens Configuration', () => {
   describe('Canonical color registry and builders', () => {
     it('exports matching raw HSL and HEX maps for every canonical color token', () => {
       const tokenKeys = Object.keys(colorTokens);
-      expect(tokenKeys.length).toBe(111);
+      expect(tokenKeys.length).toBe(112);
       expect(Object.keys(rawColors)).toEqual(tokenKeys);
       expect(Object.keys(hexColors)).toEqual(tokenKeys);
 
@@ -51,6 +51,9 @@ describe('Design Tokens Configuration', () => {
       expect(getScaleValue(colors, ['avatar', 'scrim'])).toBe(
         'hsl(var(--color-avatar-scrim) / <alpha-value>)'
       );
+
+      // #1060: onboarding wizard page background (Design Hub).
+      expect(hexColors['background-onboarding']).toBe('#F8FAFB');
 
       // #1012: add-only history status badge fill (Design Hub .status-badge).
       expect(hexColors['background-status-done']).toBe('#F2F5F8');

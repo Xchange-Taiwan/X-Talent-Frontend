@@ -3,7 +3,7 @@
 import { type RefObject, useMemo } from 'react';
 import { type UseFormReturn, useWatch } from 'react-hook-form';
 
-import { StepForm, useNameGreeting } from '@/components/form-stepper/StepForm';
+import { StepForm } from '@/components/form-stepper/StepForm';
 import { StepHeading } from '@/components/form-stepper/StepHeading';
 import { AvatarSection } from '@/components/profile/edit/AvatarSection';
 import { FieldLengthCounter } from '@/components/profile/edit/FieldLengthCounter';
@@ -115,7 +115,6 @@ export function MenteeOnboardingWizard({
     control: form.control,
     name: 'want_position',
   });
-  const greeting = useNameGreeting(form.control, 'name');
 
   const industryOptions = useMemo(
     () => industries.map((i) => ({ value: i.subject_group, label: i.subject })),
@@ -129,11 +128,10 @@ export function MenteeOnboardingWizard({
         controller={controller}
         steps={MENTEE_ONBOARDING_STEPS}
         formRef={formRef}
-        greeting={greeting}
         heading={
-          // Bonny's step 3–4 prototype (#1021): a left-aligned heading with no
-          // greeting. Step 3 asks the question, shows the count right after it
-          // and keeps the red * (the position is still required).
+          // Bonny's step 3 prototype (#1021): the heading asks the question, shows
+          // the count right after it and keeps the red * (the position is still
+          // required). The other steps show their plain title.
           currentStep.id === 'positions' ? (
             <StepHeading
               id={POSITIONS_HEADING_ID}
@@ -151,8 +149,6 @@ export function MenteeOnboardingWizard({
                 </span>
               }
             />
-          ) : currentStep.id === 'preferences' ? (
-            <StepHeading title={currentStep.title} />
           ) : undefined
         }
         isSubmitting={isSubmitting}
