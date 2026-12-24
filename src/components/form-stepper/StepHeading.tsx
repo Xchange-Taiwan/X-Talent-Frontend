@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import { cn } from '@/lib/utils';
 
-/** How StepFormShell finds a custom heading to focus on a step change. */
+/** How StepFormShell finds the step heading to focus on a step change. */
 export const STEP_HEADING_SELECTOR = '[data-step-heading]';
 
 export interface StepHeadingProps {
