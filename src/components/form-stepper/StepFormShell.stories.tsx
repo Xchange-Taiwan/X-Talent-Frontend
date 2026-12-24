@@ -131,7 +131,8 @@ export const LongContentScrollsInsideCardMobile390: Story = {
 
 /**
  * 有公告橫幅時（`--banner-height`）：卡片在導覽列＋橫幅與頁尾之間置中，
- * 卡片高度另外扣掉橫幅，頁面仍是剛好一個螢幕高（#1003、#1020）。
+ * 卡片高度另外扣掉橫幅；全站頁尾從第一個螢幕底部露出來，往下捲可看到
+ * 全部（#1003、#1020、#1067）。
  */
 export const WithAnnouncementBanner: Story = {
   name: '有公告橫幅：卡片不被導覽列＋橫幅蓋住（#1003、#1020）',

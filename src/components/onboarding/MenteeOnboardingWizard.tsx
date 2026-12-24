@@ -56,6 +56,12 @@ export interface MenteeOnboardingWizardProps {
    * while it is still unknown.
    */
   guard?: { userId: string | number | undefined };
+  /**
+   * The page is still loading who is logged in. The name field is read-only
+   * until then: text typed into the server-rendered input is wiped when React
+   * takes it over, and the account name is then filled in instead (#1067).
+   */
+  isAccountLoading?: boolean;
 }
 
 const POSITIONS_HEADING_ID = 'mentee-positions-heading';
@@ -82,6 +88,7 @@ export function MenteeOnboardingWizard({
   onStepViewed,
   initialStepIndex = 0,
   guard,
+  isAccountLoading = false,
 }: MenteeOnboardingWizardProps) {
   const leavePrompt = useOnboardingLeavePrompt(Boolean(guard));
   const controller = useStepFormController({
@@ -142,7 +149,7 @@ export function MenteeOnboardingWizard({
                 <span
                   aria-live="polite"
                   aria-atomic="true"
-                  className="text-text-tertiary shrink-0 text-xs leading-[18px] tabular-nums"
+                  className="text-text-secondary shrink-0 text-sm leading-5 tabular-nums"
                 >
                   已選 {watchedPositions?.length ?? 0} /{' '}
                   {MENTEE_MAX_WANT_POSITIONS}
@@ -194,6 +201,7 @@ export function MenteeOnboardingWizard({
                 maxLength={20}
                 autoComplete="name"
                 placeholder="請輸入姓名"
+                readOnly={isAccountLoading}
               />
             </Section>
             {draft.canResume && (

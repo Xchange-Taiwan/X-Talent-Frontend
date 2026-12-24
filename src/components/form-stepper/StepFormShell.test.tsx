@@ -655,14 +655,14 @@ describe('StepFormShell', () => {
       );
     });
 
-    it('centres the card in what the header and the one-line footer leave, so the page is exactly one screen', () => {
+    it('centres the card in one screen minus the header and a header-high strip, where the site footer starts (#1067)', () => {
       renderShell();
       const section = screen.getByTestId('step-form-card').parentElement!;
       expect(section).toHaveClass(
         'flex',
         'items-center',
         'justify-center',
-        'min-h-[calc(100dvh_-_var(--header-height)_-_var(--banner-height,0px)_-_var(--onboarding-footer-height))]'
+        'min-h-[calc(100dvh_-_var(--header-height)_-_var(--banner-height,0px)_-_var(--onboarding-bottom-space))]'
       );
     });
 

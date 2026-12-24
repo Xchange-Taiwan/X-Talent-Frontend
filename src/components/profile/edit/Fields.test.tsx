@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { useForm } from 'react-hook-form';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -348,5 +349,41 @@ describe('SelectField spacing (#1007)', () => {
     const item = screen.getByRole('combobox').closest('[data-form-item]');
     expect(message.parentElement).toBe(item);
     expect(message).not.toHaveClass('mt-2');
+  });
+});
+
+describe('TextField readOnly (#1067)', () => {
+  function ReadOnlyHarness({ readOnly }: { readOnly?: boolean }) {
+    const form = useForm<{ name: string }>({ defaultValues: { name: '' } });
+    return (
+      <Form {...form}>
+        <form>
+          <TextField
+            control={form.control}
+            name="name"
+            placeholder="請輸入姓名"
+            readOnly={readOnly}
+          />
+        </form>
+      </Form>
+    );
+  }
+
+  it('does not take typing while readOnly', async () => {
+    const user = userEvent.setup();
+    render(<ReadOnlyHarness readOnly />);
+    const input = screen.getByPlaceholderText('請輸入姓名');
+    expect(input).toHaveAttribute('readonly');
+    await user.type(input, '小明');
+    expect(input).toHaveValue('');
+  });
+
+  it('takes typing by default', async () => {
+    const user = userEvent.setup();
+    render(<ReadOnlyHarness />);
+    const input = screen.getByPlaceholderText('請輸入姓名');
+    expect(input).not.toHaveAttribute('readonly');
+    await user.type(input, '小明');
+    expect(input).toHaveValue('小明');
   });
 });
