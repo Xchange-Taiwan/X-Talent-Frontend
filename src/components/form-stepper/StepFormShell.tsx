@@ -134,6 +134,21 @@ export function StepFormShell({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run per step change only
   }, [currentIndex]);
 
+  // Tabbing to a tall textarea only brings its caret line into view, which
+  // left its lower half and focus ring cut off by the button row (#1060).
+  // Keyboard only: a click must not move the page under the pointer.
+  useEffect(() => {
+    const scrollArea = scrollRef.current;
+    if (!scrollArea) return;
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab') return;
+      if (!(event.target instanceof HTMLTextAreaElement)) return;
+      event.target.scrollIntoView({ block: 'nearest' });
+    };
+    scrollArea.addEventListener('keyup', onKeyUp);
+    return () => scrollArea.removeEventListener('keyup', onKeyUp);
+  }, []);
+
   return (
     <section
       className={cn(

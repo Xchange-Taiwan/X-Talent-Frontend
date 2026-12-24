@@ -61,6 +61,33 @@ describe('StepFormShell', () => {
     );
   });
 
+  it('scrolls a textarea fully into view when it is reached with Tab only (#1060)', () => {
+    render(
+      <StepFormShell
+        steps={steps}
+        currentIndex={1}
+        onPrev={vi.fn()}
+        onNext={vi.fn()}
+      >
+        <input aria-label="name" />
+        <textarea aria-label="about" />
+      </StepFormShell>
+    );
+    const about = screen.getByRole('textbox', { name: 'about' });
+    const name = screen.getByRole('textbox', { name: 'name' });
+    about.scrollIntoView = vi.fn();
+    name.scrollIntoView = vi.fn();
+
+    fireEvent.keyUp(about, { key: 'a' });
+    fireEvent.click(about);
+    fireEvent.keyUp(name, { key: 'Tab' });
+    expect(about.scrollIntoView).not.toHaveBeenCalled();
+    expect(name.scrollIntoView).not.toHaveBeenCalled();
+
+    fireEvent.keyUp(about, { key: 'Tab' });
+    expect(about.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+  });
+
   describe('custom heading slot (#1021)', () => {
     it('replaces the default step title, and shows it when unset', () => {
       const { rerender } = render(

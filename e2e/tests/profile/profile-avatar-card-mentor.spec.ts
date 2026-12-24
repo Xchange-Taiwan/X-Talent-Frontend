@@ -1841,6 +1841,46 @@ test.describe('Mentor onboarding step 2 layout (#1060)', () => {
         )
       ).toBe(true);
       await captureEvidence(page, `mentor-wizard-step-2-${viewport.width}`);
+
+      await expect(page.locator('.bg-background-onboarding')).toHaveCSS(
+        'background-color',
+        'rgb(248, 250, 251)'
+      );
+      const prev = page.getByRole('button', { name: '上一步', exact: true });
+      await expect(prev).toHaveCSS('color', 'rgb(71, 77, 87)');
+      await expect(prev).toHaveCSS('font-weight', '400');
+
+      // Tab from 產業 to 關於我: the whole textarea and its focus ring show
+      // above the card's button row.
+      await page.locator('#industry').getByRole('combobox').focus();
+      await page.keyboard.press('Tab');
+      const about = page.locator('textarea[name="about"]');
+      await expect(about).toBeFocused();
+      await expect(async () => {
+        const field = (await about.boundingBox())!;
+        const actions = await box('[data-testid="step-form-actions"]');
+        expect(field.y + field.height + 2).toBeLessThanOrEqual(actions.y);
+      }).toPass({ timeout: 3_000 });
+
+      // 下一步 without agreeing: scrolled to the bottom first, the card must
+      // scroll back so the checkbox and its error are fully visible.
+      await page.locator('textarea[name="about"]').scrollIntoViewIfNeeded();
+      await clickWizardNext(page);
+      const checkbox = page.getByRole('checkbox', {
+        name: /我已閱讀並同意導師規範/,
+      });
+      await expect(checkbox).toBeFocused();
+      await expect(checkbox).toBeInViewport({ ratio: 1 });
+      await expect(page.getByText('請先閱讀並勾選同意導師規範')).toBeInViewport(
+        {
+          ratio: 1,
+        }
+      );
+      await expectWizardStep(page, '基本資料');
+      await captureEvidence(
+        page,
+        `mentor-wizard-step-2-error-${viewport.width}`
+      );
       await context.close();
     });
   }

@@ -52,8 +52,10 @@ describe('Design Tokens Configuration', () => {
         'hsl(var(--color-avatar-scrim) / <alpha-value>)'
       );
 
-      // #1012: add-only history status badge fill (Design Hub .status-badge).
+      // #1060: onboarding wizard page background (Design Hub).
       expect(hexColors['background-onboarding']).toBe('#F8FAFB');
+
+      // #1012: add-only history status badge fill (Design Hub .status-badge).
       expect(hexColors['background-status-done']).toBe('#F2F5F8');
       expect(hexColors['background-status-cancelled']).toBe('#F3F1F5');
       expect(rawColors['brand-500']).toBe('180 64% 48%');
