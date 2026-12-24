@@ -4,6 +4,7 @@ import {
   captureEvidence,
   isEvidenceCaptureEnabled,
 } from '../../helpers/evidence';
+import { expectOnboardingAccountLoaded } from '../../helpers/menteeOnboarding';
 import { mockApiRoute } from '../../helpers/route';
 import { seedMockAuthSession } from '../../helpers/session';
 import { captureWelcomeCardAtRestBothViewports } from '../../helpers/welcomeCard';
@@ -221,6 +222,7 @@ async function gotoOnboarding(page: Page): Promise<void> {
   });
   await setupPageMocks(page);
   await page.goto('/auth/onboarding');
+  await expectOnboardingAccountLoaded(page);
 }
 
 // ─── Tests ───────────────────────────────────────────────────────────────────

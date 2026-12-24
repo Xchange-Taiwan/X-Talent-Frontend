@@ -62,7 +62,7 @@ export function StepHeading({
         {aside}
       </div>
       {subtitle && (
-        <p className="text-text-secondary mt-2 text-sm leading-[21px]">
+        <p className="text-text-secondary mt-2 text-base leading-6">
           {subtitle}
         </p>
       )}

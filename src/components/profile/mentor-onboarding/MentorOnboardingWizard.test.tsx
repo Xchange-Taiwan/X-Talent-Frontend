@@ -562,18 +562,20 @@ describe('MentorOnboardingWizard (#992)', () => {
     const skill = document.getElementById('have_skill') as HTMLElement;
     expect(topic).not.toBeNull();
     expect(skill).not.toBeNull();
-    // Label 14px / 500, count 12px right after it, hint 12px under it.
+    // Label 16px / 500, count 14px right after it, hint 14px under it (#1067).
     expect(within(topic).getByText('我能提供的服務')).toHaveClass(
-      'text-sm',
+      'text-base',
+      'leading-6',
       'font-medium'
     );
     expect(within(topic).getByText('已選 2 / 10')).toHaveClass(
-      'text-xs',
-      'text-text-tertiary'
+      'text-sm',
+      'leading-5',
+      'text-text-secondary'
     );
     expect(
       within(topic).getByText('選擇最有把握協助的項目。 建議選擇 2–4 項。')
-    ).toHaveClass('text-xs', 'text-text-secondary', 'leading-[20.4px]');
+    ).toHaveClass('text-sm', 'text-text-secondary', 'leading-5');
     expect(within(skill).getByText('專業能力')).toBeInTheDocument();
     expect(within(skill).getByText('已選 3 / 10')).toBeInTheDocument();
     expect(

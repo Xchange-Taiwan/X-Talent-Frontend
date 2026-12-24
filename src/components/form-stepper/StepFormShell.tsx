@@ -153,13 +153,12 @@ export function StepFormShell({
   return (
     <section
       className={cn(
-        // The page is exactly one screen tall: the section fills what the
-        // fixed header (+ banner) and the one-line footer leave, and centres
-        // the card in it (#1020). 8px of air stays above and below when the
-        // card is taller than that (very short screens). The footer height is
-        // `--onboarding-footer-height` in styles/global.css (OnboardingFooter
-        // uses the same variable): keep the two in step.
-        'mx-auto flex min-h-[calc(100dvh_-_var(--header-height)_-_var(--banner-height,0px)_-_var(--onboarding-footer-height))] w-full items-center justify-center px-5 py-2',
+        // The section fills one screen minus the fixed header (+ banner) and
+        // a header-high strip at the bottom, and centres the card in it
+        // (#1020). The site footer starts in that strip and continues below
+        // the fold (#1067). 8px of air stays above and below when the card is
+        // taller than that (very short screens).
+        'mx-auto flex min-h-[calc(100dvh_-_var(--header-height)_-_var(--banner-height,0px)_-_var(--onboarding-bottom-space))] w-full items-center justify-center px-5 py-2',
         className
       )}
     >

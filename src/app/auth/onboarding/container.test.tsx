@@ -9,6 +9,13 @@ import { useSession } from 'next-auth/react';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+vi.mock('next/image', () => ({
+  default: ({ src, alt }: { src: string | { src: string }; alt: string }) => (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={typeof src === 'string' ? src : src.src} alt={alt} />
+  ),
+}));
+
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
@@ -67,6 +74,7 @@ vi.mock('@/components/profile/edit/Fields', async (importOriginal) => {
   };
 });
 
+import { Footer } from '@/components/layout/Footer';
 import { ONBOARDING_DRAFT_SAVE_DEBOUNCE_MS } from '@/hooks/user/onboarding/useOnboardingDraft';
 import {
   loadOnboardingDraft,
@@ -176,6 +184,62 @@ describe('Mentee onboarding page: leave prompt and draft (#1022)', () => {
     expect(loadOnboardingDraft(12, 'mentee')).toMatchObject({
       values: { name: 'Mine' },
     });
+  });
+
+  // Text typed before React takes over the server-rendered input is wiped and
+  // then replaced by the account name (#1067): do not accept typing until then.
+  it('keeps the name field read-only while the session loads, then keeps what the user types', async () => {
+    mockUseSession.mockReturnValue({
+      data: null,
+      status: 'loading',
+      update: vi.fn(),
+    } as unknown as ReturnType<typeof useSession>);
+    const { rerender } = renderPage();
+    expect(await screen.findByPlaceholderText('請輸入姓名')).toHaveAttribute(
+      'readonly'
+    );
+
+    mockUseSession.mockReturnValue({
+      data: { user: { id: '12', name: 'Account Name', avatar: '' } },
+      status: 'authenticated',
+      update: vi.fn(),
+    } as unknown as ReturnType<typeof useSession>);
+    const again = () =>
+      rerender(
+        <OnboardingContainer
+          initialTagCatalog={{} as unknown as TagCatalogsByBucket}
+        />
+      );
+    again();
+    const input = await screen.findByPlaceholderText('請輸入姓名');
+    await waitFor(() => expect(input).toHaveValue('Account Name'));
+    expect(input).not.toHaveAttribute('readonly');
+
+    fireEvent.change(input, { target: { value: '草稿測試員' } });
+    again();
+    expect(screen.getByPlaceholderText('請輸入姓名')).toHaveValue('草稿測試員');
+  });
+
+  // The site footer is back on this page (#1067): its links leave the wizard.
+  it('asks 離開資料建立 for an internal footer link, and lets an external one open its new tab', async () => {
+    signInAs('12');
+    render(
+      <>
+        <OnboardingContainer
+          initialTagCatalog={{} as unknown as TagCatalogsByBucket}
+        />
+        <Footer />
+      </>
+    );
+    await screen.findByRole('heading', { level: 2, name: '個人資料' });
+
+    const external = screen.getByRole('link', { name: 'XChange Website' });
+    external.addEventListener('click', (event) => event.preventDefault());
+    fireEvent.click(external);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('link', { name: '隱私權政策' }));
+    expect(await screen.findByRole('dialog')).toHaveTextContent('離開資料建立');
   });
 
   describe('session switches directly from one account to another on the same page', () => {

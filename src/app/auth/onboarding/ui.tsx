@@ -71,9 +71,11 @@ function OnboardingIdentitySection({
   isMentor,
   onAvatarFileChange,
   onSelectPresetAvatar,
+  isAccountLoading,
 }: {
   form: UseFormReturn<ProfileFormValues>;
   isMentor: boolean;
+  isAccountLoading: boolean;
   onAvatarFileChange: (file: File) => void;
   onSelectPresetAvatar: (presetUrlOrCode: string) => void;
 }) {
@@ -126,6 +128,7 @@ function OnboardingIdentitySection({
           maxLength={20}
           autoComplete="name"
           placeholder="請填入您的姓名"
+          readOnly={isAccountLoading}
         />
       </Section>
     </section>
@@ -190,6 +193,8 @@ export interface OnboardingUIProps {
    * while the session is still loading). Omit to leave both off (Storybook).
    */
   leaveGuard?: { userId: number | undefined };
+  /** Keeps the name field read-only until the session is known (#1067). */
+  isAccountLoading?: boolean;
 }
 
 export default function OnboardingUI({
@@ -211,6 +216,7 @@ export default function OnboardingUI({
   onSubmit,
   onStepViewed,
   leaveGuard,
+  isAccountLoading = false,
 }: OnboardingUIProps) {
   const showRoleSelector = enableDualTrackRoleSelect ?? isDualTrackV2Enabled();
   const effectiveRole: OnboardingRole = showRoleSelector ? role : 'mentee';
@@ -270,6 +276,7 @@ export default function OnboardingUI({
           onSubmit={onSubmit}
           onStepViewed={onStepViewed}
           guard={leaveGuard}
+          isAccountLoading={isAccountLoading}
         />
       </div>
     );
@@ -296,6 +303,7 @@ export default function OnboardingUI({
           <OnboardingIdentitySection
             form={form}
             isMentor={isMentor}
+            isAccountLoading={isAccountLoading}
             onAvatarFileChange={onAvatarFileChange}
             onSelectPresetAvatar={onSelectPresetAvatar}
           />
