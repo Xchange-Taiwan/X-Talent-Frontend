@@ -4,6 +4,7 @@ import { Loader2 } from 'lucide-react';
 import { type ReactNode, useEffect, useRef } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { revealWithinContainer } from '@/lib/ui/focusReveal';
 import {
   revealBelowHeader,
   STEP_FORM_CARD_ATTRIBUTE,
@@ -143,7 +144,7 @@ export function StepFormShell({
     const onKeyUp = (event: KeyboardEvent) => {
       if (event.key !== 'Tab') return;
       if (!(event.target instanceof HTMLTextAreaElement)) return;
-      event.target.scrollIntoView({ block: 'nearest' });
+      revealWithinContainer(scrollArea, event.target, { top: 16, bottom: 16 });
     };
     scrollArea.addEventListener('keyup', onKeyUp);
     return () => scrollArea.removeEventListener('keyup', onKeyUp);

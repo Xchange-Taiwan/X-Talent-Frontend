@@ -345,7 +345,6 @@ export function MentorOnboardingWizard({
               id="have_topic"
               label="我能提供的服務"
               required
-              requiredPosition="prefix"
               count={`已選 ${watchedHaveTopic?.length ?? 0} / ${MENTOR_MAX_HAVE_TAGS}`}
               hint="選擇最有把握協助的項目。 建議選擇 2–4 項。"
             >
@@ -364,7 +363,6 @@ export function MentorOnboardingWizard({
               id="have_skill"
               label="專業能力"
               required
-              requiredPosition="prefix"
               count={`已選 ${watchedHaveSkill?.length ?? 0} / ${MENTOR_MAX_HAVE_TAGS}`}
               hint="加入學員可能搜尋的技能。 建議選擇 3–8 項。"
             >

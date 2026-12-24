@@ -75,17 +75,22 @@ describe('StepFormShell', () => {
     );
     const about = screen.getByRole('textbox', { name: 'about' });
     const name = screen.getByRole('textbox', { name: 'name' });
-    about.scrollIntoView = vi.fn();
-    name.scrollIntoView = vi.fn();
+    const scrollArea = screen.getByTestId('step-form-scroll');
+    const rect = (top: number, bottom: number) => () =>
+      ({ top, bottom }) as DOMRect;
+    // 40px of the field is below the visible box (100–500).
+    scrollArea.getBoundingClientRect = rect(100, 500);
+    about.getBoundingClientRect = rect(420, 540);
+    name.getBoundingClientRect = rect(420, 540);
 
     fireEvent.keyUp(about, { key: 'a' });
     fireEvent.click(about);
     fireEvent.keyUp(name, { key: 'Tab' });
-    expect(about.scrollIntoView).not.toHaveBeenCalled();
-    expect(name.scrollIntoView).not.toHaveBeenCalled();
+    expect(scrollArea.scrollTop).toBe(0);
 
+    // The 40px plus 16px of air for the focus ring.
     fireEvent.keyUp(about, { key: 'Tab' });
-    expect(about.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+    expect(scrollArea.scrollTop).toBe(56);
   });
 
   describe('custom heading slot (#1021)', () => {

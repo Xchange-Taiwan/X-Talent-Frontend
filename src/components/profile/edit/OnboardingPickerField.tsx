@@ -33,8 +33,8 @@ export interface OnboardingPickerFieldProps {
   /** One short line under the label, e.g. 「選擇最有把握協助的項目。」 (mentor step 3). */
   hint?: string;
   /**
-   * Where the red *: `suffix` after the label (mentee step 4), `prefix`
-   * before it (mentor step 3), as in each prototype.
+   * Where the red *: `prefix` (default) before the label (mentor step 3),
+   * `suffix` after it (mentee step 4), as in each prototype.
    */
   requiredPosition?: 'prefix' | 'suffix';
   children: React.ReactNode;
@@ -52,7 +52,7 @@ export function OnboardingPickerField({
   count,
   error = null,
   hint,
-  requiredPosition = 'suffix',
+  requiredPosition = 'prefix',
   children,
 }: OnboardingPickerFieldProps) {
   const labelId = React.useId();
