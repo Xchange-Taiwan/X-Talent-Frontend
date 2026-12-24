@@ -249,63 +249,53 @@ describe('fetchMentorSchedule', () => {
     expect(apiClient.getUnwrapped).toHaveBeenCalledTimes(2);
   });
 
-  it('gives up after the second failure and returns an empty schedule', async () => {
+  // An empty schedule means "this mentor has no open slots", so a failed read
+  // must never look like one (#1072).
+  it('rejects with the second error when the retry fails too', async () => {
+    const secondError = new ApiError(500, 'Internal server error');
     vi.mocked(apiClient.getUnwrapped)
-      .mockRejectedValueOnce(new ApiError(500, 'Internal server error'))
-      .mockRejectedValueOnce(new ApiError(500, 'Internal server error'));
+      .mockRejectedValueOnce(new Error('Network error'))
+      .mockRejectedValueOnce(secondError);
 
-    const result = await fetchMentorSchedule({
-      userId: '42',
-      year: 2025,
-      month: 12,
-    });
-
-    expect(result).toEqual({});
+    await expect(
+      fetchMentorSchedule({ userId: '42', year: 2025, month: 12 })
+    ).rejects.toBe(secondError);
     expect(apiClient.getUnwrapped).toHaveBeenCalledTimes(2);
   });
 
-  it('does not retry a 4xx or a request the caller cancelled', async () => {
-    const ref = { userId: '42', year: 2025, month: 12 };
-    vi.mocked(apiClient.getUnwrapped).mockRejectedValueOnce(
-      new ApiError(400, 'Bad request')
-    );
-    await fetchMentorSchedule(ref);
-    expect(apiClient.getUnwrapped).toHaveBeenCalledTimes(1);
-
-    // Cancelled while waiting to retry: the month is no longer on screen.
-    const controller = new AbortController();
-    vi.mocked(apiClient.getUnwrapped).mockImplementationOnce(async () => {
-      setTimeout(() => controller.abort(), 0);
-      throw new ApiError(500, 'Internal server error');
-    });
-    expect(await fetchMentorSchedule(ref, controller.signal)).toEqual({});
-    expect(apiClient.getUnwrapped).toHaveBeenCalledTimes(2);
-  });
-
-  it('swallows ApiError and returns empty object safely', async () => {
-    const apiError = new ApiError(400, 'Custom error message');
+  it('rejects a 4xx without retrying', async () => {
+    const apiError = new ApiError(400, 'Bad request');
     vi.mocked(apiClient.getUnwrapped).mockRejectedValueOnce(apiError);
 
-    const result = await fetchMentorSchedule({
-      userId: '42',
-      year: 2025,
-      month: 12,
-    });
-
-    expect(result).toEqual({});
+    await expect(
+      fetchMentorSchedule({ userId: '42', year: 2025, month: 12 })
+    ).rejects.toBe(apiError);
+    expect(apiClient.getUnwrapped).toHaveBeenCalledTimes(1);
   });
 
-  it('swallows general Error and returns empty object safely', async () => {
-    const generalError = new Error('Network error');
-    vi.mocked(apiClient.getUnwrapped).mockRejectedValueOnce(generalError);
-
-    const result = await fetchMentorSchedule({
-      userId: '42',
-      year: 2025,
-      month: 12,
+  it('rejects without retrying when the caller cancels before the retry', async () => {
+    const controller = new AbortController();
+    const apiError = new ApiError(500, 'Internal server error');
+    vi.mocked(apiClient.getUnwrapped).mockImplementationOnce(async () => {
+      setTimeout(() => controller.abort(), 0);
+      throw apiError;
     });
 
-    expect(result).toEqual({});
+    await expect(
+      fetchMentorSchedule(
+        { userId: '42', year: 2025, month: 12 },
+        controller.signal
+      )
+    ).rejects.toBe(apiError);
+    expect(apiClient.getUnwrapped).toHaveBeenCalledTimes(1);
+  });
+
+  it('returns an empty schedule when the response has no data', async () => {
+    vi.mocked(apiClient.getUnwrapped).mockResolvedValueOnce(null);
+
+    await expect(
+      fetchMentorSchedule({ userId: '42', year: 2025, month: 12 })
+    ).resolves.toEqual({});
   });
 });
 

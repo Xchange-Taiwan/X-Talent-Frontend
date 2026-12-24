@@ -29,13 +29,14 @@ export type SaveMentorScheduleSlotInput = Omit<
 };
 
 /**
- * `signal` lets a caller cancel the request when the month it belongs to is
- * no longer the one being viewed. A cancelled request lands in the same
- * catch as any other failure and resolves to an empty schedule; callers that
- * need to tell cancellation apart must check the signal themselves.
+ * Resolves with the month's schedule, and rejects when it could not be read.
+ * An empty schedule means "this mentor has no open slots", so a failure must
+ * never be turned into one (#1072). A passing backend failure is retried once
+ * first (#1068).
  *
- * An empty schedule reads as "this mentor has no open slots", so a passing
- * backend failure is retried once before settling for it (#1068).
+ * `signal` lets a caller cancel the request when the month it belongs to is
+ * no longer the one being viewed. A cancelled request rejects like any other
+ * failure; callers that need to tell the two apart check the signal.
  */
 export async function fetchMentorSchedule(
   param: ScheduleRequest,
@@ -50,14 +51,11 @@ export async function fetchMentorSchedule(
   try {
     return await read();
   } catch (error) {
-    if (signal?.aborted || !isRetryableReadError(error)) {
-      return {} as ScheduleData;
-    }
+    if (signal?.aborted || !isRetryableReadError(error)) throw error;
+    await waitBeforeReadRetry();
+    if (signal?.aborted) throw error;
+    return read();
   }
-
-  await waitBeforeReadRetry();
-  if (signal?.aborted) return {} as ScheduleData;
-  return read().catch(() => ({}) as ScheduleData);
 }
 
 type CleanObject = Record<string, unknown>;
