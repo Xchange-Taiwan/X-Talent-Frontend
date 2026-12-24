@@ -312,6 +312,75 @@ describe('MentorScheduleSession', () => {
       session.dispose();
     });
 
+    describe('save succeeds but the month cannot be read back (#1072)', () => {
+      const july = { userId: '123', year: 2026, month: 7 };
+
+      async function saveWithFailedReadBack(
+        loadMonthSchedule: MentorScheduleSessionPorts['loadMonthSchedule']
+      ) {
+        scheduleReadModel.set(july, [julyAllowSlot]);
+        const { ports } = makePorts({ loadMonthSchedule });
+        const session = createMentorScheduleSession(
+          { backend: july, loginUserId: '123' },
+          {
+            ...ports,
+            syncMonths: async () => [
+              { monthKey: '2026-07', outcome: { ok: true, raws: null } },
+            ],
+          }
+        );
+        const unsubscribe = session.subscribe(() => {});
+        session.getSnapshot().editor!.addSlotForSelectedDate({
+          startTime: '16:00',
+          durationMinutes: 30,
+        });
+        const result = await session.getSnapshot().editor!.confirmChanges();
+        return { session, unsubscribe, result };
+      }
+
+      it('reads the month again and shows the saved rows', async () => {
+        const read = deferred<RawMentorTimeslot[]>();
+        const { session, unsubscribe, result } = await saveWithFailedReadBack(
+          () => read.promise
+        );
+
+        expect(result).toEqual({ ok: true, committedMonthKeys: ['2026-07'] });
+        // Loading, never an empty month that reads as "no open slots".
+        expect(session.getSnapshot().reader.slotsSnapshot.monthLoaded).toBe(
+          false
+        );
+
+        const savedRow = { ...julyAllowSlot, id: 555 };
+        read.resolve([julyAllowSlot, savedRow]);
+        await vi.waitFor(() =>
+          expect(session.getSnapshot().reader.slotsSnapshot.monthLoaded).toBe(
+            true
+          )
+        );
+        expect(session.getSnapshot().reader.hasError).toBe(false);
+        expect(session.getSnapshot().editor!.draftOccurrences).toHaveLength(2);
+
+        unsubscribe();
+        session.dispose();
+      });
+
+      it('shows the read error, without the rows from before the save, when that read fails too', async () => {
+        const { session, unsubscribe, result } = await saveWithFailedReadBack(
+          () => Promise.reject(new Error('Internal server error'))
+        );
+
+        expect(result.ok).toBe(true);
+        await vi.waitFor(() =>
+          expect(session.getSnapshot().reader.hasError).toBe(true)
+        );
+        expect(session.getSnapshot().editor!.draftOccurrences).toHaveLength(0);
+        expect(scheduleReadModel.get(july)).toBeUndefined();
+
+        unsubscribe();
+        session.dispose();
+      });
+    });
+
     it('resetChanges discards dirty edits across months with zero network calls and preserves draftOccurrences reference when clean', () => {
       scheduleReadModel.set({ userId: '123', year: 2026, month: 7 }, [
         julyAllowSlot,
