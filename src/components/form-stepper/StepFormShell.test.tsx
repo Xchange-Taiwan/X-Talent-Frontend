@@ -91,6 +91,12 @@ describe('StepFormShell', () => {
     // The 40px plus 16px of air for the focus ring.
     fireEvent.keyUp(about, { key: 'Tab' });
     expect(scrollArea.scrollTop).toBe(56);
+
+    // Shift+Tab back up to a field whose top 30px are hidden.
+    scrollArea.scrollTop = 100;
+    about.getBoundingClientRect = rect(70, 190);
+    fireEvent.keyUp(about, { key: 'Tab', shiftKey: true });
+    expect(scrollArea.scrollTop).toBe(54);
   });
 
   describe('custom heading slot (#1021)', () => {

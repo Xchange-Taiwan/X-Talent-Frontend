@@ -578,6 +578,11 @@ describe('MenteeOnboardingWizard (#993)', () => {
       );
       await heading('交流偏好');
       const skillLabel = screen.getByText('想加強的技能');
+      // The * follows the label on this step, as in the prototype (#1060).
+      expect(skillLabel.textContent).toMatch(/^想加強的技能\s*\*$/);
+      expect(screen.getByText('想了解的主題').textContent).toMatch(
+        /^想了解的主題\s*\*$/
+      );
       const skillCount = screen.getByText('已選 2 / 10');
       // Same row as the label, in the label row above the picker.
       expect(skillCount.parentElement).toBe(skillLabel.parentElement);
