@@ -379,6 +379,57 @@ describe('MentorScheduleSession', () => {
         unsubscribe();
         session.dispose();
       });
+
+      it('reads only the month on screen again, and leaves the other saved month for its next visit', async () => {
+        const august = { userId: '123', year: 2026, month: 8 };
+        scheduleReadModel.set(july, [julyAllowSlot]);
+        scheduleReadModel.set(august, [augustAllowSlot]);
+        const { ports, spies } = makePorts({
+          loadMonthSchedule: vi.fn(async () => [julyAllowSlot]),
+        });
+        spies.syncMonths.mockResolvedValueOnce([
+          { monthKey: '2026-07', outcome: { ok: true, raws: null } },
+          { monthKey: '2026-08', outcome: { ok: true, raws: null } },
+        ]);
+        const session = createMentorScheduleSession(
+          { backend: july, loginUserId: '123' },
+          ports
+        );
+        const unsubscribe = session.subscribe(() => {});
+        const addSlot = () =>
+          session.getSnapshot().editor!.addSlotForSelectedDate({
+            startTime: '16:00',
+            durationMinutes: 30,
+          });
+        expect(addSlot().success).toBe(true);
+        session.getSnapshot().reader.onMonthChange!(
+          new Date('2026-08-01T00:00:00Z')
+        );
+        expect(addSlot().success).toBe(true);
+        session.getSnapshot().reader.onMonthChange!(
+          new Date('2026-07-01T00:00:00Z')
+        );
+        spies.loadMonthSchedule.mockClear();
+
+        const result = await session.getSnapshot().editor!.confirmChanges();
+        await vi.waitFor(() =>
+          expect(session.getSnapshot().reader.slotsSnapshot.monthLoaded).toBe(
+            true
+          )
+        );
+
+        expect(result).toEqual({
+          ok: true,
+          committedMonthKeys: ['2026-07', '2026-08'],
+        });
+        expect(
+          spies.loadMonthSchedule.mock.calls.map(([ref]) => ref.month)
+        ).toEqual([7]);
+        expect(scheduleReadModel.get(august)).toBeUndefined();
+
+        unsubscribe();
+        session.dispose();
+      });
     });
 
     it('resetChanges discards dirty edits across months with zero network calls and preserves draftOccurrences reference when clean', () => {

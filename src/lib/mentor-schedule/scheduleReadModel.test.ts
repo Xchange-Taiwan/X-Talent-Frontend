@@ -427,6 +427,31 @@ describe('MentorScheduleReadModel', () => {
       leave();
     });
 
+    it('invalidateOrRefresh() keeps rows written while it was running, when the cancelled refresh rejects (#1072)', async () => {
+      scheduleReadModel.set(july, rows(101));
+      const updates: AsyncReadResult<RawMentorTimeslot[]>[] = [];
+      const leave = scheduleReadModel.subscribe(
+        july,
+        vi.fn().mockResolvedValue(rows(101)),
+        (res) => updates.push(res)
+      );
+
+      const refresh = deferredFetcher();
+      const refreshPromise = scheduleReadModel.invalidateOrRefresh(
+        july,
+        refresh.fetcher
+      );
+      scheduleReadModel.set(july, rows(555));
+      expect(refresh.wasAborted()).toBe(true);
+
+      refresh.reject(new Error('aborted'));
+      await refreshPromise;
+
+      expect(scheduleReadModel.get(july)).toEqual(rows(555));
+      expect(updates.every((update) => update.error === null)).toBe(true);
+      leave();
+    });
+
     it('invalidateOrRefresh() refreshes an actively subscribed month in place and aborts on clear()', async () => {
       const leave = scheduleReadModel.subscribe(
         july,
