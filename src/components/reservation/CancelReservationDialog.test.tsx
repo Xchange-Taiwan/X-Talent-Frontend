@@ -39,12 +39,21 @@ describe('CancelReservationDialog', () => {
     vi.clearAllMocks();
   });
 
-  it('renders the trigger and confirm buttons with destructive variant classes', () => {
+  it('renders a grey cancel trigger (44px, no fill on mobile) and keeps the destructive confirm button (#1061)', () => {
     render(<CancelReservationDialog reservation={mockReservation} />);
 
     const trigger = screen.getByRole('button', { name: '取消預約' });
-    expect(trigger).toHaveClass('bg-status-error-default');
-    expect(trigger).toHaveClass('hover:bg-status-error-active');
+    expect(trigger).toHaveClass(
+      'bg-transparent',
+      'sm:bg-background-bottom',
+      'text-text-secondary',
+      'text-sm',
+      'font-normal',
+      'h-11',
+      'rounded-2xl'
+    );
+    expect(trigger).not.toHaveClass('bg-status-error-default');
+    expect(trigger).not.toHaveClass('min-h-9');
 
     fireEvent.click(trigger);
 

@@ -103,11 +103,17 @@ export const Accept: Story = {
       },
     },
     actions: (
-      <Button variant="outline" size="sm">
+      <Button variant="cancel" className="w-full sm:w-auto">
         取消預約
       </Button>
     ),
   },
+};
+
+// 2b. Upcoming on a phone (#1061): 取消預約 stacked above a full-width 48px 加入 Google Meet.
+export const AcceptMobile: Story = {
+  ...Accept,
+  parameters: { viewport: { defaultViewport: 'mobile1' } },
 };
 
 // 3. REJECT State: Card variant is 'history', reservation was rejected or cancelled.

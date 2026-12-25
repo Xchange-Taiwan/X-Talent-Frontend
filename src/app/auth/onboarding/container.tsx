@@ -18,6 +18,7 @@ export default function OnboardingContainer({ initialTagCatalog }: Props) {
   const {
     isSubmitting,
     userId,
+    isAccountLoading,
     role,
     setRole,
     form,
@@ -47,6 +48,7 @@ export default function OnboardingContainer({ initialTagCatalog }: Props) {
       onSubmit={submitOnboarding}
       onStepViewed={trackStepViewed}
       leaveGuard={{ userId }}
+      isAccountLoading={isAccountLoading}
     />
   );
 }

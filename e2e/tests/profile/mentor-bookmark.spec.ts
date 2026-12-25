@@ -377,6 +377,8 @@ test.describe('Mentor 書籤收藏 (#758)', () => {
       /text-brand-500/
     );
     expect(putCount).toBe(1);
+    // #1061: 收藏成功跳一次成功提示
+    await expect(page.getByText('已收藏導師', { exact: true })).toBeVisible();
 
     // 移開滑鼠並解除焦點使卡片畫面乾淨呈現實心書籤 icon，擷取證據圖
     await page.mouse.move(10, 10);
@@ -423,6 +425,8 @@ test.describe('Mentor 書籤收藏 (#758)', () => {
       /^收藏\s+.+/
     );
     expect(deleteCount).toBe(1);
+    // #1061: 取消收藏成功跳一次成功提示
+    await expect(page.getByText('已取消收藏', { exact: true })).toBeVisible();
   });
 
   test('API 失敗時回滾收藏狀態並顯示錯誤 Toast 提示，且 GET 404 靜默降級為空陣列', async ({

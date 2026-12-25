@@ -3,11 +3,13 @@ import type { Page } from '@playwright/test';
 /** Geometry of the onboarding page chrome and card, in viewport pixels. */
 export interface OnboardingLayoutMeasurement {
   innerHeight: number;
-  pageScrollHeight: number;
+  innerWidth: number;
+  pageScrollWidth: number;
   headerBottom: number;
   cardTop: number;
   cardBottom: number;
   cardHeight: number;
+  /** Top of the site footer, which starts right under the card area. */
   footerTop: number | null;
   /** Gap between header and card, and between card and the footer. */
   gapAbove: number;
@@ -27,7 +29,8 @@ export interface OnboardingLayoutMeasurement {
     height: number;
     fontSize: string;
   }>;
-  hasOnboardingFooter: boolean;
+  /** Number of footers, and whether the one shown is the site footer. */
+  footerCount: number;
   hasSiteFooter: boolean;
 }
 
@@ -41,19 +44,20 @@ export async function measureOnboardingLayout(
     const card = rect(
       document.querySelector('[data-testid="step-form-card"]')
     )!;
-    const slim = document.querySelector('[data-testid="onboarding-footer"]');
-    const footer = rect(slim);
+    const footers = Array.from(document.querySelectorAll('footer'));
+    const footer = rect(footers[0] ?? null);
     const actionsEl = document.querySelector(
       '[data-testid="step-form-actions"]'
     )!;
     const actions = actionsEl.getBoundingClientRect();
     const actionStyle = getComputedStyle(actionsEl);
-    const siteFooter = Array.from(document.querySelectorAll('footer')).some(
-      (f) => (f.textContent ?? '').includes('隱私權政策')
+    const siteFooter = footers.some((f) =>
+      (f.textContent ?? '').includes('隱私權政策')
     );
     return {
       innerHeight: window.innerHeight,
-      pageScrollHeight: document.documentElement.scrollHeight,
+      innerWidth: document.documentElement.clientWidth,
+      pageScrollWidth: document.documentElement.scrollWidth,
       headerBottom: header?.bottom ?? 0,
       cardTop: card.top,
       cardBottom: card.bottom,
@@ -79,7 +83,7 @@ export async function measureOnboardingLayout(
           fontSize: getComputedStyle(b).fontSize,
         };
       }),
-      hasOnboardingFooter: slim !== null,
+      footerCount: footers.length,
       hasSiteFooter: siteFooter,
     };
   });

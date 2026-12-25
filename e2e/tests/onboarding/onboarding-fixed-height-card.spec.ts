@@ -14,8 +14,9 @@ import {
 
 /**
  * #1020: the onboarding card is one fixed height for every step, centred
- * between the fixed header and the one-line footer, the button row has a
- * divider and the page is exactly one screen. Measured in a real browser on
+ * between the fixed header and the site footer, and the button row has a
+ * divider. The site footer starts one header height above the bottom of the
+ * first screen and continues below it (#1067). Measured in a real browser on
  * the mocked mentee wizard (the unit tests cannot evaluate layout).
  */
 
@@ -103,9 +104,9 @@ const VIEWPORTS = [
   { width: 390, height: 844 },
 ] as const;
 
-test.describe('onboarding fixed-height card and slim footer (#1020)', () => {
+test.describe('onboarding fixed-height card above the site footer (#1020, #1067)', () => {
   for (const viewport of VIEWPORTS) {
-    test(`${viewport.width}x${viewport.height}: every step has the same card height, centred between header and footer, on a one-screen page`, async ({
+    test(`${viewport.width}x${viewport.height}: every step has the same card height, centred between the header and the site footer`, async ({
       page,
     }) => {
       await page.setViewportSize(viewport);
@@ -129,21 +130,26 @@ test.describe('onboarding fixed-height card and slim footer (#1020)', () => {
         ).toBeLessThanOrEqual(1);
         expect(Math.abs(m.cardTop - steps[0].cardTop)).toBeLessThanOrEqual(1);
 
-        // Vertically centred between the header and the one-line footer.
+        // Vertically centred between the header and the footer.
         expect(m.footerTop, `${label} footer`).not.toBeNull();
         expect(
           Math.abs(m.gapAbove - m.gapBelow),
           `${label} gap above ${m.gapAbove} / below ${m.gapBelow}`
         ).toBeLessThanOrEqual(1);
 
-        // The page is exactly one screen: no page scroll.
-        expect(m.pageScrollHeight, `${label} page height`).toBeLessThanOrEqual(
-          m.innerHeight
+        // The card did not move when the site footer came back (#1067): the
+        // footer starts one header height (70px) above the screen bottom.
+        expect(
+          Math.abs(m.footerTop! - (m.innerHeight - 70)),
+          `${label} footer top`
+        ).toBeLessThanOrEqual(1);
+        expect(m.pageScrollWidth, `${label} page width`).toBeLessThanOrEqual(
+          m.innerWidth
         );
 
-        // Slim footer only.
-        expect(m.hasOnboardingFooter).toBe(true);
-        expect(m.hasSiteFooter).toBe(false);
+        // The site footer, once.
+        expect(m.footerCount).toBe(1);
+        expect(m.hasSiteFooter).toBe(true);
 
         // Button row: 1px divider above it, buttons sit inside the card.
         expect(m.actions.borderTopWidth).toBe('1px');
@@ -230,7 +236,7 @@ test.describe('onboarding fixed-height card and slim footer (#1020)', () => {
       );
     });
   }
-  test('the server HTML of /auth/onboarding already holds the one-line footer, not the site footer', async ({
+  test('the server HTML of /auth/onboarding already holds the site footer', async ({
     page,
   }) => {
     await gotoMenteeOnboarding(page);
@@ -238,24 +244,33 @@ test.describe('onboarding fixed-height card and slim footer (#1020)', () => {
     const response = await page.request.get('/auth/onboarding');
     expect(response.ok()).toBe(true);
     const html = await response.text();
-    // The flight payload also carries the (server-rendered) site footer as a
-    // prop of SiteFooter, so look at the rendered elements, not at the text.
-    expect(html).toContain('<footer data-testid="onboarding-footer"');
-    expect(html).not.toMatch(/<footer[^>]*class="bg-dark/);
+    expect(html).toMatch(/<footer[^>]*class="bg-dark/);
+    expect(html).not.toContain('© X-Talent');
   });
 
-  test('ordinary pages keep the full site footer and show no onboarding footer', async ({
+  test('the wizard shows the same footer as ordinary pages, and its internal links ask before leaving', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    for (const path of ['/', '/mentor-pool']) {
-      await page.goto(path);
-      const siteFooter = page.locator('footer', { hasText: '隱私權政策' });
-      await expect(siteFooter, path).toBeVisible();
-      await expect(page.getByTestId('onboarding-footer'), path).toHaveCount(0);
-      // The full footer is the tall one (290px from md up), not the 70px line.
-      const box = await siteFooter.boundingBox();
-      expect(box?.height ?? 0, path).toBeGreaterThanOrEqual(250);
-    }
+    await page.goto('/mentor-pool');
+    const siteFooter = page.locator('footer', { hasText: '隱私權政策' });
+    await expect(siteFooter).toBeVisible();
+    const ordinary = await siteFooter.boundingBox();
+    const ordinaryText = await siteFooter.innerText();
+
+    await gotoMenteeOnboarding(page);
+    await expect(siteFooter).toBeVisible();
+    expect(await siteFooter.innerText()).toBe(ordinaryText);
+    const onWizard = await siteFooter.boundingBox();
+    expect(Math.abs(onWizard!.height - ordinary!.height)).toBeLessThanOrEqual(
+      1
+    );
+
+    await siteFooter.scrollIntoViewIfNeeded();
+    await captureEvidence(page, 'onboarding-site-footer-1440');
+    await siteFooter.getByRole('link', { name: '隱私權政策' }).click();
+    await expect(
+      page.getByRole('dialog', { name: '離開資料建立' })
+    ).toBeVisible();
   });
 });

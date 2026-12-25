@@ -204,6 +204,16 @@ export const Over99Notifications: Story = {
   ),
 };
 
+/**
+ * 清單超出高度時，桌機可以拖曳右側捲軸，滑鼠停在標題或底部按鈕區滾動也會捲動清單，不會捲到背後的頁面 (#1066)。
+ */
+export const ScrollableHistory: Story = {
+  args: buildDeterministicStoryArgs(
+    'story-scrollable-history',
+    generateNotifications(20)
+  ),
+};
+
 export const LongText: Story = {
   args: buildDeterministicStoryArgs('story-long-text', [
     {

@@ -205,6 +205,28 @@ test.describe('帳號選單「我的收藏」入口 E2E (#754)', () => {
     await expect(userMenuTrigger).toBeHidden();
 
     const hamburgerBtn = page.getByRole('button', { name: '開啟導航選單' });
+    // #1061: 註冊 / 登入 / 選單 all fit in the phone header, one row, no
+    // horizontal scroll, down to 320px.
+    const mobileRight = page.getByTestId('mobile-header-right');
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      const controls = [
+        mobileRight.getByRole('link', { name: '註冊' }),
+        mobileRight.getByRole('link', { name: '登入' }),
+        hamburgerBtn,
+      ];
+      for (const control of controls) {
+        await expect(control).toBeVisible();
+        const box = await control.boundingBox();
+        expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+        expect(box!.height).toBeLessThanOrEqual(48);
+      }
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth
+        )
+      ).toBe(true);
+    }
     await expect(hamburgerBtn).toBeVisible();
     await hamburgerBtn.click();
 

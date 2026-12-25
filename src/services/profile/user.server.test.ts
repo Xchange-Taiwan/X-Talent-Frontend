@@ -2,13 +2,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockGetUnwrapped = vi.fn();
 
-vi.mock('@/lib/apiClient', () => ({
+vi.mock('@/lib/apiClient', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/apiClient')>()),
   BASE_URL: 'https://api.example.test',
   apiClient: {
     getUnwrapped: (...args: unknown[]) => mockGetUnwrapped(...args),
   },
 }));
 
+import { ApiError } from '@/lib/apiClient';
 import {
   fetchUserByIdServer,
   getProfileCacheTag,
@@ -57,6 +59,28 @@ describe('fetchUserByIdServer (#953 & #974)', () => {
       }
     );
   });
+
+  it('returns null when the backend says the user does not exist', async () => {
+    mockGetUnwrapped.mockRejectedValueOnce(
+      new ApiError(404, 'No such user with id: 9', '40400')
+    );
+    expect(await fetchUserByIdServer('9', 'zh_TW')).toBeNull();
+  });
+
+  // A backend hiccup is not "no such user": returning null here showed the 404
+  // page for people who exist, e.g. right after saving their profile (#1068).
+  it.each([
+    ['500', new ApiError(500, 'Internal server error', '1')],
+    ['429', new ApiError(429, 'Too many requests')],
+    ['network failure', new TypeError('fetch failed')],
+  ])(
+    'throws on %s instead of reporting the user as missing',
+    async (_n, error) => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      mockGetUnwrapped.mockRejectedValueOnce(error);
+      await expect(fetchUserByIdServer('9', 'zh_TW')).rejects.toBe(error);
+    }
+  );
 
   it('returns null without calling API when given non-positive or malformed userId', async () => {
     expect(await fetchUserByIdServer('0', 'zh_TW')).toBeNull();

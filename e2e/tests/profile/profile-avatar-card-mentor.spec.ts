@@ -332,52 +332,36 @@ async function readFlipStates(page: Page): Promise<string[]> {
   );
 }
 
-/** Tag catalog with short positions and long skills (+N layout checks). */
-function makeLongInterestCatalog() {
-  const leaves = (prefix: string, subjects: string[], from: number) =>
-    subjects.map((subject, i) => ({
-      tag_id: from + i,
-      subject_group: `${prefix}_${i}`,
-      subject,
-      language: 'zh_TW',
-    }));
-  const group = (subject_group: string, subject: string, items: unknown[]) => ({
-    groups: [{ subject_group, subject, language: 'zh_TW', leaves: items }],
-  });
-  return {
-    code: '0',
-    msg: 'ok',
-    data: {
-      catalogs: {
-        position: group(
-          'POS_GROUP',
-          '工程職位',
-          leaves('POS', ['前端', '後端', '全端'], 100)
-        ),
-        skill: group(
-          'SKILL_GROUP',
-          '技術能力',
-          leaves(
-            'SKILL',
-            [
-              'React Server Components 進階實作',
-              'TypeScript 型別體操與泛型設計',
-              'Next.js App Router 效能調校',
-              '軟體測試',
-              '效能優化',
-            ],
-            200
-          )
-        ),
-        topic: group(
-          'TOPIC_GROUP',
-          '服務主題',
-          leaves('TOPIC', ['履歷健檢', '模擬面試'], 300)
-        ),
-        industry: group('TECH', '科技業', []),
-      },
-    },
+/**
+ * Long skills for the +N layout checks. `/profile/card` loads the tag catalog
+ * on the server, where `page.route` cannot mock it. A code missing from the
+ * catalog is shown as it is, so using the text as the code gives the layout
+ * the same long tags whatever the catalog holds.
+ */
+const LONG_SKILLS = [
+  'React Server Components 進階實作',
+  'TypeScript 型別體操與泛型設計',
+  'Next.js App Router 效能調校',
+  '軟體測試',
+  '效能優化',
+];
+
+/** A real skill from the catalog the server renders with. */
+async function readCatalogSkill(
+  page: Page
+): Promise<{ code: string; name: string }> {
+  const res = await page.request.get('/api/tags/zh_TW/catalog');
+  expect(res.ok()).toBe(true);
+  const { want_skill: groups = [] } = (await res.json()) as {
+    want_skill?: Array<{
+      leaves?: Array<{ subject_group: string; subject: string }>;
+    }>;
   };
+  const leaf = groups
+    .flatMap((group) => group.leaves ?? [])
+    .find((item) => item.subject && item.subject !== item.subject_group);
+  if (!leaf) throw new Error('The tag catalog has no named skill');
+  return { code: leaf.subject_group, name: leaf.subject };
 }
 
 /**
@@ -391,6 +375,9 @@ async function readSkillRow(page: Page) {
     .getByTestId('mentee-card-skills')
     .evaluate((row) => {
       const el = row as HTMLElement;
+      // Compare centres: 「+N」 is a shorter pill centred beside the tags.
+      const centerY = (node: HTMLElement) =>
+        node.offsetTop + node.offsetHeight / 2;
       const tags = Array.from(
         el.querySelectorAll<HTMLElement>('[data-welcome-tag]')
       );
@@ -401,16 +388,16 @@ async function readSkillRow(page: Page) {
       return {
         tags: tags.length,
         more: chip?.textContent?.match(/\+(\d+)/)?.[1] ?? null,
-        sameRow: chip ? chip.offsetTop === last.offsetTop : null,
+        sameRow: chip ? Math.abs(centerY(chip) - centerY(last)) <= 1 : null,
         chipAfterLast: chip ? chip.previousElementSibling === last : null,
         chipInside: chip
           ? chip.offsetLeft + chip.offsetWidth <=
             el.offsetLeft + el.clientWidth + 0.5
           : null,
         lastTagTruncated: last.scrollWidth > last.clientWidth,
-        rowLines: new Set(
-          Array.from(el.children, (c) => (c as HTMLElement).offsetTop)
-        ).size,
+        rowLines: Array.from(el.children, (c) => centerY(c as HTMLElement))
+          .sort((a, b) => a - b)
+          .filter((y, i, all) => i === 0 || y - all[i - 1] > 1).length,
         rowOverflows: el.scrollWidth > el.clientWidth,
       };
     });
@@ -738,6 +725,7 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
   }) => {
     await seedProfileUser(page, false);
     await mockDropdowns(page);
+    const skill = await readCatalogSkill(page);
 
     await mockApiRoute(
       page,
@@ -745,6 +733,7 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
       {
         body: makeProfile({
           isMentor: false,
+          wantSkill: [skill.code],
           about: '前端工程師，想轉做產品設計，希望導師看作品集。',
         }),
       }
@@ -782,7 +771,7 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
     );
     await expect(
       cardFront.getByRole('group', { name: '想加強的技能' })
-    ).toContainText('測試技能');
+    ).toContainText(skill.name);
     await expect(cardFront.getByTestId('mentee-card-meta')).toHaveText(
       /台灣.*1–3 年/
     );
@@ -934,10 +923,6 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
   }) => {
     await seedProfileUser(page, false);
     await mockDropdowns(page);
-    // Registered last, so it wins over the default catalog mock.
-    await mockApiRoute(page, /\/v1\/users\/zh_TW\/tags\/catalog/, {
-      body: makeLongInterestCatalog(),
-    });
     await mockApiRoute(
       page,
       new RegExp(`/v1/mentors/${USER_ID}/zh_TW/profile`),
@@ -945,7 +930,7 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
         body: makeProfile({
           isMentor: false,
           wantPosition: ['POS_0', 'POS_1', 'POS_2'],
-          wantSkill: ['SKILL_0', 'SKILL_1', 'SKILL_2', 'SKILL_3', 'SKILL_4'],
+          wantSkill: LONG_SKILLS,
           wantTopic: ['TOPIC_0', 'TOPIC_1'],
         }),
       }
@@ -998,16 +983,13 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
     await page.setViewportSize({ width: 320, height: 844 });
     await seedProfileUser(page, false);
     await mockDropdowns(page);
-    await mockApiRoute(page, /\/v1\/users\/zh_TW\/tags\/catalog/, {
-      body: makeLongInterestCatalog(),
-    });
     await mockApiRoute(
       page,
       new RegExp(`/v1/mentors/${USER_ID}/zh_TW/profile`),
       {
         body: makeProfile({
           isMentor: false,
-          wantSkill: ['SKILL_0', 'SKILL_1', 'SKILL_2'],
+          wantSkill: LONG_SKILLS.slice(0, 3),
         }),
       }
     );
@@ -1744,7 +1726,9 @@ test.describe('Mentor onboarding wizard scroll (#1003)', () => {
     const jobInputs = page.getByRole('textbox', { name: '職稱' });
     await expect(jobInputs).toHaveCount(2);
 
-    await scrollToBottom(page);
+    // The page itself can scroll again (site footer, #1067): start at its top,
+    // so scrollY below shows that only the card's content area moved.
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
     await clickWizardNext(page);
 
     const secondJob = jobInputs.nth(1);
@@ -1790,12 +1774,127 @@ test.describe('Mentor onboarding wizard scroll (#1003)', () => {
 });
 
 /**
+ * Design Hub layout of mentor step 2 (#1060): guidelines card between the
+ * avatar and 地區, the three selects on one desktop row, one column on a phone.
+ */
+test.describe('Mentor onboarding step 2 layout (#1060)', () => {
+  for (const viewport of [
+    { width: 1280, height: 800 },
+    { width: 390, height: 844 },
+  ]) {
+    test(`${viewport.width}px: left title, guidelines under the avatar, selects ${viewport.width === 390 ? 'stacked' : 'on one row'}, no sideways scroll`, async ({
+      browser,
+      baseURL,
+    }) => {
+      const isPhone = viewport.width === 390;
+      // Phone mode: overlay scrollbar, as on a real phone.
+      const context = await browser.newContext({
+        baseURL,
+        viewport,
+        isMobile: isPhone,
+        hasTouch: isPhone,
+      });
+      const page = await context.newPage();
+      await openMentorWizardWithData(page);
+      await page
+        .getByPlaceholder('https://www.linkedin.com/in/yourname')
+        .fill('https://www.linkedin.com/in/test-mentee');
+      await clickWizardNext(page);
+      await expectWizardStep(page, '基本資料');
+      await expect(page.getByText(/^Hi /)).toHaveCount(0);
+
+      const box = async (selector: string) => {
+        const b = await page.locator(selector).boundingBox();
+        expect(b, selector).not.toBeNull();
+        return b!;
+      };
+      const title = await box('[data-step-heading]');
+      const avatar = await box('#avatarFile');
+      const card = await box('#agreed_guidelines');
+      const location = await box('#location');
+      const years = await box('#years_of_experience');
+      const industry = await box('#industry');
+
+      expect(Math.abs(title.x - card.x)).toBeLessThanOrEqual(1);
+      expect(card.y).toBeGreaterThanOrEqual(avatar.y + avatar.height);
+      expect(location.y).toBeGreaterThanOrEqual(card.y + card.height);
+
+      if (isPhone) {
+        expect(years.y).toBeGreaterThan(location.y);
+        expect(industry.y).toBeGreaterThan(years.y);
+        expect(industry.width).toBeCloseTo(location.width, 0);
+        // 查看規範 stays on the checkbox row.
+        const label = (await page
+          .getByText('我已閱讀並同意導師規範', { exact: true })
+          .boundingBox())!;
+        const toggle = (await page
+          .getByRole('button', { name: '查看規範' })
+          .boundingBox())!;
+        expect(toggle.y).toBeLessThan(label.y + label.height);
+      } else {
+        expect(Math.abs(years.y - location.y)).toBeLessThanOrEqual(1);
+        expect(Math.abs(industry.y - location.y)).toBeLessThanOrEqual(1);
+        expect(years.width).toBeCloseTo(location.width, 0);
+        expect(industry.width / location.width).toBeCloseTo(1.2, 1);
+      }
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth
+        )
+      ).toBe(true);
+      await captureEvidence(page, `mentor-wizard-step-2-${viewport.width}`);
+
+      await expect(page.locator('.bg-background-onboarding')).toHaveCSS(
+        'background-color',
+        'rgb(248, 250, 251)'
+      );
+      const prev = page.getByRole('button', { name: '上一步', exact: true });
+      await expect(prev).toHaveCSS('color', 'rgb(71, 77, 87)');
+      await expect(prev).toHaveCSS('font-weight', '400');
+
+      // Tab from 產業 to 關於我: the whole textarea and its focus ring show
+      // above the card's button row.
+      await page.locator('#industry').getByRole('combobox').focus();
+      await page.keyboard.press('Tab');
+      const about = page.locator('textarea[name="about"]');
+      await expect(about).toBeFocused();
+      await expect(async () => {
+        const field = (await about.boundingBox())!;
+        const actions = await box('[data-testid="step-form-actions"]');
+        expect(field.y + field.height + 2).toBeLessThanOrEqual(actions.y);
+      }).toPass({ timeout: 3_000 });
+
+      // 下一步 without agreeing: scrolled to the bottom first, the card must
+      // scroll back so the checkbox and its error are fully visible.
+      await page.locator('textarea[name="about"]').scrollIntoViewIfNeeded();
+      await clickWizardNext(page);
+      const checkbox = page.getByRole('checkbox', {
+        name: /我已閱讀並同意導師規範/,
+      });
+      await expect(checkbox).toBeFocused();
+      await expect(checkbox).toBeInViewport({ ratio: 1 });
+      await expect(page.getByText('請先閱讀並勾選同意導師規範')).toBeInViewport(
+        {
+          ratio: 1,
+        }
+      );
+      await expectWizardStep(page, '基本資料');
+      await captureEvidence(
+        page,
+        `mentor-wizard-step-2-error-${viewport.width}`
+      );
+      await context.close();
+    });
+  }
+});
+
+/**
  * #1020: first-time mentor creation (profile edit with ?mentor-onboarding=true)
- * gets the same fixed-height card and one-line footer as the mentee wizard, and
+ * gets the same fixed-height card and site footer as the mentee wizard, and
  * the mentor prototype's 48px / 16px buttons on a phone.
  */
-test.describe('Mentor onboarding fixed-height card and slim footer (#1020)', () => {
-  test('1440x900: same card height on every step, centred, one-screen page, slim footer, 82x44 buttons', async ({
+test.describe('Mentor onboarding fixed-height card above the site footer (#1020, #1067)', () => {
+  test('1440x900: same card height on every step, centred above the site footer, 82x44 buttons', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -1807,16 +1906,18 @@ test.describe('Mentor onboarding fixed-height card and slim footer (#1020)', () 
     })();
     expect(Math.abs(first.cardHeight - 608)).toBeLessThanOrEqual(1);
     expect(Math.abs(first.gapAbove - first.gapBelow)).toBeLessThanOrEqual(1);
-    expect(first.pageScrollHeight).toBeLessThanOrEqual(first.innerHeight);
-    expect(first.hasOnboardingFooter).toBe(true);
-    expect(first.hasSiteFooter).toBe(false);
+    expect(
+      Math.abs(first.footerTop! - (first.innerHeight - 70))
+    ).toBeLessThanOrEqual(1);
+    expect(first.footerCount).toBe(1);
+    expect(first.hasSiteFooter).toBe(true);
 
     await walkMentorWizardToWork(page);
     await page.waitForTimeout(700);
     const work = await measureOnboardingLayout(page);
     expect(Math.abs(work.cardHeight - first.cardHeight)).toBeLessThanOrEqual(1);
     expect(Math.abs(work.gapAbove - work.gapBelow)).toBeLessThanOrEqual(1);
-    expect(work.pageScrollHeight).toBeLessThanOrEqual(work.innerHeight);
+    expect(Math.abs(work.cardTop - first.cardTop)).toBeLessThanOrEqual(1);
     for (const b of work.buttons) {
       expect(b.height).toBeCloseTo(44, 0);
       expect(b.fontSize).toBe('14px');
@@ -1824,7 +1925,7 @@ test.describe('Mentor onboarding fixed-height card and slim footer (#1020)', () 
     await captureEvidence(page, 'mentor-wizard-fixed-card-1440x900');
   });
 
-  test('390x844: slim footer, one-screen page, buttons 48px high with 16px text (上一步 / 下一步 88x48)', async ({
+  test('390x844: site footer, no horizontal scroll, buttons 48px high with 16px text (上一步 / 下一步 88x48)', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -1833,9 +1934,9 @@ test.describe('Mentor onboarding fixed-height card and slim footer (#1020)', () 
     await page.waitForTimeout(700);
 
     const m = await measureOnboardingLayout(page);
-    expect(m.hasOnboardingFooter).toBe(true);
-    expect(m.hasSiteFooter).toBe(false);
-    expect(m.pageScrollHeight).toBeLessThanOrEqual(m.innerHeight);
+    expect(m.footerCount).toBe(1);
+    expect(m.hasSiteFooter).toBe(true);
+    expect(m.pageScrollWidth).toBeLessThanOrEqual(m.innerWidth);
     expect(m.buttons.map((b) => b.text)).toEqual(['上一步', '下一步']);
     for (const b of m.buttons) {
       expect(b.height).toBeCloseTo(48, 0);
@@ -1845,7 +1946,7 @@ test.describe('Mentor onboarding fixed-height card and slim footer (#1020)', () 
     await captureEvidence(page, 'mentor-wizard-fixed-card-390x844');
   });
 
-  test('the server HTML already holds the one-line footer for ?mentor-onboarding=true, and the site footer for the normal editor', async ({
+  test('the server HTML holds the site footer for ?mentor-onboarding=true and for the normal editor', async ({
     page,
   }) => {
     await openMentorWizardWithData(page);
@@ -1856,16 +1957,12 @@ test.describe('Mentor onboarding fixed-height card and slim footer (#1020)', () 
     );
     expect(wizard.ok()).toBe(true);
     const wizardHtml = await wizard.text();
-    // The flight payload also carries the (server-rendered) site footer as a
-    // prop of SiteFooter, so look at the rendered elements, not at the text.
-    expect(wizardHtml).toContain('<footer data-testid="onboarding-footer"');
-    expect(wizardHtml).not.toMatch(/<footer[^>]*class="bg-dark/);
+    expect(wizardHtml).toMatch(/<footer[^>]*class="bg-dark/);
 
     const editor = await page.request.get(`/profile/${USER_ID}/edit`);
     expect(editor.ok()).toBe(true);
     const editorHtml = await editor.text();
     expect(editorHtml).toMatch(/<footer[^>]*class="bg-dark/);
-    expect(editorHtml).not.toContain('<footer data-testid="onboarding-footer"');
   });
 });
 

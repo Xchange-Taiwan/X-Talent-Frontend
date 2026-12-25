@@ -15,3 +15,9 @@ export default meta;
 type Story = StoryObj<typeof MentorGridSkeleton>;
 
 export const Default: Story = {};
+
+export const Tablet: Story = {
+  globals: {
+    viewport: { value: 'tablet', isRotated: false },
+  },
+};
