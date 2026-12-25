@@ -3,7 +3,7 @@
 import { type RefObject, useMemo } from 'react';
 import { type UseFormReturn, useWatch } from 'react-hook-form';
 
-import { StepForm, useNameGreeting } from '@/components/form-stepper/StepForm';
+import { StepForm } from '@/components/form-stepper/StepForm';
 import { StepHeading } from '@/components/form-stepper/StepHeading';
 import { AvatarSection } from '@/components/profile/edit/AvatarSection';
 import { FieldLengthCounter } from '@/components/profile/edit/FieldLengthCounter';
@@ -56,6 +56,12 @@ export interface MenteeOnboardingWizardProps {
    * while it is still unknown.
    */
   guard?: { userId: string | number | undefined };
+  /**
+   * The page is still loading who is logged in. The name field is read-only
+   * until then: text typed into the server-rendered input is wiped when React
+   * takes it over, and the account name is then filled in instead (#1067).
+   */
+  isAccountLoading?: boolean;
 }
 
 const POSITIONS_HEADING_ID = 'mentee-positions-heading';
@@ -82,6 +88,7 @@ export function MenteeOnboardingWizard({
   onStepViewed,
   initialStepIndex = 0,
   guard,
+  isAccountLoading = false,
 }: MenteeOnboardingWizardProps) {
   const leavePrompt = useOnboardingLeavePrompt(Boolean(guard));
   const controller = useStepFormController({
@@ -115,7 +122,6 @@ export function MenteeOnboardingWizard({
     control: form.control,
     name: 'want_position',
   });
-  const greeting = useNameGreeting(form.control, 'name');
 
   const industryOptions = useMemo(
     () => industries.map((i) => ({ value: i.subject_group, label: i.subject })),
@@ -129,11 +135,10 @@ export function MenteeOnboardingWizard({
         controller={controller}
         steps={MENTEE_ONBOARDING_STEPS}
         formRef={formRef}
-        greeting={greeting}
         heading={
-          // Bonny's step 3–4 prototype (#1021): a left-aligned heading with no
-          // greeting. Step 3 asks the question, shows the count right after it
-          // and keeps the red * (the position is still required).
+          // Bonny's step 3 prototype (#1021): the heading asks the question, shows
+          // the count right after it and keeps the red * (the position is still
+          // required). The other steps show their plain title.
           currentStep.id === 'positions' ? (
             <StepHeading
               id={POSITIONS_HEADING_ID}
@@ -144,15 +149,13 @@ export function MenteeOnboardingWizard({
                 <span
                   aria-live="polite"
                   aria-atomic="true"
-                  className="text-text-tertiary shrink-0 text-xs leading-[18px] tabular-nums"
+                  className="text-text-secondary shrink-0 text-sm leading-5 tabular-nums"
                 >
                   已選 {watchedPositions?.length ?? 0} /{' '}
                   {MENTEE_MAX_WANT_POSITIONS}
                 </span>
               }
             />
-          ) : currentStep.id === 'preferences' ? (
-            <StepHeading title={currentStep.title} />
           ) : undefined
         }
         isSubmitting={isSubmitting}
@@ -198,6 +201,7 @@ export function MenteeOnboardingWizard({
                 maxLength={20}
                 autoComplete="name"
                 placeholder="請輸入姓名"
+                readOnly={isAccountLoading}
               />
             </Section>
             {draft.canResume && (

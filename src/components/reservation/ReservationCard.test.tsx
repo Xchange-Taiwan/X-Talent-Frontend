@@ -332,7 +332,7 @@ describe('ReservationCard', () => {
     expect(badgeInDateTime).not.toBeInTheDocument();
   });
 
-  it('renders JoinMeetButton with responsive text spans to avoid layout breaking', () => {
+  it('renders JoinMeetButton as 加入 Google Meet at every width, 44px desktop / full-width 48px mobile (#1061)', () => {
     render(
       <ReservationCard
         item={mockReservation}
@@ -343,16 +343,46 @@ describe('ReservationCard', () => {
     const joinButton = screen.getByRole('button', {
       name: /加入 Google Meet/i,
     });
-    expect(joinButton).toBeInTheDocument();
 
-    // Check that the button contains both responsive spans
-    const desktopSpan = joinButton.querySelector('.hidden.sm\\:inline');
-    const mobileSpan = joinButton.querySelector('.sm\\:hidden');
+    expect(joinButton).toHaveTextContent('加入 Google Meet');
+    expect(joinButton).not.toHaveTextContent('加入會議');
+    expect(joinButton).toHaveClass(
+      'h-12',
+      'w-full',
+      'sm:h-11',
+      'sm:w-auto',
+      'rounded-2xl'
+    );
+    expect(joinButton).not.toHaveClass('h-9');
+    expect(joinButton).not.toHaveClass('rounded-lg');
+  });
 
-    expect(desktopSpan).toBeInTheDocument();
-    expect(desktopSpan?.textContent).toBe('加入 Google Meet');
-    expect(mobileSpan).toBeInTheDocument();
-    expect(mobileSpan?.textContent).toBe('加入會議');
+  it('stacks 取消預約 above 加入 Google Meet on mobile and puts them in one right-aligned row from sm (#1061)', () => {
+    render(
+      <ReservationCard
+        item={mockReservation}
+        variant="upcoming"
+        sourceRole="mentor"
+        actions={<button type="button">取消預約</button>}
+      />
+    );
+    const cancel = screen.getByRole('button', { name: '取消預約' });
+    const join = screen.getByRole('button', { name: /加入 Google Meet/i });
+
+    const row = cancel.closest('[data-testid="reservation-card-actions"]');
+    expect(row).not.toBeNull();
+    expect(row).toContainElement(join);
+    expect(row).toHaveClass(
+      'flex',
+      'flex-col',
+      'sm:flex-row',
+      'sm:items-center',
+      'sm:justify-end'
+    );
+    // DOM order = visual order on mobile: cancel first, so it sits above.
+    expect(
+      cancel.compareDocumentPosition(join) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
   });
 
   describe('history status badge and headerAction behavior (#730)', () => {

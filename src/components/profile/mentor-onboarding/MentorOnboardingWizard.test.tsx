@@ -264,7 +264,7 @@ describe('MentorOnboardingWizard (#992)', () => {
     );
   });
 
-  it('moves to 基本資料 with a greeting once step 1 is valid, and keeps values when going back', async () => {
+  it('moves to 基本資料 with focus on its title once step 1 is valid, and keeps values when going back', async () => {
     render(
       <Harness
         values={{
@@ -277,8 +277,8 @@ describe('MentorOnboardingWizard (#992)', () => {
       />
     );
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
-    expect(await heading('基本資料')).toBeInTheDocument();
-    expect(screen.getByText('Hi Jack')).toBeInTheDocument();
+    expect(await heading('基本資料')).toHaveFocus();
+    expect(screen.queryByText(/^Hi/)).not.toBeInTheDocument();
     // Fields of later steps were not validated while leaving step 1.
     expect(screen.queryByText('請填寫關於我')).not.toBeInTheDocument();
 
@@ -445,19 +445,105 @@ describe('MentorOnboardingWizard (#992)', () => {
     expect(error).toHaveClass('mt-2', 'text-status-error-default');
   });
 
-  it('puts 服務與專長 on its own left-aligned heading with no greeting, like the mentor prototype (#1021)', async () => {
-    render(<Harness initialStepIndex={2} values={completeMentorValues} />);
-    const title = await heading('服務與專長');
-    // StepHeading: left-aligned, 500 weight, takes focus like the old title.
-    expect(title).toHaveAttribute('data-step-heading');
-    expect(title).toHaveClass('font-medium', 'text-22', '@3xl:text-28');
-    expect(title).not.toHaveClass('text-center', 'font-bold');
-    expect(title).not.toHaveTextContent('*');
-    expect(screen.queryByText('Hi Jack')).toBeNull();
-    // The other steps keep the centered title and the greeting (#1005).
+  it.each([
+    { index: 0, title: '身分資料' },
+    { index: 1, title: '基本資料' },
+    { index: 2, title: '服務與專長' },
+    { index: 3, title: '工作經驗' },
+    { index: 4, title: '教育經歷' },
+    { index: 5, title: '個人連結' },
+  ])(
+    'left-aligns the title of $title with no greeting (#1021, #1060)',
+    async ({ index, title }) => {
+      render(
+        <Harness initialStepIndex={index} values={completeMentorValues} />
+      );
+      const el = await heading(title);
+      expect(el).toHaveAttribute('data-step-heading');
+      expect(el).toHaveClass('font-medium', 'text-22', '@3xl:text-28');
+      expect(el).not.toHaveClass('text-center', 'font-bold');
+      expect(el).not.toHaveTextContent('*');
+      expect(screen.queryByText(/^Hi/)).toBeNull();
+    }
+  );
+
+  it('lays 基本資料 out like the Design Hub: 頭像, 導師規範, 地區 / 工作年資 / 產業 in one row, 關於我 (#1060)', async () => {
+    render(<Harness initialStepIndex={1} values={completeMentorValues} />);
+    await heading('基本資料');
+    const order = [
+      screen.getByTestId('avatar-section'),
+      screen.getByTestId('mentor-guidelines-card'),
+      screen.getByTestId('combobox-location'),
+      screen.getByTestId('select-years_of_experience'),
+      screen.getByTestId('select-industry'),
+      screen.getByRole('textbox'),
+    ];
+    for (let i = 1; i < order.length; i += 1) {
+      expect(
+        order[i - 1].compareDocumentPosition(order[i]) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+    }
+    // One 1 : 1 : 1.2 row on a wide card, two columns on a tablet, stacked on
+    // a phone; 產業 takes one cell like the others.
+    const row = document.getElementById('location')?.parentElement;
+    expect(row).toHaveClass(
+      'grid-cols-1',
+      'md:grid-cols-2',
+      '@3xl:grid-cols-[1fr_1fr_1.2fr]'
+    );
+    expect(document.getElementById('industry')?.parentElement).toBe(row);
+    expect(document.getElementById('industry')?.className).not.toMatch(
+      /col-span/
+    );
+  });
+
+  it('puts the red * before every required label on 身分資料 and 基本資料 (#1060)', async () => {
+    const { unmount } = render(<Harness />);
+    await heading('身分資料');
+    for (const label of ['姓名', 'LinkedIn 個人頁連結']) {
+      expect(screen.getByText(label, { selector: 'p' }).textContent).toBe(
+        `* ${label}`
+      );
+    }
+    unmount();
+
+    render(<Harness initialStepIndex={1} values={completeMentorValues} />);
+    await heading('基本資料');
+    for (const label of ['真人頭像', '地區', '工作年資', '產業', '關於我']) {
+      expect(screen.getByText(label, { selector: 'p' }).textContent).toBe(
+        `* ${label}`
+      );
+    }
+  });
+
+  it('reports and focuses the unchecked 導師規範 before the fields under it (#1060)', async () => {
+    render(
+      <Harness
+        initialStepIndex={1}
+        values={{
+          ...completeMentorValues,
+          agreed_guidelines: false,
+          about: '',
+        }}
+      />
+    );
+    await heading('基本資料');
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
-    const work = await heading('工作經驗');
-    expect(work).toHaveClass('text-center');
+    expect(
+      await screen.findByText('請先閱讀並勾選同意導師規範')
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.getByRole('checkbox', { name: /我已閱讀並同意導師規範/ })
+      ).toHaveFocus()
+    );
+    expect(trackFormValidationFailed).toHaveBeenCalledWith(
+      expect.objectContaining({
+        step: 2,
+        invalidKeys: ['agreed_guidelines', 'about'],
+      })
+    );
   });
 
   it('shows 已選 N / 10 after each label with a one-line hint, the red * and the prototype picker on 服務與專長 (#1021)', async () => {
@@ -476,18 +562,20 @@ describe('MentorOnboardingWizard (#992)', () => {
     const skill = document.getElementById('have_skill') as HTMLElement;
     expect(topic).not.toBeNull();
     expect(skill).not.toBeNull();
-    // Label 14px / 500, count 12px right after it, hint 12px under it.
+    // Label 16px / 500, count 14px right after it, hint 14px under it (#1067).
     expect(within(topic).getByText('我能提供的服務')).toHaveClass(
-      'text-sm',
+      'text-base',
+      'leading-6',
       'font-medium'
     );
     expect(within(topic).getByText('已選 2 / 10')).toHaveClass(
-      'text-xs',
-      'text-text-tertiary'
+      'text-sm',
+      'leading-5',
+      'text-text-secondary'
     );
     expect(
       within(topic).getByText('選擇最有把握協助的項目。 建議選擇 2–4 項。')
-    ).toHaveClass('text-xs', 'text-text-secondary', 'leading-[20.4px]');
+    ).toHaveClass('text-sm', 'text-text-secondary', 'leading-5');
     expect(within(skill).getByText('專業能力')).toBeInTheDocument();
     expect(within(skill).getByText('已選 3 / 10')).toBeInTheDocument();
     expect(

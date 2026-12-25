@@ -27,7 +27,6 @@ import {
   resolveReservationMessages,
   resolveReservationViewer,
 } from '@/lib/reservation/reservationProjection';
-import { cn } from '@/lib/utils';
 import type { Reservation } from '@/types/reservation';
 
 interface Props {
@@ -48,7 +47,7 @@ export default function AcceptReservationDialog({
   myUserId,
   className,
   disabled = false,
-  size = 'sm',
+  size = 'default',
   onAccept,
 }: Props) {
   const [replyOpen, setReplyOpen] = useState(false);
@@ -115,17 +114,13 @@ export default function AcceptReservationDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
-        <Button
-          size={size}
-          className={cn(size === 'sm' && 'min-h-9 px-3', className)}
-          disabled={disabled}
-        >
+        <Button size={size} className={className} disabled={disabled}>
           接受
         </Button>
       </DialogTrigger>
 
       <DialogContent className="w-[90vw] max-w-[420px] p-0 sm:max-w-lg">
-        <div className="p-6">
+        <div className="min-w-0 p-6">
           <DialogHeader className="mb-4">
             <DialogTitle className="text-center sm:text-left">
               接受學員預約

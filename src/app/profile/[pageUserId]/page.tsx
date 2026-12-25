@@ -9,6 +9,7 @@ import { sanitizePublicProfile } from '@/lib/seo/sanitizePublicProfile';
 import { getSiteUrl } from '@/lib/site-url';
 import { fetchTagCatalogServer } from '@/services/profile/tagCatalog.server';
 import { fetchUserByIdServer } from '@/services/profile/user.server';
+import type { MentorProfileVO } from '@/types/user';
 
 import ProfilePageContainer from './container';
 
@@ -25,16 +26,32 @@ const FALLBACK_METADATA: Metadata = {
   robots: { index: false, follow: false },
 };
 
+type ProfileRead =
+  | { available: true; dto: MentorProfileVO | null }
+  | { available: false; dto: null };
+
+/** `available: false` = the backend failed, not that the user is missing. */
+async function readProfile(userId: string): Promise<ProfileRead> {
+  try {
+    return { available: true, dto: await fetchUserByIdServer(userId, 'zh_TW') };
+  } catch {
+    // Already logged by fetchUserByIdServer.
+    return { available: false, dto: null };
+  }
+}
+
 export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
   const { pageUserId } = await params;
   const canonicalUserId = normalizePositiveUserId(pageUserId);
   if (!canonicalUserId) return FALLBACK_METADATA;
-  const [dto, catalogs] = await Promise.all([
-    fetchUserByIdServer(canonicalUserId, 'zh_TW'),
+  const [{ available, dto }, catalogs] = await Promise.all([
+    readProfile(canonicalUserId),
     fetchTagCatalogServer('zh_TW'),
   ]);
+  // Do not tell search engines to drop a profile over a backend hiccup.
+  if (!available) return { title: FALLBACK_METADATA.title };
   if (!dto) return FALLBACK_METADATA;
   return buildMentorMetadata(
     sanitizePublicProfile(dto, buildTagLabelMap(catalogs))
@@ -46,15 +63,17 @@ export default async function Page({ params }: PageProps) {
   const canonicalUserId = normalizePositiveUserId(pageUserId);
   if (!canonicalUserId) notFound();
 
-  const [initialDto, catalogs] = await Promise.all([
-    fetchUserByIdServer(canonicalUserId, 'zh_TW'),
+  const [{ available, dto: initialDto }, catalogs] = await Promise.all([
+    readProfile(canonicalUserId),
     fetchTagCatalogServer('zh_TW'),
   ]);
 
   const hasServerApiUrl = Boolean(
     process.env.SSR_API_URL || process.env.NEXT_PUBLIC_API_URL
   );
-  if (!initialDto && hasServerApiUrl) notFound();
+  // When the backend failed, the browser loads the profile itself and shows
+  // its own retry button if that fails too (#1068).
+  if (available && !initialDto && hasServerApiUrl) notFound();
 
   // Login state is resolved entirely client-side (see ProfilePageContainer's
   // useIdentity()). Dropping the SSR getServerSession() call here lets this

@@ -673,8 +673,15 @@ export class MonthDraftStore {
           this.dirtyMonths = new Set(this.dirtyMonths);
           changed = true;
         }
-        this.savedByMonth.set(r.monthKey, r.outcome.raws);
-        this.draftByMonth.set(r.monthKey, r.outcome.raws);
+        if (r.outcome.raws === null) {
+          // Saved but unread: neither the old rows nor the draft (whose new
+          // slots have no real id yet) match the server, so keep neither.
+          this.savedByMonth.delete(r.monthKey);
+          this.draftByMonth.delete(r.monthKey);
+        } else {
+          this.savedByMonth.set(r.monthKey, r.outcome.raws);
+          this.draftByMonth.set(r.monthKey, r.outcome.raws);
+        }
         this.pendingDeleteByMonth.delete(r.monthKey);
         this.dirtyMonths.delete(r.monthKey);
       }
