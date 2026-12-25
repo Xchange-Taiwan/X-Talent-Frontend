@@ -33,8 +33,8 @@ export interface OnboardingPickerFieldProps {
   /** One short line under the label, e.g. 「選擇最有把握協助的項目。」 (mentor step 3). */
   hint?: string;
   /**
-   * Where the red *: `suffix` after the label (mentee step 4), `prefix`
-   * before it (mentor step 3), as in each prototype.
+   * Where the red *: `prefix` (default) before the label (mentor step 3),
+   * `suffix` after it (mentee step 4), as in each prototype.
    */
   requiredPosition?: 'prefix' | 'suffix';
   children: React.ReactNode;
@@ -42,8 +42,9 @@ export interface OnboardingPickerFieldProps {
 
 /**
  * One picker field of an onboarding step (#1021): label, red * and 「已選 N /
- * 10」 on one line (14px / 500 label, 12px count), an optional 12px hint
- * under it, and 16px (12px on phones) above the picker.
+ * 10」 on one line (16px / 500 label, 14px count), an optional 14px hint
+ * under it, and 16px (12px on phones) above the picker. Type sizes and the
+ * #474D57 count are the Design Hub's (#1067).
  */
 export function OnboardingPickerField({
   id,
@@ -52,7 +53,7 @@ export function OnboardingPickerField({
   count,
   error = null,
   hint,
-  requiredPosition = 'suffix',
+  requiredPosition = 'prefix',
   children,
 }: OnboardingPickerFieldProps) {
   const labelId = React.useId();
@@ -62,7 +63,7 @@ export function OnboardingPickerField({
         <div className="flex flex-wrap items-baseline gap-x-2">
           <p
             id={labelId}
-            className="text-text-primary text-sm leading-5 font-medium"
+            className="text-text-primary text-base leading-6 font-medium"
           >
             {requiredPosition === 'prefix' && (
               <RequiredIndicator show={required} />
@@ -75,15 +76,13 @@ export function OnboardingPickerField({
           <span
             aria-live="polite"
             aria-atomic="true"
-            className="text-text-tertiary shrink-0 text-xs leading-[18px] tabular-nums"
+            className="text-text-secondary shrink-0 text-sm leading-5 tabular-nums"
           >
             {count}
           </span>
         </div>
         {hint && (
-          <p className="text-text-secondary mt-1 text-xs leading-[20.4px]">
-            {hint}
-          </p>
+          <p className="text-text-secondary mt-1 text-sm leading-5">{hint}</p>
         )}
       </div>
       <div role="group" aria-labelledby={labelId} className="space-y-2">

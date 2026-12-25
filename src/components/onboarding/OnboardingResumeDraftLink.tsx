@@ -42,6 +42,9 @@ export function OnboardingResumeDraftLink({
       <button
         type="button"
         onClick={onClick}
+        data-analytics-click="onboarding_resume_draft"
+        data-analytics-location="onboarding"
+        data-analytics-feature="onboarding"
         className={cn(
           'text-brand-700 rounded-sm px-1.5 pt-0.5 pb-1 text-base font-semibold hover:underline hover:underline-offset-4',
           FOCUS_RING_CLASSES,

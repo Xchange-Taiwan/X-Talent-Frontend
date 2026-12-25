@@ -11,6 +11,7 @@ import {
 import { useToast } from '@/components/ui/use-toast';
 import { trackEvent } from '@/lib/analytics';
 import {
+  buildSearchResultsFilterParams,
   countActiveMentorPoolFilters,
   DEFAULT_MENTOR_PAGE_LIMIT,
   type MentorPoolQuery,
@@ -122,12 +123,33 @@ export function useMentorPool({
 
   const handleScrollToBottom = useCallback(async () => {
     if (!snapshot.hasMore || snapshot.isLoading) return;
+    // Compare against the read model's current list, not this render's
+    // snapshot, which can be stale when an older callback is invoked.
+    const mentorCountBefore = mentorPoolReadModel.getSnapshot(
+      query,
+      ssrSeedRef.current
+    ).mentors.length;
     const outcome = await mentorPoolReadModel.loadMore(query, {
       limit: DEFAULT_MENTOR_PAGE_LIMIT,
       fallbackState: snapshot,
     });
     if (outcome.status === 'error' && !outcome.deduplicated) {
       showErrorToast();
+    }
+    if (
+      outcome.status === 'appended' &&
+      !outcome.deduplicated &&
+      outcome.data.mentors.length > mentorCountBefore
+    ) {
+      trackEvent({
+        name: 'mentor_pool_load_more',
+        feature: 'mentor_pool',
+        metadata: {
+          loaded_count: outcome.data.mentors.length,
+          has_keyword: Boolean(query.search_pattern),
+          active_filter_count: countActiveMentorPoolFilters(query),
+        },
+      });
     }
   }, [query, snapshot, showErrorToast]);
 
@@ -154,6 +176,8 @@ export function useMentorPool({
     if (lastTrackedSearchKeyRef.current === queryKey) return;
     lastTrackedSearchKeyRef.current = queryKey;
 
+    const filterParams = buildSearchResultsFilterParams(query);
+
     trackEvent({
       name: 'view_search_results',
       feature: 'mentor_pool',
@@ -161,6 +185,7 @@ export function useMentorPool({
         result_count: snapshot.mentorCount,
         has_keyword: hasKeyword,
         active_filter_count: activeFilterCount,
+        ...filterParams,
       },
     });
 
@@ -171,12 +196,14 @@ export function useMentorPool({
         metadata: {
           has_keyword: hasKeyword,
           active_filter_count: activeFilterCount,
+          ...filterParams,
         },
       });
     }
   }, [
     activeFilterCount,
     hasKeyword,
+    query,
     queryKey,
     snapshot.hasError,
     snapshot.isLoading,

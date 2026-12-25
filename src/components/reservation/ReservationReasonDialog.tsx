@@ -24,6 +24,8 @@ import { FOCUS_WITHIN_RING_NO_OFFSET_CLASSES } from '@/lib/ui/focusRing';
 import { cn } from '@/lib/utils';
 import type { Reservation } from '@/types/reservation';
 
+import { reservationClickAttributes } from './reservationClickAnalytics';
+
 export type ReservationReasonDialogKind = 'reject' | 'cancel';
 
 export interface ReservationReasonPayload {
@@ -33,6 +35,8 @@ export interface ReservationReasonPayload {
 
 interface ReasonDialogCopy {
   trigger: string;
+  /** Button variant of the trigger: 取消預約 is grey, 拒絕 is pale red (#1061). */
+  triggerVariant: 'cancel' | 'dangerSoft';
   title: string;
   description: string;
   placeholder: (reservation: Reservation) => string;
@@ -47,6 +51,7 @@ const REASON_DIALOG_COPY: Record<
 > = {
   reject: {
     trigger: '拒絕',
+    triggerVariant: 'dangerSoft',
     title: '拒絕學員預約的原因',
     description: '請說明無法接受此預約的原因。',
     placeholder: () => '請在此輸入原因...',
@@ -56,6 +61,7 @@ const REASON_DIALOG_COPY: Record<
   },
   cancel: {
     trigger: '取消預約',
+    triggerVariant: 'cancel',
     title: '取消預約',
     description: '請說明取消預約的原因。',
     placeholder: (reservation) => `您好 ${reservation.name.split(' ')[0]}，...`,
@@ -77,6 +83,12 @@ export interface ReservationReasonDialogProps {
    * closes it. Error toasts are owned by the adapter, not this dialog.
    */
   onSubmit?: (payload: ReservationReasonPayload) => Promise<unknown> | unknown;
+  /**
+   * Which side opened the dialog, for click tracking (X-Tracker #1031).
+   * Reject is always the mentor; a cancel can come from either side, so the
+   * caller passes it (omitted → no `source_role`).
+   */
+  sourceRole?: 'mentor' | 'mentee';
 }
 
 /**
@@ -89,10 +101,17 @@ export function ReservationReasonDialog({
   reservation,
   className,
   disabled = false,
-  size = 'sm',
+  size = 'default',
   onSubmit,
+  sourceRole,
 }: ReservationReasonDialogProps) {
   const copy = REASON_DIALOG_COPY[kind];
+  // Clicks only; reject/cancel results come from the DB (#950). The reason
+  // text is never attached.
+  const clickContext = {
+    sourceRole: kind === 'reject' ? ('mentor' as const) : sourceRole,
+    reservationId: reservation.id,
+  };
   const [open, setOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [reason, setReason] = useState('');
@@ -140,8 +159,8 @@ export function ReservationReasonDialog({
       <DialogTrigger asChild>
         <Button
           size={size}
-          variant="destructive"
-          className={cn(size === 'sm' && 'min-h-9 px-3', className)}
+          variant={copy.triggerVariant}
+          className={className}
           disabled={disabled}
         >
           {copy.trigger}
@@ -182,6 +201,11 @@ export function ReservationReasonDialog({
                 variant="outline"
                 className="w-full sm:w-auto"
                 disabled={isSubmitting}
+                {...reservationClickAttributes(
+                  `reservation_${kind}_dismiss`,
+                  'reservation_reason_dialog',
+                  clickContext
+                )}
               >
                 {copy.dismiss}
               </Button>
@@ -193,6 +217,11 @@ export function ReservationReasonDialog({
               className="w-full sm:w-auto"
               disabled={!canSubmit}
               onClick={() => void handleSubmit()}
+              {...reservationClickAttributes(
+                `reservation_${kind}_confirm`,
+                'reservation_reason_dialog',
+                clickContext
+              )}
             >
               {isSubmitting && <Loader2 className="mr-2 size-4 animate-spin" />}
               {copy.submit}

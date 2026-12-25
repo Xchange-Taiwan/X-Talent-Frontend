@@ -44,6 +44,13 @@ describe('MentorGuidelinesCard (#961 & #970)', () => {
     );
     expect(screen.getByText('成長計畫')).toBeInTheDocument();
   });
+
+  it('keeps 查看規範 on the checkbox row at 390px with a 4px minimum gap (#1060)', () => {
+    render(<MentorGuidelinesCard checked={false} onCheckedChange={vi.fn()} />);
+    expect(
+      screen.getByRole('button', { name: '查看規範' }).parentElement
+    ).toHaveClass('flex-wrap', 'justify-between', 'gap-x-1', 'gap-y-3');
+  });
 });
 
 describe('MentorGuidelinesCard analytics (#1055)', () => {

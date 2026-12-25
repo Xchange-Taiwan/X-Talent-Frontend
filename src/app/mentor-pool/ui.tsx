@@ -178,7 +178,15 @@ export default function MentorPoolUI({
               aria-hidden
             />
             <p className="text-xl md:text-3xl">載入失敗，請重試</p>
-            <Button type="button" variant="outline" size="lg" onClick={onRetry}>
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              onClick={onRetry}
+              data-analytics-click="mentor_pool_load_retry"
+              data-analytics-location="mentor_pool_error"
+              data-analytics-feature="mentor_pool"
+            >
               重新嘗試
             </Button>
           </div>

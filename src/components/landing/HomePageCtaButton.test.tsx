@@ -172,3 +172,34 @@ describe('HomePageCtaButton', () => {
     }
   });
 });
+
+describe('HomePageCtaButton radius (#1061)', () => {
+  it.each(['hero', 'role', 'closing'] as const)(
+    '%s CTA uses the 16px radius instead of rounded-md',
+    (variant) => {
+      mockUseResolvedIdentity.mockReturnValue(GUEST_IDENTITY);
+      render(<HomePageCtaButton variant={variant} />);
+
+      const link = screen.getByTestId(`homepage-cta-${variant}`);
+      expect(link).toHaveClass('rounded-2xl');
+      expect(link).not.toHaveClass('rounded-md');
+    }
+  );
+
+  it.each([
+    ['hero', 'h-14'],
+    ['role', 'h-12'],
+    ['closing', 'h-12'],
+  ] as const)(
+    'the %s loading placeholder uses the 16px radius too',
+    (variant, heightClass) => {
+      mockUseResolvedIdentity.mockReturnValue(UNKNOWN_IDENTITY);
+      const { container } = render(<HomePageCtaButton variant={variant} />);
+
+      const skeleton = container.querySelector(`.${heightClass}.animate-pulse`);
+      expect(skeleton).not.toBeNull();
+      expect(skeleton).toHaveClass('rounded-2xl');
+      expect(skeleton).not.toHaveClass('rounded-md');
+    }
+  );
+});

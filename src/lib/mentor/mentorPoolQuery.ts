@@ -361,6 +361,36 @@ export function countActiveMentorPoolFilters(
   return total;
 }
 
+/** GA4 limit for a single event parameter value (characters). */
+export const GA4_EVENT_PARAM_VALUE_MAX_LENGTH = 100;
+
+export type SearchResultsFilterParams = Partial<
+  Record<MentorPoolFilterKey, string>
+>;
+
+/**
+ * Filter params for `view_search_results` / `mentor_search_zero_results`
+ * (X-Tracker #1052). Sends each dimension's applied codes as-is (no catalog
+ * filtering, so analysis sees what the product applied), comma-joined and
+ * truncated on a comma boundary to fit the GA4 100-char limit. A dimension
+ * whose first code alone exceeds the limit is omitted.
+ */
+export function buildSearchResultsFilterParams(
+  query: Readonly<MentorPoolQuery>
+): SearchResultsFilterParams {
+  const params: SearchResultsFilterParams = {};
+  for (const dim of MENTOR_POOL_FILTER_DIMENSIONS) {
+    let value = '';
+    for (const token of parseFilterTokens(query[dim.key])) {
+      const next = value ? `${value},${token}` : token;
+      if (next.length > GA4_EVENT_PARAM_VALUE_MAX_LENGTH) break;
+      value = next;
+    }
+    if (value) params[dim.key] = value;
+  }
+  return params;
+}
+
 export function toMentorRequest(
   query: MentorPoolQuery,
   options: { limit?: number; cursor?: string | null } = {}

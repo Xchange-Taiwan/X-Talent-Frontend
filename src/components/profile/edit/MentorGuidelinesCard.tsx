@@ -68,7 +68,7 @@ export function MentorGuidelinesCard({
       data-testid="mentor-guidelines-card"
       className={cn('bg-background-hover rounded-[10px] px-4 py-3', className)}
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-1 gap-y-3">
         <div className="flex items-center gap-2.5">
           <Checkbox
             id={checkboxId}

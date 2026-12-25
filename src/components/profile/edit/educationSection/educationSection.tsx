@@ -304,7 +304,7 @@ export const EducationSection = ({
                     trigger={
                       <Button
                         type="button"
-                        variant="destructive"
+                        variant="dangerSoft"
                         className="focus-visible:ring-offset-0"
                         data-analytics-click="profile_edit_remove_education"
                         data-analytics-location="education_section"

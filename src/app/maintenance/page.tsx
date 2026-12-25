@@ -57,6 +57,9 @@ export default function MaintenancePage() {
           size="lg"
           onClick={handleReload}
           loading={isReloading}
+          data-analytics-click="maintenance_reload"
+          data-analytics-location="maintenance"
+          data-analytics-feature="navigation"
           // Shared primary Button (#1010): Design Hub v25 light teal, 16px
           // radius, single no-offset focus ring; loading keeps the normal fill
           // while reloading.
