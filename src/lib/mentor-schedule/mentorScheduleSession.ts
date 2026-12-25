@@ -1033,6 +1033,19 @@ class MentorScheduleSessionImpl implements MentorScheduleSession {
               if (!res.outcome.ok) continue;
               const ref = refByMonthKey.get(res.monthKey);
               if (!ref) continue;
+              if (res.outcome.raws === null) {
+                // Saved but unread. Drop the rows from before the save and
+                // read the month again if it is on screen; other months are
+                // read when the mentor opens them.
+                this.ports.scheduleReadModel.invalidate(ref);
+                if (
+                  !this.isDisposed &&
+                  isSameScheduleKey(this.currentScheduleKey, ref)
+                ) {
+                  void this.reloadSchedule(ref);
+                }
+                continue;
+              }
               if (this.ports.scheduleReadModel.get(ref) !== res.outcome.raws) {
                 this.ports.scheduleReadModel.set(ref, res.outcome.raws);
               }

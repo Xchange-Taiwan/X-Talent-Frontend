@@ -8,6 +8,7 @@ import {
 } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { getAnalyticsClickPayloadFromElement } from '@/lib/analytics';
 import {
   buildReservationFixture,
   resolveReservationViewer,
@@ -19,7 +20,6 @@ import {
 import type { Reservation } from '@/types/reservation';
 
 import { ReservationList } from './ReservationList';
-
 vi.mock('@/lib/reservation/reservationProjection', async (importOriginal) => {
   const actual =
     await importOriginal<
@@ -87,13 +87,16 @@ vi.mock('@/components/reservation/CancelReservationDialog', () => ({
     onConfirmCancel,
     reservation,
     disabled,
+    sourceRole,
   }: {
     onConfirmCancel: (payload: { id: string; reason: string }) => void;
     reservation: Reservation;
     disabled?: boolean;
+    sourceRole?: string;
   }) => (
     <button
       data-testid="cancel-btn"
+      data-source-role={sourceRole}
       disabled={disabled}
       onClick={() =>
         onConfirmCancel({ id: reservation.id, reason: 'Cancel Reason' })
@@ -1330,6 +1333,106 @@ describe('ReservationList', () => {
       expect(
         screen.getByTestId('reservation-card-projected-for-10')
       ).toHaveAttribute('data-profile-href', '/profile/10');
+    });
+  });
+
+  describe('click analytics (X-Tracker #1031)', () => {
+    it('labels the mentee empty-state CTA with its destination', () => {
+      render(
+        <ReservationList
+          items={[]}
+          variant="upcoming"
+          sourceRole="mentee"
+          myUserId="user-123"
+        />
+      );
+      expect(
+        getAnalyticsClickPayloadFromElement(
+          screen.getByRole('link', { name: '前往尋找導師' })
+        )
+      ).toEqual({
+        buttonId: 'reservation_empty_find_mentors',
+        location: 'reservation_empty_state',
+        destination: '/mentor-pool',
+        feature: 'reservation',
+      });
+    });
+
+    it('labels the mentor empty-state CTA without sending its own profile URL', () => {
+      render(
+        <ReservationList
+          items={[]}
+          variant="pending-mentor"
+          sourceRole="mentor"
+          myUserId="mentor-789"
+        />
+      );
+      expect(
+        getAnalyticsClickPayloadFromElement(
+          screen.getByRole('link', { name: '管理可預約時段' })
+        )
+      ).toEqual({
+        buttonId: 'reservation_empty_manage_slots',
+        location: 'reservation_empty_state',
+        feature: 'reservation',
+      });
+    });
+
+    it('labels load-more (also when it turns into 重試) at the list location', () => {
+      render(
+        <ReservationList
+          items={[mockReservation]}
+          variant="upcoming"
+          sourceRole="mentee"
+          myUserId="user-123"
+          hasMore
+          onLoadMore={vi.fn()}
+          loadMoreError
+        />
+      );
+      expect(
+        getAnalyticsClickPayloadFromElement(
+          screen.getByRole('button', { name: '重試' })
+        )
+      ).toEqual({
+        buttonId: 'reservation_load_more',
+        location: 'reservation_list',
+        feature: 'reservation',
+      });
+    });
+
+    it('sends no load-more click while the next page is loading', () => {
+      render(
+        <ReservationList
+          items={[mockReservation]}
+          variant="upcoming"
+          sourceRole="mentee"
+          myUserId="user-123"
+          hasMore
+          onLoadMore={vi.fn()}
+          isLoadingMore
+        />
+      );
+      expect(
+        getAnalyticsClickPayloadFromElement(
+          screen.getByRole('button', { name: '載入中...' })
+        )
+      ).toBeNull();
+    });
+
+    it('passes the viewer role to the cancel dialog so its clicks carry source_role', () => {
+      render(
+        <ReservationList
+          items={[mockReservation]}
+          variant="upcoming"
+          sourceRole="mentee"
+          myUserId="user-123"
+        />
+      );
+      expect(screen.getByTestId('cancel-btn')).toHaveAttribute(
+        'data-source-role',
+        'mentee'
+      );
     });
   });
 });

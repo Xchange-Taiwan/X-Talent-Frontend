@@ -94,6 +94,23 @@ export const TextFieldWithPlaceholder: StoryObj<typeof TextField> = {
   ),
 };
 
+export const TextFieldReadOnly: StoryObj<typeof TextField> = {
+  name: 'TextField / 唯讀（資料載入中，#1067）',
+  render: () => (
+    <GenericFieldWrapper
+      name="name"
+      renderField={(form) => (
+        <TextField
+          control={form.control}
+          name="name"
+          placeholder="請輸入姓名"
+          readOnly
+        />
+      )}
+    />
+  ),
+};
+
 export const TextFieldValidationError: StoryObj<typeof TextField> = {
   name: 'TextField / 驗證錯誤狀態',
   render: () => (

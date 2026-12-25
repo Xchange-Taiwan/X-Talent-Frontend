@@ -1,5 +1,6 @@
 /**
- * Maths for the custom scroll rail on the onboarding card (#1020), the same
+ * Maths for the custom scrollbars: the scroll rail on the onboarding card
+ * (#1020) and the thumb on the notification list (#1066). It is the same
  * as Radix ScrollArea's vertical scrollbar that Bonny's prototype uses: the
  * thumb is as long as the visible share of the content (`clientHeight /
  * scrollHeight`) of the track, but never shorter than 18px, and slides along
@@ -15,6 +16,8 @@ export interface ScrollRailMetrics {
   clientHeight: number;
   /** Length of the track the thumb slides in (the rail minus its padding). */
   trackSize: number;
+  /** Shortest thumb in px. Defaults to Radix's. */
+  minThumb?: number;
 }
 
 export interface ScrollRailThumb {
@@ -36,6 +39,7 @@ export function computeScrollRailThumb({
   scrollHeight,
   clientHeight,
   trackSize,
+  minThumb = SCROLL_RAIL_MIN_THUMB,
 }: ScrollRailMetrics): ScrollRailThumb {
   const maxScroll = scrollHeight - clientHeight;
   if (!(maxScroll > 0) || !(clientHeight > 0) || !(trackSize > 0)) {
@@ -43,7 +47,7 @@ export function computeScrollRailThumb({
   }
   const size = clamp(
     (clientHeight / scrollHeight) * trackSize,
-    Math.min(SCROLL_RAIL_MIN_THUMB, trackSize),
+    Math.min(minThumb, trackSize),
     trackSize
   );
   const offset = clamp(

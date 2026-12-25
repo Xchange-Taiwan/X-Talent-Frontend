@@ -426,6 +426,15 @@ describe('commitProfileMutation & saveProfile (Deep Module with ProfileSavePort)
     expect(optimisticDto.is_mentor).toBe(true);
     expect(optimisticDto.onboarding).toBe(true);
     expect(spies.navigate).toHaveBeenCalledWith('/profile/card');
+    // First-time mentor creation is a funnel end, not an ordinary edit
+    expect(mockTrackEvent).toHaveBeenCalledWith({
+      name: 'onboarding_completed',
+      feature: 'onboarding',
+      metadata: { role: 'mentor', form_id: 'mentor_onboarding' },
+    });
+    expect(mockTrackEvent).not.toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'profile_update_submitted' })
+    );
 
     await vi.waitFor(() => {
       expect(spies.revalidateProfilePath).toHaveBeenCalledTimes(2);
@@ -547,6 +556,7 @@ describe('commitProfileMutation & saveProfile (Deep Module with ProfileSavePort)
     expect(mockTrackEvent).toHaveBeenCalledWith({
       name: 'onboarding_completed',
       feature: 'onboarding',
+      metadata: { role: 'mentee' },
     });
     expect(spies.revalidateProfilePath).toHaveBeenCalledWith('1');
     expect(spies.navigate).toHaveBeenCalledWith('/profile/88');
@@ -794,6 +804,68 @@ describe('commitProfileMutation & saveProfile (Deep Module with ProfileSavePort)
     expect(
       mentorPoolReadModel.get(UNFILTERED_MENTOR_POOL_QUERY)?.mentors
     ).toHaveLength(1);
+  });
+
+  it('sends neither onboarding_completed nor profile_update_submitted when the mentor-onboarding write fails (X-Tracker #1028)', async () => {
+    const { port } = createInMemoryProfileSavePort({
+      writeProfile: vi.fn<WriteProfileFn>(async () => {
+        throw new Error('Profile update failed');
+      }),
+    });
+
+    await expect(
+      saveProfile(baseValues, makeContext({ isMentorOnboarding: true }), port)
+    ).rejects.toThrow('Profile update failed');
+
+    const sentNames = mockTrackEvent.mock.calls.map(([event]) => event.name);
+    expect(sentNames).not.toContain('onboarding_completed');
+    expect(sentNames).not.toContain('profile_update_submitted');
+  });
+
+  // `?mentor-onboarding=true` is only a URL flag: an existing mentor who opens
+  // it and saves again is editing, not completing first-time onboarding.
+  it('sends profile_update_submitted, not onboarding_completed, when an existing mentor saves via the onboarding URL (X-Tracker #1028)', async () => {
+    const { port } = createInMemoryProfileSavePort();
+    const mentorSession = {
+      ...mockSession,
+      user: { ...mockSession.user, isMentor: true },
+    } as typeof mockSession;
+
+    await saveProfile(
+      baseValues,
+      makeContext({ isMentorOnboarding: true, session: mentorSession }),
+      port
+    );
+
+    const sentNames = mockTrackEvent.mock.calls.map(([event]) => event.name);
+    expect(sentNames).not.toContain('onboarding_completed');
+    expect(mockTrackEvent).toHaveBeenCalledWith({
+      name: 'profile_update_submitted',
+      feature: 'profile',
+    });
+  });
+
+  // The session can lag behind the profile (same rule as useProfileEditorSession).
+  it('sends profile_update_submitted when the session is not yet a mentor but the current profile already is (X-Tracker #1028)', async () => {
+    const { port } = createInMemoryProfileSavePort();
+    const menteeSession = {
+      ...mockSession,
+      user: { ...mockSession.user, isMentor: false },
+    } as typeof mockSession;
+
+    await saveProfile(
+      baseValues,
+      makeContext({
+        isMentorOnboarding: true,
+        session: menteeSession,
+        currentDto: { ...mockUserDTO, is_mentor: true },
+      }),
+      port
+    );
+
+    const sentNames = mockTrackEvent.mock.calls.map(([event]) => event.name);
+    expect(sentNames).not.toContain('onboarding_completed');
+    expect(sentNames).toContain('profile_update_submitted');
   });
 
   it('reports profile_write failure and throws LoggedError when writeProfile rejects', async () => {

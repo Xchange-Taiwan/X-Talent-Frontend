@@ -100,20 +100,20 @@ export default function ProfileCardUI({
         <div className="border-background-border mx-auto max-w-[560px] border-t pt-4 max-[700px]:pt-3">
           <section
             aria-label="開放可預約時段"
-            className="border-background-border bg-brand-50/55 grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border p-4 max-sm:grid-cols-[32px_minmax(0,1fr)] max-sm:items-start"
+            className="bg-background-bottom grid grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl px-4 py-3"
           >
-            <span
-              aria-hidden="true"
-              className="bg-completion-task-icon-bg text-completion-task-icon grid size-8 shrink-0 place-items-center rounded-full"
-            >
+            <span aria-hidden="true" className="text-brand-700 size-5 shrink-0">
               <CalendarDays className="size-5" strokeWidth={1.7} />
             </span>
-            <h3 className="text-text-primary text-base leading-[22px] font-bold max-sm:self-center">
+            <h3 className="text-text-secondary text-sm leading-[22px] font-normal">
               開放可預約時段
             </h3>
             <Button
-              className="min-w-[112px] max-sm:col-start-2 max-sm:justify-self-start"
+              className="min-w-[104px] max-sm:h-12 sm:min-w-[112px]"
               loading={pendingCta === 'schedule'}
+              data-analytics-click="profile_card_setup_schedule"
+              data-analytics-feature="onboarding"
+              data-analytics-location="profile_card"
               onClick={() =>
                 runCta('schedule', onSetupSchedule ?? onBackToProfile)
               }
@@ -128,6 +128,9 @@ export default function ProfileCardUI({
             variant="ghost"
             className="text-text-tertiary hover:text-text-secondary rounded-md px-4 py-2 text-sm font-medium focus-visible:ring-offset-0 max-sm:min-h-11"
             onClick={onBackToProfile}
+            data-analytics-click="profile_card_go_mentor_page"
+            data-analytics-feature="onboarding"
+            data-analytics-location="profile_card"
           >
             前往導師頁
           </Button>
@@ -153,11 +156,20 @@ export default function ProfileCardUI({
       <div className="mx-auto flex max-w-[560px] flex-wrap justify-center gap-3">
         <Button
           loading={pendingCta === 'mentors'}
+          data-analytics-click="profile_card_find_mentors"
+          data-analytics-feature="onboarding"
+          data-analytics-location="profile_card"
           onClick={() => runCta('mentors', onGoToMentorPool)}
         >
           開始尋找導師
         </Button>
-        <Button variant="outline" onClick={onBackToProfile}>
+        <Button
+          variant="outline"
+          onClick={onBackToProfile}
+          data-analytics-click="profile_card_go_profile"
+          data-analytics-feature="onboarding"
+          data-analytics-location="profile_card"
+        >
           前往個人頁
         </Button>
       </div>

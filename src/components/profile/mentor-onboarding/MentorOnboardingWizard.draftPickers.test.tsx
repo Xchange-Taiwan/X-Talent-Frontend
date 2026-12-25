@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/analytics', () => ({
+  trackEvent: vi.fn(),
   trackFormValidationFailed: vi.fn(),
 }));
 vi.mock('@/components/profile/edit/AvatarSection', async (importOriginal) => ({

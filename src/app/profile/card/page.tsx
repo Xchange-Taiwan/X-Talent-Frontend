@@ -20,9 +20,10 @@ export default async function Page() {
   }
 
   const loginUserId = Number(sessionUser.id);
-  // fetchUserByIdServer/fetchTagCatalogServer already catch their own network
-  // errors internally, but these .catch handlers are defense-in-depth against
-  // an unexpected throw. Both resolve to null (not an "empty but valid" DTO/
+  // fetchUserByIdServer throws when the backend is failing (null only means the
+  // user does not exist), so its .catch is required. fetchTagCatalogServer
+  // already catches its own network errors; its .catch is defense-in-depth
+  // against an unexpected throw. Both resolve to null (not an "empty but valid" DTO/
   // catalog sentinel) on failure so the container's null-guarded priming
   // skips writing the cache and the client-side fallback fetch in
   // useUserData/useTagCatalog actually gets a chance to run, instead of the

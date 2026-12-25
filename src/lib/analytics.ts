@@ -23,6 +23,8 @@ export const ANALYTICS_FEATURES = [
   'performance',
   'navigation',
   'engagement',
+  // Home page conversion blocks (e.g. the dual-track banner), X-Tracker #1029
+  'landing',
 ] as const;
 
 export type AnalyticsFeature = (typeof ANALYTICS_FEATURES)[number];
