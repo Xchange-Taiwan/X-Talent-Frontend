@@ -1,5 +1,6 @@
 'use client';
 
+import { useRef } from 'react';
 import { useWatch } from 'react-hook-form';
 
 import { StepForm } from '@/components/form-stepper/StepForm';
@@ -37,7 +38,7 @@ import {
   fieldPathToDomId,
   useStepFormController,
 } from '@/hooks/useStepFormController';
-import { trackFormValidationFailed } from '@/lib/analytics';
+import { trackEvent, trackFormValidationFailed } from '@/lib/analytics';
 import {
   isGooglePrefillAvatarUrl,
   isPresetAvatarUrl,
@@ -132,9 +133,21 @@ export function MentorOnboardingWizard({
   guard,
 }: MentorOnboardingWizardProps) {
   const leavePrompt = useOnboardingLeavePrompt(Boolean(guard));
+  // Report each wizard page once (1-based), like the mentee wizard does.
+  const reportedStepViewsRef = useRef(new Set<number>());
   const controller = useStepFormController({
     form,
     steps: MENTOR_ONBOARDING_STEPS,
+    onStepViewed: ({ stepIndex }) => {
+      const step = stepIndex + 1;
+      if (reportedStepViewsRef.current.has(step)) return;
+      reportedStepViewsRef.current.add(step);
+      trackEvent({
+        name: 'onboarding_step_viewed',
+        feature: 'onboarding',
+        metadata: { step, role: 'mentor', form_id: 'mentor_onboarding' },
+      });
+    },
     initialIndex: initialStepIndex,
     isSaving,
     onSubmit,
