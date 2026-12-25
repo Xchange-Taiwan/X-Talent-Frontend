@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { getAnalyticsClickPayloadFromElement } from '@/lib/analytics';
 import type { Reservation } from '@/types/reservation';
 
 import CancelReservationDialog from './CancelReservationDialog';
@@ -39,12 +40,21 @@ describe('CancelReservationDialog', () => {
     vi.clearAllMocks();
   });
 
-  it('renders the trigger and confirm buttons with destructive variant classes', () => {
+  it('renders a grey cancel trigger (44px, no fill on mobile) and keeps the destructive confirm button (#1061)', () => {
     render(<CancelReservationDialog reservation={mockReservation} />);
 
     const trigger = screen.getByRole('button', { name: '取消預約' });
-    expect(trigger).toHaveClass('bg-status-error-default');
-    expect(trigger).toHaveClass('hover:bg-status-error-active');
+    expect(trigger).toHaveClass(
+      'bg-transparent',
+      'sm:bg-background-bottom',
+      'text-text-secondary',
+      'text-sm',
+      'font-normal',
+      'h-11',
+      'rounded-2xl'
+    );
+    expect(trigger).not.toHaveClass('bg-status-error-default');
+    expect(trigger).not.toHaveClass('min-h-9');
 
     fireEvent.click(trigger);
 
@@ -79,6 +89,27 @@ describe('CancelReservationDialog', () => {
     expect(onConfirmCancel).toHaveBeenCalledWith({
       id: 'res-301',
       reason: '臨時有事無法出席',
+    });
+  });
+
+  it('passes sourceRole through to the dismiss/confirm click payloads (X-Tracker #1031)', () => {
+    render(
+      <CancelReservationDialog
+        reservation={mockReservation}
+        sourceRole="mentor"
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: '取消預約' }));
+
+    expect(
+      getAnalyticsClickPayloadFromElement(
+        screen.getByRole('button', { name: '維持預約' })
+      )
+    ).toEqual({
+      buttonId: 'reservation_cancel_dismiss',
+      location: 'reservation_reason_dialog',
+      feature: 'reservation',
+      metadata: { source_role: 'mentor', reservation_id: mockReservation.id },
     });
   });
 });

@@ -139,8 +139,12 @@ export const Step1ValidationErrors: Story = {
   },
 };
 
+/**
+ * 照 Design Hub（#1060）：標題靠左、星號在欄位名前；導師規範在頭像下方；
+ * 桌機地區、工作年資、產業排成一行（1 : 1 : 1.2）。
+ */
 export const Step2Basic: Story = {
-  name: '第 2 步：基本資料（真人頭像、導師規範）',
+  name: '第 2 步：基本資料（頭像、導師規範、三欄一行，#1060）',
   render: () => (
     <WizardStory
       initialStepIndex={1}
@@ -162,6 +166,18 @@ export const Step1IdentityMobile390: Story = {
       <WizardStory />
     </div>
   ),
+};
+
+/** 未填就按下一步：焦點在第一個錯誤欄位（導師規範），捲到看得見的位置（#1060）。 */
+export const Step2ValidationErrors: Story = {
+  name: '第 2 步：未勾導師規範就按下一步（#1060）',
+  render: () => (
+    <WizardStory
+      initialStepIndex={1}
+      values={{ name: 'Jack', avatar: filledValues.avatar }}
+    />
+  ),
+  play: async (context) => clickNext(context),
 };
 
 export const Step2BasicMobile390: Story = {
@@ -212,7 +228,7 @@ export const Step2AvatarErrorMobile390: Story = {
   play: clickNext,
 };
 
-/** 導師第 3 步（#1021）：標題靠左、無問候語，欄位名後接「已選 N / 10」與一行提示。 */
+/** 導師第 3 步（#1021）：欄位名後接「已選 N / 10」與一行提示。 */
 export const Step3Expertise: Story = {
   name: '第 3 步：服務與專長',
   render: () => (

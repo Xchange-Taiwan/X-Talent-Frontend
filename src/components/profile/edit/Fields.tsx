@@ -51,6 +51,7 @@ export interface TextFieldProps<
   maxLength?: number;
   autoComplete?: string;
   className?: string;
+  readOnly?: boolean;
 }
 
 /**
@@ -64,6 +65,7 @@ export const TextField = <TFieldValues extends FieldValues>({
   maxLength,
   autoComplete,
   className,
+  readOnly,
 }: TextFieldProps<TFieldValues>) => (
   <FormField
     control={control}
@@ -79,6 +81,7 @@ export const TextField = <TFieldValues extends FieldValues>({
             type={type}
             maxLength={maxLength}
             autoComplete={autoComplete}
+            readOnly={readOnly}
             // Size, radius, colours, focus ring and letter-spacing come from
             // the shared Input (#1010); name fields pass autoComplete="name"
             // and so keep normal spacing.
@@ -93,7 +96,7 @@ export const TextField = <TFieldValues extends FieldValues>({
 
 export interface TextareaFieldProps<
   TFieldValues extends FieldValues = FieldValues,
-> extends Omit<TextFieldProps<TFieldValues>, 'type'> {
+> extends Omit<TextFieldProps<TFieldValues>, 'type' | 'readOnly'> {
   /** Number of rows (height) for the textarea */
   rows?: number;
 }

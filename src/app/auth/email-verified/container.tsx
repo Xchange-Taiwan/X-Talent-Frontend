@@ -50,6 +50,7 @@ export default function EmailVerifiedContainer() {
       title={title}
       content={content}
       btnContent={btnContent}
+      outcome={status}
     />
   );
 }

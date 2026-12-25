@@ -257,6 +257,9 @@ export default function MentorScheduleDialog({
                                 tabIndex: 0,
                                 onClick: () => handleSlotAction(item),
                                 onKeyDown: (e: KeyboardEvent) => {
+                                  // Keys pressed on the delete X bubble up
+                                  // here; leave them to the native button.
+                                  if (e.target !== e.currentTarget) return;
                                   if (e.key === 'Enter' || e.key === ' ') {
                                     e.preventDefault();
                                     handleSlotAction(item);
