@@ -178,8 +178,8 @@ trackEvent({
 | `button_click` (`mentor_pool_filter_dropdown_open` / `mentor_pool_dropdown_clear_all`) | `mentor_pool`                           | `MentorFilterDropdown.tsx` (`filter_bar` / `filter_dropdown`)                                      | `button_id`, `button_location`, `page_path`                                                                                                               | 開啟導師篩選下拉選單（`filter_bar`）或點擊選單內「清除全部」（`filter_dropdown`）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `mentor_pool_filter_remove`                                                            | `mentor_pool`                           | `src/app/mentor-pool/ui.tsx` (`active_filter_badges`)                                              | `filter_type`, `filter_value`, `button_id`, `button_location`                                                                                             | 點擊已選篩選條件膠囊之移除按鈕                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `mentor_pool_clear_all_filters_click`                                                  | —                                       | `useMentorPoolFilters.ts`                                                                          | —                                                                                                                                                         | 空狀態點擊「清除所有條件」重置篩選                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `view_search_results`                                                                  | `mentor_pool`                           | `useMentorPool.ts`                                                                                 | `result_count`, `has_keyword`, `active_filter_count`                                                                                                      | 關鍵字或篩選條件生效且列表載入完成後觸發（嚴守 Zero-PII 絕不傳送原始搜尋字串）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `mentor_search_zero_results`                                                           | `mentor_pool`                           | `useMentorPool.ts`                                                                                 | `has_keyword`, `active_filter_count`, `clarity_playback_url` (選填)                                                                                       | 關鍵字或篩選載入完成且 `result_count === 0` 空狀態曝光時同步觸發                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `view_search_results`                                                                  | `mentor_pool`                           | `useMentorPool.ts`                                                                                 | `result_count`, `has_keyword`, `active_filter_count`, `filter_skills`, `filter_topics`, `filter_industries`                                               | 關鍵字或篩選條件生效且列表載入完成後觸發（嚴守 Zero-PII 絕不傳送原始搜尋字串）。三個篩選參數見 §6.4（X-Tracker #1052），直接開分享連結、沒按套用也會帶                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `mentor_search_zero_results`                                                           | `mentor_pool`                           | `useMentorPool.ts`                                                                                 | `has_keyword`, `active_filter_count`, `filter_skills`, `filter_topics`, `filter_industries`, `clarity_playback_url` (選填)                                | 關鍵字或篩選載入完成且 `result_count === 0` 空狀態曝光時同步觸發；篩選參數同 `view_search_results`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `button_click` (`mentor_pool_search_submit`)                                           | `mentor_pool`                           | `components/ui/search-bar.tsx`（`analyticsClick` 由 `MentorPoolSearchBar.tsx` 傳入，`search_bar`） | `button_id`, `button_location`, `page_path`                                                                                                               | 導師池搜尋列送出搜尋（X-Tracker #1039）。**按「搜尋」鈕與在輸入框按 Enter 都算一次**：`SearchBar` 的 Enter 是 keydown、不會變成 click，所以由 `SearchBar` 的 `analyticsClick` prop（使用端傳入識別值）在按鈕 onClick 與 Enter 時用 `trackButtonClick` 程式化送出，按鈕上不放宣告式屬性，避免重複。在輸入框內按住 Enter 的 keydown 自動連發、輸入法選字確認的 Enter（`isComposing` 或 `keyCode 229`）不計（自 #1046 起這種 Enter 也不會觸發搜尋）；搜尋按鈕則依實際 click 次數記錄（聚焦按鈕後長按 Enter 不另排除）。**絕不帶關鍵字**；有無關鍵字與結果數看既有 `view_search_results`（`has_keyword`、`result_count`）。空白關鍵字、或同一組條件再按一次也會記點擊；`view_search_results` 在沒有關鍵字也沒有篩選時不送，有條件時待結果成功或為空後記錄，並排除與**上一筆**已追蹤結果相同的條件（切到別的條件再切回原條件，會再送一次；篩選、熱門職位捷徑、帶條件的網址也會觸發），所以點擊數不等於搜尋結果數，兩者總數也不能直接相除當成功率。只送 `button_id` 等固定欄位：`SearchBar` 明確只取 `buttonId`、`feature`、`location` 三欄。**每按一次記一次**：搜尋幾乎立即完成，按鈕看不到停用狀態，連點兩下會記兩筆 |
 | `auth_gate_triggered`                                                                  | `favorites` / `reservation`             | `useFavoriteMentor.ts`, `MenteeBookingForm.tsx`                                                    | `gate_feature` (`'favorites'` \| `'reservation'`), `trigger_type` (`'impression'` \| `'click_cta'`), `mentor_id`, `clarity_playback_url` (選填)           | 未登入訪客於導師頁看到預約登入提示卡曝光、點擊前往登入或點擊收藏書籤被攔截導頁時觸發                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `mentor_card_click`                                                                    | `mentor_pool` / `favorites`             | `src/components/mentor-pool/mentor-card/index.tsx` (`mentor_pool_list` / `favorites_list`)         | `mentor_id` (純數值字串), `link_url` (`/profile/[id]`), `button_id`, `button_location`                                                                    | 於導師池（`mentor_pool`）或「我的收藏」（`favorites`）列表點擊導師卡片進入導師個人頁（嚴禁傳遞導師姓名）。`button_id`：`mentor_card`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
@@ -318,12 +318,15 @@ trackEvent({
 
 以下參數隨事件直通 BigQuery 每日匯出表之 `event_params`，供 SQL 關聯後端資料表與開啟重播診斷；因基數過高，**請勿在 GA4 Admin 註冊為自訂維度**（否則會觸發 GA4 `(other)` 列壓縮並耗盡配額）：
 
-| 參數名稱 (`Event Parameter`) | 允許值範例                                                                  | BigQuery 用途說明                                                                                                                                                                             |
-| :--------------------------- | :-------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mentor_id`                  | 純數值或純數值字串（如 `'7482008160728084'`）                               | 於 BigQuery 關聯導師卡片點擊、無時段曝光、書籤切換與預約目標導師                                                                                                                              |
-| `reservation_id`             | 純數值或識別字串                                                            | `reservation_conversation_opened` 於 BigQuery 關聯對話互動；預約確認／關閉點擊與已預約時段列，用來在 BigQuery 對回資料庫的實際結果（X-Tracker #1031）                                         |
-| `notification_type`          | `'reservation_requested'`、`'reservation_success'` 等前端已知的固定通知類型 | `notification_item` 點擊的通知類型，於 BigQuery 分析哪類通知被點（X-Tracker #1033）；值域雖固定，依票面決定不註冊自訂維度；同時會成為 Clarity session tag（共用 `trackEvent` 行為，不是 PII） |
-| `clarity_playback_url`       | `'https://clarity.microsoft.com/player/<proj>/<user>/<session>'`            | 流失與驗證失敗診斷事件直通 Clarity 重播連結（`x-talent-analytics` 串接）                                                                                                                      |
+| 參數名稱 (`Event Parameter`) | 允許值範例 | BigQuery 用途說明 |
+| :------------------ | :------------------------------------------------------------------------------------- |
+| `mentor_id` | 純數值或純數值字串（如 `'7482008160728084'`） | 於 BigQuery 關聯導師卡片點擊、無時段曝光、書籤切換與預約目標導師 |
+| `reservation_id` | 純數值或識別字串 | `reservation_conversation_opened` 於 BigQuery 關聯對話互動；預約確認／關閉點擊與已預約時段列，用來在 BigQuery 對回資料庫的實際結果（X-Tracker #1031） |
+| `notification_type` | `'reservation_requested'`、`'reservation_success'` 等前端已知的固定通知類型 | `notification_item` 點擊的通知類型，於 BigQuery 分析哪類通知被點（X-Tracker #1033）；值域雖固定，依票面決定不註冊自訂維度；同時會成為 Clarity session tag（共用 `trackEvent` 行為，不是 PII） |
+| `clarity_playback_url` | `'https://clarity.microsoft.com/player/<proj>/<user>/<session>'` | 流失與驗證失敗診斷事件直通 Clarity 重播連結（`x-talent-analytics` 串接） |
+| `filter_skills`、`filter_topics`、`filter_industries` | `'<代碼A>,<代碼B>'`（逗號串接，依正規化查詢排序，同一組篩選固定同一個值） | `view_search_results`、`mentor_search_zero_results` 當下套用的篩選（X-Tracker #1052）。照實送出、不依目錄過濾也不檢查格式（產品會套用不在目錄的值，分析時再用目錄過濾）。網址可以被任意填值，所以這三個參數可能收到非代碼文字；這個風險由負責人決定接受（2026-12-21，外部審查 GPT 027 B1）。超過 GA4 的 100 字元時在逗號處截斷，不留半個代碼；單一代碼就超過 100 字元時該維度不送。三個參數的代碼數加總少於 `active_filter_count` 代表有值沒有完整記錄（原因可能是超過 100 字元被截斷、單一代碼超長整個維度不送，或整個參數被既有的個資檢查略過，不一定是截斷），完整值仍在同一事件的 `page_location`；截斷時被截掉的固定是排序靠後的代碼，做排行時要留意 |
+
+**篩選分析 BigQuery 範例（#1052）**：哪些技能篩選最常用、零結果比例多高。
 
 ### 6.5 導師池篩選「套用」多值參數的長度與拆值規則（X-Tracker #1041）
 
@@ -331,11 +334,11 @@ trackEvent({
 
 **長度（2026-12-19 以正式站 zh_TW 標籤目錄量測；目錄新增或改名代碼時需重量）**
 
-| 情境                                                      | `filter_type` | `filter_value`                                                                                     |
-| :-------------------------------------------------------- | :------------ | :------------------------------------------------------------------------------------------------- |
-| 下拉選單（每個維度只能選一個），三個維度都選最長代碼      | 45 字元       | 85 字元（`stakeholder_management,project_management_practice,transportation_logistics_warehouse`） |
-| 各維度最長代碼                                            | —             | 技能 22、主題 27、產業 34 字元                                                                     |
-| 網址手動帶多個值（如 `?filter_skills=a,b`）後再按「套用」 | 最多 45 字元  | **可能超過 100 字元**（實測 132 字元原樣送出）                                                     |
+| 情境 | `filter_type` | `filter_value` |
+| :------------------ | :------------------------------------------------------------------------------------- |
+| 下拉選單（每個維度只能選一個），三個維度都選最長代碼 | 45 字元 | 85 字元（`stakeholder_management,project_management_practice,transportation_logistics_warehouse`） |
+| 各維度最長代碼 | — | 技能 22、主題 27、產業 34 字元 |
+| 網址手動帶多個值（如 `?filter_skills=a,b`）後再按「套用」 | 最多 45 字元 | **可能超過 100 字元**（實測 132 字元原樣送出） |
 
 GA4 事件參數值上限 100 字元，超過時可能被截斷或無法完整收集（官方文件只寫上限，未說明 BigQuery 會留下什麼，需上線後實測）。正常用下拉選單操作不會超過；只有網址帶多個值時可能超過。後端 `tags.subject_group` 欄位上限 40 字元，若日後新增更長的代碼，三個維度合計也可能超過 100（3 × 40 + 2 = 122）。
 
@@ -371,21 +374,37 @@ GA4 事件參數值上限 100 字元，超過時可能被截斷或無法完整�
 第一段：把每筆下拉「套用」分成互斥的類別，排行與資料品質缺口共用同一套規則。
 
 ```sql
+-- 請替換 <project>.<dataset> 與日期；只讀匯出表
+WITH searches AS (
 CREATE TEMP TABLE classified_applies AS
 WITH applies AS (
-  SELECT
-    user_pseudo_id,
+SELECT
+  skill,
+  COUNTIF(event_name = 'view_search_results') AS search_count,
+  COUNTIF(event_name = 'mentor_search_zero_results') AS zero_result_count,
+  SAFE_DIVIDE(COUNTIF(event_name = 'mentor_search_zero_results'),
+              COUNTIF(event_name = 'view_search_results')) AS zero_result_rate
+FROM searches, UNNEST(SPLIT(filter_skills, ',')) AS skill
+WHERE filter_skills IS NOT NULL
+GROUP BY skill
+ORDER BY search_count DESC;
+    event_name,
+    (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'filter_skills') AS filter_skills
+  FROM `<project>.<dataset>.events_*`
+  WHERE _TABLE_SUFFIX BETWEEN '20270101' AND '20270131'
+    AND event_name IN ('view_search_results', 'mentor_search_zero_results')
+  user_pseudo_id,
     (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'button_id') AS button_id,
     (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'filter_type') AS filter_type,
     (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'filter_value') AS filter_value
   FROM `<project>.analytics_<property_id>.events_*`
   WHERE _TABLE_SUFFIX BETWEEN '20261201' AND '20261231'
     AND event_name = 'mentor_pool_filter_apply'
-),
+      ),
 -- 同一代碼只能對應一個維度；目錄重複列不會放大次數，跨維度重複的代碼視為無法解碼
 catalog_map AS (
   SELECT ARRAY(
-    SELECT AS STRUCT
+      SELECT AS STRUCT
       code,
       IF(COUNT(DISTINCT dimension) = 1, MIN(dimension), NULL) AS dimension
     FROM `<catalog_table>`
@@ -394,42 +413,42 @@ catalog_map AS (
       AND dimension IN ('filter_skills', 'filter_topics', 'filter_industries')
     GROUP BY code
   ) AS entries
-),
+      ),
 dropdown AS (
-  SELECT
-    user_pseudo_id,
+SELECT
+  user_pseudo_id,
     filter_type,
     filter_value,
     SPLIT(COALESCE(filter_value, ''), ',') AS tokens
   FROM applies
   -- 熱門職位標籤用同一個事件名稱，button_id 是 mentor_pool_popular_chip
   WHERE button_id = 'mentor_pool_filter_apply'
-),
+      ),
 mapped AS (
-  SELECT
+SELECT
     d.*,
-    ARRAY(
+      ARRAY(
       SELECT AS STRUCT
         token AS code,
         pos,
         (SELECT c.dimension FROM UNNEST(cm.entries) AS c WHERE c.code = token) AS dimension
       FROM UNNEST(d.tokens) AS token WITH OFFSET AS pos
-      ORDER BY pos
+        ORDER BY pos
     ) AS decoded
   FROM dropdown AS d
   CROSS JOIN catalog_map AS cm
-),
+      ),
 validated AS (
-  SELECT
+SELECT
     *,
     -- 依值的順序壓縮連續相同的維度，得到目錄推定的 filter_type
     ARRAY_TO_STRING(
       ARRAY(
         SELECT dimension
-        FROM (
+FROM (
           SELECT dimension, pos, LAG(dimension) OVER (ORDER BY pos) AS previous_dimension
           FROM UNNEST(decoded)
-        )
+)
         WHERE dimension IS DISTINCT FROM previous_dimension
         ORDER BY pos
       ),
