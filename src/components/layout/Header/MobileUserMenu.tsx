@@ -46,6 +46,9 @@ export const MobileUserMenu = React.memo(function MobileUserMenu({
           type="button"
           aria-label="開啟用戶選單"
           className="group flex items-center focus-visible:outline-none"
+          data-analytics-click="mobile_user_menu_open"
+          data-analytics-feature="navigation"
+          data-analytics-location="mobile_user_menu"
         >
           <UserAvatar
             src={profileHeader.avatarSrc}

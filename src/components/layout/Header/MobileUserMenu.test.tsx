@@ -44,6 +44,7 @@ vi.mock('@/lib/analytics', async (importOriginal) => {
 });
 
 import { useHeaderNavigation } from '@/hooks/layout/useHeaderNavigation';
+import { getAnalyticsClickPayloadFromElement } from '@/lib/analytics';
 import type { ResolvedIdentity } from '@/lib/auth/sessionHint';
 import { authenticatedIdentity } from '@/test/mocks/identity';
 
@@ -169,5 +170,25 @@ describe('MobileUserMenu shell', () => {
       screen.queryByRole('link', { name: '我的收藏' })
     ).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: '我的預約' })).toBeInTheDocument();
+  });
+});
+
+describe('MobileUserMenu analytics (X-Tracker #1033)', () => {
+  it('reports the avatar trigger as mobile_user_menu_open', () => {
+    mockUsePathname.mockReturnValue('/');
+    render(
+      <MobileUserMenuHarness
+        identity={authenticatedIdentity('user-1', { isMentor: false })}
+      />
+    );
+    expect(
+      getAnalyticsClickPayloadFromElement(
+        screen.getByRole('button', { name: '開啟用戶選單' })
+      )
+    ).toEqual({
+      buttonId: 'mobile_user_menu_open',
+      feature: 'navigation',
+      location: 'mobile_user_menu',
+    });
   });
 });

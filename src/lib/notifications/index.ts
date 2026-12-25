@@ -6,6 +6,7 @@ export {
   getNotificationHref,
   httpNotificationSource,
   type InMemoryNotificationSourceOptions,
+  isKnownNotificationType,
   type LoadInitialDataOutcome,
   type LoadMoreOutcome,
   type LoadUnreadCountOutcome,

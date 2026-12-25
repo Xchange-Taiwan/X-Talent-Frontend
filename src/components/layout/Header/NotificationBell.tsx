@@ -14,11 +14,12 @@ import { useIntersectionObserver } from '@/hooks/useIntersectionObserver';
 import { useNotificationCenter } from '@/hooks/useNotificationCenter';
 import { useScrollThumb } from '@/hooks/useScrollThumb';
 import { formatRelativeTime } from '@/lib/dateUtils';
-import type {
-  NotificationItem,
-  NotificationSource,
-  NotificationStatus,
-  ProjectedNotificationItem,
+import {
+  isKnownNotificationType,
+  type NotificationItem,
+  type NotificationSource,
+  type NotificationStatus,
+  type ProjectedNotificationItem,
 } from '@/lib/notifications';
 import {
   FOCUS_RING_CLASSES,
@@ -114,6 +115,14 @@ const NotificationList = React.memo(function NotificationList({
           <Link
             key={item.id}
             href={item.targetHref || '/'}
+            // targetHref can carry reservation or user ids: never sent.
+            data-analytics-click="notification_item"
+            data-analytics-feature="navigation"
+            data-analytics-location="notification_center"
+            data-analytics-omit-destination="true"
+            data-analytics-param-notification-type={
+              isKnownNotificationType(item.type) ? item.type : undefined
+            }
             onClick={() => {
               onItemClick(item.id);
               onNavigate();
@@ -230,6 +239,9 @@ export const NotificationBell = React.memo(function NotificationBell({
         <button
           type="button"
           title="通知"
+          data-analytics-click="header_notification_open"
+          data-analytics-feature="navigation"
+          data-analytics-location="header"
           className={cn(
             'group/bell border-background-border text-text-primary data-[state=open]:border-dark data-[state=open]:bg-dark data-[state=open]:text-text-white [@media(hover:hover)]:hover:border-dark [@media(hover:hover)]:hover:bg-dark [@media(hover:hover)]:hover:text-text-white relative flex size-[30px] items-center justify-center rounded-full border bg-transparent transition-all duration-200',
             FOCUS_RING_CLASSES,
@@ -350,6 +362,9 @@ export const NotificationBell = React.memo(function NotificationBell({
                 type="button"
                 onClick={handleMarkAllAsRead}
                 disabled={!hasUnread}
+                data-analytics-click="notification_mark_all_read"
+                data-analytics-feature="navigation"
+                data-analytics-location="notification_center"
                 className={cn(
                   'text-brand-500 hover:text-brand-600 rounded-sm text-xs font-semibold transition-colors hover:underline disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:no-underline',
                   FOCUS_RING_CLASSES
