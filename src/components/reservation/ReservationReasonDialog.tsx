@@ -24,6 +24,8 @@ import { FOCUS_WITHIN_RING_NO_OFFSET_CLASSES } from '@/lib/ui/focusRing';
 import { cn } from '@/lib/utils';
 import type { Reservation } from '@/types/reservation';
 
+import { reservationClickAttributes } from './reservationClickAnalytics';
+
 export type ReservationReasonDialogKind = 'reject' | 'cancel';
 
 export interface ReservationReasonPayload {
@@ -81,6 +83,12 @@ export interface ReservationReasonDialogProps {
    * closes it. Error toasts are owned by the adapter, not this dialog.
    */
   onSubmit?: (payload: ReservationReasonPayload) => Promise<unknown> | unknown;
+  /**
+   * Which side opened the dialog, for click tracking (X-Tracker #1031).
+   * Reject is always the mentor; a cancel can come from either side, so the
+   * caller passes it (omitted → no `source_role`).
+   */
+  sourceRole?: 'mentor' | 'mentee';
 }
 
 /**
@@ -95,8 +103,15 @@ export function ReservationReasonDialog({
   disabled = false,
   size = 'default',
   onSubmit,
+  sourceRole,
 }: ReservationReasonDialogProps) {
   const copy = REASON_DIALOG_COPY[kind];
+  // Clicks only; reject/cancel results come from the DB (#950). The reason
+  // text is never attached.
+  const clickContext = {
+    sourceRole: kind === 'reject' ? ('mentor' as const) : sourceRole,
+    reservationId: reservation.id,
+  };
   const [open, setOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [reason, setReason] = useState('');
@@ -186,6 +201,11 @@ export function ReservationReasonDialog({
                 variant="outline"
                 className="w-full sm:w-auto"
                 disabled={isSubmitting}
+                {...reservationClickAttributes(
+                  `reservation_${kind}_dismiss`,
+                  'reservation_reason_dialog',
+                  clickContext
+                )}
               >
                 {copy.dismiss}
               </Button>
@@ -197,6 +217,11 @@ export function ReservationReasonDialog({
               className="w-full sm:w-auto"
               disabled={!canSubmit}
               onClick={() => void handleSubmit()}
+              {...reservationClickAttributes(
+                `reservation_${kind}_confirm`,
+                'reservation_reason_dialog',
+                clickContext
+              )}
             >
               {isSubmitting && <Loader2 className="mr-2 size-4 animate-spin" />}
               {copy.submit}

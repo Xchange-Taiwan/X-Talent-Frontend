@@ -4,12 +4,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useReservationActions } from '@/hooks/user/reservation/useReservationActions';
 import { trackEvent } from '@/lib/analytics';
+import { getAnalyticsClickPayloadFromElement } from '@/lib/analytics';
 import { RESERVATION_CONFLICT_MESSAGE } from '@/services/reservations';
 import { mockToast } from '@/test/mocks/useToast';
 import type { Reservation } from '@/types/reservation';
 
 import { QuickReplyDialog } from './QuickReplyDialog';
-
 vi.mock('@/components/ui/use-toast', async () => {
   const { useToastMockFactory } = await import('@/test/mocks/useToast');
   return useToastMockFactory();
@@ -516,5 +516,46 @@ describe('QuickReplyDialog', () => {
     expect(acceptBtn).not.toHaveAttribute('aria-busy');
     fireEvent.click(acceptBtn);
     expect(mockAccept).not.toHaveBeenCalled();
+  });
+
+  describe('click analytics (X-Tracker #1031)', () => {
+    it('labels the accept click and reply toggle at the quick-reply location', () => {
+      render(<QuickReplyDialog {...defaultProps} />);
+      const base = {
+        location: 'quick_reply_dialog',
+        feature: 'reservation',
+        metadata: { source_role: 'mentor', reservation_id: 'res-103' },
+      };
+
+      expect(
+        getAnalyticsClickPayloadFromElement(
+          screen.getByRole('button', { name: '接受' })
+        )
+      ).toEqual({ buttonId: 'reservation_accept_confirm', ...base });
+      expect(
+        getAnalyticsClickPayloadFromElement(
+          screen.getByRole('button', { name: '附上回覆訊息（選填）' })
+        )
+      ).toEqual({ buttonId: 'reservation_reply_message_open', ...base });
+    });
+
+    it('sends no accept or reply-toggle click while a mutation is in flight', () => {
+      vi.mocked(useReservationActions).mockReturnValue({
+        accept: mockAccept,
+        rejectOrCancel: mockRejectOrCancel,
+        submitFeedback: mockSubmitFeedback,
+        updateFeedback: mockUpdateFeedback,
+        isMutating: true,
+      });
+      render(<QuickReplyDialog {...defaultProps} />);
+
+      for (const name of ['接受', '附上回覆訊息（選填）']) {
+        expect(
+          getAnalyticsClickPayloadFromElement(
+            screen.getByRole('button', { name })
+          )
+        ).toBeNull();
+      }
+    });
   });
 });

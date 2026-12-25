@@ -31,9 +31,10 @@ vi.mock('@/hooks/user/reservation/useReservationMeetLink', () => ({
 }));
 
 vi.mock('@/components/reservation/CancelReservationDialog', () => ({
-  default: vi.fn(({ onConfirmCancel, disabled }) => (
+  default: vi.fn(({ onConfirmCancel, disabled, sourceRole }) => (
     <button
       data-testid="mock-cancel-dialog-trigger"
+      data-source-role={sourceRole}
       disabled={disabled}
       onClick={() => {
         onConfirmCancel({ id: 'res-102', reason: 'Cancel Reason' })?.catch(
@@ -330,5 +331,14 @@ describe('ConfirmedReservationDialog', () => {
     fireEvent.click(nameLink);
 
     expect(mockOnOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('passes the viewer side to the cancel dialog so its clicks carry source_role (X-Tracker #1031)', () => {
+    render(<ConfirmedReservationDialog {...defaultProps} />);
+    expect(
+      screen
+        .getByTestId('mock-cancel-dialog-trigger')
+        .getAttribute('data-source-role')
+    ).toBe('mentor');
   });
 });

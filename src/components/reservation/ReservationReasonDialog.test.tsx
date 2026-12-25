@@ -2,11 +2,11 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { trackEvent } from '@/lib/analytics';
+import { getAnalyticsClickPayloadFromElement } from '@/lib/analytics';
 import { FOCUS_WITHIN_RING_NO_OFFSET_CLASSES } from '@/lib/ui/focusRing';
 import type { Reservation } from '@/types/reservation';
 
 import { ReservationReasonDialog } from './ReservationReasonDialog';
-
 vi.mock('@/lib/analytics', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/analytics')>();
   return {
@@ -239,5 +239,91 @@ describe('ReservationReasonDialog (#977)', () => {
       />
     );
     expect(screen.getByRole('button', { name: '拒絕' })).toBeDisabled();
+  });
+
+  describe('click analytics (X-Tracker #1031)', () => {
+    it.each(KIND_CASES)(
+      'kind="$kind": labels dismiss and confirm (only once a reason is typed), never sending the reason',
+      (c) => {
+        render(
+          <ReservationReasonDialog
+            kind={c.kind}
+            reservation={reservation}
+            sourceRole={c.kind === 'cancel' ? 'mentee' : undefined}
+          />
+        );
+        openDialog(c.trigger);
+        const base = {
+          location: 'reservation_reason_dialog',
+          feature: 'reservation',
+          metadata: {
+            source_role: c.kind === 'reject' ? 'mentor' : 'mentee',
+            reservation_id: 'res-977',
+          },
+        };
+
+        expect(
+          getAnalyticsClickPayloadFromElement(
+            screen.getByRole('button', { name: c.dismiss })
+          )
+        ).toEqual({ buttonId: `reservation_${c.kind}_dismiss`, ...base });
+
+        const confirm = getConfirm(c.trigger);
+        expect(getAnalyticsClickPayloadFromElement(confirm)).toBeNull();
+
+        fireEvent.change(screen.getByPlaceholderText(c.placeholder), {
+          target: { value: '臨時有事' },
+        });
+        const payload = getAnalyticsClickPayloadFromElement(confirm);
+        expect(payload).toEqual({
+          buttonId: `reservation_${c.kind}_confirm`,
+          ...base,
+        });
+        expect(JSON.stringify(payload)).not.toContain('臨時有事');
+      }
+    );
+
+    it('omits source_role for a cancel when the caller does not pass it', () => {
+      render(
+        <ReservationReasonDialog kind="cancel" reservation={reservation} />
+      );
+      openDialog('取消預約');
+
+      expect(
+        getAnalyticsClickPayloadFromElement(
+          screen.getByRole('button', { name: '維持預約' })
+        )?.metadata
+      ).toEqual({ reservation_id: 'res-977' });
+    });
+
+    it.each(KIND_CASES)(
+      'kind="$kind": sends no dismiss or confirm click while submitting',
+      async (c) => {
+        render(
+          <ReservationReasonDialog
+            kind={c.kind}
+            reservation={reservation}
+            sourceRole="mentor"
+            onSubmit={() => new Promise(() => {})}
+          />
+        );
+        openDialog(c.trigger);
+        fireEvent.change(screen.getByPlaceholderText(c.placeholder), {
+          target: { value: '臨時有事' },
+        });
+        await act(async () => {
+          fireEvent.click(getConfirm(c.trigger));
+        });
+
+        expect(
+          getAnalyticsClickPayloadFromElement(
+            screen.getByRole('button', { name: c.dismiss })
+          )
+        ).toBeNull();
+        expect(
+          getAnalyticsClickPayloadFromElement(getConfirm(c.trigger))
+        ).toBeNull();
+      }
+    );
   });
 });
