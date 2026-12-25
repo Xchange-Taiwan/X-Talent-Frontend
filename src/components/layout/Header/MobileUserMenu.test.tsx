@@ -176,6 +176,26 @@ describe('MobileUserMenu shell', () => {
   });
 });
 
+describe('MobileUserMenu analytics (X-Tracker #1033)', () => {
+  it('reports the avatar trigger as mobile_user_menu_open', () => {
+    mockUsePathname.mockReturnValue('/');
+    render(
+      <MobileUserMenuHarness
+        identity={authenticatedIdentity('user-1', { isMentor: false })}
+      />
+    );
+    expect(
+      getAnalyticsClickPayloadFromElement(
+        screen.getByRole('button', { name: '開啟用戶選單' })
+      )
+    ).toEqual({
+      buttonId: 'mobile_user_menu_open',
+      feature: 'navigation',
+      location: 'mobile_user_menu',
+    });
+  });
+});
+
 describe('MobileUserMenu delete-account analytics (X-Tracker #1034)', () => {
   beforeEach(() => {
     vi.stubEnv('NEXT_PUBLIC_CAN_DELETE_ACCOUNT', 'true');

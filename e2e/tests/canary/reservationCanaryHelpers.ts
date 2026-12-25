@@ -169,7 +169,9 @@ export async function selectCalendarDate(
 ): Promise<void> {
   const dayButton = scope.getByTestId(`day-${dateKey}`);
   await expect(dayButton).toBeVisible({ timeout: 20_000 });
-  await dayButton.click();
+  // A day without slots is disabled. Without its own limit the click waits for
+  // the whole test timeout, so the callers' reload-and-retry loop never runs.
+  await dayButton.click({ timeout: 10_000 });
 }
 
 /**

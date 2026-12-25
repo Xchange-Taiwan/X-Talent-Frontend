@@ -12,6 +12,7 @@ import {
   CalendarDayButton,
   CalendarVariant,
 } from '@/components/ui/calendar';
+import { trackButtonClick } from '@/lib/analytics';
 import type { BookingStatus } from '@/lib/profile/bookingAvailability';
 import { cn } from '@/lib/utils';
 
@@ -110,6 +111,21 @@ export function getScheduleCalendarEndMonth(today: Date = new Date()): Date {
     .toDate();
 }
 
+/**
+ * Click tracking for the mentee booking calendar (X-Tracker #1030). Only the
+ * booking card on a mentor profile passes this; other calendars (e.g. the
+ * mentor's own schedule settings) send nothing. Clicks are behaviour, never
+ * booking results (#950), and the selected date value is never sent.
+ */
+export interface ScheduleCalendarAnalytics {
+  /** e.g. 'profile_booking' → `profile_booking_date_select` / `_month_change` */
+  buttonIdPrefix: string;
+  /** `button_location`, e.g. 'profile_booking_card' */
+  location: string;
+  /** Mentor being viewed (BigQuery-only `mentor_id`). */
+  mentorId?: string | number;
+}
+
 interface ScheduleCalendarProps {
   selected: Date;
   /** Optional controlled month cursor (e.g. from useMentorSchedule). */
@@ -133,6 +149,8 @@ interface ScheduleCalendarProps {
   size?: ScheduleCalendarSize;
   variant?: CalendarVariant;
   className?: string;
+  /** Booking click tracking; omit to send no analytics events. */
+  analytics?: ScheduleCalendarAnalytics;
   /** Per-date status dot (e.g. booking state); omit to render no dots. */
   getDateStatus?: (date: Date) => BookingStatus | null;
 }
@@ -229,6 +247,7 @@ export const ScheduleCalendar = ({
   variant,
   className,
   getDateStatus,
+  analytics,
 }: ScheduleCalendarProps) => {
   const targetMonth = controlledMonth ?? selected;
   const targetMonthKey = dayjs(targetMonth).format('YYYY-MM');
@@ -244,8 +263,24 @@ export const ScheduleCalendar = ({
   const calendarVariant =
     variant ?? (size === 'profile' ? 'profile' : 'default');
 
+  const mentorIdParam =
+    analytics?.mentorId !== undefined && String(analytics.mentorId).trim()
+      ? String(analytics.mentorId).trim()
+      : undefined;
+
+  const trackCalendarClick = (action: 'date_select' | 'month_change') => {
+    if (!analytics) return;
+    trackButtonClick({
+      buttonId: `${analytics.buttonIdPrefix}_${action}`,
+      location: analytics.location,
+      feature: 'reservation',
+      ...(mentorIdParam ? { metadata: { mentor_id: mentorIdParam } } : {}),
+    });
+  };
+
   const handleSelect = (d: Date | undefined) => {
     if (readOnly || hasError || !d) return;
+    trackCalendarClick('date_select');
     onSelect?.(d);
   };
 
@@ -253,6 +288,7 @@ export const ScheduleCalendar = ({
 
   const handleMonthChange = (date: Date) => {
     setDisplayMonth(date);
+    trackCalendarClick('month_change');
     onMonthChange?.(date);
   };
 
@@ -360,6 +396,13 @@ export const ScheduleCalendar = ({
                 size="sm"
                 onClick={onRetry}
                 disabled={isMonthLoading}
+                {...(analytics
+                  ? {
+                      'data-analytics-click': 'schedule_calendar_retry',
+                      'data-analytics-feature': 'reservation',
+                      'data-analytics-location': analytics.location,
+                    }
+                  : {})}
               >
                 重新嘗試
               </Button>

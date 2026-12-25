@@ -66,6 +66,10 @@ const SearchBar: React.FC<SearchBarProps> = ({
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    // Enter that confirms an input method candidate is not a search. Chrome
+    // flags it with isComposing; Safari sends it after compositionend, where
+    // only the legacy keyCode 229 tells it apart (X-Tracker #1046).
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
     if (event.key === 'Enter') {
       handleSearch();
     }

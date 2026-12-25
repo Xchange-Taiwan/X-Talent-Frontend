@@ -5,7 +5,7 @@ import type { Metadata } from 'next';
 
 import AnalyticsBootstrap from '@/components/AnalyticsBootstrap';
 import { AnnouncementBanner } from '@/components/layout/AnnouncementBanner';
-import { Footer, SiteFooter } from '@/components/layout/Footer';
+import { Footer } from '@/components/layout/Footer';
 import { Header } from '@/components/layout/Header';
 import { SkipToContentLink } from '@/components/layout/SkipToContentLink';
 import Providers from '@/components/Providers';
@@ -132,9 +132,7 @@ export default function RootLayout({
             >
               {children}
             </main>
-            <SiteFooter>
-              <Footer />
-            </SiteFooter>
+            <Footer />
           </div>
           <Toaster />
         </Providers>
