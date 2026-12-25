@@ -129,7 +129,11 @@ describe('favoriteMentors service (#924)', () => {
     expect(apiClient.put).toHaveBeenCalledWith(
       '/v1/users/9001/favorite-mentors/101',
       undefined,
-      expect.objectContaining({ auth: true, signal: controller.signal })
+      expect.objectContaining({
+        auth: true,
+        signal: controller.signal,
+        keepalive: true,
+      })
     );
   });
 
@@ -146,7 +150,11 @@ describe('favoriteMentors service (#924)', () => {
     expect(apiClient.delete).toHaveBeenCalledWith(
       '/v1/users/9001/favorite-mentors/101',
       undefined,
-      expect.objectContaining({ auth: true, signal: controller.signal })
+      expect.objectContaining({
+        auth: true,
+        signal: controller.signal,
+        keepalive: true,
+      })
     );
   });
 

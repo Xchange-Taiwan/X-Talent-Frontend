@@ -49,9 +49,12 @@ export interface MonthSyncRequest {
 
 export type SyncFailureReason = 'conflict' | 'unknown';
 
-/** Internal — syncMonthSchedule passes raws back to the store/hook on success. */
+/**
+ * Internal — syncMonthSchedule passes raws back to the store/hook on success.
+ * `raws: null` means the month was saved but could not be read back.
+ */
 export type SyncOutcome =
-  | { ok: true; raws: RawMentorTimeslot[] }
+  | { ok: true; raws: RawMentorTimeslot[] | null }
   | { ok: false; reason: SyncFailureReason; message: string };
 
 export interface MonthSyncResult {

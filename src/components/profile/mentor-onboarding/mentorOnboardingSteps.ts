@@ -34,13 +34,14 @@ export const MENTOR_ONBOARDING_STEPS = [
     title: '基本資料',
     progressLabel: '頭像與個人簡介',
     icon: MapPin,
+    // In the order they appear on the page: 下一步 focuses the first invalid one.
     fields: [
       'avatarFile',
+      'agreed_guidelines',
       'location',
       'years_of_experience',
       'industry',
       'about',
-      'agreed_guidelines',
     ],
   },
   {
