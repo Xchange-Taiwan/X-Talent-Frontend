@@ -1,20 +1,11 @@
 import { apiClient, ApiError } from '@/lib/apiClient';
+import { isRetryableReadError, waitBeforeReadRetry } from '@/lib/apiRetry';
 import { captureFlowFailure } from '@/lib/monitoring';
 import { normalizePositiveUserId } from '@/lib/profile/userId';
 import type { MentorProfileVO } from '@/types/user';
 
 function isAbortError(error: unknown): boolean {
   return error instanceof DOMException && error.name === 'AbortError';
-}
-
-function shouldRetry(error: unknown): boolean {
-  if (error instanceof ApiError) {
-    // 4xx client errors (like 404, 401, 403) shouldn't be retried
-    if (error.status >= 400 && error.status < 500) {
-      return false;
-    }
-  }
-  return true;
 }
 
 function isUserNotFoundError(error: unknown): boolean {
@@ -57,7 +48,7 @@ export async function fetchUserById(
       const errorMessage =
         error instanceof Error ? error.message : String(error);
 
-      if (!shouldRetry(error)) {
+      if (!isRetryableReadError(error)) {
         if (isUserNotFoundError(error)) {
           return null; // Return null so hook sets "User not found"
         }
@@ -94,8 +85,7 @@ export async function fetchUserById(
         `Fetch User failed, retrying (attempt ${attempt})...`,
         errorMessage
       );
-      // Wait a short delay before retrying (300ms)
-      await new Promise((resolve) => setTimeout(resolve, 300));
+      await waitBeforeReadRetry();
     }
   }
 }

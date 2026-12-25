@@ -120,6 +120,9 @@ const generateNotifications = (count: number): NotificationItem[] =>
     unread: true,
   }));
 
+/**
+ * 點鈴鐺送 `header_notification_open`（`button_location=header`）；點一則通知送 `notification_item`（`notification_center`，不送連結與文字，只帶已知的 `notification_type`）；「全部標示為已讀」送 `notification_mark_all_read`，沒有未讀時 disabled 不送（X-Tracker #1033）。
+ */
 export const Default: Story = {
   args: {
     userId: 'story-default',
@@ -201,6 +204,16 @@ export const Over99Notifications: Story = {
     'story-over-99',
     generateNotifications(120),
     'success'
+  ),
+};
+
+/**
+ * 清單超出高度時，桌機可以拖曳右側捲軸，滑鼠停在標題或底部按鈕區滾動也會捲動清單，不會捲到背後的頁面 (#1066)。
+ */
+export const ScrollableHistory: Story = {
+  args: buildDeterministicStoryArgs(
+    'story-scrollable-history',
+    generateNotifications(20)
   ),
 };
 

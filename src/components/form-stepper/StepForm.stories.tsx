@@ -5,7 +5,7 @@ import { TextField } from '@/components/profile/edit/Fields';
 import { Section } from '@/components/profile/edit/Section';
 import { useStepFormController } from '@/hooks/useStepFormController';
 
-import { StepForm, useNameGreeting } from './StepForm';
+import { StepForm } from './StepForm';
 
 const meta: Meta<typeof StepForm> = {
   title: '基礎元件/表單/StepForm',
@@ -32,25 +32,17 @@ function Demo() {
     isSaving: false,
     onSubmit: () => console.log('submit', form.getValues()),
   });
-  const greeting = useNameGreeting(form.control, 'name');
   const { currentStep } = controller.stepper;
   return (
-    <div className="bg-background-bottom min-h-screen">
+    <div className="bg-background-onboarding min-h-screen">
       <StepForm
         form={form}
         controller={controller}
         steps={steps}
-        greeting={greeting}
         isSubmitting={false}
       >
         {currentStep.id === 'name' ? (
-          <Section
-            id="name"
-            variant="inline"
-            title="姓名"
-            required
-            requiredPosition="suffix"
-          >
+          <Section id="name" variant="inline" title="姓名" required>
             <TextField
               control={form.control}
               name="name"

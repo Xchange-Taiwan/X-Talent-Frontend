@@ -1,6 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
 import { captureEvidence } from '../../helpers/evidence';
+import { expectOnboardingAccountLoaded } from '../../helpers/menteeOnboarding';
 import { mockApiRoute } from '../../helpers/route';
 import { seedMockAuthSession } from '../../helpers/session';
 import {
@@ -87,6 +88,7 @@ async function gotoOnboarding(
   }
   await page.goto('/auth/onboarding');
   await expectWizardStep(page, '個人資料');
+  await expectOnboardingAccountLoaded(page);
 }
 
 async function walkStepsAndBack(page: Page, evidencePrefix: string) {
@@ -534,12 +536,10 @@ test.describe('探索職位 on-page checklist (#1014, #1020)', () => {
       }));
       expect(areaSizes.scrollHeight).toBeGreaterThan(areaSizes.clientHeight);
 
-      // The page is exactly one screen: no page scroll.
-      const pageSizes = await page.evaluate(() => ({
-        scrollHeight: document.documentElement.scrollHeight,
-        innerHeight: window.innerHeight,
-      }));
-      expect(pageSizes.scrollHeight).toBeLessThanOrEqual(pageSizes.innerHeight);
+      // The whole card is on the first screen; only the site footer continues
+      // below it (#1067).
+      const cardBox = await page.getByTestId('step-form-card').boundingBox();
+      expect(cardBox!.y + cardBox!.height).toBeLessThanOrEqual(c.height);
 
       // Two columns from `sm` up, one on phones; the second column sits to
       // the right of the first.

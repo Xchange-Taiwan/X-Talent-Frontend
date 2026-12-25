@@ -37,6 +37,7 @@ import {
   ReservationCard,
   type ReservationCardVariant,
 } from './ReservationCard';
+import { reservationClickAttributes } from './reservationClickAnalytics';
 
 type Variant = 'upcoming' | 'pending-mentee' | 'pending-mentor' | 'history';
 type SourceRole = 'mentor' | 'mentee';
@@ -291,7 +292,6 @@ function ReservationItem({
               <RejectReservationDialog
                 reservation={reservation}
                 disabled={isMutating}
-                className="text-xs sm:text-sm"
                 onReject={async ({ reason }) =>
                   rejectOrCancel(reservation, reason, 'reject')
                 }
@@ -300,15 +300,15 @@ function ReservationItem({
                 reservation={reservation}
                 myUserId={myUserId}
                 disabled={isMutating}
-                className="text-xs sm:text-sm"
                 onAccept={async ({ message }) => accept(reservation, message)}
               />
             </div>
           ) : (
             <CancelReservationDialog
               reservation={reservation}
+              sourceRole={sourceRole}
               disabled={isMutating}
-              className="w-full text-xs sm:w-auto sm:text-sm"
+              className="w-full sm:w-auto"
               onConfirmCancel={async ({ reason }) =>
                 rejectOrCancel(reservation, reason, 'cancel')
               }
@@ -465,7 +465,21 @@ export function ReservationList({
             </p>
             {emptyState.ctaLabel && emptyState.ctaHref && (
               <Button asChild className="mt-2 rounded-full px-6">
-                <Link href={emptyState.ctaHref}>{emptyState.ctaLabel}</Link>
+                <Link
+                  href={emptyState.ctaHref}
+                  {...reservationClickAttributes(
+                    sourceRole === 'mentee'
+                      ? 'reservation_empty_find_mentors'
+                      : 'reservation_empty_manage_slots',
+                    'reservation_empty_state'
+                  )}
+                  // The mentor CTA links to the mentor's own /profile/<id>.
+                  {...(sourceRole === 'mentor'
+                    ? { 'data-analytics-omit-destination': 'true' }
+                    : {})}
+                >
+                  {emptyState.ctaLabel}
+                </Link>
               </Button>
             )}
           </CardContent>
@@ -484,6 +498,10 @@ export function ReservationList({
             size="sm"
             onClick={onLoadMore}
             disabled={isLoadingMore}
+            {...reservationClickAttributes(
+              'reservation_load_more',
+              'reservation_list'
+            )}
           >
             {isLoadingMore ? '載入中...' : loadMoreError ? '重試' : '載入更多'}
           </Button>

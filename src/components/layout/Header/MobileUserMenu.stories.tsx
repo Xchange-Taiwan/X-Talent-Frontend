@@ -102,6 +102,9 @@ const mockMenteeUser: Session['user'] = {
 };
 
 // 1. Mentor Session
+/**
+ * 點頭像送 `mobile_user_menu_open`（`button_location=mobile_user_menu`）（X-Tracker #1033）。
+ */
 export const MentorSession: Story = {
   args: {
     identity: authenticatedIdentity('mentor-123', {

@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Suspense } from 'react';
+import { Suspense, useState } from 'react';
 
 import { ReservationListSkeleton } from '@/app/reservation/skeleton';
 import { ReservationList } from '@/components/reservation/ReservationList';
@@ -119,6 +119,20 @@ function ReservationDashboardPanel({
       isLoadingPending: tabs.pending.isInitialLoading,
     });
 
+  // The tab the user just picked, shown until the URL (and so `activeTab`)
+  // catches up. Radix reports a click on mousedown and again on focus while
+  // its value is still the old one; updating the value right away leaves
+  // nothing to report the second time (X-Tracker #1062).
+  const [pickedTab, setPickedTab] = useState<{
+    from: ReservationTabParam;
+    to: ReservationTabParam;
+  } | null>(null);
+  if (pickedTab && pickedTab.from !== activeTab) {
+    setPickedTab(null);
+  }
+  const shownTab =
+    pickedTab && pickedTab.from === activeTab ? pickedTab.to : activeTab;
+
   const triggerClass =
     'group shrink-0 rounded-full border border-background-border px-3 py-1.5 text-sm ' +
     'bg-transparent text-text-primary ' +
@@ -132,6 +146,7 @@ function ReservationDashboardPanel({
       ? value
       : 'pending';
 
+    setPickedTab({ from: activeTab, to: nextTab });
     trackEvent({
       name: 'reservation_tab_changed',
       feature: 'reservation',
@@ -167,7 +182,7 @@ function ReservationDashboardPanel({
 
         <div className="mx-auto w-full max-w-3xl px-0 sm:px-4 lg:px-6">
           <Tabs
-            value={activeTab}
+            value={shownTab}
             className="w-full"
             onValueChange={handleValueChange}
           >

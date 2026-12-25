@@ -7,7 +7,7 @@ import {
 import userEvent from '@testing-library/user-event';
 import { SessionContext, type SessionContextValue } from 'next-auth/react';
 import React from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { UserType } from '@/hooks/user/user-data/useUserData';
 import {
@@ -54,6 +54,7 @@ const scheduleCalendarMock = vi.hoisted(() => ({
     allowedDates?: string[];
     onMonthChange?: (date: Date) => void;
     getDateStatus?: (date: Date) => unknown;
+    analytics?: unknown;
   } | null,
 }));
 vi.mock('@/components/profile/reservation/ScheduleCalendar', () => ({
@@ -312,6 +313,82 @@ describe('ProfilePageUI - calendar status-dot gating (#603)', () => {
 
     expect(status).toBeNull();
     expect(schedule.getDayBookingStatus).not.toHaveBeenCalled();
+  });
+});
+
+// Booking-calendar clicks are a mentee funnel step (X-Tracker #1030); a mentor
+// browsing dates on their own page must not count as a booking attempt.
+describe('ProfilePageUI - booking calendar analytics gating (X-Tracker #1030)', () => {
+  beforeEach(() => {
+    scheduleCalendarMock.lastProps = null;
+  });
+
+  it('passes booking analytics when a visitor views the mentor profile', () => {
+    render(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({ is_mentor: true }),
+          canShowOwnerControls: false,
+          isIdentityResolved: true,
+          schedule: buildSchedule(),
+        })}
+      />
+    );
+
+    expect(scheduleCalendarMock.lastProps?.analytics).toMatchObject({
+      buttonIdPrefix: 'profile_booking',
+      location: 'profile_booking_card',
+    });
+  });
+
+  it('passes no analytics when the mentor views their own profile', () => {
+    render(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({ is_mentor: true }),
+          canShowOwnerControls: true,
+          isIdentityResolved: true,
+          schedule: buildSchedule(),
+        })}
+      />
+    );
+
+    expect(scheduleCalendarMock.lastProps).not.toBeNull();
+    expect(scheduleCalendarMock.lastProps?.analytics).toBeUndefined();
+  });
+  // Ownership needs the profile data, so the owner looks like a visitor until it loads.
+  it('passes no analytics while the profile data is still loading', () => {
+    render(
+      <ProfilePageUI
+        {...baseProps({
+          userData: null,
+          userLoading: true,
+          canShowOwnerControls: true,
+          isIdentityResolved: true,
+          schedule: buildSchedule(),
+        })}
+      />
+    );
+
+    expect(scheduleCalendarMock.lastProps).not.toBeNull();
+    expect(scheduleCalendarMock.lastProps?.analytics).toBeUndefined();
+  });
+
+  // While the session resolves, the owner still looks like a visitor.
+  it('passes no analytics until the viewer identity is resolved', () => {
+    render(
+      <ProfilePageUI
+        {...baseProps({
+          userData: buildUserData({ is_mentor: true }),
+          canShowOwnerControls: false,
+          isIdentityResolved: false,
+          schedule: buildSchedule(),
+        })}
+      />
+    );
+
+    expect(scheduleCalendarMock.lastProps).not.toBeNull();
+    expect(scheduleCalendarMock.lastProps?.analytics).toBeUndefined();
   });
 });
 
