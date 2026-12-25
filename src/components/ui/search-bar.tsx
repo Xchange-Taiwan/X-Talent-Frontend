@@ -95,12 +95,14 @@ const SearchBar: React.FC<SearchBarProps> = ({
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    // Enter that confirms an input method candidate is not a search. Chrome
+    // flags it with isComposing; Safari sends it after compositionend, where
+    // only the legacy keyCode 229 tells it apart (X-Tracker #1046).
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
     if (event.key === 'Enter') {
-      // Key auto-repeat and an Enter that confirms an IME candidate (Safari
-      // reports keyCode 229 with isComposing false) are not a new search intent.
-      const isImeConfirm =
-        event.nativeEvent.isComposing || event.keyCode === 229;
-      if (!event.repeat && !isImeConfirm) trackSubmit();
+      // Key auto-repeat is not a new search intent (an IME-confirm Enter has
+      // already returned above).
+      if (!event.repeat) trackSubmit();
       handleSearch();
     }
   };

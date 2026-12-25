@@ -132,3 +132,53 @@ describe('SearchBar analyticsClick (X-Tracker #1039)', () => {
     expect(vi.mocked(trackButtonClick).mock.calls[0][0]).toStrictEqual(CLICK);
   });
 });
+
+describe('SearchBar Enter key with an input method editor (X-Tracker #1046)', () => {
+  function renderBar() {
+    const onSearch = vi.fn().mockResolvedValue(undefined);
+    render(<SearchBar onSearch={onSearch} defaultValue="ㄑㄧㄢ" />);
+    return {
+      onSearch,
+      input: screen.getAllByRole('textbox', { name: '搜尋' })[0],
+    };
+  }
+
+  it('does not search when Enter confirms a candidate while composing (Chrome)', async () => {
+    const { input, onSearch } = renderBar();
+
+    await act(async () => {
+      fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
+    });
+
+    expect(onSearch).not.toHaveBeenCalled();
+  });
+
+  it('does not search on the keyCode 229 Enter Safari sends after compositionend', async () => {
+    const { input, onSearch } = renderBar();
+
+    await act(async () => {
+      fireEvent.keyDown(input, {
+        key: 'Enter',
+        keyCode: 229,
+        isComposing: false,
+      });
+    });
+
+    expect(onSearch).not.toHaveBeenCalled();
+  });
+
+  it('searches the finished text once on the next plain Enter', async () => {
+    const { input, onSearch } = renderBar();
+
+    await act(async () => {
+      fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
+    });
+    fireEvent.change(input, { target: { value: '前端' } });
+    await act(async () => {
+      fireEvent.keyDown(input, { key: 'Enter', keyCode: 13 });
+    });
+
+    expect(onSearch).toHaveBeenCalledTimes(1);
+    expect(onSearch).toHaveBeenCalledWith('前端');
+  });
+});

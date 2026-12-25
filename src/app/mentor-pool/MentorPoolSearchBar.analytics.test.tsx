@@ -125,7 +125,8 @@ describe('MentorPoolSearchBar GA search click (X-Tracker #1039)', () => {
     expect(mockSetSearchQuery).toHaveBeenCalledTimes(2);
   });
 
-  it('Enter that confirms an IME candidate is not counted (search behaviour unchanged)', async () => {
+  // Since #1046 an IME-confirm Enter runs no search either.
+  it('Enter that confirms an IME candidate is not counted (and runs no search, #1046)', async () => {
     render(<MentorPoolSearchBar />);
     typeQuery('ㄑㄧㄢ');
     const [input] = screen.getAllByRole('textbox', { name: '搜尋' });
@@ -137,7 +138,7 @@ describe('MentorPoolSearchBar GA search click (X-Tracker #1039)', () => {
       fireEvent.keyDown(input, { key: 'Enter', keyCode: 229 });
     });
     expect(trackButtonClick).not.toHaveBeenCalled();
-    expect(mockSetSearchQuery).toHaveBeenCalledTimes(2);
+    expect(mockSetSearchQuery).not.toHaveBeenCalled();
   });
 
   it('two separate clicks count twice (a click count, not a search count)', async () => {

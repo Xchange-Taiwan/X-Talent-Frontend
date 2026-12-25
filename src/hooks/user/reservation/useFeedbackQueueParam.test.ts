@@ -81,6 +81,33 @@ describe('useFeedbackQueueParam', () => {
     );
   });
 
+  it('strips feedback=queue in place, without a router navigation, when already on that page (#1068)', () => {
+    setMockFeedbackRoute('/reservation/mentee', 'tab=upcoming&feedback=queue');
+    window.history.replaceState(
+      null,
+      '',
+      '/reservation/mentee?tab=upcoming&feedback=queue'
+    );
+
+    try {
+      renderHook(() =>
+        useFeedbackQueueParam({
+          isMentee: true,
+          history: [],
+          isHistoryLoaded: true,
+          isLoadingHistory: false,
+          isLoadingUpcoming: false,
+          isLoadingPending: false,
+        })
+      );
+
+      expect(window.location.search).toBe('?tab=upcoming');
+      expect(feedbackRouteMock.replace).not.toHaveBeenCalled();
+    } finally {
+      window.history.replaceState(null, '', '/');
+    }
+  });
+
   it('strips feedback=queue preserving other query params when mentee history finishes loading with 0 pending items', () => {
     setMockFeedbackRoute('/reservation/mentee', 'tab=upcoming&feedback=queue');
 

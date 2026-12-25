@@ -13,6 +13,7 @@ import { HOVER_CLICKABLE_CARD_CLASSES } from '@/lib/ui/hoverStyles';
 import { cn } from '@/lib/utils';
 import type { MentorType } from '@/types/mentor';
 
+import { MENTOR_CARD_WIDTH_CLASSES } from '../mentorGridStyles';
 import { AvatarWithBadge } from './AvatarWithBadge';
 import { Information } from './Information';
 
@@ -60,7 +61,8 @@ const MentorCardBase = forwardRef<HTMLElement, MentorCardProps>(
       <article
         ref={ref}
         className={cn(
-          'border-background-border bg-background-white relative flex h-full w-[334px] flex-col overflow-hidden rounded-lg border transition-shadow md:w-full md:max-w-[413px] xl:min-h-[480px]',
+          'border-background-border bg-background-white relative flex h-full flex-col overflow-hidden rounded-lg border transition-shadow xl:min-h-[480px]',
+          MENTOR_CARD_WIDTH_CLASSES,
           HOVER_CLICKABLE_CARD_CLASSES,
           FOCUS_WITHIN_RING_CLASSES
         )}

@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import avatarImage from '@/assets/default-avatar.png';
 import { Toaster } from '@/components/ui/toaster';
+import * as useToastModule from '@/components/ui/use-toast';
 import { clearToasts } from '@/components/ui/use-toast';
 import type { UserType } from '@/hooks/user/user-data/useUserData';
 import * as analyticsModule from '@/lib/analytics';
@@ -15,13 +16,17 @@ import {
   resetFavoriteMentorsReadModel,
   savePendingFavoriteMentor,
 } from '@/lib/favorites';
+import type { MentorType } from '@/types/mentor';
 
 import {
   FAVORITE_SELF_BLOCKED_TOAST_MESSAGE,
   useConsumePendingFavorite,
   type UseConsumePendingFavoriteOptions,
 } from './useConsumePendingFavorite';
-import { FAVORITE_MENTOR_ERROR_TOAST_MESSAGE } from './useFavoriteMentor';
+import {
+  FAVORITE_MENTOR_ADDED_TOAST_MESSAGE,
+  FAVORITE_MENTOR_ERROR_TOAST_MESSAGE,
+} from './useFavoriteMentor';
 
 function buildMentorUserData(overrides: Partial<UserType> = {}): UserType {
   return fromPartial<UserType>({
@@ -400,5 +405,153 @@ describe('useConsumePendingFavorite', () => {
       have_skill: ['UX'],
       have_topic: ['CAREER'],
     });
+  });
+});
+
+describe('useConsumePendingFavorite success toast (#1061)', () => {
+  const fetchMock = vi.fn<FavoriteMentorsTransport['fetchFavoriteMentors']>();
+  const addMock = vi.fn<FavoriteMentorsTransport['addFavoriteMentor']>();
+
+  beforeEach(() => {
+    window.localStorage.clear();
+    clearToasts();
+    resetFavoriteMentorsReadModel();
+    vi.restoreAllMocks();
+    vi.clearAllMocks();
+    fetchMock.mockResolvedValue([]);
+    addMock.mockResolvedValue(undefined);
+    favoriteMentorsReadModel.setTransport({
+      fetchFavoriteMentors: fetchMock,
+      addFavoriteMentor: addMock,
+      removeFavoriteMentor: vi.fn().mockResolvedValue(undefined),
+    });
+  });
+
+  function successToastCalls(spy: { mock: { calls: unknown[][] } }) {
+    return spy.mock.calls.filter(
+      ([options]) => (options as { variant?: string }).variant === 'success'
+    );
+  }
+
+  it('shows the 已收藏導師 success toast once when the favorite completes automatically after login', async () => {
+    const toastSpy = vi.spyOn(useToastModule, 'toast');
+    savePendingFavoriteMentor(101);
+
+    render(
+      <Harness
+        pageUserId="101"
+        loginUserId="999"
+        userData={buildMentorUserData({ user_id: 101 })}
+        userLoading={false}
+      />
+    );
+
+    expect(
+      await screen.findByText(FAVORITE_MENTOR_ADDED_TOAST_MESSAGE)
+    ).toBeVisible();
+    expect(addMock).toHaveBeenCalledTimes(1);
+    expect(successToastCalls(toastSpy)).toHaveLength(1);
+    expect(toastSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('still shows a single success toast under React.StrictMode and when userData re-renders mid-flight', async () => {
+    const toastSpy = vi.spyOn(useToastModule, 'toast');
+    savePendingFavoriteMentor(101);
+    let resolveAdd!: () => void;
+    addMock.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveAdd = resolve;
+        })
+    );
+    const first = buildMentorUserData({ user_id: 101 });
+    const second = buildMentorUserData({ user_id: 101 });
+
+    const { rerender } = render(
+      <StrictMode>
+        <Harness
+          pageUserId="101"
+          loginUserId="999"
+          userData={first}
+          userLoading={false}
+        />
+      </StrictMode>
+    );
+    await waitFor(() => expect(addMock).toHaveBeenCalledTimes(1));
+
+    // A fresh userData object re-runs the effect while the add is in flight.
+    rerender(
+      <StrictMode>
+        <Harness
+          pageUserId="101"
+          loginUserId="999"
+          userData={second}
+          userLoading={false}
+        />
+      </StrictMode>
+    );
+    resolveAdd();
+
+    expect(
+      await screen.findByText(FAVORITE_MENTOR_ADDED_TOAST_MESSAGE)
+    ).toBeVisible();
+    await waitFor(() => expect(getPendingFavoriteMentorId()).toBeNull());
+    expect(addMock).toHaveBeenCalledTimes(1);
+    expect(successToastCalls(toastSpy)).toHaveLength(1);
+  });
+
+  it('shows only the error toast, no success toast, when the automatic favorite fails', async () => {
+    const toastSpy = vi.spyOn(useToastModule, 'toast');
+    savePendingFavoriteMentor(101);
+    addMock.mockRejectedValueOnce(new Error('500 Server Error'));
+
+    render(
+      <Harness
+        pageUserId="101"
+        loginUserId="999"
+        userData={buildMentorUserData({ user_id: 101 })}
+        userLoading={false}
+      />
+    );
+
+    expect(
+      await screen.findByText(FAVORITE_MENTOR_ERROR_TOAST_MESSAGE)
+    ).toBeVisible();
+    expect(successToastCalls(toastSpy)).toHaveLength(0);
+    expect(toastSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows no toast when the mentor is already favorited, there is no pending favorite, or the page is not a mentor', async () => {
+    const toastSpy = vi.spyOn(useToastModule, 'toast');
+
+    // No pending favorite saved at all.
+    const { unmount } = render(
+      <Harness
+        pageUserId="101"
+        loginUserId="999"
+        userData={buildMentorUserData({ user_id: 101 })}
+        userLoading={false}
+      />
+    );
+    await waitFor(() => expect(fetchMock).not.toHaveBeenCalled());
+    unmount();
+
+    // Pending, but the server already lists the mentor.
+    savePendingFavoriteMentor(101);
+    fetchMock.mockResolvedValueOnce([
+      fromPartial<MentorType>({ user_id: 101, name: 'Zahra Mirzakhani' }),
+    ]);
+    render(
+      <Harness
+        pageUserId="101"
+        loginUserId="999"
+        userData={buildMentorUserData({ user_id: 101 })}
+        userLoading={false}
+      />
+    );
+    await waitFor(() => expect(getPendingFavoriteMentorId()).toBeNull());
+
+    expect(addMock).not.toHaveBeenCalled();
+    expect(toastSpy).not.toHaveBeenCalled();
   });
 });
