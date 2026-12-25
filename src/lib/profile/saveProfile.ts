@@ -190,6 +190,12 @@ export async function commitProfileMutation(
   } = port;
 
   const sessionUser = session?.user;
+  // Read before the save patches the session: `?mentor-onboarding=true` is
+  // only a URL flag, so an existing mentor saving through it is an edit. The
+  // session can lag behind the profile, so either source counts (same rule as
+  // useProfileEditorSession).
+  const wasMentorBeforeSave =
+    sessionUser?.isMentor === true || intent.currentDto?.is_mentor === true;
   const resolvedPageUserId = context.pageUserId ?? sessionUser?.id ?? '';
   const sessionUserId = sessionUser?.id ? Number(sessionUser.id) : null;
   const validSessionUserId =
@@ -350,14 +356,27 @@ export async function commitProfileMutation(
   // Step 5: Immediate Navigation
   function step5ImmediateNavigation(plan: ProfileMutationPlan) {
     if (intent.mode === 'mentee-onboarding') {
-      trackEvent({ name: 'onboarding_completed', feature: 'onboarding' });
+      trackEvent({
+        name: 'onboarding_completed',
+        feature: 'onboarding',
+        metadata: { role: 'mentee' },
+      });
       const target =
         navigationTarget ?? getPendingFavoriteProfilePath() ?? '/profile/card';
       navigate(target);
       return;
     }
 
-    trackEvent({ name: 'profile_update_submitted', feature: 'profile' });
+    if (plan.isMentorOnboarding && !wasMentorBeforeSave) {
+      // First-time mentor creation is a funnel end, not an ordinary edit.
+      trackEvent({
+        name: 'onboarding_completed',
+        feature: 'onboarding',
+        metadata: { role: 'mentor', form_id: 'mentor_onboarding' },
+      });
+    } else {
+      trackEvent({ name: 'profile_update_submitted', feature: 'profile' });
+    }
     if (navigationTarget) {
       navigate(navigationTarget);
     } else if (plan.isMentorOnboarding) {

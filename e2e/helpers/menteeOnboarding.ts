@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 import { mockApiRoute } from './route';
 import { seedMockAuthSession } from './session';
@@ -53,4 +53,14 @@ export async function gotoMenteeOnboarding(page: Page): Promise<void> {
   });
   await page.goto('/auth/onboarding');
   await expectWizardStep(page, '個人資料');
+  await expectOnboardingAccountLoaded(page);
+}
+
+/**
+ * The wizard re-mounts when the page learns who is logged in, and its name
+ * field is read-only until then (#1067): wait for that before measuring or
+ * typing, or the elements are replaced halfway through.
+ */
+export async function expectOnboardingAccountLoaded(page: Page): Promise<void> {
+  await expect(page.getByPlaceholder('請輸入姓名')).toBeEditable();
 }

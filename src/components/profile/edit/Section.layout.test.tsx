@@ -147,7 +147,7 @@ describe('Section layout context (#992)', () => {
     expect(star).toHaveClass('text-status-error-default');
   });
 
-  it('puts the red * where the layout says unless requiredPosition is given: before the title in the editor, after it in a multi-step page (#1007)', () => {
+  it('puts the red * before the title in the editor and in a multi-step page, unless requiredPosition is given (#1007, #1060)', () => {
     const markAt = (title: string) => {
       const el = screen.getByText(title);
       const star = el.querySelector('[aria-hidden="true"]');
@@ -193,20 +193,20 @@ describe('Section layout context (#992)', () => {
             <p>body</p>
           </Section>
           <Section
-            id="legacy"
+            id="override"
             variant="inline"
-            title="舊欄位"
+            title="例外欄位"
             required
-            requiredPosition="prefix"
+            requiredPosition="suffix"
           >
             <input />
           </Section>
         </>
       )
     );
-    expect(markAt('地區')).toBe('suffix');
-    expect(markAt('我能提供的服務')).toBe('suffix');
-    expect(markAt('舊欄位')).toBe('prefix');
+    expect(markAt('地區')).toBe('prefix');
+    expect(markAt('我能提供的服務')).toBe('prefix');
+    expect(markAt('例外欄位')).toBe('suffix');
   });
 
   it('keeps the 選填 badge in a multi-step page (wizards follow their own prototypes)', () => {

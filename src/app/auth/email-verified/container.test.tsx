@@ -13,6 +13,8 @@ vi.mock('@/hooks/auth/useConfirmRegister', () => ({
   useConfirmRegister: () => mockUseConfirmRegister(),
 }));
 
+import { getAnalyticsClickPayloadFromElement } from '@/lib/analytics';
+
 import EmailVerifiedContainer from './container';
 
 describe('EmailVerifiedContainer (#953)', () => {
@@ -56,4 +58,20 @@ describe('EmailVerifiedContainer (#953)', () => {
     await user.click(screen.getByRole('button', { name: '返回重試' }));
     expect(mockPush).toHaveBeenCalledWith('/auth/signup');
   });
+
+  it.each([
+    ['success', '設定個人資訊', 'email_verified_setup_profile'],
+    ['failure', '返回重試', 'email_verified_retry'],
+  ] as const)(
+    'sends the %s button id for the main button (X-Tracker #1035)',
+    (status, label, buttonId) => {
+      mockUseConfirmRegister.mockReturnValue({ status });
+      render(<EmailVerifiedContainer />);
+      expect(
+        getAnalyticsClickPayloadFromElement(
+          screen.getByRole('button', { name: label })
+        )
+      ).toEqual({ buttonId, feature: 'auth', location: 'email_verified' });
+    }
+  );
 });

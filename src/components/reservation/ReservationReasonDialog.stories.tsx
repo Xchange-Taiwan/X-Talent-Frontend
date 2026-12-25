@@ -46,6 +46,9 @@ export const Cancel: Story = {
   args: {
     kind: 'cancel',
     reservation: mockReservation,
+    // Click tracking: cancel can come from either side, so the caller passes
+    // it; reject is always the mentor (X-Tracker #1031).
+    sourceRole: 'mentee',
     onSubmit: async (payload) => {
       console.log('cancel submitted:', payload.id);
       return { ok: true };

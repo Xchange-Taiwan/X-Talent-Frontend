@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { getAnalyticsClickPayloadFromElement } from '@/lib/analytics';
@@ -83,5 +83,49 @@ describe('JoinMeetButton', () => {
     });
     expect(disabledBtn).toBeDisabled();
     expect(getAnalyticsClickPayloadFromElement(disabledBtn)).toBeNull();
+  });
+
+  describe('primary-button layout and text (#1061)', () => {
+    it('renders the same 加入 Google Meet text at every width (no 加入會議 span)', () => {
+      render(<JoinMeetButton onClick={vi.fn()} isPending={false} />);
+
+      const btn = screen.getByRole('button', { name: '加入 Google Meet' });
+      expect(btn).toHaveTextContent('加入 Google Meet');
+      expect(btn).not.toHaveTextContent('加入會議');
+      expect(btn.querySelector('span')).toBeNull();
+    });
+
+    it('is full width and 48px on mobile, auto width and 44px from sm, 16px radius, white on #2DC4BF', () => {
+      render(<JoinMeetButton onClick={vi.fn()} isPending={false} />);
+
+      const btn = screen.getByRole('button', { name: '加入 Google Meet' });
+      expect(btn).toHaveClass(
+        'h-12',
+        'w-full',
+        'sm:h-11',
+        'sm:w-auto',
+        'rounded-2xl',
+        'bg-action-primary',
+        'text-text-white',
+        'text-sm',
+        'font-normal'
+      );
+      expect(btn).not.toHaveClass('h-9');
+      expect(btn).not.toHaveClass('rounded-lg');
+    });
+
+    it('keeps the loading label and fires onClick', () => {
+      const onClick = vi.fn();
+      const { rerender } = render(
+        <JoinMeetButton onClick={onClick} isPending={false} />
+      );
+      fireEvent.click(screen.getByRole('button', { name: '加入 Google Meet' }));
+      expect(onClick).toHaveBeenCalledTimes(1);
+
+      rerender(<JoinMeetButton onClick={onClick} isPending />);
+      expect(
+        screen.getByRole('button', { name: '加入 Google Meet' })
+      ).toHaveTextContent('載入中...');
+    });
   });
 });

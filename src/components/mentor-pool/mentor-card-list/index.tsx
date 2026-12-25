@@ -4,6 +4,7 @@ import { EMPTY_PRIORITIZED_CARD_TAG_CODES } from '@/lib/mentor/mentorPoolQuery';
 import type { MentorType } from '@/types/mentor';
 
 import { MentorCard } from '../mentor-card';
+import { MENTOR_GRID_CLASSES } from '../mentorGridStyles';
 
 interface MentorCardListProps {
   mentors: MentorType[];
@@ -67,7 +68,7 @@ const MentorCardListBase = ({
 
   return (
     <div className="flex flex-col items-center gap-6">
-      <div className="grid min-w-max grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+      <div className={MENTOR_GRID_CLASSES}>
         {mentors.map((mentor, index) => (
           <MentorCard
             ref={index === mentors.length - 1 ? lastCardRef : null}

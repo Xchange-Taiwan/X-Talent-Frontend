@@ -589,6 +589,21 @@ describe('MonthDraftStore Unit Tests', () => {
     expect(store.snapshot().dirtyMonths.has('2026-07')).toBe(true);
   });
 
+  it('commit() drops a month that was saved but could not be read back (#1072)', () => {
+    const store = new MonthDraftStore();
+    store.reloadMonth('2026-07', defaultMockRaws);
+    store.delete(101, defaultMockRaws[0].dtstart);
+    expect(store.snapshot().dirtyMonths.has('2026-07')).toBe(true);
+
+    store.commit([{ monthKey: '2026-07', outcome: { ok: true, raws: null } }]);
+
+    const snap = store.snapshot();
+    expect(snap.dirtyMonths.has('2026-07')).toBe(false);
+    expect(snap.savedByMonth.has('2026-07')).toBe(false);
+    expect(snap.draftByMonth.has('2026-07')).toBe(false);
+    expect(snap.pendingDeleteByMonth.has('2026-07')).toBe(false);
+  });
+
   it('correctly handles partial failure during commit', () => {
     const store = new MonthDraftStore();
     store.ensureMonthLoaded('2026-07', defaultMockRaws);
