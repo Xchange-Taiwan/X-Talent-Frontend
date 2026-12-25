@@ -24,11 +24,20 @@ export default function Page() {
         shape="pill"
         className="min-w-[135px] px-6"
         onClick={() => router.push(SIGNIN_HREF)}
+        data-analytics-click="password_reset_success_signin"
+        data-analytics-location="password_reset_success"
+        data-analytics-feature="auth"
       >
         前往登入
       </Button>
 
-      <Link href={HOME_HREF} className={linkStyle}>
+      <Link
+        href={HOME_HREF}
+        className={linkStyle}
+        data-analytics-click="password_reset_success_home"
+        data-analytics-location="password_reset_success"
+        data-analytics-feature="auth"
+      >
         回首頁
       </Link>
     </AuthMessageCard>
