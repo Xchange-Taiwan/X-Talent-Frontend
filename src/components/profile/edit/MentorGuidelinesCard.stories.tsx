@@ -27,6 +27,20 @@ export const DefaultCollapsed: Story = {
   },
 };
 
+export const CollapsedMobile390: Story = {
+  name: '手機 390px（查看規範與勾選框同一行，#1060）',
+  globals: { viewport: { value: 'mobile390', isRotated: false } },
+  render: () => {
+    const [checked, setChecked] = useState(false);
+    return (
+      // 301px: the card's width inside the wizard on a 390px phone.
+      <div className="w-[301px]">
+        <MentorGuidelinesCard checked={checked} onCheckedChange={setChecked} />
+      </div>
+    );
+  },
+};
+
 export const ExpandedWithGrowthPlanPreview: Story = {
   name: '展開含第 4 條 L1–L5 成長計畫預覽 (#971)',
   render: () => {

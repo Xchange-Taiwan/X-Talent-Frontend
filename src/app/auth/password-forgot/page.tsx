@@ -51,6 +51,9 @@ export default function Page() {
             shape="pill"
             className="min-w-[135px] px-6"
             loading={isSubmitting}
+            data-analytics-click="password_forgot_submit_click"
+            data-analytics-feature="auth"
+            data-analytics-location="password_forgot"
           >
             {isSubmitting ? '處理中...' : '送出'}
           </Button>
