@@ -47,6 +47,8 @@ describe('MentorGuidelinesCard (#961 & #970)', () => {
 });
 
 describe('MentorGuidelinesCard analytics (#1055)', () => {
+  // The card only appears in the mentor wizard and /auth/onboarding, so it
+  // belongs to onboarding, like the other events on those pages.
   it('tags the guidelines toggle with the action about to happen', () => {
     render(<MentorGuidelinesCard checked={false} onCheckedChange={vi.fn()} />);
 
@@ -59,7 +61,7 @@ describe('MentorGuidelinesCard analytics (#1055)', () => {
       'data-analytics-location',
       'mentor_guidelines_card'
     );
-    expect(toggle).toHaveAttribute('data-analytics-feature', 'profile');
+    expect(toggle).toHaveAttribute('data-analytics-feature', 'onboarding');
     expect(toggle).toHaveAttribute('data-analytics-param-action', 'expand');
 
     fireEvent.click(toggle);
