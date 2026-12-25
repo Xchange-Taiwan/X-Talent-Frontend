@@ -35,6 +35,8 @@ export interface ReservationReasonPayload {
 
 interface ReasonDialogCopy {
   trigger: string;
+  /** Button variant of the trigger: 取消預約 is grey, 拒絕 is pale red (#1061). */
+  triggerVariant: 'cancel' | 'dangerSoft';
   title: string;
   description: string;
   placeholder: (reservation: Reservation) => string;
@@ -49,6 +51,7 @@ const REASON_DIALOG_COPY: Record<
 > = {
   reject: {
     trigger: '拒絕',
+    triggerVariant: 'dangerSoft',
     title: '拒絕學員預約的原因',
     description: '請說明無法接受此預約的原因。',
     placeholder: () => '請在此輸入原因...',
@@ -58,6 +61,7 @@ const REASON_DIALOG_COPY: Record<
   },
   cancel: {
     trigger: '取消預約',
+    triggerVariant: 'cancel',
     title: '取消預約',
     description: '請說明取消預約的原因。',
     placeholder: (reservation) => `您好 ${reservation.name.split(' ')[0]}，...`,
@@ -97,7 +101,7 @@ export function ReservationReasonDialog({
   reservation,
   className,
   disabled = false,
-  size = 'sm',
+  size = 'default',
   onSubmit,
   sourceRole,
 }: ReservationReasonDialogProps) {
@@ -155,8 +159,8 @@ export function ReservationReasonDialog({
       <DialogTrigger asChild>
         <Button
           size={size}
-          variant="destructive"
-          className={cn(size === 'sm' && 'min-h-9 px-3', className)}
+          variant={copy.triggerVariant}
+          className={className}
           disabled={disabled}
         >
           {copy.trigger}

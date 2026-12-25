@@ -105,7 +105,7 @@ export function QuickReplyDialog({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="w-[90vw] max-w-[420px] p-0 sm:max-w-lg">
-        <div className="p-6">
+        <div className="min-w-0 p-6">
           <DialogHeader className="mb-4">
             <DialogTitle className="text-center sm:text-left">
               待您回復的預約申請

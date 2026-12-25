@@ -40,6 +40,14 @@ describe('AcceptReservationDialog', () => {
     vi.clearAllMocks();
   });
 
+  it('renders the trigger at the shared 44px button height, level with 拒絕 (#1061)', () => {
+    render(<AcceptReservationDialog reservation={mockReservation} />);
+
+    const trigger = screen.getByRole('button', { name: '接受' });
+    expect(trigger).toHaveClass('h-11');
+    expect(trigger).not.toHaveClass('h-9');
+  });
+
   it('renders the counterparty name and mentee message once opened', () => {
     render(
       <AcceptReservationDialog

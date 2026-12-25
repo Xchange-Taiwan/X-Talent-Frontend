@@ -297,7 +297,7 @@ export const EducationSection = ({ form, isMentor }: Props) => {
                     trigger={
                       <Button
                         type="button"
-                        variant="destructive"
+                        variant="dangerSoft"
                         className="focus-visible:ring-offset-0"
                       >
                         <TrashIcon className="mr-2 size-5" />

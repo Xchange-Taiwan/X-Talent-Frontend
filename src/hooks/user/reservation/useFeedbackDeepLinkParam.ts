@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 
 import { useToast } from '@/components/ui/use-toast';
 import { isFeedbackEnabled } from '@/lib/featureFlags';
+import { replaceHrefInPlace } from '@/lib/navigation/replaceHrefInPlace';
 import {
   type FeedbackSessionCoordinator,
   feedbackSessionCoordinator,
@@ -105,7 +106,7 @@ export function useFeedbackDeepLinkParam({
       });
     }
     if (commands.replaceHref) {
-      latestRef.current.router.replace(commands.replaceHref, { scroll: false });
+      replaceHrefInPlace(latestRef.current.router, commands.replaceHref);
     }
     if (commands.shouldLoadMoreHistory) {
       latestRef.current.onLoadMoreHistory?.();
@@ -197,7 +198,7 @@ export function useFeedbackDeepLinkParam({
       feedbackEnabled: enabled,
     });
     if (replaceHref) {
-      currentRouter.replace(replaceHref, { scroll: false });
+      replaceHrefInPlace(currentRouter, replaceHref);
     }
   }, [coordinator]);
 

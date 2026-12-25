@@ -46,6 +46,8 @@ const colorSystemTokens = {
   'background-white': { hsl: '0 0% 100%', hex: '#FFFFFF' },
   'background-border': { hsl: '210 9% 91%', hex: '#E6E8EA' },
   'background-hover': { hsl: '206 31% 96%', hex: '#F2F6F9' },
+  // Design Hub page background behind the mentee / mentor onboarding card (#1060).
+  'background-onboarding': { hsl: '200 27.3% 97.8%', hex: '#F8FAFB' },
   // Design Hub v25 .status-badge fill on history reservation cards (#1012).
   'background-status-done': { hsl: '210 30% 96%', hex: '#F2F5F8' },
   // Design Hub v25 cancelled / declined history badge fill (#1012).
@@ -73,6 +75,9 @@ const colorSystemTokens = {
   'status-success-active': { hsl: '137 62% 48%', hex: '#2EC659' },
   'status-error-default': { hsl: '11 87% 50%', hex: '#EE3911' },
   'status-error-active': { hsl: '11 87% 59%', hex: '#F15D3C' },
+  // Soft (low-emphasis) error button: 婉拒預約 / 移除 (#1061).
+  'status-error-surface': { hsl: '10 90% 96.1%', hex: '#FEEFEC' },
+  'status-error-text': { hsl: '10.4 74.3% 36.7%', hex: '#A33018' },
   'status-warning-default': { hsl: '47 87% 50%', hex: '#EEBE11' },
   'status-warning-active': { hsl: '47 87% 59%', hex: '#F1CA3C' },
   'status-warning-surface': { hsl: '39 100% 95%', hex: '#FFF7E6' },

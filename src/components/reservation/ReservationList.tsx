@@ -292,7 +292,6 @@ function ReservationItem({
               <RejectReservationDialog
                 reservation={reservation}
                 disabled={isMutating}
-                className="text-xs sm:text-sm"
                 onReject={async ({ reason }) =>
                   rejectOrCancel(reservation, reason, 'reject')
                 }
@@ -301,7 +300,6 @@ function ReservationItem({
                 reservation={reservation}
                 myUserId={myUserId}
                 disabled={isMutating}
-                className="text-xs sm:text-sm"
                 onAccept={async ({ message }) => accept(reservation, message)}
               />
             </div>
@@ -310,7 +308,7 @@ function ReservationItem({
               reservation={reservation}
               sourceRole={sourceRole}
               disabled={isMutating}
-              className="w-full text-xs sm:w-auto sm:text-sm"
+              className="w-full sm:w-auto"
               onConfirmCancel={async ({ reason }) =>
                 rejectOrCancel(reservation, reason, 'cancel')
               }

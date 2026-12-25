@@ -180,6 +180,7 @@ function MenteePreferenceSectionInner({
           className="grid grid-cols-1 gap-6 min-[601px]:grid-cols-2"
         >
           <OnboardingPickerField
+            requiredPosition="suffix"
             id="want_skill"
             label="想加強的技能"
             required={requirePreferences}
@@ -200,6 +201,7 @@ function MenteePreferenceSectionInner({
             />
           </OnboardingPickerField>
           <OnboardingPickerField
+            requiredPosition="suffix"
             id="want_topic"
             label="想了解的主題"
             required={requirePreferences}

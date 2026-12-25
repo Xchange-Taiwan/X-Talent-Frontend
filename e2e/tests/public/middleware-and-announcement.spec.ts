@@ -81,6 +81,10 @@ test.describe('Middleware (RefreshTokenError & Maintenance Mode) & AnnouncementB
 
     await captureEvidence(page, '895-signin-refresh-token-error-scrubbed');
 
+    // Leave the app first: a session request of the open page could pick up
+    // the cookie seeded below and write it back after /about cleared it.
+    await page.goto('about:blank');
+
     await seedStaleSessionHint(page);
     await setSignedSessionCookie(page, {
       id: USER_ID,

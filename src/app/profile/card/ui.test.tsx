@@ -331,12 +331,32 @@ describe('ProfileCardUI design parity (#1004)', () => {
     expect(setup.className).not.toMatch(
       /bg-brand-500|rounded-md|text-text-primary|\bh-10\b/
     );
-    // The 設定時段 row stays teal on v76; only the check turns purple.
-    expect(booking.className).toContain('bg-brand-50/55');
+    // 開放可預約時段 bar (#1061): #F5F5F5, no border, 16px radius.
+    expect(booking).toHaveClass('bg-background-bottom', 'rounded-2xl');
+    expect(booking.className).not.toMatch(/bg-brand-50|\bborder\b|rounded-xl/);
 
     expect(
       booking.querySelector('svg.lucide-calendar-days')
     ).toBeInTheDocument();
+  });
+
+  it('styles the 開放可預約時段 title 14px / 400 #474D57 and the icon #1A7A7A (#1061)', () => {
+    renderCompletion({ ...mockUserData, is_mentor: true });
+    const booking = screen.getByRole('region', { name: '開放可預約時段' });
+
+    const title = within(booking).getByRole('heading', {
+      name: '開放可預約時段',
+    });
+    expect(title).toHaveClass('text-text-secondary', 'text-sm', 'font-normal');
+    expect(title.className).not.toMatch(
+      /font-bold|text-base|text-text-primary/
+    );
+
+    const icon = booking.querySelector('svg.lucide-calendar-days');
+    expect(icon?.parentElement).toHaveClass('text-brand-700');
+    expect(icon?.parentElement?.className).not.toMatch(
+      /bg-completion-task-icon-bg|text-completion-task-icon\b/
+    );
   });
 });
 

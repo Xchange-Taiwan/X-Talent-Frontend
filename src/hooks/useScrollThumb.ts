@@ -1,5 +1,11 @@
 import * as React from 'react';
 
+import {
+  computeScrollRailThumb,
+  scrollTopForThumbOffset,
+  wheelDeltaToPixels,
+} from '@/lib/ui/scrollRail';
+
 const SCROLL_THUMB_MIN_HEIGHT = 24;
 const SCROLL_THUMB_HIDE_DELAY = 1000;
 
@@ -13,11 +19,38 @@ export type ScrollThumbState = {
 };
 
 export type ScrollThumbHandlers = {
+  /** The whole panel: the wheel scrolls the list from anywhere inside it. */
+  panelRefCallback: React.RefCallback<HTMLDivElement>;
   trackRefCallback: React.RefCallback<HTMLDivElement>;
   scrollRefCallback: React.RefCallback<HTMLDivElement>;
+  /** Put on the panel, so the thumb stays shown while the pointer is on it. */
   onMouseEnter: () => void;
   onMouseLeave: () => void;
+  /** Spread on the thumb to make it draggable. */
+  thumbProps: Pick<
+    React.HTMLAttributes<HTMLDivElement>,
+    | 'onPointerDown'
+    | 'onPointerMove'
+    | 'onPointerUp'
+    | 'onPointerCancel'
+    | 'onLostPointerCapture'
+  >;
 };
+
+function measure(trackEl: HTMLDivElement, scrollEl: HTMLDivElement) {
+  const { scrollTop, scrollHeight, clientHeight } = scrollEl;
+  const metrics = {
+    scrollTop,
+    scrollHeight,
+    clientHeight,
+    trackSize: trackEl.clientHeight,
+  };
+  const thumb = computeScrollRailThumb({
+    ...metrics,
+    minThumb: SCROLL_THUMB_MIN_HEIGHT,
+  });
+  return { metrics, thumb };
+}
 
 /**
  * Tracks scroll position on the scrollable list and derives a thumb
@@ -28,6 +61,11 @@ export type ScrollThumbHandlers = {
  * overrides are unreliable on some current Windows Chromium builds
  * (Fluent scrollbars can ignore `::-webkit-scrollbar-button { display:
  * none }`), so this sidesteps native scrollbar rendering entirely.
+ *
+ * Because the thumb replaces the native scrollbar, it has to work like one
+ * for mouse users (#1066): it can be dragged, and the wheel scrolls the list
+ * from anywhere in the panel (title, footer, thumb) instead of scrolling the
+ * page behind it.
  *
  * The thumb fades out after a period of no hover/scroll activity, and
  * reappears on hover or scroll, matching overlay-scrollbar conventions.
@@ -52,12 +90,17 @@ export function useScrollThumb(): [ScrollThumbHandlers, ScrollThumbState] {
   );
   const rafRef = React.useRef<number | null>(null);
   const isHoveredRef = React.useRef(false);
+  const panelCleanupRef = React.useRef<(() => void) | null>(null);
+  /** Distance from the thumb's top to the pointer; null when not dragging. */
+  const dragGrabOffsetRef = React.useRef<number | null>(null);
   const wasOverflowingRef = React.useRef(false);
 
   const scheduleHide = React.useCallback(() => {
     if (hideTimeoutRef.current) clearTimeout(hideTimeoutRef.current);
     hideTimeoutRef.current = setTimeout(() => {
-      if (!isHoveredRef.current) setActive(false);
+      if (!isHoveredRef.current && dragGrabOffsetRef.current === null) {
+        setActive(false);
+      }
     }, SCROLL_THUMB_HIDE_DELAY);
   }, []);
 
@@ -69,6 +112,7 @@ export function useScrollThumb(): [ScrollThumbHandlers, ScrollThumbState] {
 
   const onMouseLeave = React.useCallback(() => {
     isHoveredRef.current = false;
+    if (dragGrabOffsetRef.current !== null) return;
     if (hideTimeoutRef.current) clearTimeout(hideTimeoutRef.current);
     setActive(false);
   }, []);
@@ -78,25 +122,16 @@ export function useScrollThumb(): [ScrollThumbHandlers, ScrollThumbState] {
     const scrollEl = scrollElRef.current;
     if (!trackEl || !scrollEl) return;
 
-    const { scrollTop, scrollHeight, clientHeight } = scrollEl;
-    const isOverflowing = scrollHeight > clientHeight;
-
-    if (!isOverflowing) {
+    const { thumb } = measure(trackEl, scrollEl);
+    if (!thumb.visible) {
+      // The thumb unmounts here, so it never gets the end of a drag.
+      dragGrabOffsetRef.current = null;
       wasOverflowingRef.current = false;
       setGeometry({ visible: false, top: 0, height: 0 });
       return;
     }
 
-    const trackHeight = trackEl.clientHeight;
-    const height = Math.max(
-      (clientHeight / scrollHeight) * trackHeight,
-      SCROLL_THUMB_MIN_HEIGHT
-    );
-    const maxTop = trackHeight - height;
-    const scrollableDistance = scrollHeight - clientHeight;
-    const top =
-      scrollableDistance > 0 ? (scrollTop / scrollableDistance) * maxTop : 0;
-    setGeometry({ visible: true, top, height });
+    setGeometry({ visible: true, top: thumb.offset, height: thumb.size });
 
     // Briefly reveal as an affordance the first time content becomes
     // scrollable (e.g. right when the popover opens).
@@ -122,7 +157,7 @@ export function useScrollThumb(): [ScrollThumbHandlers, ScrollThumbState] {
       // it out for a loading/empty state) — hide any stale thumb
       // instead of leaving it floating at its last position.
       wasOverflowingRef.current = false;
-      isHoveredRef.current = false;
+      dragGrabOffsetRef.current = null;
       setGeometry({ visible: false, top: 0, height: 0 });
       return;
     }
@@ -150,6 +185,12 @@ export function useScrollThumb(): [ScrollThumbHandlers, ScrollThumbState] {
         : null;
     resizeObserver?.observe(trackEl);
     resizeObserver?.observe(scrollEl);
+    // The list keeps its max height when more items load, so its content has
+    // to be observed too; otherwise the thumb stays at the bottom as if there
+    // were nothing left to scroll to.
+    if (scrollEl.firstElementChild) {
+      resizeObserver?.observe(scrollEl.firstElementChild);
+    }
 
     cleanupRef.current = () => {
       scrollEl.removeEventListener('scroll', handleScroll);
@@ -173,6 +214,70 @@ export function useScrollThumb(): [ScrollThumbHandlers, ScrollThumbState] {
     [attachListeners]
   );
 
+  // Native listener: React's onWheel is passive, so it could not keep the page
+  // behind the panel from scrolling.
+  const panelRefCallback = React.useCallback((el: HTMLDivElement | null) => {
+    panelCleanupRef.current?.();
+    panelCleanupRef.current = null;
+    if (!el) {
+      // The panel can unmount under the pointer without a mouseleave.
+      isHoveredRef.current = false;
+      return;
+    }
+
+    const handleWheel = (event: WheelEvent) => {
+      const scrollEl = scrollElRef.current;
+      // ctrl + wheel is browser zoom.
+      if (!scrollEl || event.ctrlKey || event.deltaY === 0) return;
+      // The browser already scrolls the list when the pointer is over it.
+      if (event.target instanceof Node && scrollEl.contains(event.target)) {
+        return;
+      }
+      if (scrollEl.scrollHeight <= scrollEl.clientHeight) return;
+      event.preventDefault();
+      scrollEl.scrollTop += wheelDeltaToPixels(
+        event.deltaY,
+        event.deltaMode,
+        scrollEl.clientHeight
+      );
+    };
+    el.addEventListener('wheel', handleWheel, { passive: false });
+    panelCleanupRef.current = () =>
+      el.removeEventListener('wheel', handleWheel);
+  }, []);
+
+  const thumbProps = React.useMemo<ScrollThumbHandlers['thumbProps']>(() => {
+    const endDrag = () => {
+      if (dragGrabOffsetRef.current === null) return;
+      dragGrabOffsetRef.current = null;
+      scheduleHide();
+    };
+    return {
+      onPointerDown: (event) => {
+        if (event.button !== 0) return;
+        event.currentTarget.setPointerCapture?.(event.pointerId);
+        dragGrabOffsetRef.current =
+          event.clientY - event.currentTarget.getBoundingClientRect().top;
+      },
+      onPointerMove: (event) => {
+        const trackEl = trackElRef.current;
+        const scrollEl = scrollElRef.current;
+        const grabOffset = dragGrabOffsetRef.current;
+        if (!trackEl || !scrollEl || grabOffset === null) return;
+        const { metrics, thumb } = measure(trackEl, scrollEl);
+        scrollEl.scrollTop = scrollTopForThumbOffset({
+          ...metrics,
+          thumbSize: thumb.size,
+          thumbOffset:
+            event.clientY - trackEl.getBoundingClientRect().top - grabOffset,
+        });
+      },
+      onPointerUp: endDrag,
+      onPointerCancel: endDrag,
+      onLostPointerCapture: endDrag,
+    };
+  }, [scheduleHide]);
+
   React.useEffect(() => {
     return () => {
       if (hideTimeoutRef.current) clearTimeout(hideTimeoutRef.current);
@@ -181,7 +286,14 @@ export function useScrollThumb(): [ScrollThumbHandlers, ScrollThumbState] {
   }, []);
 
   return [
-    { trackRefCallback, scrollRefCallback, onMouseEnter, onMouseLeave },
+    {
+      panelRefCallback,
+      trackRefCallback,
+      scrollRefCallback,
+      onMouseEnter,
+      onMouseLeave,
+      thumbProps,
+    },
     { ...geometry, active },
   ];
 }

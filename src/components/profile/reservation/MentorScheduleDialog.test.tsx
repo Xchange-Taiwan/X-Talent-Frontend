@@ -193,6 +193,70 @@ describe('MentorScheduleDialog', () => {
     expect(screen.queryByText('編輯時段')).not.toBeInTheDocument();
   });
 
+  describe('keyboard on a slot row and its delete X (X-Tracker #1044)', () => {
+    function renderRow(label: string) {
+      const schedule = createMockSchedule();
+      render(
+        <MentorScheduleDialog
+          open={true}
+          onOpenChange={vi.fn()}
+          reader={mockReader}
+          schedule={schedule}
+        />
+      );
+      const row = screen
+        .getByText(label)
+        .closest<HTMLElement>('[role="button"]')!;
+      return { schedule, row, deleteButton: within(row).getByRole('button') };
+    }
+
+    // Browsers turn Enter / Space on a native button into a click unless the
+    // keydown (or, for Space, keyup) was cancelled; jsdom does not.
+    function pressKey(target: HTMLElement, key: string) {
+      const notCancelled = fireEvent.keyDown(target, { key });
+      if (notCancelled && target instanceof HTMLButtonElement) {
+        fireEvent.click(target);
+      }
+    }
+
+    it.each(['Enter', ' '])(
+      'deletes the slot instead of opening the editor when %j is pressed on the X',
+      (key) => {
+        const { schedule, deleteButton } = renderRow('10:00 – 10:30');
+
+        pressKey(deleteButton, key);
+
+        expect(schedule.deleteDraftSlot).toHaveBeenCalledTimes(1);
+        expect(schedule.deleteDraftSlot).toHaveBeenCalledWith(1, 1785000000);
+        expect(screen.queryByText('編輯時段')).not.toBeInTheDocument();
+      }
+    );
+
+    it.each(['Enter', ' '])(
+      'shows the booked prompt when %j is pressed on the X of a booked slot',
+      (key) => {
+        const { schedule, deleteButton } = renderRow('11:00 – 11:30');
+
+        pressKey(deleteButton, key);
+
+        expect(screen.getByText('此時段已有預約')).toBeInTheDocument();
+        expect(schedule.deleteDraftSlot).not.toHaveBeenCalled();
+      }
+    );
+
+    it.each(['Enter', ' '])(
+      'still opens the editor when %j is pressed on the row itself',
+      (key) => {
+        const { schedule, row } = renderRow('10:00 – 10:30');
+
+        pressKey(row, key);
+
+        expect(screen.getByText('編輯時段')).toBeInTheDocument();
+        expect(schedule.deleteDraftSlot).not.toHaveBeenCalled();
+      }
+    );
+  });
+
   it('opens BOOKED prompt correctly', () => {
     render(
       <MentorScheduleDialog

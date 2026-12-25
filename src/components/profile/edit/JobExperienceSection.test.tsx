@@ -329,6 +329,28 @@ describe('JobExperienceSection', () => {
     });
   });
 
+  it('styles 移除 as the pale-red soft button while the 確認 confirm stays solid destructive (#1061)', () => {
+    render(
+      <Harness defaultValue={[createMockExperience()]} isMentor={false} />
+    );
+
+    const remove = screen.getByRole('button', { name: '移除' });
+    expect(remove).toHaveClass(
+      'bg-status-error-surface',
+      'text-status-error-text',
+      'font-normal',
+      'h-11',
+      'rounded-2xl'
+    );
+    expect(remove).not.toHaveClass('bg-status-error-default');
+
+    fireEvent.click(remove);
+    expect(screen.getByRole('button', { name: '確認' })).toHaveClass(
+      'bg-status-error-default',
+      'text-text-white'
+    );
+  });
+
   it('hides the remove button for Mentor sole remaining experience, while allowing Mentee to remove their last optional experience', async () => {
     const existing = [createMockExperience()];
 
