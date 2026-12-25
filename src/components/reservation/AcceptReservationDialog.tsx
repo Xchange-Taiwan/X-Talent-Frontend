@@ -4,6 +4,7 @@ import { Loader2 } from 'lucide-react';
 import { useState } from 'react';
 
 import { ReplyMessageField } from '@/components/reservation/ReplyMessageField';
+import { reservationClickAttributes } from '@/components/reservation/reservationClickAnalytics';
 import { ReservationIdentity } from '@/components/reservation/ReservationIdentity';
 import { Button, type ButtonProps } from '@/components/ui/button';
 import {
@@ -27,7 +28,6 @@ import {
   resolveReservationMessages,
   resolveReservationViewer,
 } from '@/lib/reservation/reservationProjection';
-import { cn } from '@/lib/utils';
 import type { Reservation } from '@/types/reservation';
 
 interface Props {
@@ -48,11 +48,16 @@ export default function AcceptReservationDialog({
   myUserId,
   className,
   disabled = false,
-  size = 'sm',
+  size = 'default',
   onAccept,
 }: Props) {
   const [replyOpen, setReplyOpen] = useState(false);
   const [reply, setReply] = useState('');
+  // Only mentors accept; clicks only, results come from the DB (#950).
+  const clickContext = {
+    sourceRole: 'mentor' as const,
+    reservationId: reservation.id,
+  };
 
   const [open, setOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -115,17 +120,13 @@ export default function AcceptReservationDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
-        <Button
-          size={size}
-          className={cn(size === 'sm' && 'min-h-9 px-3', className)}
-          disabled={disabled}
-        >
+        <Button size={size} className={className} disabled={disabled}>
           接受
         </Button>
       </DialogTrigger>
 
       <DialogContent className="w-[90vw] max-w-[420px] p-0 sm:max-w-lg">
-        <div className="p-6">
+        <div className="min-w-0 p-6">
           <DialogHeader className="mb-4">
             <DialogTitle className="text-center sm:text-left">
               接受學員預約
@@ -165,6 +166,11 @@ export default function AcceptReservationDialog({
                 value: reply,
                 onChange: (e) => setReply(e.target.value),
               }}
+              toggleAnalytics={reservationClickAttributes(
+                'reservation_reply_message_open',
+                'accept_reservation_dialog',
+                clickContext
+              )}
             />
           </div>
 
@@ -175,6 +181,11 @@ export default function AcceptReservationDialog({
                 variant="outline"
                 className="w-full sm:w-auto"
                 disabled={isSubmitting}
+                {...reservationClickAttributes(
+                  'reservation_accept_dismiss',
+                  'accept_reservation_dialog',
+                  clickContext
+                )}
               >
                 取消
               </Button>
@@ -186,6 +197,11 @@ export default function AcceptReservationDialog({
               onClick={() => void handleAccept()}
               loading={isSubmitting}
               disabled={disabled || Boolean(replyError)}
+              {...reservationClickAttributes(
+                'reservation_accept_confirm',
+                'accept_reservation_dialog',
+                clickContext
+              )}
             >
               {isSubmitting && <Loader2 className="mr-2 size-4 animate-spin" />}
               接受

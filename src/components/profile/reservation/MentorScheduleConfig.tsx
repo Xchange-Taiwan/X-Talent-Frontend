@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 
+import { reservationClickAttributes } from '@/components/reservation/reservationClickAnalytics';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { getAvatarThumbUrl } from '@/lib/avatar/getAvatarThumbUrl';
@@ -136,6 +137,15 @@ export function MentorScheduleConfig({
                     )}
                     onClick={() => handleBookedSlotClick(slot)}
                     aria-label={`查看 ${formatBookingSlotTime(slot)} ${slot.reservation?.name ?? ''} 預約詳情`}
+                    // Never the aria-label (it contains the mentee's name).
+                    {...reservationClickAttributes(
+                      'mentor_schedule_booked_slot_click',
+                      'mentor_schedule_config',
+                      {
+                        sourceRole: 'mentor',
+                        reservationId: slot.reservation?.id,
+                      }
+                    )}
                   />
 
                   <div className="pointer-events-none relative z-10 flex min-w-0 items-center gap-3">

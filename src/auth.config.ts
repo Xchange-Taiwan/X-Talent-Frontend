@@ -1,4 +1,5 @@
 import type { NextAuthOptions, Session } from 'next-auth';
+import type { JWT } from 'next-auth/jwt';
 import CredentialsProvider from 'next-auth/providers/credentials';
 
 import {
@@ -8,12 +9,13 @@ import {
   REFRESH_SKEW_SECONDS,
   refreshBffTokenSingleflight,
 } from '@/lib/auth/bffSession.server';
+import { applySessionUserUpdate } from '@/lib/auth/sessionUserUpdate';
 
 export { REFRESH_SKEW_SECONDS };
 
 export const jwtCallback: NonNullable<
   NextAuthOptions['callbacks']
->['jwt'] = async ({ token, user, account, trigger, session }) => {
+>['jwt'] = async ({ token, user, account, trigger, session }): Promise<JWT> => {
   if (user) {
     return {
       ...token,
@@ -23,10 +25,7 @@ export const jwtCallback: NonNullable<
   }
 
   if (trigger === 'update' && session?.user) {
-    return {
-      ...token,
-      ...session.user,
-    };
+    return applySessionUserUpdate(token, session.user);
   }
 
   const backendToken = token.token;

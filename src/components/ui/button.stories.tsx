@@ -14,12 +14,15 @@ const meta: Meta<typeof Button> = {
       options: [
         'default',
         'destructive',
+        'cancel',
+        'dangerSoft',
         'outline',
         'secondary',
         'ghost',
         'link',
       ],
-      description: '按鈕的視覺樣式變體',
+      description:
+        '按鈕的視覺樣式變體。cancel = 取消預約（桌機灰底、手機無底色）；dangerSoft = 婉拒預約 / 移除（淡紅底深紅字）；destructive 維持實心紅（刪除帳號、彈窗確認鈕）。',
     },
     size: {
       control: 'select',
@@ -252,6 +255,8 @@ export const VariantFocusRings: Story = {
       ['secondary', '次要'],
       ['ghost', 'Ghost'],
       ['destructive', '刪除'],
+      ['cancel', '取消預約'],
+      ['dangerSoft', '婉拒預約'],
       ['link', '連結'],
     ] as const;
     return (
@@ -288,4 +293,31 @@ export const VariantFocusRings: Story = {
       </div>
     );
   },
+};
+
+/**
+ * 取消預約 / 婉拒預約 / 移除（#1061）：高 44px、圓角 16px、14px / 400。
+ * 取消預約桌機灰底 #F5F5F5、手機沒有底色，字色 #474D57；婉拒預約與移除是淡紅底
+ * #FEEFEC、深紅字 #A33018。實心紅的 destructive 沒有改（刪除帳號、彈窗內確認鈕）。
+ * 灰底那一排看手機版（沒有底色）時，請把視窗縮到 640px 以下。
+ */
+export const CancelAndDangerSoft: Story = {
+  render: () => (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-4">
+        <Button variant="cancel">取消預約</Button>
+        <Button variant="dangerSoft">婉拒預約</Button>
+        <Button variant="dangerSoft">移除</Button>
+        <Button variant="destructive">刪除帳號（不變）</Button>
+      </div>
+      <div className="bg-background-white flex flex-wrap items-center gap-4 rounded-2xl border p-4">
+        <Button variant="cancel" disabled>
+          取消預約（停用）
+        </Button>
+        <Button variant="dangerSoft" disabled>
+          婉拒預約（停用）
+        </Button>
+      </div>
+    </div>
+  ),
 };

@@ -31,9 +31,10 @@ vi.mock('@/hooks/user/reservation/useReservationMeetLink', () => ({
 }));
 
 vi.mock('@/components/reservation/CancelReservationDialog', () => ({
-  default: vi.fn(({ onConfirmCancel, disabled }) => (
+  default: vi.fn(({ onConfirmCancel, disabled, sourceRole }) => (
     <button
       data-testid="mock-cancel-dialog-trigger"
+      data-source-role={sourceRole}
       disabled={disabled}
       onClick={() => {
         onConfirmCancel({ id: 'res-102', reason: 'Cancel Reason' })?.catch(
@@ -111,6 +112,37 @@ describe('ConfirmedReservationDialog', () => {
     expect(
       screen.getByTestId('mock-cancel-dialog-trigger')
     ).toBeInTheDocument();
+  });
+
+  it('stacks 取消預約 above a full-width 48px 加入 Google Meet on mobile, one right-aligned row from sm (#1061)', () => {
+    render(<ConfirmedReservationDialog {...defaultProps} />);
+
+    const join = screen.getByRole('button', { name: '加入 Google Meet' });
+    const cancel = screen.getByTestId('mock-cancel-dialog-trigger');
+    const footer = join.parentElement!;
+
+    expect(footer).toContainElement(cancel);
+    expect(footer).toHaveClass(
+      'flex',
+      'flex-col',
+      'sm:flex-row',
+      'sm:items-center',
+      'sm:justify-end'
+    );
+    expect(
+      cancel.compareDocumentPosition(join) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+
+    expect(join).toHaveClass(
+      'h-12',
+      'w-full',
+      'sm:h-11',
+      'sm:w-auto',
+      'rounded-2xl'
+    );
+    expect(join).not.toHaveClass('font-semibold');
+    expect(join).not.toHaveClass('flex-1');
+    expect(join).toHaveTextContent('加入 Google Meet');
   });
 
   it('does not render "會議連結已寄至您的信箱"', () => {
@@ -299,5 +331,14 @@ describe('ConfirmedReservationDialog', () => {
     fireEvent.click(nameLink);
 
     expect(mockOnOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('passes the viewer side to the cancel dialog so its clicks carry source_role (X-Tracker #1031)', () => {
+    render(<ConfirmedReservationDialog {...defaultProps} />);
+    expect(
+      screen
+        .getByTestId('mock-cancel-dialog-trigger')
+        .getAttribute('data-source-role')
+    ).toBe('mentor');
   });
 });

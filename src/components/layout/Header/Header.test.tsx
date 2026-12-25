@@ -213,17 +213,103 @@ describe('Header', () => {
 
     render(<Header />);
 
-    expect(screen.getByRole('link', { name: '註冊' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '登入' })).toBeInTheDocument();
+    const desktopRight = screen.getByTestId('desktop-header-right');
+    expect(
+      within(desktopRight).getByRole('link', { name: '註冊' })
+    ).toBeInTheDocument();
+    expect(
+      within(desktopRight).getByRole('link', { name: '登入' })
+    ).toBeInTheDocument();
   });
+
+  it('shows 註冊 and 登入 directly in the mobile header, before the menu button, with the same destinations (#1061)', () => {
+    mockUseSession.mockReturnValue({ data: null, status: 'unauthenticated' });
+    mockUseResolvedIdentity.mockReturnValue(GUEST_IDENTITY);
+
+    render(<Header />);
+
+    const mobileRight = screen.getByTestId('mobile-header-right');
+    const signup = within(mobileRight).getByRole('link', { name: '註冊' });
+    const signin = within(mobileRight).getByRole('link', { name: '登入' });
+    const menu = within(mobileRight).getByRole('button', {
+      name: '開啟導航選單',
+    });
+
+    expect(signup).toHaveAttribute('href', '/auth/signup');
+    expect(signin).toHaveAttribute('href', '/auth/signin');
+    expect(signup).toHaveAttribute('data-analytics-click', 'header_signup');
+    expect(signin).toHaveAttribute('data-analytics-click', 'header_signin');
+    // Visual order on mobile: 註冊, 登入, then the menu button.
+    expect(
+      signup.compareDocumentPosition(signin) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      signin.compareDocumentPosition(menu) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    // The right group never shrinks; the logo gives way instead (320px).
+    expect(mobileRight.parentElement).toHaveClass('shrink-0');
+    // Compact padding below sm so 註冊 + 登入 + menu fit at 320px.
+    expect(signup).toHaveClass('max-sm:px-3', 'shrink-0');
+    expect(signin).toHaveClass('max-sm:px-3', 'shrink-0');
+  });
+
+  it('pre-renders the mobile 註冊 / 登入 with the same AuthHintGate guest toggle before auth is known (#1061)', () => {
+    mockUseSession.mockReturnValue({ data: null, status: 'loading' });
+
+    render(<Header />);
+
+    const mobileRight = screen.getByTestId('mobile-header-right');
+    const signup = within(mobileRight).getByRole('link', { name: '註冊' });
+    expect(signup.parentElement).toHaveClass(
+      'hidden',
+      'group-data-[auth-state=guest]/auth-state:flex'
+    );
+  });
+
+  it('does not render 註冊 / 登入 in the mobile header for a signed-in member (#1061)', () => {
+    mockUseSession.mockReturnValue({
+      data: { ...mockSession, user: { ...mockSession.user, id: 'user-123' } },
+      status: 'authenticated',
+    });
+    mockUseResolvedIdentity.mockReturnValue(AUTHENTICATED_MATCHING_IDENTITY);
+
+    render(<Header />);
+
+    expect(
+      screen.queryByRole('link', { name: '註冊' })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: '登入' })
+    ).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['guest', GUEST_IDENTITY],
+    ['signed-in member', AUTHENTICATED_MATCHING_IDENTITY],
+  ] as const)(
+    'keeps only the 20px header padding on the right edge for a %s on desktop (#1061)',
+    (_label, identity) => {
+      mockUseSession.mockReturnValue({ data: null, status: 'unauthenticated' });
+      mockUseResolvedIdentity.mockReturnValue(identity);
+
+      render(<Header />);
+
+      const rightGroup = screen.getByTestId(
+        'desktop-header-right'
+      ).parentElement;
+      expect(rightGroup?.className).not.toMatch(/\bmr-|lg:mr-/);
+      expect(screen.getByRole('banner')).toHaveClass('px-5');
+    }
+  );
 
   it('pre-renders guest sign-in/sign-up actions with AuthHintGate CSS visibility toggles before auth is known', () => {
     mockUseSession.mockReturnValue({ data: null, status: 'loading' });
 
     render(<Header />);
 
-    const signupLink = screen.getByRole('link', { name: '註冊' });
-    const signinLink = screen.getByRole('link', { name: '登入' });
+    const desktopRight = screen.getByTestId('desktop-header-right');
+    const signupLink = within(desktopRight).getByRole('link', { name: '註冊' });
+    const signinLink = within(desktopRight).getByRole('link', { name: '登入' });
     expect(signupLink.parentElement).toHaveClass(
       'hidden',
       'group-data-[auth-state=guest]/auth-state:flex'
