@@ -164,6 +164,22 @@ trackEvent({
 
 宣告式屬性（方式 A）：`link_url` 取自連結本身的 `href`（固定的品牌網址，經 `sanitizeUrlForAnalytics` 清洗），不送連結文字。只記點擊、不代表對方網站已開啟或停留；站內連結在個人檔案編輯頁被「未儲存變更」確認擋下、使用者選擇留下，也已記一筆。滑鼠左鍵、Cmd＋點擊（macOS）／Ctrl＋點擊（Windows、Linux，依瀏覽器標準行為，尚未實測）、Shift＋點擊、鍵盤 Enter 都會記；鍵盤 Space 不會開啟連結，也不記；macOS 的 Ctrl＋點擊等同右鍵，與滑鼠中鍵、右鍵選單「在新分頁開啟」一樣不觸發 `click`，不會記。每點一次記一次，連點兩下記兩筆。外部連結若在 GA4 管理介面開了加強型評估的「外連點擊」，另會有自動的 `click` 事件，兩者不要相加。
 
+### 4.4 死路與錯誤頁出口 (`button_id` 對照，X-Tracker #1054)
+
+皆為 `button_click`，只用 `data-analytics-*` 屬性。連結類由點擊委派自動帶出 `link_url`。重試與重新整理只代表使用者按了，**不能拿來算錯誤量**。
+
+| `button_id`                                                              | 觸發元件與位置 (`button_location`)                            | `feature`     | 對應動作                                                                                                          |
+| :----------------------------------------------------------------------- | :------------------------------------------------------------ | :------------ | :---------------------------------------------------------------------------------------------------------------- |
+| `not_found_home` / `not_found_mentor_pool`                               | `not-found.tsx` (`not_found`)                                 | `navigation`  | 404 頁點擊「返回首頁」／「探索導師」                                                                              |
+| `error_boundary_retry` / `error_boundary_reload` / `error_boundary_home` | `ErrorBoundary.tsx` `DefaultErrorFallback` (`error_boundary`) | `navigation`  | 錯誤畫面點擊「重試區塊」／「重新整理頁面」／「返回首頁」。`error.tsx` 與 `ErrorBoundary` 共用此畫面，無法區分來源 |
+| `maintenance_reload`                                                     | `maintenance/page.tsx` (`maintenance`)                        | `navigation`  | 維護頁點擊「重新整理」                                                                                            |
+| `mentor_pool_load_retry`                                                 | `mentor-pool/ui.tsx` (`mentor_pool_error`)                    | `mentor_pool` | 導師列表載入失敗時點擊「重新嘗試」                                                                                |
+| `favorites_load_retry`                                                   | `favorites/ui.tsx` (`favorites_error`)                        | `favorites`   | 收藏清單載入失敗時點擊「重新載入」                                                                                |
+
+`error_boundary_reload`（`window.location.reload()`）與 `maintenance_reload`（`window.location.href = '/'`）點擊後會整頁重新載入或跳轉；點擊委派會先送事件，但不保證送達，可能漏記。
+
+未登入的使用者進入不存在的路徑時，會被中介層導向 `/auth/signin`，看不到 404 頁，所以 `not_found_*` 只會來自已登入使用者。
+
 ---
 
 ## 5. 核心業務漏斗事件總表
