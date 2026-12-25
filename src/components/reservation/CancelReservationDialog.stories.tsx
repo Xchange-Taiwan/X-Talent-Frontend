@@ -22,6 +22,8 @@ type Story = StoryObj<typeof CancelReservationDialog>;
 export const Default: Story = {
   args: {
     reservation: mockReservation,
+    // Which side cancels; only used for click tracking (X-Tracker #1031).
+    sourceRole: 'mentee',
     disabled: false,
     onConfirmCancel: async (payload) => {
       console.log('onConfirmCancel called with payload:', payload);

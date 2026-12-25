@@ -261,6 +261,95 @@ describe('auth.config', () => {
       });
     });
 
+    describe('client session update allowlist (X-Tracker #1042)', () => {
+      const storedToken = {
+        id: '9001',
+        token: 'bff-token',
+        refreshToken: 'bff-refresh',
+        email: 'me@example.com',
+        provider: 'credentials',
+        name: 'Old Name',
+        avatar: 'https://cdn.example.com/old.png',
+        isMentor: false,
+        onBoarding: false,
+        jobTitle: 'Engineer',
+        company: 'Acme',
+        personalLinks: [{ platform: 'linkedin', url: 'https://a.example' }],
+        msg: 'kept',
+      };
+
+      const update = (user: unknown) =>
+        jwtCallback!(
+          fromPartial({
+            token: { ...storedToken },
+            trigger: 'update',
+            session: { user },
+          })
+        );
+
+      it.each([
+        ['id', '7777'],
+        ['token', 'x'],
+        ['refreshToken', 'y'],
+        ['email', 'other@example.com'],
+        ['provider', 'custom-google-token'],
+        ['error', 'RefreshTokenError'],
+        ['sub', '7777'],
+        ['exp', 9999999999],
+        ['unknownKey', 'x'],
+      ])('ignores %s sent by the browser', async (key, value) => {
+        expect(await update({ [key]: value })).toEqual(storedToken);
+      });
+
+      it('applies every field a profile save sends and keeps the identity', async () => {
+        const allowed = {
+          name: 'New Name',
+          avatar: 'https://cdn.example.com/new.png',
+          avatarUpdatedAt: 1785000000,
+          isMentor: true,
+          onBoarding: true,
+          jobTitle: '',
+          company: 'New Co',
+          personalLinks: [{ platform: 'github', url: 'https://b.example' }],
+        };
+
+        expect(await update({ ...allowed, id: '7777', msg: 'other' })).toEqual({
+          ...storedToken,
+          ...allowed,
+        });
+      });
+
+      it('can clear the avatar and the links', async () => {
+        expect(await update({ avatar: null, personalLinks: [] })).toEqual({
+          ...storedToken,
+          avatar: null,
+          personalLinks: [],
+        });
+      });
+
+      it('drops allowed fields with the wrong type', async () => {
+        expect(
+          await update({
+            name: { first: 'x' },
+            avatar: 1,
+            avatarUpdatedAt: 'now',
+            isMentor: 'true',
+            onBoarding: 1,
+            jobTitle: null,
+            company: [],
+            personalLinks: [{ platform: 'github' }],
+          })
+        ).toEqual(storedToken);
+      });
+
+      it.each([['a string'], [['a', 'b']], [42]])(
+        'leaves the token alone when user is %j',
+        async (user) => {
+          expect(await update(user)).toEqual(storedToken);
+        }
+      );
+    });
+
     it('triggers refresh if token is expiring within skew window', async () => {
       const expiringTime = Math.floor(Date.now() / 1000) + 100; // 100s < REFRESH_SKEW_SECONDS (300)
       const mockToken = createMockJwt(expiringTime);

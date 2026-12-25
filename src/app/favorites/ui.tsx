@@ -88,6 +88,9 @@ export default function FavoritesPageUI({
               size="lg"
               className="mt-2"
               onClick={onRetry}
+              data-analytics-click="favorites_load_retry"
+              data-analytics-location="favorites_error"
+              data-analytics-feature="favorites"
             >
               重新載入
             </Button>

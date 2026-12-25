@@ -4,6 +4,7 @@ import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { UserType } from '@/hooks/user/user-data/useUserData';
+import { getAnalyticsClickPayloadFromElement } from '@/lib/analytics';
 
 import ProfileCardUI from './ui';
 
@@ -331,12 +332,32 @@ describe('ProfileCardUI design parity (#1004)', () => {
     expect(setup.className).not.toMatch(
       /bg-brand-500|rounded-md|text-text-primary|\bh-10\b/
     );
-    // The 設定時段 row stays teal on v76; only the check turns purple.
-    expect(booking.className).toContain('bg-brand-50/55');
+    // 開放可預約時段 bar (#1061): #F5F5F5, no border, 16px radius.
+    expect(booking).toHaveClass('bg-background-bottom', 'rounded-2xl');
+    expect(booking.className).not.toMatch(/bg-brand-50|\bborder\b|rounded-xl/);
 
     expect(
       booking.querySelector('svg.lucide-calendar-days')
     ).toBeInTheDocument();
+  });
+
+  it('styles the 開放可預約時段 title 14px / 400 #474D57 and the icon #1A7A7A (#1061)', () => {
+    renderCompletion({ ...mockUserData, is_mentor: true });
+    const booking = screen.getByRole('region', { name: '開放可預約時段' });
+
+    const title = within(booking).getByRole('heading', {
+      name: '開放可預約時段',
+    });
+    expect(title).toHaveClass('text-text-secondary', 'text-sm', 'font-normal');
+    expect(title.className).not.toMatch(
+      /font-bold|text-base|text-text-primary/
+    );
+
+    const icon = booking.querySelector('svg.lucide-calendar-days');
+    expect(icon?.parentElement).toHaveClass('text-brand-700');
+    expect(icon?.parentElement?.className).not.toMatch(
+      /bg-completion-task-icon-bg|text-completion-task-icon\b/
+    );
   });
 });
 
@@ -359,5 +380,61 @@ describe('ProfileCardUI primary CTAs use the shared v25 Button (#1010)', () => {
     fireEvent.click(find);
     expect(actions.onGoToMentorPool).toHaveBeenCalledOnce();
     expect(find).toHaveAttribute('aria-busy', 'true');
+  });
+});
+
+describe('ProfileCardUI completion CTA analytics (X-Tracker #1032)', () => {
+  const payload = (buttonId: string) => ({
+    buttonId,
+    feature: 'onboarding',
+    location: 'profile_card',
+  });
+
+  it('reports the mentor CTAs 設定時段 and 前往導師頁', () => {
+    renderCompletion({ ...mockUserData, is_mentor: true });
+    expect(
+      getAnalyticsClickPayloadFromElement(
+        screen.getByRole('button', { name: '設定時段' })
+      )
+    ).toEqual(payload('profile_card_setup_schedule'));
+    expect(
+      getAnalyticsClickPayloadFromElement(
+        screen.getByRole('button', { name: '前往導師頁' })
+      )
+    ).toEqual(payload('profile_card_go_mentor_page'));
+  });
+
+  it('reports the learner CTAs 開始尋找導師 and 前往個人頁', () => {
+    renderCompletion();
+    expect(
+      getAnalyticsClickPayloadFromElement(
+        screen.getByRole('button', { name: '開始尋找導師' })
+      )
+    ).toEqual(payload('profile_card_find_mentors'));
+    expect(
+      getAnalyticsClickPayloadFromElement(
+        screen.getByRole('button', { name: '前往個人頁' })
+      )
+    ).toEqual(payload('profile_card_go_profile'));
+  });
+
+  it('sends nothing from 開始尋找導師 once it is busy', () => {
+    renderCompletion();
+    fireEvent.click(screen.getByRole('button', { name: '開始尋找導師' }));
+    expect(
+      getAnalyticsClickPayloadFromElement(
+        screen.getByRole('button', { name: '開始尋找導師' })
+      )
+    ).toBeNull();
+  });
+
+  it('sends nothing from 設定時段 once it is busy', () => {
+    renderCompletion({ ...mockUserData, is_mentor: true });
+    fireEvent.click(screen.getByRole('button', { name: '設定時段' }));
+    expect(
+      getAnalyticsClickPayloadFromElement(
+        screen.getByRole('button', { name: '設定時段' })
+      )
+    ).toBeNull();
   });
 });

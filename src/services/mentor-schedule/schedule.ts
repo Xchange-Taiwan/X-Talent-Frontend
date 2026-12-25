@@ -1,4 +1,5 @@
 import { apiClient } from '@/lib/apiClient';
+import { isRetryableReadError, waitBeforeReadRetry } from '@/lib/apiRetry';
 import type { ScheduleUpsertSlot } from '@/lib/profile/bookingAvailability/types';
 import { components } from '@/types/api';
 
@@ -28,23 +29,32 @@ export type SaveMentorScheduleSlotInput = Omit<
 };
 
 /**
+ * Resolves with the month's schedule, and rejects when it could not be read.
+ * An empty schedule means "this mentor has no open slots", so a failure must
+ * never be turned into one (#1072). A passing backend failure is retried once
+ * first (#1068).
+ *
  * `signal` lets a caller cancel the request when the month it belongs to is
- * no longer the one being viewed. A cancelled request lands in the same
- * catch as any other failure and resolves to an empty schedule; callers that
- * need to tell cancellation apart must check the signal themselves.
+ * no longer the one being viewed. A cancelled request rejects like any other
+ * failure; callers that need to tell the two apart check the signal.
  */
 export async function fetchMentorSchedule(
   param: ScheduleRequest,
   signal?: AbortSignal
 ): Promise<ScheduleData> {
-  try {
-    const data = await apiClient.getUnwrapped<ScheduleData>(
+  const read = async () =>
+    (await apiClient.getUnwrapped<ScheduleData>(
       `/v1/mentors/${param.userId}/schedule/y/${param.year}/m/${param.month}`,
       { auth: false, ...(signal ? { signal } : {}) }
-    );
-    return data ?? ({} as ScheduleData);
-  } catch {
-    return {} as ScheduleData;
+    )) ?? ({} as ScheduleData);
+
+  try {
+    return await read();
+  } catch (error) {
+    if (signal?.aborted || !isRetryableReadError(error)) throw error;
+    await waitBeforeReadRetry();
+    if (signal?.aborted) throw error;
+    return read();
   }
 }
 

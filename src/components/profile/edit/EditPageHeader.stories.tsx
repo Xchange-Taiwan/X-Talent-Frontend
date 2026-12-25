@@ -3,6 +3,11 @@ import React from 'react';
 
 import { EditPageHeader, EditSaveBar } from './EditPageHeader';
 
+/**
+ * GA 點擊（X-Tracker #1038）：「取消」送 `profile_edit_cancel_click`、「儲存變更」送
+ * `profile_edit_save_click`；頁首 button_location=profile_edit_header，底部儲存列
+ * profile_edit_save_bar。儲存中或停用時不送；儲存結果看 `profile_update_submitted`（#950）。
+ */
 const meta: Meta<typeof EditPageHeader> = {
   title: '業務模組元件/個人檔案(Profile)/Edit/EditPageHeader',
   component: EditPageHeader,
