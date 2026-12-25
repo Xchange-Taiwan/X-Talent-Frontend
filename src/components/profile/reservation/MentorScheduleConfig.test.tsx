@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { getAnalyticsClickPayloadFromElement } from '@/lib/analytics';
 import type { BookingSlot } from '@/lib/profile/bookingAvailability';
 import type { Reservation } from '@/types/reservation';
 
@@ -489,5 +490,20 @@ describe('MentorScheduleConfig', () => {
     // Trigger Space keydown
     await user.keyboard(' ');
     expect(screen.getByTestId('mock-quick-reply')).toBeInTheDocument();
+  });
+
+  it('labels a booked-slot row click with reservation_id only, never the mentee name in its aria-label (X-Tracker #1031)', () => {
+    render(<MentorScheduleConfig {...defaultProps} />);
+
+    const payload = getAnalyticsClickPayloadFromElement(
+      getRowButtonForMentee('學員 Bob')
+    );
+    expect(payload).toEqual({
+      buttonId: 'mentor_schedule_booked_slot_click',
+      location: 'mentor_schedule_config',
+      feature: 'reservation',
+      metadata: { source_role: 'mentor', reservation_id: 'res-103' },
+    });
+    expect(JSON.stringify(payload)).not.toContain('Bob');
   });
 });

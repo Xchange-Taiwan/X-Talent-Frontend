@@ -173,7 +173,7 @@ export default function EditProfileContainer({
   // form instance and save handler from useProfileEditorSession.
   if (isMentorOnboarding) {
     return (
-      <div className="bg-background-bottom">
+      <div className="bg-background-onboarding">
         <MentorOnboardingWizard
           // A different account starts a fresh wizard (step, draft, prompt).
           key={String(draftUserId ?? 'anonymous')}

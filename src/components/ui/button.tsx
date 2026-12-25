@@ -61,6 +61,23 @@ const PRIMARY_BUTTON_CLASSES = cn(
 );
 
 /**
+ * `cancel` (取消預約, #1061): quiet grey button. `#F5F5F5` (`background-bottom`) fill from
+ * `sm` up, no fill on mobile, `#474D57` (`text-secondary`) text, 14px Regular.
+ * The hover fill is the next grey step so it still reads on the desktop fill.
+ */
+const CANCEL_BUTTON_CLASSES =
+  'bg-transparent text-text-secondary font-normal hover:bg-background-bottom sm:bg-background-bottom sm:hover:bg-gray-100';
+
+/**
+ * `dangerSoft` (婉拒預約 / 移除, #1061): low-emphasis red. `#FEEFEC` fill
+ * (`status-error-surface`), `#A33018` text (`status-error-text`), 14px Regular.
+ * Not a replacement for `destructive`, which stays the solid red used by
+ * delete account and the confirm buttons inside dialogs.
+ */
+const DANGER_SOFT_BUTTON_CLASSES =
+  'bg-status-error-surface text-status-error-text font-normal hover:brightness-95';
+
+/**
  * Keyboard focus of EVERY variant (#1010 visual gate): one 2px `ring`
  * (brand-500) ring straight outside the button, no white offset band, so it
  * never reads as a double ring. The ring sits outside the button, so it shows
@@ -80,6 +97,8 @@ const buttonVariants = cva(
           'bg-status-error-default text-text-white',
           HOVER_DESTRUCTIVE_CTA_CLASSES
         ),
+        cancel: CANCEL_BUTTON_CLASSES,
+        dangerSoft: DANGER_SOFT_BUTTON_CLASSES,
         outline: cn(
           'border border-background-border bg-background-white',
           HOVER_SECONDARY_OUTLINE_CLASSES
@@ -126,6 +145,8 @@ export interface ButtonProps
   variant?:
     | 'default'
     | 'destructive'
+    | 'cancel'
+    | 'dangerSoft'
     | 'outline'
     | 'secondary'
     | 'ghost'

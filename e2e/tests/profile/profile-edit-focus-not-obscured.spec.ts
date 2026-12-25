@@ -109,6 +109,12 @@ async function openMenteeEditor(page: Page) {
   await expect(page.locator('input[name="name"]')).toHaveValue('Test User', {
     timeout: 15_000,
   });
+  // The sections below 交流偏好 mount after the first paint and push the page
+  // ~600px taller; scrolling or tabbing before that lands on the wrong spot.
+  await expect(
+    page.getByRole('button', { name: '新增工作經驗' })
+  ).toBeAttached();
+  await expect(page.locator('input[name="links.linkedin"]')).toBeAttached();
 }
 
 /** Scrolls so `target`'s top sits at viewport y = `y` (without focusing it). */

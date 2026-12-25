@@ -4,7 +4,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { firePointer } from '@/test/pointerEvents';
 
-import { Toast, ToastProvider, ToastTitle, ToastViewport } from './toast';
+import {
+  Toast,
+  ToastClose,
+  ToastProvider,
+  ToastTitle,
+  ToastViewport,
+} from './toast';
 import { Toaster } from './toaster';
 import { clearToasts, useToast } from './use-toast';
 
@@ -115,5 +121,58 @@ describe('Toast', () => {
     );
 
     expect(await screen.findByText('無法收藏自己')).toBeVisible();
+  });
+
+  it('success variant: white fill, #E6E8EA border, 16px radius, #1A7A7A 14px/600 title and × (#1061)', () => {
+    render(
+      <ToastProvider>
+        <Toast open variant="success" data-testid="toast-root">
+          <ToastTitle>已收藏導師</ToastTitle>
+          <ToastClose data-testid="toast-close" />
+        </Toast>
+        <ToastViewport />
+      </ToastProvider>
+    );
+
+    const toast = screen.getByTestId('toast-root');
+    expect(toast).toHaveClass(
+      'bg-background-white',
+      'border-background-border',
+      'text-brand-700',
+      'rounded-2xl',
+      'min-h-[65px]'
+    );
+    expect(toast).not.toHaveClass('rounded-md');
+    expect(toast).not.toHaveClass('bg-status-error-default');
+    expect(screen.getByText('已收藏導師')).toHaveClass(
+      'text-sm',
+      'font-semibold'
+    );
+    // The × follows the toast colour instead of the default 70% primary.
+    expect(screen.getByTestId('toast-close').className).toContain(
+      'group-[.success]:text-brand-700'
+    );
+  });
+
+  it('leaves the default and destructive variants unchanged (#1061)', () => {
+    render(
+      <ToastProvider>
+        <Toast open data-testid="toast-default">
+          <ToastTitle>一般</ToastTitle>
+        </Toast>
+        <Toast open variant="destructive" data-testid="toast-error">
+          <ToastTitle>失敗</ToastTitle>
+        </Toast>
+        <ToastViewport />
+      </ToastProvider>
+    );
+
+    expect(screen.getByTestId('toast-default')).toHaveClass('rounded-md');
+    expect(screen.getByTestId('toast-error')).toHaveClass(
+      'rounded-md',
+      'bg-status-error-default',
+      'text-text-white'
+    );
+    expect(screen.getByTestId('toast-error')).not.toHaveClass('rounded-2xl');
   });
 });

@@ -415,6 +415,8 @@ test.describe('收藏登入攔截與狀態同步 (#756)', () => {
     await expect(profileBookmarkBtn).toHaveClass(/bg-selected-surface/);
     await expect(profileBookmarkBtn).toHaveClass(/border-selected-border/);
     expect(putCount).toBe(1);
+    // #1061: 登入後自動完成的收藏也跳一次成功提示
+    await expect(page.getByText('已收藏導師', { exact: true })).toBeVisible();
 
     await captureEvidence(page, 'favorite-login-redirect-success');
 

@@ -1,11 +1,11 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { getAnalyticsClickPayloadFromElement } from '@/lib/analytics';
 import { buildReservationFixture } from '@/lib/reservation/reservationProjection';
 import type { Reservation } from '@/types/reservation';
 
 import AcceptReservationDialog from './AcceptReservationDialog';
-
 vi.mock('@/lib/analytics', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/analytics')>();
   return {
@@ -38,6 +38,14 @@ describe('AcceptReservationDialog', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it('renders the trigger at the shared 44px button height, level with 拒絕 (#1061)', () => {
+    render(<AcceptReservationDialog reservation={mockReservation} />);
+
+    const trigger = screen.getByRole('button', { name: '接受' });
+    expect(trigger).toHaveClass('h-11');
+    expect(trigger).not.toHaveClass('h-9');
   });
 
   it('renders the counterparty name and mentee message once opened', () => {
@@ -235,6 +243,102 @@ describe('AcceptReservationDialog', () => {
     expect(onAccept).toHaveBeenCalledWith({
       id: 'res-201',
       message: '期待見面！',
+    });
+  });
+
+  describe('click analytics (X-Tracker #1031)', () => {
+    it('labels the confirm, dismiss and reply-toggle clicks with reservation_id and source_role, never the reply text', () => {
+      render(
+        <AcceptReservationDialog
+          reservation={mockReservation}
+          myUserId="user-mentor"
+        />
+      );
+      fireEvent.click(screen.getByRole('button', { name: '接受' }));
+      const dialog = screen.getByRole('dialog');
+      const base = {
+        location: 'accept_reservation_dialog',
+        feature: 'reservation',
+        metadata: { source_role: 'mentor', reservation_id: 'res-201' },
+      };
+
+      expect(
+        getAnalyticsClickPayloadFromElement(
+          within(dialog).getByRole('button', { name: '接受' })
+        )
+      ).toEqual({ buttonId: 'reservation_accept_confirm', ...base });
+      expect(
+        getAnalyticsClickPayloadFromElement(
+          within(dialog).getByRole('button', { name: '取消' })
+        )
+      ).toEqual({ buttonId: 'reservation_accept_dismiss', ...base });
+      expect(
+        getAnalyticsClickPayloadFromElement(
+          within(dialog).getByRole('button', { name: '附上回覆訊息（選填）' })
+        )
+      ).toEqual({ buttonId: 'reservation_reply_message_open', ...base });
+    });
+
+    it('never attaches the typed reply text to the confirm click', () => {
+      render(
+        <AcceptReservationDialog
+          reservation={mockReservation}
+          myUserId="user-mentor"
+        />
+      );
+      fireEvent.click(screen.getByRole('button', { name: '接受' }));
+      const dialog = screen.getByRole('dialog');
+      fireEvent.click(
+        within(dialog).getByRole('button', { name: '附上回覆訊息（選填）' })
+      );
+      fireEvent.change(within(dialog).getByRole('textbox'), {
+        target: { value: '週五見，請先準備履歷' },
+      });
+
+      const payload = getAnalyticsClickPayloadFromElement(
+        within(dialog).getByRole('button', { name: '接受' })
+      );
+      expect(payload?.buttonId).toBe('reservation_accept_confirm');
+      expect(JSON.stringify(payload)).not.toContain('週五見');
+    });
+
+    it('sends no confirm click while the dialog is disabled', () => {
+      render(
+        <AcceptReservationDialog
+          reservation={mockReservation}
+          myUserId="user-mentor"
+          disabled
+        />
+      );
+      // The trigger itself is disabled, so nothing is clickable or tracked.
+      expect(
+        getAnalyticsClickPayloadFromElement(
+          screen.getByRole('button', { name: '接受' })
+        )
+      ).toBeNull();
+    });
+
+    it('sends no confirm, dismiss or reply-toggle click while the accept is submitting', async () => {
+      render(
+        <AcceptReservationDialog
+          reservation={mockReservation}
+          myUserId="user-mentor"
+          onAccept={() => new Promise(() => {})}
+        />
+      );
+      fireEvent.click(screen.getByRole('button', { name: '接受' }));
+      const dialog = screen.getByRole('dialog');
+      await act(async () => {
+        fireEvent.click(within(dialog).getByRole('button', { name: '接受' }));
+      });
+
+      for (const name of ['接受', '取消', '附上回覆訊息（選填）']) {
+        expect(
+          getAnalyticsClickPayloadFromElement(
+            within(dialog).getByRole('button', { name })
+          )
+        ).toBeNull();
+      }
     });
   });
 });
