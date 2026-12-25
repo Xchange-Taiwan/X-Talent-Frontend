@@ -27,8 +27,6 @@ const EDITOR_ADD_BUTTON_CLASSES =
 export interface ProfileSectionStyles {
   /** Chip picker look: `editor` = Design Hub chip metrics. */
   pickerVariant: 'default' | 'editor';
-  /** Where the red * sits: before the label (editor) or after it (wizard). */
-  requiredPosition: 'prefix' | 'suffix';
   /** 「選填」 badge on optional sections; the editor marks only required ones. */
   showOptionalBadge: boolean;
   /** 「請新增至少一項…」 hint; the wizard subtitle already says it. */
@@ -59,7 +57,6 @@ export interface ProfileSectionStyles {
 
 const EDITOR_SECTION_STYLES: ProfileSectionStyles = {
   pickerVariant: 'editor',
-  requiredPosition: 'prefix',
   showOptionalBadge: false,
   showEmptyHint: true,
   addButtonClass: EDITOR_ADD_BUTTON_CLASSES,
@@ -78,7 +75,6 @@ const EDITOR_SECTION_STYLES: ProfileSectionStyles = {
 /** #984 v25: 12px from label to field on mobile, 16px on desktop. */
 const WIZARD_SECTION_STYLES: ProfileSectionStyles = {
   pickerVariant: 'default',
-  requiredPosition: 'suffix',
   showOptionalBadge: true,
   showEmptyHint: false,
   addButtonClass: STACKED_ADD_BUTTON_CLASSES,

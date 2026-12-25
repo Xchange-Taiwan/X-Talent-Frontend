@@ -30,6 +30,7 @@ import {
   getNotificationContent,
   getNotificationHref,
   httpNotificationSource,
+  isKnownNotificationType,
   mapNotificationVOToItem,
   type NotificationItem,
   notificationReadModel,
@@ -762,4 +763,33 @@ describe('notificationReadModel state lifecycle, singleFlight, & compatibility e
       })
     ).toBeUndefined();
   });
+});
+
+describe('isKnownNotificationType (X-Tracker #1033)', () => {
+  it.each([
+    'reservation_requested',
+    'reservation_success',
+    'feedback_received',
+  ])('accepts the known type %s', (value) => {
+    expect(isKnownNotificationType(value)).toBe(true);
+  });
+
+  it.each([
+    'unknown_type',
+    'constructor',
+    '__proto__',
+    'toString',
+    'hasOwnProperty',
+    '',
+    'Reservation_Requested',
+  ])('rejects the string %j', (value) => {
+    expect(isKnownNotificationType(value)).toBe(false);
+  });
+
+  it.each([null, undefined, 42, {}, ['reservation_requested']])(
+    'rejects the non-string %j',
+    (value) => {
+      expect(isKnownNotificationType(value)).toBe(false);
+    }
+  );
 });

@@ -421,6 +421,11 @@ export function MeetingFeedbackFooter({
           key={`${primaryAction.actionKind}-${primaryAction.type}`}
           type={primaryAction.type}
           disabled={primaryAction.disabled}
+          // X-Tracker #1037: step 1 primary (下一步, or the mentor's 確定送出).
+          // Click only; a real submit stays on reservation_feedback_submitted.
+          data-analytics-click="feedback_step_next_click"
+          data-analytics-feature="reservation"
+          data-analytics-location="meeting_feedback_dialog"
           onClick={
             primaryAction.actionKind === 'next-step'
               ? onNextFromAttendance

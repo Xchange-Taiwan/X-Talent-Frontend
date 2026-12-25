@@ -3,6 +3,13 @@ import type { Meta, StoryObj } from '@storybook/nextjs';
 import MeetingFeedbackDialog from './MeetingFeedbackDialog';
 import { mockReservation } from './mocks';
 
+/**
+ * GA（X-Tracker #1037）：預設觸發鈕帶點擊事件。「填寫回饋」／「確認會談」送
+ * `reservation_feedback_open`（`reservation_card`），「編輯」送
+ * `reservation_feedback_edit_open`（`reservation_feedback_block`），都帶
+ * `source_role`；停用時不送。自訂 `trigger`（登入後自動彈出的佇列）不帶事件。
+ * 只是點擊，送出結果看 `reservation_feedback_submitted`（#950）。
+ */
 const meta: Meta<typeof MeetingFeedbackDialog> = {
   title: '業務模組元件/預約管理(Reservation)/MeetingFeedbackDialog',
   component: MeetingFeedbackDialog,

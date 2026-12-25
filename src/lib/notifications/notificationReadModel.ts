@@ -249,6 +249,20 @@ const DEFAULT_CONTENT: NotificationContent = {
 };
 
 /**
+ * True only for the fixed notification types this client knows (the keys of
+ * NOTIFICATION_CONFIG). The API value is cast, not validated, so analytics
+ * uses this before sending `notification_type` (X-Tracker #1033).
+ */
+export function isKnownNotificationType(
+  value: unknown
+): value is NotificationType {
+  return (
+    typeof value === 'string' &&
+    Object.prototype.hasOwnProperty.call(NOTIFICATION_CONFIG, value)
+  );
+}
+
+/**
  * Resolves localized title and body copy for a notification item.
  */
 export function getNotificationContent(

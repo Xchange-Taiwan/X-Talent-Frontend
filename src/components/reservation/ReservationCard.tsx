@@ -199,20 +199,20 @@ export function ReservationCard({
           {footer ? <div className="mt-3">{footer}</div> : null}
 
           {isUpcoming ? (
-            <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
-              <div className="flex w-full items-center gap-2 sm:w-auto">
-                {/* Actions (such as cancel button) grouped with Meet button on all screen sizes */}
-                {actions ? (
-                  <div className="flex-1 sm:flex-none">{actions}</div>
-                ) : null}
-                <div className="flex-1 sm:flex-none">
-                  <UpcomingJoinMeetButton
-                    reservationId={item.id}
-                    myUserId={myUserId}
-                    sourceRole={sourceRole}
-                  />
-                </div>
-              </div>
+            // Mobile: 取消預約 stacked above a full-width 加入 Google Meet.
+            // From sm: one right-aligned row (#1061).
+            <div
+              data-testid="reservation-card-actions"
+              className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end"
+            >
+              {actions ? (
+                <div className="w-full sm:w-auto">{actions}</div>
+              ) : null}
+              <UpcomingJoinMeetButton
+                reservationId={item.id}
+                myUserId={myUserId}
+                sourceRole={sourceRole}
+              />
             </div>
           ) : actions ? (
             <div className="mt-3 flex w-full items-center justify-end gap-2">
@@ -240,10 +240,8 @@ function UpcomingJoinMeetButton({
     <JoinMeetButton
       onClick={() => joinMeet(reservationId)}
       isPending={isPending}
-      size="sm"
       sourceRole={sourceRole}
       analyticsLocation="reservation_card"
-      className="h-9 w-full rounded-lg px-4 text-xs font-medium sm:w-auto sm:text-sm"
     />
   );
 }

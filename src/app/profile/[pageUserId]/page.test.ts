@@ -75,6 +75,17 @@ describe('profile/[pageUserId] generateMetadata', () => {
     });
   });
 
+  it('does not mark the profile noindex when the backend is only temporarily failing (#1068)', async () => {
+    mockFetchUserByIdServer.mockRejectedValueOnce(new Error('500'));
+    mockFetchTagCatalogServer.mockResolvedValueOnce(emptyCatalogs);
+
+    const result = await generateMetadata({
+      params: Promise.resolve({ pageUserId: '123' }),
+    });
+
+    expect(result).toEqual({ title: 'XChange Talent Pool' });
+  });
+
   it('awaits the async params and builds metadata when the profile is found', async () => {
     mockFetchUserByIdServer.mockResolvedValueOnce(
       // Only the presence of a truthy DTO matters here; the shape is
@@ -156,6 +167,31 @@ describe('profile/[pageUserId] Page default export (#953)', () => {
     expect(mockNotFound).toHaveBeenCalledTimes(4);
     expect(mockFetchUserByIdServer).not.toHaveBeenCalled();
     expect(mockProfileContainer).not.toHaveBeenCalled();
+  });
+
+  it('lets the browser load the profile when the backend fails, instead of a 404 (#1068)', async () => {
+    vi.stubEnv('NEXT_PUBLIC_API_URL', 'https://api.example.test');
+    mockFetchUserByIdServer.mockRejectedValueOnce(new Error('500'));
+    mockFetchTagCatalogServer.mockResolvedValueOnce(emptyCatalogs);
+
+    render(await Page({ params: Promise.resolve({ pageUserId: '123' }) }));
+
+    expect(mockNotFound).not.toHaveBeenCalled();
+    expect(mockProfileContainer).toHaveBeenLastCalledWith(
+      expect.objectContaining({ pageUserId: '123', initialDto: null })
+    );
+    vi.unstubAllEnvs();
+  });
+
+  it('still answers 404 when the user really does not exist', async () => {
+    vi.stubEnv('NEXT_PUBLIC_API_URL', 'https://api.example.test');
+    mockFetchUserByIdServer.mockResolvedValueOnce(null);
+    mockFetchTagCatalogServer.mockResolvedValueOnce(emptyCatalogs);
+
+    await expect(
+      Page({ params: Promise.resolve({ pageUserId: '123' }) })
+    ).rejects.toThrow('NEXT_NOT_FOUND');
+    vi.unstubAllEnvs();
   });
 
   it('forwards 64-bit string user IDs above Number.MAX_SAFE_INTEGER intact to fetchUserByIdServer and ProfilePageContainer', async () => {

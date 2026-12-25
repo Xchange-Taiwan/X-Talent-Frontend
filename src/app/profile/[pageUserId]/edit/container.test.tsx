@@ -272,9 +272,9 @@ describe('EditProfileContainer mentor-only section visibility', () => {
       );
 
     // The wizard is lazy-loaded (kept out of the edit page chunk).
-    expect(
-      await findByRole('heading', { level: 2, name: '身分資料' })
-    ).toBeInTheDocument();
+    const title = await findByRole('heading', { level: 2, name: '身分資料' });
+    expect(title).toBeInTheDocument();
+    expect(title.closest('.bg-background-onboarding')).not.toBeNull();
     expect(getByRole('progressbar', { name: '資料建立進度' })).toHaveAttribute(
       'aria-valuemax',
       '6'
@@ -298,6 +298,8 @@ describe('EditProfileContainer mentor-only section visibility', () => {
 
     expect(container.querySelector('#have_topic')).toBeNull();
     expect(container.querySelector('#have_skill')).toBeNull();
+    // The #F8FAFB background is for the wizards only (#1060).
+    expect(container.querySelector('.bg-background-onboarding')).toBeNull();
   });
 
   it('lays out the single-page editor per Design Hub mentee-edit (#1007)', () => {
