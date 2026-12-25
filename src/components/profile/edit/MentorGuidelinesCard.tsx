@@ -91,7 +91,7 @@ export function MentorGuidelinesCard({
           onClick={() => setExpanded((prev) => !prev)}
           data-analytics-click="mentor_guidelines_toggle"
           data-analytics-location="mentor_guidelines_card"
-          data-analytics-feature="profile"
+          data-analytics-feature="onboarding"
           data-analytics-param-action={expanded ? 'collapse' : 'expand'}
           className={cn(
             FOCUS_RING_NO_OFFSET_CLASSES,
