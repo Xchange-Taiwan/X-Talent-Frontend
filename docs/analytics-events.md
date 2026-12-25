@@ -153,6 +153,16 @@ trackEvent({
 | `user_menu_open`                                                         | `UserDropdown.tsx` (`user_dropdown`)                                             | `navigation`  | 桌機打開會員下拉選單時送一次（X-Tracker #1033）。滑鼠、觸控、鍵盤打開都計，關閉不計。由 `onOpenChange` 程式化送出：Radix 在 pointerdown 就開選單並讓 `<body>` 不接收點擊，click 落在 `<html>`，掛在按鈕上的 `data-analytics-*` 讀不到                                                                                                                                         |
 | `mobile_user_menu_open`                                                  | `MobileUserMenu.tsx` (`mobile_user_menu`)                                        | `navigation`  | 手機點頭像打開會員選單（X-Tracker #1033）。選單開著時頭像被遮住，關閉走右上角 X（P2，尚未追蹤），所以只計開啟                                                                                                                                                                                                                                                                 |
 
+### 4.3 全站 Footer 連結 (`button_id` 對照，X-Tracker #1040)
+
+| `button_id`          | 觸發元件與位置 (`button_location`) | `feature`    | 對應動作                                                                                        |
+| :------------------- | :--------------------------------- | :----------- | :---------------------------------------------------------------------------------------------- |
+| `footer_legal_link`  | `Footer.tsx` (`footer`)            | `navigation` | 「關於」欄的站內連結：隱私權政策、服務條款，用 `link_url`（`/privacy`、`/terms`）區分           |
+| `footer_about_link`  | `Footer.tsx` (`footer`)            | `navigation` | 「相關連結」欄的外部連結：XChange Website、X-IMPACT Podcast、XChange Medium，用 `link_url` 區分 |
+| `footer_social_link` | `Footer.tsx` (`footer`)            | `navigation` | 「XChange 社群連結」欄：Facebook、Instagram，用 `link_url` 區分                                 |
+
+宣告式屬性（方式 A）：`link_url` 取自連結本身的 `href`（固定的品牌網址，經 `sanitizeUrlForAnalytics` 清洗），不送連結文字。只記點擊、不代表對方網站已開啟或停留；站內連結在個人檔案編輯頁被「未儲存變更」確認擋下、使用者選擇留下，也已記一筆。滑鼠左鍵、Cmd＋點擊（macOS）／Ctrl＋點擊（Windows、Linux，依瀏覽器標準行為，尚未實測）、Shift＋點擊、鍵盤 Enter 都會記；鍵盤 Space 不會開啟連結，也不記；macOS 的 Ctrl＋點擊等同右鍵，與滑鼠中鍵、右鍵選單「在新分頁開啟」一樣不觸發 `click`，不會記。每點一次記一次，連點兩下記兩筆。外部連結若在 GA4 管理介面開了加強型評估的「外連點擊」，另會有自動的 `click` 事件，兩者不要相加。
+
 ---
 
 ## 5. 核心業務漏斗事件總表
