@@ -725,3 +725,106 @@ describe('mentorPoolQuery (#897)', () => {
     });
   });
 });
+
+/**
+ * X-Tracker #1041: measure and pin the multi-value filter_type / filter_value
+ * strings the dropdown 套用 sends. The send shape is unchanged (comma-joined,
+ * flattened); BigQuery splits it. GA4 event parameter values cap at 100
+ * characters.
+ */
+describe('mentor_pool_filter_apply multi-value contract (X-Tracker #1041)', () => {
+  // Longest code per dimension in the production zh_TW tag catalog
+  // (have_skill / have_topic leaves, industry), read 2026-12-19. The catalog
+  // is not in this repo: re-measure when codes are added or renamed.
+  const LONGEST_SKILL = 'stakeholder_management'; // 22
+  const LONGEST_TOPIC = 'project_management_practice'; // 27
+  const LONGEST_INDUSTRY = 'transportation_logistics_warehouse'; // 34
+  const GA4_PARAM_VALUE_LIMIT = 100;
+
+  const params = (draft: ReturnType<typeof createFilterDraft>) => {
+    const attrs = buildFilterApplyAnalyticsAttrs(draft);
+    return {
+      type: attrs['data-analytics-param-filter-type'],
+      value: attrs['data-analytics-param-filter-value'],
+    };
+  };
+
+  it('the longest dropdown combination (one per dimension) stays within 100 characters', () => {
+    let draft = createFilterDraft(null);
+    draft = setFilterDraftValue(draft, 'filter_skills', LONGEST_SKILL);
+    draft = setFilterDraftValue(draft, 'filter_topics', LONGEST_TOPIC);
+    draft = setFilterDraftValue(draft, 'filter_industries', LONGEST_INDUSTRY);
+
+    const { type, value } = params(draft);
+    expect(type).toBe('filter_skills,filter_topics,filter_industries');
+    expect(type).toHaveLength(45);
+    expect(value).toBe(`${LONGEST_SKILL},${LONGEST_TOPIC},${LONGEST_INDUSTRY}`);
+    expect(value).toHaveLength(85);
+    expect(value.length).toBeLessThanOrEqual(GA4_PARAM_VALUE_LIMIT);
+  });
+
+  it('types follow the order the dimensions were chosen, not a fixed order', () => {
+    let draft = createFilterDraft(null);
+    draft = setFilterDraftValue(draft, 'filter_industries', LONGEST_INDUSTRY);
+    draft = setFilterDraftValue(draft, 'filter_skills', LONGEST_SKILL);
+
+    expect(params(draft)).toEqual({
+      type: 'filter_industries,filter_skills',
+      value: `${LONGEST_INDUSTRY},${LONGEST_SKILL}`,
+    });
+  });
+
+  it('dimensions already in the URL come first; ones added in this dropdown follow in the order chosen', () => {
+    let draft = createFilterDraft(`filter_skills=${LONGEST_SKILL}`);
+    draft = setFilterDraftValue(draft, 'filter_industries', LONGEST_INDUSTRY);
+    draft = setFilterDraftValue(draft, 'filter_topics', LONGEST_TOPIC);
+
+    expect(params(draft)).toEqual({
+      type: 'filter_skills,filter_industries,filter_topics',
+      value: `${LONGEST_SKILL},${LONGEST_INDUSTRY},${LONGEST_TOPIC}`,
+    });
+  });
+
+  it('several values in one dimension (only reachable from the URL) flatten, so values cannot be mapped back by position', () => {
+    const draft = createFilterDraft(
+      'filter_skills=stakeholder_management,frontend_development&filter_topics=project_management_practice'
+    );
+    expect(params(draft)).toEqual({
+      type: 'filter_skills,filter_topics',
+      // URL order within a dimension is kept (not sorted).
+      value:
+        'stakeholder_management,frontend_development,project_management_practice',
+    });
+  });
+
+  it('a URL with several long values can exceed 100 characters (send shape unchanged)', () => {
+    const draft = createFilterDraft(
+      'filter_skills=stakeholder_management,frontend_development&filter_topics=project_management_practice,personal_brand_management&filter_industries=transportation_logistics_warehouse'
+    );
+    expect(params(draft).value).toHaveLength(132);
+    expect(params(draft).value.length).toBeGreaterThan(GA4_PARAM_VALUE_LIMIT);
+  });
+
+  it('duplicate values in one dimension are sent once, not across dimensions; an empty apply sends none / cleared', () => {
+    const draft = createFilterDraft(
+      'filter_skills=stakeholder_management,stakeholder_management'
+    );
+    expect(params(draft)).toEqual({
+      type: 'filter_skills',
+      value: 'stakeholder_management',
+    });
+    // Not deduplicated across dimensions.
+    expect(
+      params(
+        createFilterDraft('filter_skills=same_code&filter_topics=same_code')
+      )
+    ).toEqual({
+      type: 'filter_skills,filter_topics',
+      value: 'same_code,same_code',
+    });
+    expect(params(clearFilterDraft())).toEqual({
+      type: 'none',
+      value: 'cleared',
+    });
+  });
+});
