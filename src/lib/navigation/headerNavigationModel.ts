@@ -378,6 +378,13 @@ function buildAccountActions(options: {
       label: '刪除帳號',
       tone: 'destructive',
       disabled: isUserUnresolved,
+      // X-Tracker #1034: click on the entry only. Deletions are counted from
+      // the DB, not GA (#950).
+      analytics: {
+        click: `${prefix}_delete_account`,
+        location,
+        feature: 'auth',
+      },
     });
   }
 
