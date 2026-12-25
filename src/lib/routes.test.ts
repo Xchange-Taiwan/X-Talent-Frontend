@@ -22,7 +22,6 @@ import {
   isDisallowedCallbackPathname,
   isMentorOnboardingCallbackUrl,
   isMentorOnboardingTarget,
-  isOnboardingWizardRoute,
   MAINTENANCE_HREF,
   MENTOR_ONBOARDING_KEY,
   type MiddlewareGateDecision,
@@ -948,7 +947,7 @@ describe('src/lib/routes', () => {
   });
 });
 
-describe('onboarding footer routes (#1020)', () => {
+describe('mentor onboarding flag (#1020)', () => {
   const params = (query: string) => new URLSearchParams(query);
 
   describe('hasMentorOnboardingFlag', () => {
@@ -967,51 +966,6 @@ describe('onboarding footer routes (#1020)', () => {
       expect(hasMentorOnboardingFlag(params('tab=1'))).toBe(false);
       expect(hasMentorOnboardingFlag(null)).toBe(false);
       expect(hasMentorOnboardingFlag(undefined)).toBe(false);
-    });
-  });
-
-  describe('isOnboardingWizardRoute', () => {
-    it('is true on the mentee onboarding wizard, whatever the query', () => {
-      expect(isOnboardingWizardRoute(ONBOARDING_HREF, params(''))).toBe(true);
-      expect(isOnboardingWizardRoute(`${ONBOARDING_HREF}/`, null)).toBe(true);
-    });
-
-    it('is true on the first-time mentor wizard only (profile edit + the flag)', () => {
-      expect(
-        isOnboardingWizardRoute(
-          getProfileEditUrl('78'),
-          params('mentor-onboarding=true')
-        )
-      ).toBe(true);
-      expect(
-        isOnboardingWizardRoute(
-          getProfileEditUrl('78'),
-          params('onboarding=true')
-        )
-      ).toBe(true);
-      expect(isOnboardingWizardRoute(getProfileEditUrl('78'), params(''))).toBe(
-        false
-      );
-      expect(isOnboardingWizardRoute(getProfileEditUrl('78'), null)).toBe(
-        false
-      );
-    });
-
-    it('is false everywhere else, even with the flag on another page', () => {
-      for (const pathname of [
-        '/',
-        '/auth/signin',
-        '/auth/onboarding/extra',
-        '/profile/78',
-        '/profile/78/edit/more',
-        '/mentor-pool',
-        null,
-        undefined,
-      ]) {
-        expect(
-          isOnboardingWizardRoute(pathname, params('mentor-onboarding=true'))
-        ).toBe(false);
-      }
     });
   });
 });

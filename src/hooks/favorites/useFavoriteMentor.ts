@@ -15,6 +15,8 @@ import type { MentorType } from '@/types/mentor';
 export type { FavoriteMentorFeature };
 
 export const FAVORITE_MENTOR_ERROR_TOAST_MESSAGE = '收藏操作失敗，請稍後再試';
+export const FAVORITE_MENTOR_ADDED_TOAST_MESSAGE = '已收藏導師';
+export const FAVORITE_MENTOR_REMOVED_TOAST_MESSAGE = '已取消收藏';
 
 function getServerMentorState() {
   return favoriteMentorsReadModel.getMentorState(null, 0);
@@ -99,7 +101,20 @@ export function useFavoriteMentor({
       return;
     }
 
-    if (outcome.status === 'failed') {
+    // One toast per settled click. A click-triggered toggle only reaches this
+    // hook; the after-login replay runs through `useConsumePendingFavorite`,
+    // so the two never both fire for one action (#1061).
+    if (outcome.status === 'added') {
+      toast({
+        variant: 'success',
+        title: FAVORITE_MENTOR_ADDED_TOAST_MESSAGE,
+      });
+    } else if (outcome.status === 'removed') {
+      toast({
+        variant: 'success',
+        title: FAVORITE_MENTOR_REMOVED_TOAST_MESSAGE,
+      });
+    } else if (outcome.status === 'failed') {
       toast({
         variant: 'destructive',
         title: FAVORITE_MENTOR_ERROR_TOAST_MESSAGE,

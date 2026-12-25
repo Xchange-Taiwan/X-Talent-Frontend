@@ -1,10 +1,19 @@
+import {
+  MENTOR_CARD_WIDTH_CLASSES,
+  MENTOR_GRID_CLASSES,
+} from '@/components/mentor-pool/mentorGridStyles';
+import { cn } from '@/lib/utils';
+
 const SKELETON_COUNT = 9;
 
 function CardSkeleton() {
   return (
     <div
       aria-hidden="true"
-      className="border-background-border bg-background-white w-[334px] animate-pulse overflow-hidden rounded-lg border xl:h-[480px] xl:w-[413px]"
+      className={cn(
+        'border-background-border bg-background-white animate-pulse overflow-hidden rounded-lg border xl:h-[480px]',
+        MENTOR_CARD_WIDTH_CLASSES
+      )}
     >
       <div className="bg-background-bottom h-[200px] w-full xl:h-[260px]" />
       <div className="px-4 pt-4 pb-6">
@@ -31,7 +40,7 @@ export default function MentorGridSkeleton() {
       <div className="mx-auto w-full max-w-screen-xl">
         <div className="bg-background-bottom mb-5 h-6 w-32 animate-pulse rounded" />
         <div className="flex flex-col items-center gap-6">
-          <div className="grid min-w-max grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+          <div className={MENTOR_GRID_CLASSES}>
             {Array.from({ length: SKELETON_COUNT }).map((_, i) => (
               <CardSkeleton key={i} />
             ))}
