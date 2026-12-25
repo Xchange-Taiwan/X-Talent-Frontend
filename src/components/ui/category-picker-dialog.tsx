@@ -69,8 +69,7 @@ export function CategoryPickerDialog({
         data-testid="category-picker-dialog"
         className={cn(
           // 520px wide, 16px radius, 28px padding and 24px between parts on
-          // phones too (the shared dialog only rounds from `sm` up); the
-          // prototype's soft blue-grey shadow.
+          // phones too; the prototype's soft blue-grey shadow.
           'shadow-onboarding-picker-dialog w-[calc(100%-32px)] max-w-[520px] gap-6 rounded-2xl p-7 sm:rounded-2xl'
         )}
       >

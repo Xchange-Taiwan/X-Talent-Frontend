@@ -29,3 +29,16 @@ describe('Checkbox focus colour (#1010)', () => {
     expect(box).toHaveClass(FOCUS_RING_STRONG_COLOR_CLASSES);
   });
 });
+
+describe('Checkbox check mark colour (#1061)', () => {
+  it('draws a white check mark on the unchanged brand-500 fill', () => {
+    render(<Checkbox aria-label="同意" defaultChecked />);
+    const box = screen.getByRole('checkbox', { name: '同意' });
+
+    expect(box).toHaveClass(
+      'data-[state=checked]:bg-brand-500',
+      'data-[state=checked]:text-text-white'
+    );
+    expect(box).not.toHaveClass('data-[state=checked]:text-text-primary');
+  });
+});

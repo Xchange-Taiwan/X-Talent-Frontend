@@ -84,7 +84,8 @@ export interface MentorScheduleReadModel {
   /**
    * Drops `key` immediately when nothing is subscribed to that month (0
    * network calls), or refreshes `key` in place via `AsyncReadManager.refresh`
-   * when a calendar view is actively mounted on it.
+   * when a calendar view is actively mounted on it. If that refresh fails the
+   * rows are dropped too: they predate the write that made them stale.
    */
   invalidateOrRefresh(
     key: ScheduleReadKey,
@@ -127,7 +128,14 @@ export const scheduleReadModel: MentorScheduleReadModel = {
   invalidateOrRefresh(key, fetcher) {
     const ck = toCacheKey(key);
     if (manager.getListenerCount(ck) > 0) {
-      return manager.refresh(ck, fetcher);
+      return manager.refresh(ck, async (signal) => {
+        try {
+          return await fetcher(signal);
+        } catch (error) {
+          if (!signal.aborted) manager.evict(ck);
+          throw error;
+        }
+      });
     }
     manager.invalidate(ck);
     return Promise.resolve(null);

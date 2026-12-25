@@ -23,6 +23,11 @@ const meta: Meta<typeof RoleSelectorCards> = {
 export default meta;
 type Story = StoryObj<typeof RoleSelectorCards>;
 
+/**
+ * 點身分卡送 `button_click`：`button_id=onboarding_role_select`，帶
+ * `role`（mentee／mentor）與 `button_location=onboarding`；卡片 disabled
+ * 時不送（X-Tracker #1032）。
+ */
 export const MenteeSelected: Story = {
   render: () => <ControlledRoleDemo initialRole="mentee" />,
 };

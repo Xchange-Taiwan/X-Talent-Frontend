@@ -109,6 +109,7 @@ vi.mock('@/components/profile/edit/LinkSection', () => ({
   LinksSection: () => <div data-testid="links-section" />,
 }));
 
+import { getAnalyticsClickPayloadFromElement } from '@/lib/analytics';
 import {
   loadOnboardingDraft,
   resumeOnboardingDraftSaving,
@@ -167,6 +168,39 @@ describe('EditProfileContainer unsaved-changes interception (integration, real h
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/profile/1'));
   });
 
+  it('leave dialog buttons send profile_edit_leave_stay / profile_edit_leave_confirm (X-Tracker #1038)', async () => {
+    render(
+      <EditProfileContainer
+        pageUserId="1"
+        initialTagCatalog={{} as unknown as TagCatalogsByBucket}
+      />
+    );
+    const nameInput = await screen.findByPlaceholderText('請填入您的姓名');
+    fireEvent.change(nameInput, { target: { value: 'Jonas' } });
+    await waitFor(() => expect(nameInput).toHaveValue('Jonas'));
+    fireEvent.click(screen.getByRole('button', { name: '取消' }));
+    await screen.findByText('尚未儲存的變更');
+
+    expect(
+      getAnalyticsClickPayloadFromElement(
+        screen.getByRole('button', { name: '繼續編輯' })
+      )
+    ).toEqual({
+      buttonId: 'profile_edit_leave_stay',
+      feature: 'profile',
+      location: 'profile_edit_leave_dialog',
+    });
+    expect(
+      getAnalyticsClickPayloadFromElement(
+        screen.getByRole('button', { name: '離開頁面' })
+      )
+    ).toEqual({
+      buttonId: 'profile_edit_leave_confirm',
+      feature: 'profile',
+      location: 'profile_edit_leave_dialog',
+    });
+  });
+
   it('asks before leaving the first-time mentor wizard via 上一步 on step 1 with the 離開資料建立 dialog, and keeps the data on 繼續填寫 (#992 / #1022)', async () => {
     mockSearchParamsGet.mockImplementation((key: string) =>
       key === MENTOR_ONBOARDING_KEY ? 'true' : null
@@ -199,6 +233,11 @@ describe('EditProfileContainer unsaved-changes interception (integration, real h
     expect(await screen.findByText('離開資料建立')).toBeInTheDocument();
     expect(screen.queryByText('尚未儲存的變更')).not.toBeInTheDocument();
     expect(mockPush).not.toHaveBeenCalled();
+    // X-Tracker #1038: the profile-edit click ids belong to the regular
+    // editor only; the wizard renders none of them.
+    expect(
+      document.querySelector('[data-analytics-click^="profile_edit_"]')
+    ).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: '繼續填寫' }));
     await waitFor(() =>

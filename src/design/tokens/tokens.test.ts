@@ -37,7 +37,7 @@ describe('Design Tokens Configuration', () => {
   describe('Canonical color registry and builders', () => {
     it('exports matching raw HSL and HEX maps for every canonical color token', () => {
       const tokenKeys = Object.keys(colorTokens);
-      expect(tokenKeys.length).toBe(109);
+      expect(tokenKeys.length).toBe(112);
       expect(Object.keys(rawColors)).toEqual(tokenKeys);
       expect(Object.keys(hexColors)).toEqual(tokenKeys);
 
@@ -51,6 +51,9 @@ describe('Design Tokens Configuration', () => {
       expect(getScaleValue(colors, ['avatar', 'scrim'])).toBe(
         'hsl(var(--color-avatar-scrim) / <alpha-value>)'
       );
+
+      // #1060: onboarding wizard page background (Design Hub).
+      expect(hexColors['background-onboarding']).toBe('#F8FAFB');
 
       // #1012: add-only history status badge fill (Design Hub .status-badge).
       expect(hexColors['background-status-done']).toBe('#F2F5F8');
@@ -112,6 +115,22 @@ describe('Design Tokens Configuration', () => {
       );
       expect(getScaleValue(colors, ['status', 'warning', 'text'])).toBe(
         'hsl(var(--color-status-warning-text) / <alpha-value>)'
+      );
+    });
+
+    it('exposes the soft error button surface and text tokens (#1061)', () => {
+      expect(hexColors['status-error-surface']).toBe('#FEEFEC');
+      expect(hexColors['status-error-text']).toBe('#A33018');
+      expect(rawColors['status-error-surface']).toBe('10 90% 96.1%');
+      expect(rawColors['status-error-text']).toBe('10.4 74.3% 36.7%');
+      // The solid destructive fill is untouched.
+      expect(hexColors['status-error-default']).toBe('#EE3911');
+
+      expect(getScaleValue(colors, ['status', 'error', 'surface'])).toBe(
+        'hsl(var(--color-status-error-surface) / <alpha-value>)'
+      );
+      expect(getScaleValue(colors, ['status', 'error', 'text'])).toBe(
+        'hsl(var(--color-status-error-text) / <alpha-value>)'
       );
     });
 
