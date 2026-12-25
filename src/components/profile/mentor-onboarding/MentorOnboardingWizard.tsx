@@ -116,6 +116,11 @@ export interface MentorOnboardingWizardProps {
  * rules and the save request are unchanged; only the presentation is split
  * into pages.
  */
+const MENTOR_STEP_ANALYTICS = {
+  formId: 'mentor_onboarding',
+  feature: 'onboarding',
+} as const;
+
 export function MentorOnboardingWizard({
   form,
   formRef,
@@ -189,6 +194,7 @@ export function MentorOnboardingWizard({
         steps={MENTOR_ONBOARDING_STEPS}
         formRef={formRef}
         formId="edit-profile-form"
+        analytics={MENTOR_STEP_ANALYTICS}
         isSubmitting={isSaving}
         // The mentor prototype's phone layout has 48px / 16px buttons.
         actionSize="large"

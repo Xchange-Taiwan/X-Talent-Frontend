@@ -12,6 +12,7 @@ import { useForm, type UseFormReturn } from 'react-hook-form';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/analytics', () => ({
+  trackButtonClick: vi.fn(),
   trackEvent: vi.fn(),
   trackFormValidationFailed: vi.fn(),
 }));
@@ -87,7 +88,11 @@ vi.mock('@/components/profile/edit/LinkSection', () => ({
   ),
 }));
 
-import { trackEvent, trackFormValidationFailed } from '@/lib/analytics';
+import {
+  trackButtonClick,
+  trackEvent,
+  trackFormValidationFailed,
+} from '@/lib/analytics';
 import {
   createProfileFormSchema,
   defaultValues,
@@ -311,6 +316,17 @@ describe('MentorOnboardingWizard (#992)', () => {
     render(<Harness onExit={onExit} />);
     fireEvent.click(await screen.findByRole('button', { name: '上一步' }));
     expect(onExit).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports 上一步 on step 1 (leaving) as onboarding_step_prev_click for mentor_onboarding (X-Tracker #1032)', async () => {
+    render(<Harness />);
+    fireEvent.click(await screen.findByRole('button', { name: '上一步' }));
+    expect(trackButtonClick).toHaveBeenCalledWith({
+      buttonId: 'onboarding_step_prev_click',
+      feature: 'onboarding',
+      location: 'onboarding',
+      metadata: { step: 1, form_id: 'mentor_onboarding' },
+    });
   });
 
   it('shows the real-photo hint and the required guidelines checkbox on 基本資料 (#961 / #969)', async () => {

@@ -73,6 +73,11 @@ const POSITIONS_HEADING_ID = 'mentee-positions-heading';
  * and submit handler as the single page, so the saved data, redirect to the
  * completion card and validation rules are unchanged.
  */
+const MENTEE_STEP_ANALYTICS = {
+  formId: 'mentee_onboarding',
+  feature: 'onboarding',
+} as const;
+
 export function MenteeOnboardingWizard({
   form,
   formRef,
@@ -135,6 +140,7 @@ export function MenteeOnboardingWizard({
         controller={controller}
         steps={MENTEE_ONBOARDING_STEPS}
         formRef={formRef}
+        analytics={MENTEE_STEP_ANALYTICS}
         heading={
           // Bonny's step 3 prototype (#1021): the heading asks the question, shows
           // the count right after it and keeps the red * (the position is still

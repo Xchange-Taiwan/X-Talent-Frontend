@@ -4,6 +4,7 @@ import { Loader2 } from 'lucide-react';
 import { type ReactNode, useEffect, useRef } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { type AnalyticsFeature, trackButtonClick } from '@/lib/analytics';
 import { revealWithinContainer } from '@/lib/ui/focusReveal';
 import {
   revealBelowHeader,
@@ -17,6 +18,15 @@ import { STEP_HEADING_SELECTOR, StepHeading } from './StepHeading';
 import { StepProgress, type StepProgressStep } from './StepProgress';
 
 export type StepFormShellStep = StepProgressStep;
+
+/**
+ * Who the 上一步 / 下一步 clicks belong to (X-Tracker #1032). The caller
+ * passes its own form id, so the shared shell hard-codes no form.
+ */
+export interface StepFormShellAnalytics {
+  formId: string;
+  feature: AnalyticsFeature;
+}
 
 export interface StepFormShellProps {
   steps: readonly StepFormShellStep[];
@@ -55,6 +65,12 @@ export interface StepFormShellProps {
    * 44px / 14px. The mentee prototype keeps 44px / 14px everywhere.
    */
   actionSize?: 'default' | 'large';
+  /**
+   * When set, 上一步 sends `onboarding_step_prev_click` and 下一步 / 完成
+   * sends `onboarding_step_next_click`, each with the 1-based `step` the user
+   * is on and `form_id`. Disabled buttons send nothing.
+   */
+  analytics?: StepFormShellAnalytics;
   className?: string;
 }
 
@@ -99,6 +115,7 @@ export function StepFormShell({
   showPrev = true,
   skipStepReveal = false,
   actionSize = 'default',
+  analytics,
   className,
 }: StepFormShellProps) {
   const total = steps.length;
@@ -107,6 +124,25 @@ export function StepFormShell({
   const cardRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const isFirstRender = useRef(true);
+
+  // Sent through the helper so `step` stays a number, like
+  // onboarding_step_viewed (a data-analytics attribute would make it a
+  // string). Analytics must never block moving between steps.
+  const trackStepClick = (
+    buttonId: 'onboarding_step_prev_click' | 'onboarding_step_next_click'
+  ) => {
+    if (!analytics) return;
+    try {
+      trackButtonClick({
+        buttonId,
+        feature: analytics.feature,
+        location: 'onboarding',
+        metadata: { step: currentIndex + 1, form_id: analytics.formId },
+      });
+    } catch {
+      // A failing GA4 / Clarity call must not stop 上一步 / 下一步.
+    }
+  };
 
   // On 下一步 / 上一步, bring the card top (with the progress bar) back into
   // view just below the fixed header + announcement banner (#1003), and
@@ -247,7 +283,10 @@ export function StepFormShell({
                   'text-text-secondary min-w-[76px] shrink-0 px-5 font-normal',
                   ACTION_SIZE_CLASSES[actionSize]
                 )}
-                onClick={onPrev}
+                onClick={() => {
+                  trackStepClick('onboarding_step_prev_click');
+                  onPrev();
+                }}
                 disabled={prevDisabled || isSubmitting}
               >
                 {prevLabel}
@@ -268,7 +307,10 @@ export function StepFormShell({
                 // Alone in the row: always at the right end.
                 !showPrev && 'ml-auto'
               )}
-              onClick={onNext}
+              onClick={() => {
+                trackStepClick('onboarding_step_next_click');
+                onNext();
+              }}
               loading={isSubmitting}
             >
               {isSubmitting ? (

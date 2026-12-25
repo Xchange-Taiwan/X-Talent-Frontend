@@ -23,6 +23,7 @@ vi.mock('next-auth/react', () => ({
   useSession: vi.fn(),
 }));
 vi.mock('@/lib/analytics', () => ({
+  trackButtonClick: vi.fn(),
   trackEvent: vi.fn(),
   trackFormValidationFailed: vi.fn(),
 }));

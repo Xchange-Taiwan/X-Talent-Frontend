@@ -12,6 +12,7 @@ import { useForm, type UseFormReturn } from 'react-hook-form';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/analytics', () => ({
+  trackButtonClick: vi.fn(),
   trackEvent: vi.fn(),
   trackFormValidationFailed: vi.fn(),
 }));
@@ -31,7 +32,11 @@ vi.mock('@/components/profile/edit/Fields', async (importOriginal) => {
   };
 });
 
-import { trackEvent, trackFormValidationFailed } from '@/lib/analytics';
+import {
+  trackButtonClick,
+  trackEvent,
+  trackFormValidationFailed,
+} from '@/lib/analytics';
 import {
   onboardingDefaultValues,
   onboardingFormSchema,
@@ -156,6 +161,17 @@ describe('MenteeOnboardingWizard (#993)', () => {
       'onboarding'
     );
   });
+  it('reports 下一步 as onboarding_step_next_click for mentee_onboarding (X-Tracker #1032)', async () => {
+    render(<Harness />);
+    fireEvent.click(await screen.findByRole('button', { name: '下一步' }));
+    expect(trackButtonClick).toHaveBeenCalledWith({
+      buttonId: 'onboarding_step_next_click',
+      feature: 'onboarding',
+      location: 'onboarding',
+      metadata: { step: 1, form_id: 'mentee_onboarding' },
+    });
+  });
+
   it('blocks 下一步 until a name is entered, then moves to 職涯背景 without a greeting (#1060)', async () => {
     const onStepViewed = vi.fn();
     render(<Harness onStepViewed={onStepViewed} />);

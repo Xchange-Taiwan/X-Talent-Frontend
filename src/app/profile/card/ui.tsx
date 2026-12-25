@@ -111,6 +111,9 @@ export default function ProfileCardUI({
             <Button
               className="min-w-[104px] max-sm:h-12 sm:min-w-[112px]"
               loading={pendingCta === 'schedule'}
+              data-analytics-click="profile_card_setup_schedule"
+              data-analytics-feature="onboarding"
+              data-analytics-location="profile_card"
               onClick={() =>
                 runCta('schedule', onSetupSchedule ?? onBackToProfile)
               }
@@ -125,6 +128,9 @@ export default function ProfileCardUI({
             variant="ghost"
             className="text-text-tertiary hover:text-text-secondary rounded-md px-4 py-2 text-sm font-medium focus-visible:ring-offset-0 max-sm:min-h-11"
             onClick={onBackToProfile}
+            data-analytics-click="profile_card_go_mentor_page"
+            data-analytics-feature="onboarding"
+            data-analytics-location="profile_card"
           >
             前往導師頁
           </Button>
@@ -150,11 +156,20 @@ export default function ProfileCardUI({
       <div className="mx-auto flex max-w-[560px] flex-wrap justify-center gap-3">
         <Button
           loading={pendingCta === 'mentors'}
+          data-analytics-click="profile_card_find_mentors"
+          data-analytics-feature="onboarding"
+          data-analytics-location="profile_card"
           onClick={() => runCta('mentors', onGoToMentorPool)}
         >
           開始尋找導師
         </Button>
-        <Button variant="outline" onClick={onBackToProfile}>
+        <Button
+          variant="outline"
+          onClick={onBackToProfile}
+          data-analytics-click="profile_card_go_profile"
+          data-analytics-feature="onboarding"
+          data-analytics-location="profile_card"
+        >
           前往個人頁
         </Button>
       </div>

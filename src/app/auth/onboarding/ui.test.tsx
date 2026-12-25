@@ -11,6 +11,7 @@ vi.mock('next-auth/react', () => ({
   }),
 }));
 
+import { getAnalyticsClickPayloadFromElement } from '@/lib/analytics';
 import {
   onboardingDefaultValues,
   onboardingFormSchema,
@@ -148,6 +149,27 @@ describe('OnboardingUI single-page dual-role (#836 A-4 & #970 release gate)', ()
       'bg-action-primary',
       'aria-busy:disabled:bg-action-primary'
     );
+  });
+
+  it('reports the single-page 提交 as onboarding_submit_click, and nothing while busy (X-Tracker #1032)', () => {
+    vi.stubEnv('NEXT_PUBLIC_ENABLE_DUAL_TRACK_V2', 'true');
+    const { rerender } = render(<Harness />);
+    expect(
+      getAnalyticsClickPayloadFromElement(
+        screen.getByRole('button', { name: '提交' })
+      )
+    ).toEqual({
+      buttonId: 'onboarding_submit_click',
+      feature: 'onboarding',
+      location: 'onboarding',
+    });
+
+    rerender(<Harness isSubmitting />);
+    expect(
+      getAnalyticsClickPayloadFromElement(
+        screen.getByRole('button', { name: /提交中/ })
+      )
+    ).toBeNull();
   });
 
   it('switches immediately between Mentee fields and Mentor dynamic sub-sections on a single page when NEXT_PUBLIC_ENABLE_DUAL_TRACK_V2=true', async () => {
