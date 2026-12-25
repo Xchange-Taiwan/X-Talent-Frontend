@@ -26,6 +26,7 @@ import {
   trackPageView,
   trackScrollDepth,
 } from '@/lib/analytics';
+import { isClickTrackingSuppressed } from '@/lib/analyticsClickReplay';
 import {
   createTelemetrySessionCoordinator,
   type TelemetrySessionCoordinator,
@@ -148,6 +149,8 @@ function useAnalyticsClickDelegation(): void {
     if (typeof document === 'undefined') return;
 
     const handleDocumentClick = (event: MouseEvent) => {
+      // A replayed click (onboarding leave prompt 離開) was counted already (#1045).
+      if (isClickTrackingSuppressed()) return;
       const payload = getAnalyticsClickPayloadFromElement(event.target);
       if (payload) {
         trackButtonClick(payload);

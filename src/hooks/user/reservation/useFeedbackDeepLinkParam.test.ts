@@ -107,6 +107,29 @@ describe('useFeedbackDeepLinkParam (#733 / #946)', () => {
     expect(mockToast).not.toHaveBeenCalled();
   });
 
+  it('strips the query in place, without a router navigation that could reload the page and drop the highlight (#1068)', () => {
+    const query = 'tab=history&reservationId=102';
+    setMockFeedbackQuery(query);
+    window.history.replaceState(null, '', `/reservation/mentee?${query}`);
+
+    try {
+      const { result } = renderHook(() =>
+        useFeedbackDeepLinkParam({
+          userRole: 'mentee',
+          history: [makeRatedItem('102')],
+          isHistoryLoaded: true,
+          isLoadingHistory: false,
+        })
+      );
+
+      expect(window.location.search).toBe('?tab=history');
+      expect(feedbackRouteMock.replace).not.toHaveBeenCalled();
+      expect(result.current.highlightedReservationId).toBe('102');
+    } finally {
+      window.history.replaceState(null, '', '/');
+    }
+  });
+
   it('closes cleanly without firing already-rated toast when feedback submission updates history before URL sync completes (#733)', () => {
     setMockFeedbackQuery('tab=history&reservationId=101');
     const pendingItem = makeFeedbackTestReservation('101');

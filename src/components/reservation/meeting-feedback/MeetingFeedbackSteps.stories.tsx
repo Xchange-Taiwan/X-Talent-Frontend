@@ -177,6 +177,11 @@ const meta: Meta<typeof AttendanceStepContent> = {
 export default meta;
 type Story = StoryObj<typeof AttendanceStepContent>;
 
+/**
+ * GA（X-Tracker #1037）：第一步的主要鈕（「下一步」，或導師選「有進行」後的「確定送出」）送
+ * `feedback_step_next_click`（`meeting_feedback_dialog`）；未選擇而停用時不送。
+ * 第二步的「上一步」、送出與編輯模式的「取消」「儲存」本票不追蹤。
+ */
 export const Step1Attendance: Story = {
   render: () => <AttendancePreview />,
 };
