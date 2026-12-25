@@ -11,6 +11,7 @@
   --color-background-white: 0 0% 100%; /* #FFFFFF */
   --color-background-border: 210 9% 91%; /* #E6E8EA */
   --color-background-hover: 206 31% 96%; /* #F2F6F9 */
+  --color-background-onboarding: 200 27.3% 97.8%; /* #F8FAFB */
   --color-background-status-done: 210 30% 96%; /* #F2F5F8 */
   --color-background-status-cancelled: 270 17% 95.3%; /* #F3F1F5 */
   --color-brand-50: 180 62% 95%; /* #EAFAFA */
@@ -36,6 +37,8 @@
   --color-status-success-active: 137 62% 48%; /* #2EC659 */
   --color-status-error-default: 11 87% 50%; /* #EE3911 */
   --color-status-error-active: 11 87% 59%; /* #F15D3C */
+  --color-status-error-surface: 10 90% 96.1%; /* #FEEFEC */
+  --color-status-error-text: 10.4 74.3% 36.7%; /* #A33018 */
   --color-status-warning-default: 47 87% 50%; /* #EEBE11 */
   --color-status-warning-active: 47 87% 59%; /* #F1CA3C */
   --color-status-warning-surface: 39 100% 95%; /* #FFF7E6 */

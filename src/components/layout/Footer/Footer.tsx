@@ -18,6 +18,17 @@ type FooterLink = {
   href: string;
 };
 
+// X-Tracker #1040: one GA click id per link group. The link's own href is
+// sent as link_url (sanitized by the analytics layer); the label text is not.
+type FooterButtonId =
+  'footer_legal_link' | 'footer_about_link' | 'footer_social_link';
+
+const footerLinkAnalytics = (buttonId: FooterButtonId) => ({
+  'data-analytics-click': buttonId,
+  'data-analytics-location': 'footer',
+  'data-analytics-feature': 'navigation',
+});
+
 type FooterLinksConfig = {
   relatedLinks: FooterLink[];
   socialLinks: FooterLink[];
@@ -72,6 +83,7 @@ export const Footer: FC = () => {
                   key={link.href}
                   href={link.href}
                   className={FOOTER_LINK_CLASSES}
+                  {...footerLinkAnalytics('footer_legal_link')}
                 >
                   {link.label}
                 </Link>
@@ -92,6 +104,7 @@ export const Footer: FC = () => {
                   target="_blank"
                   rel="noreferrer"
                   className={FOOTER_LINK_CLASSES}
+                  {...footerLinkAnalytics('footer_about_link')}
                 >
                   {link.label}
                 </a>
@@ -112,6 +125,7 @@ export const Footer: FC = () => {
                   target="_blank"
                   rel="noreferrer"
                   className={FOOTER_LINK_CLASSES}
+                  {...footerLinkAnalytics('footer_social_link')}
                 >
                   {link.label}
                 </a>

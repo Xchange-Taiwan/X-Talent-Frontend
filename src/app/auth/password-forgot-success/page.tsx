@@ -25,6 +25,9 @@ export default function Page() {
           className="min-w-[135px] px-6"
           onClick={handleResend}
           disabled={isResending}
+          data-analytics-click="password_forgot_resend"
+          data-analytics-feature="auth"
+          data-analytics-location="password_forgot_success"
         >
           {isResending ? '寄送中...' : '重新寄送'}
         </Button>
@@ -34,6 +37,9 @@ export default function Page() {
           className="min-w-[135px] px-6"
           variant="outline"
           onClick={handleChangeEmail}
+          data-analytics-click="password_forgot_change_email"
+          data-analytics-feature="auth"
+          data-analytics-location="password_forgot_success"
         >
           更換信箱
         </Button>

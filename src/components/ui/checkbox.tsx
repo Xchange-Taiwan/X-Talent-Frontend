@@ -65,7 +65,7 @@ const Checkbox = React.forwardRef<
   <CheckboxPrimitive.Root
     ref={ref}
     className={cn(
-      'peer border-brand-500 ring-offset-background-white data-[state=checked]:bg-brand-500 data-[state=checked]:text-text-primary size-4 shrink-0 rounded-sm border disabled:cursor-not-allowed disabled:opacity-50',
+      'peer border-brand-500 ring-offset-background-white data-[state=checked]:bg-brand-500 data-[state=checked]:text-text-white size-4 shrink-0 rounded-sm border disabled:cursor-not-allowed disabled:opacity-50',
       FOCUS_RING_CLASSES,
       // Keyboard focus (#1010): the default ring colour (brand-500) is the
       // same teal as the checked fill, so the ring vanished on a checked box.

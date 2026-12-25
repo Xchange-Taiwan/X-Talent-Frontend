@@ -12,6 +12,7 @@ const follow = (event: React.MouseEvent<HTMLAnchorElement>) => {
   mockPush(event.currentTarget.getAttribute('href'));
 };
 vi.mock('@/lib/analytics', () => ({
+  trackButtonClick: vi.fn(),
   trackEvent: vi.fn(),
   trackFormValidationFailed: vi.fn(),
 }));

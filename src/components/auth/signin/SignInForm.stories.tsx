@@ -50,6 +50,10 @@ const SignInFormWrapper = ({
   );
 };
 
+/**
+ * GA（X-Tracker #1035，`button_location=signin_form`）：「登入」送 `signin_submit_click`、
+ * 「忘記密碼」送 `signin_forgot_password_link`、「註冊 X-Talent」送 `signin_to_signup_link`。
+ */
 export const Default: Story = {
   render: () => <SignInFormWrapper />,
 };
@@ -77,6 +81,7 @@ export const ValidationError: Story = {
   ),
 };
 
+/** 送出中：登入鈕 disabled，不送 GA 事件。 */
 export const Submitting: Story = {
   render: () => (
     <SignInFormWrapper

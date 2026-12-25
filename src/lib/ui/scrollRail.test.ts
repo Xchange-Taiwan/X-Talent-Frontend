@@ -11,6 +11,12 @@ import {
 describe('computeScrollRailThumb', () => {
   const base = { scrollTop: 0, scrollHeight: 646, clientHeight: 463 };
 
+  it('takes a longer shortest thumb', () => {
+    const long = { ...base, scrollHeight: 100_000, trackSize: 400 };
+    expect(computeScrollRailThumb(long).size).toBe(SCROLL_RAIL_MIN_THUMB);
+    expect(computeScrollRailThumb({ ...long, minThumb: 24 }).size).toBe(24);
+  });
+
   it('is hidden when nothing overflows or there is no room', () => {
     expect(
       computeScrollRailThumb({ ...base, scrollHeight: 463, trackSize: 447 })
