@@ -4,6 +4,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 
 import { isFeedbackEnabled } from '@/lib/featureFlags';
+import { replaceHrefInPlace } from '@/lib/navigation/replaceHrefInPlace';
 import {
   type FeedbackSessionCoordinator,
   feedbackSessionCoordinator,
@@ -100,9 +101,7 @@ export function useFeedbackQueueParam({
     });
 
     if (step.commands.replaceHref) {
-      latestRef.current.router.replace(step.commands.replaceHref, {
-        scroll: false,
-      });
+      replaceHrefInPlace(latestRef.current.router, step.commands.replaceHref);
     }
   }, [
     coordinator,
@@ -153,7 +152,7 @@ export function useFeedbackQueueParam({
       feedbackEnabled: enabled,
     });
     if (replaceHref) {
-      currentRouter.replace(replaceHref, { scroll: false });
+      replaceHrefInPlace(currentRouter, replaceHref);
     }
   }, [coordinator]);
 

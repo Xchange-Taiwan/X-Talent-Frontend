@@ -535,8 +535,18 @@ test.describe('我的收藏頁 /favorites (#755)', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(`/profile/${FIRST_MENTOR_ID_STR}`);
 
+    // The profile page is rendered on the server from the real test backend, so
+    // the browser mocks above cannot set the name: read it off the page and
+    // require the same one on every later step.
+    const mentorHeading = page.getByRole('main').getByRole('heading', {
+      level: 1,
+    });
+    await expect(mentorHeading).toHaveText(/\S/);
+    const mentorName = (await mentorHeading.innerText()).trim();
+
     const profileBookmarkBtn = page.getByRole('button', {
-      name: '收藏 Zahra Mirzakhani',
+      name: `收藏 ${mentorName}`,
+      exact: true,
     });
     await expect(profileBookmarkBtn).toBeVisible();
 
@@ -551,7 +561,7 @@ test.describe('我的收藏頁 /favorites (#755)', () => {
     await putFavoritePromise;
 
     await expect(
-      page.getByRole('button', { name: '取消收藏 Zahra Mirzakhani' })
+      page.getByRole('button', { name: `取消收藏 ${mentorName}`, exact: true })
     ).toBeVisible();
 
     await page
@@ -570,11 +580,11 @@ test.describe('我的收藏頁 /favorites (#755)', () => {
     const card = page.locator('article').first();
     await expect(card).toBeVisible();
     await expect(
-      card.getByRole('heading', { name: 'Zahra Mirzakhani' })
+      card.getByRole('heading', { name: mentorName, exact: true })
     ).toBeVisible();
 
     const cardAvatar = card.getByRole('img', {
-      name: 'Zahra Mirzakhani 的頭像',
+      name: `${mentorName} 的頭像`,
     });
     await expect(cardAvatar).toBeVisible();
     const avatarSrc = await cardAvatar.getAttribute('src');

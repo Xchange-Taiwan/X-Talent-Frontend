@@ -1,13 +1,7 @@
 'use client';
 
 import { type ReactNode, type Ref, useMemo } from 'react';
-import {
-  type Control,
-  type FieldPath,
-  type FieldValues,
-  type UseFormReturn,
-  useWatch,
-} from 'react-hook-form';
+import type { FieldValues, UseFormReturn } from 'react-hook-form';
 
 import { SectionLayoutProvider } from '@/components/form-layout/sectionLayout';
 import { Form } from '@/components/ui/form';
@@ -40,9 +34,7 @@ export interface StepFormProps<TValues extends FieldValues> {
   children: ReactNode;
   formRef?: Ref<HTMLFormElement>;
   formId?: string;
-  /** Shown from step 2 on (e.g. 「Hi Jack」); see `useNameGreeting`. */
-  greeting?: string;
-  /** The step's own heading instead of the centered title (see StepFormShell). */
+  /** The step's own heading instead of the plain step title (see StepFormShell). */
   heading?: ReactNode;
   isSubmitting: boolean;
   /** See StepFormShellProps.actionSize. */
@@ -65,7 +57,6 @@ export function StepForm<TValues extends FieldValues>({
   children,
   formRef,
   formId,
-  greeting,
   heading,
   isSubmitting,
   actionSize,
@@ -101,7 +92,6 @@ export function StepForm<TValues extends FieldValues>({
         <StepFormShell
           steps={steps}
           currentIndex={currentIndex}
-          greeting={currentIndex > 0 ? greeting : undefined}
           heading={heading}
           onPrev={handlePrev}
           onNext={() => void handleNext()}
@@ -132,14 +122,4 @@ export function StepForm<TValues extends FieldValues>({
       </form>
     </Form>
   );
-}
-
-/** 「Hi {name}」 from a name field, or undefined while it is blank. */
-export function useNameGreeting<TValues extends FieldValues>(
-  control: Control<TValues>,
-  name: FieldPath<TValues>
-): string | undefined {
-  const value = useWatch({ control, name });
-  const trimmed = typeof value === 'string' ? value.trim() : '';
-  return trimmed ? `Hi ${trimmed}` : undefined;
 }

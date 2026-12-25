@@ -45,7 +45,6 @@ function Interactive({
       <StepFormShell
         steps={steps}
         currentIndex={index}
-        greeting={index > 0 ? 'Hi Jack' : undefined}
         isSubmitting={isSubmitting}
         showPrev={showPrev}
         analytics={analytics}
@@ -70,8 +69,9 @@ export const FirstStep: Story = {
   render: () => <Interactive />,
 };
 
-export const MiddleStepWithGreeting: Story = {
-  name: '中間步驟（含 Hi 問候）',
+/** 每一步的標題都靠左、沒有「Hi 名字」；上一步為 #474D57、字重 400（#1060）。 */
+export const MiddleStep: Story = {
+  name: '中間步驟（標題靠左，#1060）',
   render: () => <Interactive initialIndex={2} />,
 };
 
@@ -150,7 +150,8 @@ export const LongContentScrollsInsideCardMobile390: Story = {
 
 /**
  * 有公告橫幅時（`--banner-height`）：卡片在導覽列＋橫幅與頁尾之間置中，
- * 卡片高度另外扣掉橫幅，頁面仍是剛好一個螢幕高（#1003、#1020）。
+ * 卡片高度另外扣掉橫幅；全站頁尾從第一個螢幕底部露出來，往下捲可看到
+ * 全部（#1003、#1020、#1067）。
  */
 export const WithAnnouncementBanner: Story = {
   name: '有公告橫幅：卡片不被導覽列＋橫幅蓋住（#1003、#1020）',
@@ -191,12 +192,12 @@ function FocusRings() {
 }
 
 /**
- * `heading` 欄位（#1021）：取代置中的「Hi 名字」與步驟標題，改放靠左的
+ * `heading` 欄位（#1021）：取代預設的步驟標題，改放自訂的
  * `StepHeading`（必填 *、後面的計數、副標題）。換步時焦點仍會移到帶有
  * `data-step-heading` 的標題；沒有這個元素時開發環境會在 console 警告。
  */
 export const HeadingSlot: Story = {
-  name: 'heading 欄位：靠左標題＋計數（取代問候與標題，#1021）',
+  name: 'heading 欄位：自訂標題＋計數（取代步驟標題，#1021）',
   render: () => <HeadingSlotDemo />,
 };
 
@@ -217,7 +218,6 @@ function HeadingSlotDemo() {
       <StepFormShell
         steps={MENTEE_ONBOARDING_STEPS}
         currentIndex={index}
-        greeting="Hi Jack（有 heading 時不顯示）"
         heading={
           <StepHeading
             title="你想探索什麼職位？"

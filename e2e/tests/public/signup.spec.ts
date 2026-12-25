@@ -74,6 +74,8 @@ test('empty form submission shows Traditional Chinese inline validation errors w
 test('Google sign-up button triggers OAuth redirect', async ({ page }) => {
   await mockApiRoute(page, /\/v2\/oauth\/google\/authorize\/signup/, {
     body: {
+      code: '0',
+      msg: 'ok',
       data: {
         authorization_url: 'https://accounts.google.com/o/oauth2/auth?mock=1',
       },

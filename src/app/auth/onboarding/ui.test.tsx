@@ -119,9 +119,9 @@ describe('OnboardingUI single-page dual-role (#836 A-4 & #970 release gate)', ()
     expect(
       screen.queryByRole('button', { name: '雙軌身分說明' })
     ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { level: 2, name: '個人資料' })
-    ).toBeInTheDocument();
+    const title = screen.getByRole('heading', { level: 2, name: '個人資料' });
+    expect(title).toBeInTheDocument();
+    expect(title.closest('.bg-background-onboarding')).not.toBeNull();
     expect(
       screen.getByRole('progressbar', { name: '資料建立進度' })
     ).toHaveAttribute('aria-valuemax', '4');

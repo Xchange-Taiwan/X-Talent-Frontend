@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { fromPartial } from '@total-typescript/shoehorn';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { toast } from '@/components/ui/use-toast';
 import { trackEvent } from '@/lib/analytics';
 import type { ResolvedIdentity } from '@/lib/auth/sessionHint';
 import {
@@ -11,7 +12,12 @@ import {
 } from '@/lib/favorites';
 import type { MentorType } from '@/types/mentor';
 
-import { useFavoriteMentor } from './useFavoriteMentor';
+import {
+  FAVORITE_MENTOR_ADDED_TOAST_MESSAGE,
+  FAVORITE_MENTOR_ERROR_TOAST_MESSAGE,
+  FAVORITE_MENTOR_REMOVED_TOAST_MESSAGE,
+  useFavoriteMentor,
+} from './useFavoriteMentor';
 
 const pushMock = vi.fn();
 let currentIdentity: ResolvedIdentity = fromPartial<ResolvedIdentity>({
@@ -20,6 +26,10 @@ let currentIdentity: ResolvedIdentity = fromPartial<ResolvedIdentity>({
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: pushMock }),
+}));
+
+vi.mock('@/components/ui/use-toast', () => ({
+  toast: vi.fn(),
 }));
 
 vi.mock('@/lib/analytics', () => ({
@@ -154,5 +164,162 @@ describe('useFavoriteMentor (#941)', () => {
         action: 'add',
       },
     });
+  });
+});
+
+describe('useFavoriteMentor success toasts (#1061)', () => {
+  const addFavoriteMentor = vi.fn<() => Promise<void>>();
+  const removeFavoriteMentor = vi.fn<() => Promise<void>>();
+
+  beforeEach(() => {
+    window.localStorage.clear();
+    resetFavoriteMentorsReadModel();
+    vi.clearAllMocks();
+    addFavoriteMentor.mockResolvedValue(undefined);
+    removeFavoriteMentor.mockResolvedValue(undefined);
+    currentIdentity = fromPartial<ResolvedIdentity>({
+      state: 'confirmed-member',
+      userId: '999',
+    });
+    favoriteMentorsReadModel.setTransport({
+      fetchFavoriteMentors: vi.fn().mockResolvedValue([]),
+      addFavoriteMentor,
+      removeFavoriteMentor,
+    });
+    favoriteMentorsReadModel.seed('999', []);
+  });
+
+  it('shows the success toast exactly once when a favorite succeeds', async () => {
+    const { result } = renderHook(() =>
+      useFavoriteMentor({ mentorId: 101, feature: 'profile' })
+    );
+
+    await act(async () => {
+      await result.current.handleToggleFavorite();
+    });
+
+    expect(addFavoriteMentor).toHaveBeenCalledTimes(1);
+    expect(toast).toHaveBeenCalledTimes(1);
+    expect(toast).toHaveBeenCalledWith({
+      variant: 'success',
+      title: FAVORITE_MENTOR_ADDED_TOAST_MESSAGE,
+    });
+    expect(FAVORITE_MENTOR_ADDED_TOAST_MESSAGE).toBe('已收藏導師');
+  });
+
+  it('shows the 已取消收藏 toast exactly once when an unfavorite succeeds', async () => {
+    favoriteMentorsReadModel.seed('999', [101]);
+    const { result } = renderHook(() =>
+      useFavoriteMentor({ mentorId: 101, feature: 'profile' })
+    );
+    expect(result.current.isFavorited).toBe(true);
+
+    await act(async () => {
+      await result.current.handleToggleFavorite();
+    });
+
+    expect(removeFavoriteMentor).toHaveBeenCalledTimes(1);
+    expect(toast).toHaveBeenCalledTimes(1);
+    expect(toast).toHaveBeenCalledWith({
+      variant: 'success',
+      title: FAVORITE_MENTOR_REMOVED_TOAST_MESSAGE,
+    });
+    expect(FAVORITE_MENTOR_REMOVED_TOAST_MESSAGE).toBe('已取消收藏');
+  });
+
+  it('shows only the existing error toast, never a success toast, when favoriting fails', async () => {
+    addFavoriteMentor.mockRejectedValueOnce(new Error('500'));
+    const { result } = renderHook(() =>
+      useFavoriteMentor({ mentorId: 101, feature: 'profile' })
+    );
+
+    await act(async () => {
+      await result.current.handleToggleFavorite();
+    });
+
+    expect(toast).toHaveBeenCalledTimes(1);
+    expect(toast).toHaveBeenCalledWith({
+      variant: 'destructive',
+      title: FAVORITE_MENTOR_ERROR_TOAST_MESSAGE,
+    });
+  });
+
+  it('shows only the existing error toast, never a success toast, when unfavoriting fails', async () => {
+    favoriteMentorsReadModel.seed('999', [101]);
+    removeFavoriteMentor.mockRejectedValueOnce(new Error('500'));
+    const { result } = renderHook(() =>
+      useFavoriteMentor({ mentorId: 101, feature: 'profile' })
+    );
+
+    await act(async () => {
+      await result.current.handleToggleFavorite();
+    });
+
+    expect(toast).toHaveBeenCalledTimes(1);
+    expect(toast).toHaveBeenCalledWith({
+      variant: 'destructive',
+      title: FAVORITE_MENTOR_ERROR_TOAST_MESSAGE,
+    });
+  });
+
+  it('shows no toast for a guest redirect, a self profile, or a hint-only identity', async () => {
+    currentIdentity = fromPartial<ResolvedIdentity>({
+      state: 'confirmed-guest',
+    });
+    const { result: guest } = renderHook(() =>
+      useFavoriteMentor({ mentorId: 101, feature: 'profile' })
+    );
+    await act(async () => {
+      await guest.current.handleToggleFavorite();
+    });
+
+    currentIdentity = fromPartial<ResolvedIdentity>({
+      state: 'confirmed-member',
+      userId: '101',
+    });
+    const { result: self } = renderHook(() =>
+      useFavoriteMentor({ mentorId: 101, feature: 'profile' })
+    );
+    await act(async () => {
+      await self.current.handleToggleFavorite();
+    });
+
+    currentIdentity = fromPartial<ResolvedIdentity>({ state: 'hint-only' });
+    const { result: hint } = renderHook(() =>
+      useFavoriteMentor({ mentorId: 101, feature: 'profile' })
+    );
+    await act(async () => {
+      await hint.current.handleToggleFavorite();
+    });
+
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it('a second click while the first is still in flight adds no extra toast', async () => {
+    let resolveAdd!: () => void;
+    addFavoriteMentor.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveAdd = resolve;
+        })
+    );
+    const { result } = renderHook(() =>
+      useFavoriteMentor({ mentorId: 101, feature: 'profile' })
+    );
+
+    let first!: Promise<void>;
+    act(() => {
+      first = result.current.handleToggleFavorite();
+    });
+    await act(async () => {
+      await result.current.handleToggleFavorite();
+    });
+    await act(async () => {
+      resolveAdd();
+      await first;
+    });
+
+    expect(addFavoriteMentor).toHaveBeenCalledTimes(1);
+    expect(toast).toHaveBeenCalledTimes(1);
   });
 });

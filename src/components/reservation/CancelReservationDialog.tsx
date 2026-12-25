@@ -15,6 +15,8 @@ interface Props {
     id: string;
     reason: string;
   }) => Promise<unknown> | unknown;
+  /** Which side is cancelling, for click tracking (X-Tracker #1031). */
+  sourceRole?: 'mentor' | 'mentee';
 }
 
 /** Compatibility export: the cancel flavor of `ReservationReasonDialog` (#977). */

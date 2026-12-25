@@ -172,7 +172,7 @@ describe('MenteeOnboardingWizard (#993)', () => {
     });
   });
 
-  it('blocks 下一步 until a name is entered, then greets the member on 職涯背景', async () => {
+  it('blocks 下一步 until a name is entered, then moves to 職涯背景 without a greeting (#1060)', async () => {
     const onStepViewed = vi.fn();
     render(<Harness onStepViewed={onStepViewed} />);
     fireEvent.click(await screen.findByRole('button', { name: '下一步' }));
@@ -194,7 +194,7 @@ describe('MenteeOnboardingWizard (#993)', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
     expect(await heading('職涯背景')).toBeInTheDocument();
-    expect(screen.getByText('Hi 陳大明')).toBeInTheDocument();
+    expect(screen.queryByText(/^Hi/)).not.toBeInTheDocument();
     expect(onStepViewed).toHaveBeenLastCalledWith(2);
   });
 
@@ -257,7 +257,9 @@ describe('MenteeOnboardingWizard (#993)', () => {
     const count = screen.getByText('已選 0 / 10');
     expect(title).not.toContainElement(count);
     expect(count.parentElement).toBe(title.parentElement);
-    expect(screen.getByText('可複選')).toBeInTheDocument();
+    // 14px #474D57 count, 16px subtitle, as on the Design Hub (#1067).
+    expect(count).toHaveClass('text-sm', 'leading-5', 'text-text-secondary');
+    expect(screen.getByText('可複選')).toHaveClass('text-base', 'leading-6');
     // The old section label is gone, but the red * stays (aria-hidden).
     expect(screen.queryByText('有興趣多了解的職位')).not.toBeInTheDocument();
     const star = title.querySelector('span[aria-hidden="true"]');
@@ -487,12 +489,34 @@ describe('MenteeOnboardingWizard (#993)', () => {
     // The wizard no longer sends analytics itself.
     expect(trackEvent).not.toHaveBeenCalled();
   });
-  it('does not render an empty greeting for a whitespace-only name', async () => {
-    const { container } = render(
-      <Harness initialStepIndex={1} values={{ name: '   ' }} />
-    );
-    expect(await heading('職涯背景')).toBeInTheDocument();
-    expect(container.textContent).not.toContain('Hi');
+
+  it.each([
+    { index: 0, title: '個人資料' },
+    { index: 1, title: '職涯背景' },
+    { index: 2, title: POSITIONS_HEADING },
+    { index: 3, title: '交流偏好' },
+  ])(
+    'left-aligns the title of $title with no greeting (#1060)',
+    async ({ index, title }) => {
+      render(<Harness initialStepIndex={index} values={completeValues} />);
+      const el = await heading(title);
+      expect(el).toHaveAttribute('data-step-heading');
+      expect(el).not.toHaveClass('text-center');
+      expect(screen.queryByText(/^Hi/)).not.toBeInTheDocument();
+    }
+  );
+
+  it('puts the red * before the label on the first two steps, like the prototype (#1060)', async () => {
+    const { unmount } = render(<Harness />);
+    await heading('個人資料');
+    expect(screen.getByText('姓名').firstElementChild).toHaveTextContent('*');
+    expect(screen.getByText('姓名').textContent).toBe('* 姓名');
+    unmount();
+
+    render(<Harness initialStepIndex={1} values={completeValues} />);
+    await heading('職涯背景');
+    expect(screen.getByText('地區').textContent).toBe('* 地區');
+    expect(screen.getByText('工作年資').textContent).toBe('* 工作年資');
   });
 
   it('allows several positions and keeps skills/topics when positions change across steps (#1000)', async () => {
@@ -572,7 +596,19 @@ describe('MenteeOnboardingWizard (#993)', () => {
       );
       await heading('交流偏好');
       const skillLabel = screen.getByText('想加強的技能');
+      // The * follows the label on this step, as in the prototype (#1060).
+      expect(skillLabel.textContent).toMatch(/^想加強的技能\s*\*$/);
+      expect(screen.getByText('想了解的主題').textContent).toMatch(
+        /^想了解的主題\s*\*$/
+      );
       const skillCount = screen.getByText('已選 2 / 10');
+      // 16px label, 14px #474D57 count, as on the Design Hub (#1067).
+      expect(skillLabel).toHaveClass('text-base', 'leading-6', 'font-medium');
+      expect(skillCount).toHaveClass(
+        'text-sm',
+        'leading-5',
+        'text-text-secondary'
+      );
       // Same row as the label, in the label row above the picker.
       expect(skillCount.parentElement).toBe(skillLabel.parentElement);
       expect(

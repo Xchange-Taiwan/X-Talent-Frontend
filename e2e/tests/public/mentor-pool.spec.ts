@@ -926,7 +926,7 @@ test('多選逗號分隔篩選標籤逐一解析為在地化膠囊並忽略空�
   await page.goto('/mentor-pool?q=probe');
   await expect(page.locator('article')).toHaveCount(3);
 
-  await page.getByRole('button', { name: /篩選/ }).click();
+  await page.getByRole('button', { name: '篩選', exact: true }).click();
   await page.getByRole('combobox').first().click();
   const options = page.getByRole('option');
   const optionCount = await options.count();
@@ -944,7 +944,7 @@ test('多選逗號分隔篩選標籤逐一解析為在地化膠囊並忽略空�
 
   let secondCode = 'UNKNOWN_SKILL_CODE';
   if (optionCount > 1) {
-    await page.getByRole('button', { name: /篩選/ }).click();
+    await page.getByRole('button', { name: '篩選', exact: true }).click();
     await page.getByRole('combobox').first().click();
     await page.getByRole('option').nth(1).click();
     await page.getByRole('button', { name: '套用' }).click();
@@ -998,10 +998,100 @@ test('多選逗號分隔篩選標籤逐一解析為在地化膠囊並忽略空�
   expect(clearedParams.get('filter_skills')).toBeNull();
   expect(clearedParams.get('sort_by')).toBeNull();
   expect(clearedParams.get('utm_source')).toBe('newsletter');
-  await expect(page.locator('article')).toHaveCount(3);
+  // Without filters the list is rendered on the server from the real test
+  // backend, so the count is not the mocked 3: mentors are back, and the
+  // no-result state is gone.
+  await expect(page.locator('article').first()).toBeVisible();
+  await expect(clearAllBtn).toHaveCount(0);
 
   await captureEvidence(
     page,
     'mentor-pool-clear-all-preserves-utm-clears-sort'
   );
+});
+
+test('導師卡在手機、平板與桌機都完整顯示，頁面不會左右捲動 (#1065)', async ({
+  page,
+}) => {
+  await page.route(/\/v1\/mentors/, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(
+        mentorResponse(
+          [1, 2, 3, 4].map((id) =>
+            makeMentor(id, {
+              name: `名字很長的導師 Christopher Alexander ${id}`,
+              job_title: 'Senior Staff Frontend Engineer',
+              company: 'Very Long Company Name International',
+              about:
+                '擁有多年前端架構與跨國團隊帶領經驗，專注於效能優化、設計系統與工程文化建立。',
+              have_topic: ['職涯規劃', '履歷健檢與優化', '模擬面試與回饋'],
+              have_skill: ['前端開發', 'React / Next.js'],
+            })
+          )
+        )
+      ),
+    })
+  );
+
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.goto('/mentor-pool?q=initial');
+  const cards = page.locator('article');
+  await expect(cards).toHaveCount(4);
+  await captureEvidence(page, 'mentor-pool-tablet-768');
+
+  const layouts = [
+    { width: 320, columns: 1 },
+    { width: 390, columns: 1 },
+    { width: 768, columns: 2 },
+    { width: 820, columns: 2 },
+    { width: 834, columns: 2 },
+    { width: 1024, columns: 2 },
+    { width: 1280, columns: 3 },
+    { width: 1440, columns: 3 },
+    { width: 1920, columns: 3, cardWidth: 413 },
+  ];
+
+  for (const { width, columns, cardWidth } of layouts) {
+    await test.step(`${width}px`, async () => {
+      await page.setViewportSize({ width, height: 1024 });
+
+      await expect
+        .poll(() =>
+          cards.evaluateAll((elements) => {
+            const boxes = elements.map((el) => el.getBoundingClientRect());
+            return boxes.filter((box) => Math.abs(box.top - boxes[0].top) <= 1)
+              .length;
+          })
+        )
+        .toBe(columns);
+
+      const metrics = await page.evaluate(() => {
+        const boxes = Array.from(document.querySelectorAll('article')).map(
+          (el) => el.getBoundingClientRect()
+        );
+        return {
+          // html 設了 scrollbar-gutter: stable，clientWidth 會含捲軸預留寬度，
+          // 所以用實際版面寬度比對。
+          pageWidth: document.documentElement.getBoundingClientRect().width,
+          scrollWidth: document.documentElement.scrollWidth,
+          left: Math.min(...boxes.map((box) => box.left)),
+          right: Math.max(...boxes.map((box) => box.right)),
+          cardWidth: boxes[0].width,
+        };
+      });
+
+      expect(metrics.scrollWidth).toBeLessThanOrEqual(
+        Math.ceil(metrics.pageWidth)
+      );
+      const rightGap = metrics.pageWidth - metrics.right;
+      expect(metrics.left).toBeGreaterThanOrEqual(20);
+      expect(rightGap).toBeGreaterThanOrEqual(20);
+      expect(Math.abs(metrics.left - rightGap)).toBeLessThanOrEqual(1);
+      if (cardWidth) {
+        expect(Math.abs(metrics.cardWidth - cardWidth)).toBeLessThanOrEqual(1);
+      }
+    });
+  }
 });
