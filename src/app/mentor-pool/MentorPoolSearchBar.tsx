@@ -16,6 +16,13 @@ export default function MentorPoolSearchBar() {
         key={currentQ}
         defaultValue={currentQ}
         onSearch={handleSearch}
+        // X-Tracker #1039: one click per search intent (button or Enter),
+        // never the keyword; results stay on view_search_results.
+        analyticsClick={{
+          buttonId: 'mentor_pool_search_submit',
+          feature: 'mentor_pool',
+          location: 'search_bar',
+        }}
         mobilePlaceholder="搜尋職位、公司或領域"
         tabletPlaceholder="搜尋職位、公司或想精進的領域"
       />
