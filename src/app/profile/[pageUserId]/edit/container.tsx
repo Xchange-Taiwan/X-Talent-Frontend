@@ -143,10 +143,24 @@ export default function EditProfileContainer({
           <DialogDescription>尚未儲存的變更將不會保留。</DialogDescription>
         </DialogHeader>
         <DialogFooter className="gap-2 sm:justify-end">
-          <Button variant="outline" onClick={cancelLeave}>
+          {/* X-Tracker #1038: footer buttons only; X / Esc / backdrop are not
+              counted. Leaving is a click count, not a confirmed navigation. */}
+          <Button
+            variant="outline"
+            onClick={cancelLeave}
+            data-analytics-click="profile_edit_leave_stay"
+            data-analytics-feature="profile"
+            data-analytics-location="profile_edit_leave_dialog"
+          >
             繼續編輯
           </Button>
-          <Button variant="destructive" onClick={confirmLeave}>
+          <Button
+            variant="destructive"
+            onClick={confirmLeave}
+            data-analytics-click="profile_edit_leave_confirm"
+            data-analytics-feature="profile"
+            data-analytics-location="profile_edit_leave_dialog"
+          >
             離開頁面
           </Button>
         </DialogFooter>
@@ -159,7 +173,7 @@ export default function EditProfileContainer({
   // form instance and save handler from useProfileEditorSession.
   if (isMentorOnboarding) {
     return (
-      <div className="bg-background-bottom">
+      <div className="bg-background-onboarding">
         <MentorOnboardingWizard
           // A different account starts a fresh wizard (step, draft, prompt).
           key={String(draftUserId ?? 'anonymous')}

@@ -68,7 +68,8 @@ export function prefetchMonthSchedule(ref: ScheduleMonthRef): void {
  * Returns SyncOutcome — on failure the caller can surface `message` (raw
  * backend `msg`, e.g. "There is 1 conflict in 2026/5") and `reason` to map
  * to user-friendly UI copy. PUT failure aborts before DELETE so we don't
- * partially mutate the schedule.
+ * partially mutate the schedule. When only the final reload fails the save
+ * still counts as successful, with `raws: null`.
  */
 export async function syncMonthSchedule(
   params: MonthSyncRequest
@@ -96,7 +97,9 @@ export async function syncMonthSchedule(
       );
     }
 
-    const raws = await loadMonthSchedule(ref);
+    // The writes above already landed, so a failed read here is not a failed
+    // save: reporting one would make the mentor save the same slots twice.
+    const raws = await loadMonthSchedule(ref).catch(() => null);
     return { ok: true, raws };
   } catch (e) {
     const message =

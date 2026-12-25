@@ -96,6 +96,7 @@ function WizardStory({
   positionCategories = positions,
   guard,
   skillCategories = skills,
+  isAccountLoading,
 }: {
   initialStepIndex?: number;
   values?: Partial<ProfileFormValues>;
@@ -103,6 +104,7 @@ function WizardStory({
   positionCategories?: Category[];
   guard?: { userId: number };
   skillCategories?: Category[];
+  isAccountLoading?: boolean;
 }) {
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(onboardingFormSchema),
@@ -131,6 +133,7 @@ function WizardStory({
         }}
         initialStepIndex={initialStepIndex}
         guard={guard}
+        isAccountLoading={isAccountLoading}
       />
     </OnboardingStoryWrapper>
   );
@@ -157,6 +160,14 @@ const filled: Partial<ProfileFormValues> = {
 export const Step1Profile: Story = {
   name: '第 1 步：個人資料',
   render: () => <WizardStory values={{ avatar: 'default_1' }} />,
+};
+
+/** 登入資訊還沒載入完成：姓名欄先不能輸入，避免打的字被帳號名稱蓋掉（#1067）。 */
+export const Step1AccountLoading: Story = {
+  name: '第 1 步：登入資訊載入中（姓名欄唯讀，#1067）',
+  render: () => (
+    <WizardStory values={{ avatar: 'default_1' }} isAccountLoading />
+  ),
 };
 
 /**

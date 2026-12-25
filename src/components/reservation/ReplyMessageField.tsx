@@ -19,6 +19,8 @@ interface ReplyMessageFieldProps {
   toggleLabel?: string;
   fieldLabel?: string;
   placeholder?: string;
+  /** Click-tracking attributes for the open toggle (X-Tracker #1031). */
+  toggleAnalytics?: Record<`data-analytics-${string}`, string>;
 }
 
 /**
@@ -36,6 +38,7 @@ export function ReplyMessageField({
   toggleLabel = '附上回覆訊息（選填）',
   fieldLabel = '給學員的回覆（選填）',
   placeholder = '例如：屆時於 Google Meet 見,請先準備一份履歷。',
+  toggleAnalytics,
 }: ReplyMessageFieldProps) {
   if (!open) {
     return (
@@ -47,6 +50,7 @@ export function ReplyMessageField({
           FOCUS_RING_CLASSES
         )}
         disabled={disabled}
+        {...toggleAnalytics}
       >
         <MessageSquarePlus className="size-4" aria-hidden />
         {toggleLabel}

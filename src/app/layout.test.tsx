@@ -54,9 +54,6 @@ vi.mock('@/components/layout/Header', () => ({
 
 vi.mock('@/components/layout/Footer', () => ({
   Footer: () => <footer data-testid="footer" />,
-  SiteFooter: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="site-footer">{children}</div>
-  ),
 }));
 
 vi.mock('@/components/Providers', () => ({
@@ -135,7 +132,7 @@ describe('RootLayout and global light-mode lock (#861, #902)', () => {
     expect(colorSchemeMeta?.getAttribute('content')).toBe('light');
   });
 
-  it('keeps the page at least one dynamic viewport tall, with the footer inside SiteFooter (#1020)', () => {
+  it('keeps the page at least one dynamic viewport tall, with the site footer after <main> on every page (#1020, #1067)', () => {
     const html = renderToStaticMarkup(
       <RootLayout>
         <div data-testid="page-child">Content</div>
@@ -143,23 +140,19 @@ describe('RootLayout and global light-mode lock (#861, #902)', () => {
     );
     const doc = new DOMParser().parseFromString(html, 'text/html');
 
-    // `min-h-dvh` (not 100vh) so the one-line onboarding footer sits exactly at
-    // the bottom of the visible screen on phones with a moving URL bar.
+    // `min-h-dvh` (not 100vh) so the footer of a short page sits at the bottom
+    // of the visible screen on phones with a moving URL bar.
     const root = doc.getElementById('app')?.querySelector('.min-h-dvh');
     expect(root).not.toBeNull();
     const classes = (root?.getAttribute('class') ?? '').split(/\s+/);
     expect(classes).toEqual(expect.arrayContaining(['flex', 'flex-col']));
     expect(classes).not.toContain('min-h-screen');
 
-    // The full site footer is a child of SiteFooter, which chooses between it
-    // and the onboarding footer, after <main>.
-    const siteFooter = doc.querySelector('[data-testid="site-footer"]');
-    expect(siteFooter).not.toBeNull();
-    expect(siteFooter?.querySelector('[data-testid="footer"]')).not.toBeNull();
-    expect(root?.contains(siteFooter as Node)).toBe(true);
+    const footers = doc.querySelectorAll('[data-testid="footer"]');
+    expect(footers).toHaveLength(1);
+    expect(root?.contains(footers[0])).toBe(true);
     expect(
-      doc.querySelector('main')?.compareDocumentPosition(siteFooter as Node) ??
-        0
+      doc.querySelector('main')?.compareDocumentPosition(footers[0]) ?? 0
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 

@@ -131,6 +131,7 @@ describe('AuthCard & AuthMessageCard consistency (#805)', () => {
         title="驗證成功"
         content="內容"
         btnContent="設定個人資訊"
+        outcome="success"
         onSetProfile={vi.fn()}
       />
     );

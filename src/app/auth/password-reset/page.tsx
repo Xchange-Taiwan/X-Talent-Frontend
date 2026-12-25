@@ -73,6 +73,9 @@ function PasswordResetForm() {
           shape="pill"
           loading={isSubmitting}
           className="min-w-[135px] px-6"
+          data-analytics-click="password_reset_submit_click"
+          data-analytics-feature="auth"
+          data-analytics-location="password_reset"
         >
           {isSubmitting ? '處理中...' : '更改密碼'}
         </Button>

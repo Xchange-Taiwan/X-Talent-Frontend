@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
 import { captureEvidence } from '../../helpers/evidence';
 import { seedMockAuthSession } from '../../helpers/session';
@@ -7,10 +7,25 @@ import { seedMockAuthSession } from '../../helpers/session';
 // server-side fetches succeed, preventing 404s and keeping tests fully reliable.
 // Following the codebase convention (e.g. mentor-pool.spec.ts), we test against
 // the live dev database directly, avoiding cargo-cult browser-only mocks.
-// Both are dedicated seeded test/fixture accounts (see .env.e2e.local's
+// Both are dedicated test/fixture accounts (see .env.e2e.local's
 // E2E_MENTOR_EMAIL/E2E_MENTEE_EMAIL), not real production users.
-const REAL_MENTOR_ID = '7482008160728084'; // display name "Mentee", Mentor role (E2E_MENTOR_EMAIL)
+const REAL_MENTOR_ID = '7482008160728084'; // Mentor role (E2E_MENTOR_EMAIL)
 const REAL_MENTEE_ID = '7482008160728087'; // testing_visitor (Mentee)
+
+/**
+ * The display names of the test accounts are live data and people rename them,
+ * so do not hardcode them: the name in <main> must be the one the server also
+ * put at the start of the page title. When the server's own read failed the
+ * title is the plain site name and the browser loads the profile instead.
+ */
+async function expectProfileName(page: Page): Promise<void> {
+  const heading = page.getByRole('main').getByRole('heading', { level: 1 });
+  await expect(heading).toHaveText(/\S/, { timeout: 15_000 });
+  const name = (await heading.innerText()).trim();
+  expect([name, 'XChange Talent Pool']).toContain(
+    (await page.title()).split(/ - | \| /)[0]
+  );
+}
 
 // ─── Tests ───────────────────────────────────────────────────────────────────
 
@@ -24,8 +39,7 @@ test('檢視他人的 mentor 個人檔案 → 基本資訊、可預約時段區�
   // Scoped to <main> — the mentor's name is also baked into <title> by
   // generateMetadata, and an unscoped getByText() matches both, tripping
   // Playwright's strict mode.
-  const nameElement = page.getByRole('main').getByText('Mentee');
-  await expect(nameElement).toBeVisible({ timeout: 15_000 });
+  await expectProfileName(page);
 
   // Assert schedule calendar / booking section is visible
   await expect(page.getByText('可預約日期')).toBeVisible();
@@ -39,10 +53,7 @@ test('檢視他人的 mentee 個人檔案 → 預約區塊不存在', async ({ p
 
   // Assert name is visible using the correct semantic locator.
   // Scoped to <main> for the same reason as the mentor case above.
-  const nameElement = page
-    .getByRole('main')
-    .getByText('Visitor', { exact: true });
-  await expect(nameElement).toBeVisible({ timeout: 15_000 });
+  await expectProfileName(page);
 
   // Assert the schedule calendar / booking section is collapsed (not visible)
   await expect(page.getByText('可預約日期')).not.toBeVisible();
@@ -88,9 +99,7 @@ test('導師個人頁 RWD 斷點驗證（#803）→ 1280x720 (xl) 左右雙欄�
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto(`/profile/${mentorId}`);
 
-  await expect(page.getByRole('main').getByText('Mentee')).toBeVisible({
-    timeout: 15_000,
-  });
+  await expectProfileName(page);
   await expect(page.getByText('可預約日期')).toBeVisible({ timeout: 15_000 });
 
   // #1006: columns live in profile-columns (main column first, then the side column).
