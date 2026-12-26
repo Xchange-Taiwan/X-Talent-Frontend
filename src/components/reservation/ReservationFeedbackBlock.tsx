@@ -146,6 +146,9 @@ function renderNoticeWithFeedbackLink(notice: string): React.ReactNode {
         target="_blank"
         rel="noopener noreferrer"
         className="text-brand-700 font-medium underline underline-offset-2 hover:opacity-80"
+        data-analytics-click="reservation_feedback_form_link"
+        data-analytics-location="reservation_feedback_block"
+        data-analytics-feature="reservation"
       >
         {FEEDBACK_LINK_LABEL}
       </a>

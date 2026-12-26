@@ -87,7 +87,13 @@ export default function TermsOfServicePage() {
         <p>
           More information about how X-Talent accesses, uses, stores, shares,
           and deletes Google user data is available in our{' '}
-          <a href="/privacy" className="text-brand-500 underline">
+          <a
+            href="/privacy"
+            className="text-brand-500 underline"
+            data-analytics-click="legal_privacy_link"
+            data-analytics-location="terms_page"
+            data-analytics-feature="navigation"
+          >
             Privacy Policy
           </a>
           .
@@ -275,7 +281,13 @@ export default function TermsOfServicePage() {
         </p>
         <p>
           Privacy Policy:{' '}
-          <a href="/privacy" className="text-brand-500 underline">
+          <a
+            href="/privacy"
+            className="text-brand-500 underline"
+            data-analytics-click="legal_privacy_link"
+            data-analytics-location="terms_page"
+            data-analytics-feature="navigation"
+          >
             https://xtalent.xchange.com.tw/privacy
           </a>
         </p>
@@ -300,6 +312,9 @@ export default function TermsOfServicePage() {
         <p>
           <a
             href="mailto:leo.yao@xchange.com.tw"
+            data-analytics-click="legal_contact_email_link"
+            data-analytics-location="terms_page"
+            data-analytics-feature="navigation"
             className="text-brand-500 underline"
           >
             leo.yao@xchange.com.tw
@@ -309,6 +324,9 @@ export default function TermsOfServicePage() {
         <p>
           <a
             href="https://forms.gle/enXCV4fdnZk9KZv1A"
+            data-analytics-click="legal_feedback_form_link"
+            data-analytics-location="terms_page"
+            data-analytics-feature="navigation"
             target="_blank"
             rel="noreferrer"
             className="text-brand-500 underline"

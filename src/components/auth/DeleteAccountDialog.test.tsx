@@ -225,9 +225,20 @@ describe('DeleteAccountDialogView analytics (X-Tracker #1034)', () => {
       location: 'delete_account_dialog',
     });
   });
+});
 
-  it('adds no tracking to 前往預約管理 (P2, not in this ticket)', () => {
+// X-Tracker #1058: the way out when open reservations block deletion (M2-10).
+describe('DeleteAccountDialogView analytics (#1058)', () => {
+  it('tags 前往預約管理 when reservations block deletion', () => {
     render(<Harness blockedByReservations />);
-    expect(payloadOf('前往預約管理')).toBeNull();
+    expect(
+      getAnalyticsClickPayloadFromElement(
+        screen.getByRole('button', { name: '前往預約管理' })
+      )
+    ).toMatchObject({
+      buttonId: 'delete_account_go_reservations',
+      location: 'delete_account_dialog',
+      feature: 'auth',
+    });
   });
 });

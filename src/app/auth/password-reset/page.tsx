@@ -96,7 +96,13 @@ export default function Page() {
           <PasswordResetForm />
         </Suspense>
 
-        <Link href={SIGNIN_HREF} className={linkStyle}>
+        <Link
+          href={SIGNIN_HREF}
+          className={linkStyle}
+          data-analytics-click="password_reset_back_to_signin"
+          data-analytics-location="password_reset"
+          data-analytics-feature="auth"
+        >
           返回登入頁
         </Link>
       </div>
