@@ -45,10 +45,12 @@ function Harness({
   defaultValue = [],
   isMentor = true,
   validateOnMount = false,
+  analyticsFeature,
 }: {
   defaultValue?: JobExperience[];
   isMentor?: boolean;
   validateOnMount?: boolean;
+  analyticsFeature?: 'profile' | 'onboarding';
 }) {
   const form = useForm<ProfileFormInput, unknown, ProfileFormValues>({
     resolver: zodResolver(createProfileFormSchema(isMentor)),
@@ -77,6 +79,7 @@ function Harness({
           locations={locations}
           form={form}
           isMentor={isMentor}
+          analyticsFeature={analyticsFeature}
         />
       </form>
     </Form>
@@ -600,5 +603,68 @@ describe('JobExperienceSection field error spacing (#1007 review)', () => {
         expect(message.tagName).toBe('P');
       }
     }
+  });
+});
+
+describe('JobExperienceSection analytics (#1055)', () => {
+  it('tags the remove button and the confirm dialog actions', () => {
+    render(
+      <Harness defaultValue={[createMockExperience()]} isMentor={false} />
+    );
+
+    const remove = screen.getByRole('button', { name: '移除' });
+    expect(remove).toHaveAttribute(
+      'data-analytics-click',
+      'profile_edit_remove_job'
+    );
+    expect(remove).toHaveAttribute(
+      'data-analytics-location',
+      'job_experience_section'
+    );
+    expect(remove).toHaveAttribute('data-analytics-feature', 'profile');
+
+    fireEvent.click(remove);
+    const confirm = screen.getByRole('button', { name: '確認' });
+    const cancel = screen.getByRole('button', { name: '取消' });
+    expect(confirm).toHaveAttribute(
+      'data-analytics-click',
+      'profile_edit_remove_confirm'
+    );
+    expect(confirm).toHaveAttribute(
+      'data-analytics-location',
+      'profile_edit_confirm_dialog'
+    );
+    expect(confirm).toHaveAttribute('data-analytics-feature', 'profile');
+    expect(cancel).toHaveAttribute(
+      'data-analytics-click',
+      'profile_edit_remove_cancel'
+    );
+    expect(cancel).toHaveAttribute(
+      'data-analytics-location',
+      'profile_edit_confirm_dialog'
+    );
+    expect(cancel).toHaveAttribute('data-analytics-feature', 'profile');
+  });
+
+  it('tags the remove flow as onboarding inside the mentor wizard', () => {
+    render(
+      <Harness
+        defaultValue={[createMockExperience()]}
+        isMentor={false}
+        analyticsFeature="onboarding"
+      />
+    );
+
+    const remove = screen.getByRole('button', { name: '移除' });
+    expect(remove).toHaveAttribute('data-analytics-feature', 'onboarding');
+    fireEvent.click(remove);
+    expect(screen.getByRole('button', { name: '確認' })).toHaveAttribute(
+      'data-analytics-feature',
+      'onboarding'
+    );
+    expect(screen.getByRole('button', { name: '取消' })).toHaveAttribute(
+      'data-analytics-feature',
+      'onboarding'
+    );
   });
 });

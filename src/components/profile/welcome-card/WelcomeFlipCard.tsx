@@ -327,6 +327,9 @@ export function WelcomeFlipCard({
                   onClick={() => {
                     if (!isFlipped) onEditProfile();
                   }}
+                  data-analytics-click="welcome_card_edit_profile"
+                  data-analytics-location="welcome_card"
+                  data-analytics-feature="onboarding"
                   className={cn(
                     FOCUS_RING_NO_OFFSET_CLASSES,
                     // --ds-focus (#1A7A7A) on both roles, as on v76 / v8.
