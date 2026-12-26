@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { getAnalyticsClickPayloadFromElement } from '@/lib/analytics';
+
 import { OnboardingLeaveDialog } from './OnboardingLeaveDialog';
 
 function setup(open = true) {
@@ -80,5 +82,36 @@ describe('OnboardingLeaveDialog (#1022)', () => {
     expect(screen.getByRole('button', { name: '關閉' })).toHaveFocus();
     await user.tab();
     expect(screen.getByRole('button', { name: '繼續填寫' })).toHaveFocus();
+  });
+});
+
+describe('OnboardingLeaveDialog analytics (#1057)', () => {
+  it('tags 繼續填寫 and 離開 for the click delegation', () => {
+    setup();
+    expect(
+      getAnalyticsClickPayloadFromElement(
+        screen.getByRole('button', { name: '繼續填寫' })
+      )
+    ).toMatchObject({
+      buttonId: 'onboarding_leave_stay',
+      location: 'onboarding_leave_dialog',
+      feature: 'onboarding',
+    });
+    expect(
+      getAnalyticsClickPayloadFromElement(
+        screen.getByRole('button', { name: '離開' })
+      )
+    ).toMatchObject({
+      buttonId: 'onboarding_leave_confirm',
+      location: 'onboarding_leave_dialog',
+      feature: 'onboarding',
+    });
+  });
+
+  it('leaves the close × untracked', () => {
+    setup();
+    expect(screen.getByRole('button', { name: '關閉' })).not.toHaveAttribute(
+      'data-analytics-click'
+    );
   });
 });
