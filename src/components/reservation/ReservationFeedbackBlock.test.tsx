@@ -3,6 +3,7 @@ import * as React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { FEEDBACK_FORM_URL } from '@/constant/externalLinks';
+import { getAnalyticsClickPayloadFromElement } from '@/lib/analytics';
 import { UNPUBLICIZED_FEEDBACK_NOTICE } from '@/lib/reservation/resolveHistoryFeedbackState';
 
 import {
@@ -263,6 +264,32 @@ describe('ReservationFeedbackBlock & HeaderToggle', () => {
       );
       expect(btn).not.toHaveClass('rounded-lg');
       expect(btn).not.toHaveClass('focus-visible:ring-offset-2');
+    });
+  });
+});
+
+// X-Tracker #1058: the outbound feedback form link (M1-6).
+describe('ReservationFeedbackBlock analytics (#1058)', () => {
+  it('tags the 回饋表單 link and carries its URL', () => {
+    render(
+      <ReservationFeedbackBlock
+        model={{
+          kind: 'unpublicized',
+          rating: 8,
+          content: '謝謝分享',
+          notice: UNPUBLICIZED_FEEDBACK_NOTICE,
+        }}
+      />
+    );
+    expect(
+      getAnalyticsClickPayloadFromElement(
+        screen.getByRole('link', { name: '回饋表單' })
+      )
+    ).toMatchObject({
+      buttonId: 'reservation_feedback_form_link',
+      location: 'reservation_feedback_block',
+      feature: 'reservation',
+      destination: FEEDBACK_FORM_URL,
     });
   });
 });

@@ -330,3 +330,25 @@ describe('ProfileEditChapterNav active-chapter tracking (#1007)', () => {
     expect(disconnect).toHaveBeenCalled();
   });
 });
+
+describe('ProfileEditChapterNav analytics (#1055)', () => {
+  it('tags each chapter button with its fixed chapter id', () => {
+    render(<ProfileEditChapterNav isMentor activeChapterId="basic-info" />);
+
+    const links = screen.getByRole('button', { name: '個人連結' });
+    expect(links).toHaveAttribute(
+      'data-analytics-click',
+      'profile_edit_chapter_nav'
+    );
+    expect(links).toHaveAttribute(
+      'data-analytics-location',
+      'profile_edit_chapter_nav'
+    );
+    expect(links).toHaveAttribute('data-analytics-feature', 'profile');
+    expect(links).toHaveAttribute('data-analytics-param-chapter', 'links');
+    expect(screen.getByRole('button', { name: '服務與專長' })).toHaveAttribute(
+      'data-analytics-param-chapter',
+      'mentor-expertise'
+    );
+  });
+});

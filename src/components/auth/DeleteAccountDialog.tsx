@@ -81,6 +81,9 @@ export function DeleteAccountDialogView({
             <button
               type="button"
               className="ml-1 underline"
+              data-analytics-click="delete_account_go_reservations"
+              data-analytics-location="delete_account_dialog"
+              data-analytics-feature="auth"
               onClick={() => {
                 handleClose();
                 router.push(RESERVATION_MENTEE_HREF);

@@ -433,11 +433,16 @@ export default function OnboardingUI({
                   locations={locations}
                   form={form}
                   isMentor
+                  analyticsFeature="onboarding"
                 />
               </div>
 
               <div id="educations">
-                <EducationSection form={form} isMentor />
+                <EducationSection
+                  form={form}
+                  isMentor
+                  analyticsFeature="onboarding"
+                />
               </div>
 
               <div>

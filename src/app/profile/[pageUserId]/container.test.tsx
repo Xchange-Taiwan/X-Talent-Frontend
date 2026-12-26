@@ -92,6 +92,7 @@ vi.mock('@/hooks/useMentorSchedule', () => ({
 import { Toaster } from '@/components/ui/toaster';
 import { clearToasts } from '@/components/ui/use-toast';
 import { FAVORITE_SELF_BLOCKED_TOAST_MESSAGE } from '@/hooks/favorites';
+import { getAnalyticsClickPayloadFromElement } from '@/lib/analytics';
 import {
   favoriteMentorsReadModel,
   getPendingFavoriteMentorId,
@@ -724,5 +725,36 @@ describe('ProfilePageContainer - owner-editor injection gating', () => {
         preserveSelectedDate: false,
       });
     });
+  });
+});
+
+describe('ProfilePageContainer - load retry analytics (#1053)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockUseResolvedIdentity.mockReturnValue(
+      identity({ sessionSettled: true, hasFullUser: false, userId: null })
+    );
+    mockUseUserData.mockReturnValue({
+      userData: null,
+      isLoading: false,
+      error: 'FETCH_FAILED',
+      refetch: vi.fn(),
+    });
+  });
+
+  it('tags the full-page reload button with profile_load_retry', () => {
+    renderContainer();
+
+    expect(
+      getAnalyticsClickPayloadFromElement(
+        screen.getByRole('button', { name: '重新載入' })
+      )
+    ).toEqual(
+      expect.objectContaining({
+        buttonId: 'profile_load_retry',
+        location: 'profile_error',
+        feature: 'profile',
+      })
+    );
   });
 });

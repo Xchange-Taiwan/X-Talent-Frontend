@@ -125,6 +125,10 @@ function MentorFeedbackReviewContent({
           aria-expanded={isExpanded}
           aria-controls={paragraphId}
           onClick={onToggleExpand}
+          data-analytics-click="profile_feedback_expand_toggle"
+          data-analytics-location="profile_feedback"
+          data-analytics-feature="profile"
+          data-analytics-param-action={isExpanded ? 'collapse' : 'expand'}
           className={cn(
             'text-brand-700 text-13 -mx-1.5 mt-1 inline-flex min-h-9 items-center gap-1.5 rounded-md px-1.5 py-1 leading-5 font-medium hover:underline',
             FOCUS_RING_NO_OFFSET_CLASSES
@@ -275,7 +279,14 @@ export function MentorFeedbackSection({
       <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
         <p className="text-text-secondary text-sm font-medium">{error}</p>
         {onRetry && (
-          <Button variant="outline" size="sm" onClick={onRetry}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onRetry}
+            data-analytics-click="profile_feedback_retry"
+            data-analytics-location="profile_feedback_error"
+            data-analytics-feature="profile"
+          >
             重新載入
           </Button>
         )}
@@ -336,7 +347,15 @@ export function MentorFeedbackSection({
             目前暫無法顯示評價內容，請稍後再試。
           </p>
           {onRetry && (
-            <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onRetry}
+              data-analytics-click="profile_feedback_retry"
+              data-analytics-location="profile_feedback_empty"
+              data-analytics-feature="profile"
+            >
               重新載入
             </Button>
           )}
@@ -419,6 +438,14 @@ export function MentorFeedbackSection({
                     aria-current={token === resolvedPage ? 'page' : undefined}
                     disabled={isLoading}
                     onClick={() => handlePageChange(token)}
+                    {...(token === resolvedPage
+                      ? {}
+                      : {
+                          'data-analytics-click': 'profile_feedback_page_click',
+                          'data-analytics-location': 'profile_feedback',
+                          'data-analytics-feature': 'profile',
+                          'data-analytics-param-page-number': String(token),
+                        })}
                     className={cn(
                       'inline-flex size-8 items-center justify-center rounded-md border text-sm tabular-nums transition-colors disabled:pointer-events-none disabled:opacity-50',
                       FOCUS_RING_NO_OFFSET_CLASSES,
