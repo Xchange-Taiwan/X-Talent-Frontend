@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { getAnalyticsClickPayloadFromElement } from '@/lib/analytics';
+
 import { OnboardingResumeDraftLink } from './OnboardingResumeDraftLink';
 
 describe('OnboardingResumeDraftLink (#1022)', () => {
@@ -21,5 +23,20 @@ describe('OnboardingResumeDraftLink (#1022)', () => {
     expect(screen.getByTestId('onboarding-resume-draft')).not.toHaveClass(
       '-mt-6'
     );
+  });
+});
+
+describe('OnboardingResumeDraftLink analytics (#1057)', () => {
+  it('tags 繼續上次填寫 for the click delegation', () => {
+    render(<OnboardingResumeDraftLink onClick={vi.fn()} />);
+    expect(
+      getAnalyticsClickPayloadFromElement(
+        screen.getByRole('button', { name: '繼續上次填寫' })
+      )
+    ).toMatchObject({
+      buttonId: 'onboarding_resume_draft',
+      location: 'onboarding',
+      feature: 'onboarding',
+    });
   });
 });

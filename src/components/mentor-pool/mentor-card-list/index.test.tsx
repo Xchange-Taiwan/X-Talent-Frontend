@@ -120,6 +120,33 @@ describe('buildMentorCardTags (#886)', () => {
   });
 });
 
+describe('MentorCardList responsive grid (#1065)', () => {
+  it('lets the grid shrink with the viewport instead of forcing its content width', () => {
+    render(
+      <MentorCardList
+        mentors={[makeMentor(1), makeMentor(2)]}
+        onScrollToBottom={vi.fn(async () => {})}
+      />
+    );
+
+    const card = screen.getAllByRole('article')[0];
+    const grid = card.parentElement;
+
+    expect(grid).not.toHaveClass('min-w-max');
+    expect(grid).toHaveClass(
+      'w-full',
+      'grid-cols-1',
+      'justify-items-center',
+      'md:grid-cols-2',
+      'md:max-w-[846px]',
+      'xl:grid-cols-3',
+      'xl:max-w-[1279px]'
+    );
+    expect(card).toHaveClass('w-full', 'max-w-[334px]', 'md:max-w-[413px]');
+    expect(card).not.toHaveClass('w-[334px]');
+  });
+});
+
 describe('MentorCardList (#886, #896, #976)', () => {
   it('consumes pre-projected prioritizedCardTagCodes directly and renders localized labels', () => {
     const mentor = makeMentor(1, {

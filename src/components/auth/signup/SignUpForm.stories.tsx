@@ -55,6 +55,10 @@ const SignUpFormWrapper = ({
   );
 };
 
+/**
+ * GA（X-Tracker #1035，`button_location=signup_form`）：「註冊」送 `signup_submit_click`、
+ * 「登入 X-Talent」送 `signup_to_signin_link`。
+ */
 export const Default: Story = {
   render: () => <SignUpFormWrapper />,
 };
@@ -114,6 +118,7 @@ export const PasswordMismatch: Story = {
   ),
 };
 
+/** 送出中：註冊鈕 disabled，不送 GA 事件。 */
 export const Submitting: Story = {
   render: () => (
     <SignUpFormWrapper

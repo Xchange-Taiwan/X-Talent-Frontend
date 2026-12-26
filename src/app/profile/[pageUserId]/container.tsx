@@ -179,7 +179,14 @@ export default function ProfilePageContainer({
         <p className="text-text-tertiary font-medium">
           載入個人檔案資料時發生連線錯誤
         </p>
-        <Button onClick={refetch} variant="default" size="default">
+        <Button
+          onClick={refetch}
+          variant="default"
+          size="default"
+          data-analytics-click="profile_load_retry"
+          data-analytics-location="profile_error"
+          data-analytics-feature="profile"
+        >
           重新載入
         </Button>
       </div>

@@ -48,7 +48,14 @@ export function DefaultErrorFallback({ onRetry }: { onRetry?: () => void }) {
         actions={
           <>
             {onRetry && (
-              <Button type="button" onClick={onRetry} className="gap-2">
+              <Button
+                type="button"
+                onClick={onRetry}
+                className="gap-2"
+                data-analytics-click="error_boundary_retry"
+                data-analytics-location="error_boundary"
+                data-analytics-feature="navigation"
+              >
                 <RefreshCw className="size-4" aria-hidden="true" />
                 重試區塊
               </Button>
@@ -58,12 +65,20 @@ export function DefaultErrorFallback({ onRetry }: { onRetry?: () => void }) {
               variant={onRetry ? 'outline' : 'default'}
               onClick={handleReload}
               className="gap-2"
+              data-analytics-click="error_boundary_reload"
+              data-analytics-location="error_boundary"
+              data-analytics-feature="navigation"
             >
               <RefreshCw className="size-4" aria-hidden="true" />
               重新整理頁面
             </Button>
             <Button asChild variant="outline" className="gap-2">
-              <Link href="/">
+              <Link
+                href="/"
+                data-analytics-click="error_boundary_home"
+                data-analytics-location="error_boundary"
+                data-analytics-feature="navigation"
+              >
                 <Home className="size-4" aria-hidden="true" />
                 返回首頁
               </Link>

@@ -31,6 +31,18 @@ const ToasterDemo = () => {
           成功通知 (Success)
         </Button>
         <Button
+          variant="outline"
+          onClick={() => toast({ variant: 'success', title: '已收藏導師' })}
+        >
+          收藏成功 (Favorite)
+        </Button>
+        <Button
+          variant="outline"
+          onClick={() => toast({ variant: 'success', title: '已取消收藏' })}
+        >
+          取消收藏成功 (Unfavorite)
+        </Button>
+        <Button
           variant="destructive"
           onClick={() =>
             toast({

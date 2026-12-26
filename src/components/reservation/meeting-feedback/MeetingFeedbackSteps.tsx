@@ -421,6 +421,11 @@ export function MeetingFeedbackFooter({
           key={`${primaryAction.actionKind}-${primaryAction.type}`}
           type={primaryAction.type}
           disabled={primaryAction.disabled}
+          // X-Tracker #1037: step 1 primary (下一步, or the mentor's 確定送出).
+          // Click only; a real submit stays on reservation_feedback_submitted.
+          data-analytics-click="feedback_step_next_click"
+          data-analytics-feature="reservation"
+          data-analytics-location="meeting_feedback_dialog"
           onClick={
             primaryAction.actionKind === 'next-step'
               ? onNextFromAttendance
@@ -470,6 +475,15 @@ export function MeetingFeedbackFooter({
       <Button
         type="submit"
         disabled={primaryAction.disabled}
+        // X-Tracker #1059: step-2 submit intent; a real submit stays on
+        // reservation_feedback_submitted.
+        data-analytics-click={
+          secondaryAction.actionKind === 'cancel-edit'
+            ? 'feedback_edit_save_click'
+            : 'feedback_submit_click'
+        }
+        data-analytics-location="meeting_feedback_dialog"
+        data-analytics-feature="reservation"
         // Shared primary Button (#1010); loading keeps the normal fill.
         loading={primaryAction.isLoading}
       >

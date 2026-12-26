@@ -1,9 +1,9 @@
 'use client';
 
+import { useRef } from 'react';
 import { useWatch } from 'react-hook-form';
 
-import { StepForm, useNameGreeting } from '@/components/form-stepper/StepForm';
-import { StepHeading } from '@/components/form-stepper/StepHeading';
+import { StepForm } from '@/components/form-stepper/StepForm';
 import { OnboardingLeaveDialog } from '@/components/onboarding/OnboardingLeaveDialog';
 import { OnboardingResumeDraftLink } from '@/components/onboarding/OnboardingResumeDraftLink';
 import {
@@ -38,7 +38,7 @@ import {
   fieldPathToDomId,
   useStepFormController,
 } from '@/hooks/useStepFormController';
-import { trackFormValidationFailed } from '@/lib/analytics';
+import { trackEvent, trackFormValidationFailed } from '@/lib/analytics';
 import {
   isGooglePrefillAvatarUrl,
   isPresetAvatarUrl,
@@ -116,6 +116,11 @@ export interface MentorOnboardingWizardProps {
  * rules and the save request are unchanged; only the presentation is split
  * into pages.
  */
+const MENTOR_STEP_ANALYTICS = {
+  formId: 'mentor_onboarding',
+  feature: 'onboarding',
+} as const;
+
 export function MentorOnboardingWizard({
   form,
   formRef,
@@ -133,9 +138,21 @@ export function MentorOnboardingWizard({
   guard,
 }: MentorOnboardingWizardProps) {
   const leavePrompt = useOnboardingLeavePrompt(Boolean(guard));
+  // Report each wizard page once (1-based), like the mentee wizard does.
+  const reportedStepViewsRef = useRef(new Set<number>());
   const controller = useStepFormController({
     form,
     steps: MENTOR_ONBOARDING_STEPS,
+    onStepViewed: ({ stepIndex }) => {
+      const step = stepIndex + 1;
+      if (reportedStepViewsRef.current.has(step)) return;
+      reportedStepViewsRef.current.add(step);
+      trackEvent({
+        name: 'onboarding_step_viewed',
+        feature: 'onboarding',
+        metadata: { step, role: 'mentor', form_id: 'mentor_onboarding' },
+      });
+    },
     initialIndex: initialStepIndex,
     isSaving,
     onSubmit,
@@ -159,7 +176,6 @@ export function MentorOnboardingWizard({
     enabled: Boolean(guard),
   });
 
-  const greeting = useNameGreeting(form.control, 'name');
   const watchedAgreedGuidelines = useWatch({
     control: form.control,
     name: 'agreed_guidelines',
@@ -178,14 +194,7 @@ export function MentorOnboardingWizard({
         steps={MENTOR_ONBOARDING_STEPS}
         formRef={formRef}
         formId="edit-profile-form"
-        greeting={greeting}
-        heading={
-          // Bonny's mentor step-3 prototype (#1021): a left-aligned heading with
-          // no greeting; the other steps keep the centered title.
-          currentStep.id === 'expertise' ? (
-            <StepHeading title={currentStep.title} />
-          ) : undefined
-        }
+        analytics={MENTOR_STEP_ANALYTICS}
         isSubmitting={isSaving}
         // The mentor prototype's phone layout has 48px / 16px buttons.
         actionSize="large"
@@ -256,8 +265,8 @@ export function MentorOnboardingWizard({
                 {/* The text column takes the width left of the avatar (prototype). */}
                 <div className="min-w-0 flex-1 space-y-1">
                   <p className="text-text-primary text-sm font-medium">
+                    <RequiredIndicator />
                     真人頭像
-                    <RequiredIndicator position="suffix" />
                   </p>
                   <RealPhotoHint form={form} />
                 </div>
@@ -273,7 +282,26 @@ export function MentorOnboardingWizard({
               />
             </div>
 
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+            <MentorGuidelinesCard
+              id="agreed_guidelines"
+              checked={Boolean(watchedAgreedGuidelines)}
+              errorMessage={
+                typeof guidelinesError === 'string'
+                  ? guidelinesError
+                  : undefined
+              }
+              onCheckedChange={(next) =>
+                form.setValue('agreed_guidelines', next, {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                })
+              }
+            />
+
+            {/* Design Hub (#1060): one 1 : 1 : 1.2 row on the wide card (the
+            card's own 48rem container width), two columns on a tablet,
+            stacked on a phone. */}
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 @3xl:grid-cols-[1fr_1fr_1.2fr]">
               <Section id="location" variant="inline" title="地區" required>
                 <ComboboxField
                   form={form}
@@ -296,13 +324,7 @@ export function MentorOnboardingWizard({
                   options={totalWorkSpanOptions}
                 />
               </Section>
-              <Section
-                id="industry"
-                variant="inline"
-                className="sm:col-span-2"
-                title="產業"
-                required
-              >
+              <Section id="industry" variant="inline" title="產業" required>
                 <SelectField
                   form={form}
                   name="industry"
@@ -331,22 +353,6 @@ export function MentorOnboardingWizard({
                 placeholder="介紹目前工作、能協助的問題與成為 Mentor 的原因。建議 150–300 字。"
               />
             </Section>
-
-            <MentorGuidelinesCard
-              id="agreed_guidelines"
-              checked={Boolean(watchedAgreedGuidelines)}
-              errorMessage={
-                typeof guidelinesError === 'string'
-                  ? guidelinesError
-                  : undefined
-              }
-              onCheckedChange={(next) =>
-                form.setValue('agreed_guidelines', next, {
-                  shouldDirty: true,
-                  shouldValidate: true,
-                })
-              }
-            />
           </>
         )}
 
@@ -358,7 +364,6 @@ export function MentorOnboardingWizard({
               id="have_topic"
               label="我能提供的服務"
               required
-              requiredPosition="prefix"
               count={`已選 ${watchedHaveTopic?.length ?? 0} / ${MENTOR_MAX_HAVE_TAGS}`}
               hint="選擇最有把握協助的項目。 建議選擇 2–4 項。"
             >
@@ -377,7 +382,6 @@ export function MentorOnboardingWizard({
               id="have_skill"
               label="專業能力"
               required
-              requiredPosition="prefix"
               count={`已選 ${watchedHaveSkill?.length ?? 0} / ${MENTOR_MAX_HAVE_TAGS}`}
               hint="加入學員可能搜尋的技能。 建議選擇 3–8 項。"
             >
@@ -402,13 +406,18 @@ export function MentorOnboardingWizard({
               locations={locations}
               form={form}
               isMentor
+              analyticsFeature="onboarding"
             />
           </div>
         )}
 
         {currentStep.id === 'education' && (
           <div id="educations">
-            <LazyEducationSection form={form} isMentor />
+            <LazyEducationSection
+              form={form}
+              isMentor
+              analyticsFeature="onboarding"
+            />
           </div>
         )}
 

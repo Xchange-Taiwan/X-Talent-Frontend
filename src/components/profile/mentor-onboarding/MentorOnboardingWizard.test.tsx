@@ -12,6 +12,8 @@ import { useForm, type UseFormReturn } from 'react-hook-form';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/analytics', () => ({
+  trackButtonClick: vi.fn(),
+  trackEvent: vi.fn(),
   trackFormValidationFailed: vi.fn(),
 }));
 
@@ -68,10 +70,24 @@ vi.mock('@/components/profile/edit/Fields', async (importOriginal) => {
   };
 });
 vi.mock('@/components/profile/edit/JobExperienceSection', () => ({
-  JobExperienceSection: () => <div data-testid="job-experience-section" />,
+  JobExperienceSection: ({
+    analyticsFeature,
+  }: {
+    analyticsFeature?: string;
+  }) => (
+    <div
+      data-testid="job-experience-section"
+      data-analytics-feature-prop={analyticsFeature}
+    />
+  ),
 }));
 vi.mock('@/components/profile/edit/educationSection/educationSection', () => ({
-  EducationSection: () => <div data-testid="education-section" />,
+  EducationSection: ({ analyticsFeature }: { analyticsFeature?: string }) => (
+    <div
+      data-testid="education-section"
+      data-analytics-feature-prop={analyticsFeature}
+    />
+  ),
 }));
 vi.mock('@/components/profile/edit/LinkSection', () => ({
   LinksSection: ({
@@ -86,7 +102,11 @@ vi.mock('@/components/profile/edit/LinkSection', () => ({
   ),
 }));
 
-import { trackFormValidationFailed } from '@/lib/analytics';
+import {
+  trackButtonClick,
+  trackEvent,
+  trackFormValidationFailed,
+} from '@/lib/analytics';
 import {
   createProfileFormSchema,
   defaultValues,
@@ -264,7 +284,7 @@ describe('MentorOnboardingWizard (#992)', () => {
     );
   });
 
-  it('moves to 基本資料 with a greeting once step 1 is valid, and keeps values when going back', async () => {
+  it('moves to 基本資料 with focus on its title once step 1 is valid, and keeps values when going back', async () => {
     render(
       <Harness
         values={{
@@ -277,14 +297,32 @@ describe('MentorOnboardingWizard (#992)', () => {
       />
     );
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
-    expect(await heading('基本資料')).toBeInTheDocument();
-    expect(screen.getByText('Hi Jack')).toBeInTheDocument();
+    expect(await heading('基本資料')).toHaveFocus();
+    expect(screen.queryByText(/^Hi/)).not.toBeInTheDocument();
     // Fields of later steps were not validated while leaving step 1.
     expect(screen.queryByText('請填寫關於我')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: '上一步' }));
     expect(await heading('身分資料')).toBeInTheDocument();
     expect(screen.getByPlaceholderText('請輸入姓名')).toHaveValue('Jack');
+
+    // Each page is reported once as onboarding_step_viewed (going back does not repeat step 1)
+    const stepViews = vi
+      .mocked(trackEvent)
+      .mock.calls.map(([event]) => event)
+      .filter((event) => event.name === 'onboarding_step_viewed');
+    expect(stepViews).toEqual([
+      {
+        name: 'onboarding_step_viewed',
+        feature: 'onboarding',
+        metadata: { step: 1, role: 'mentor', form_id: 'mentor_onboarding' },
+      },
+      {
+        name: 'onboarding_step_viewed',
+        feature: 'onboarding',
+        metadata: { step: 2, role: 'mentor', form_id: 'mentor_onboarding' },
+      },
+    ]);
   });
 
   it('calls onExit when 上一步 is pressed on the first step', async () => {
@@ -292,6 +330,17 @@ describe('MentorOnboardingWizard (#992)', () => {
     render(<Harness onExit={onExit} />);
     fireEvent.click(await screen.findByRole('button', { name: '上一步' }));
     expect(onExit).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports 上一步 on step 1 (leaving) as onboarding_step_prev_click for mentor_onboarding (X-Tracker #1032)', async () => {
+    render(<Harness />);
+    fireEvent.click(await screen.findByRole('button', { name: '上一步' }));
+    expect(trackButtonClick).toHaveBeenCalledWith({
+      buttonId: 'onboarding_step_prev_click',
+      feature: 'onboarding',
+      location: 'onboarding',
+      metadata: { step: 1, form_id: 'mentor_onboarding' },
+    });
   });
 
   it('shows the real-photo hint and the required guidelines checkbox on 基本資料 (#961 / #969)', async () => {
@@ -445,19 +494,105 @@ describe('MentorOnboardingWizard (#992)', () => {
     expect(error).toHaveClass('mt-2', 'text-status-error-default');
   });
 
-  it('puts 服務與專長 on its own left-aligned heading with no greeting, like the mentor prototype (#1021)', async () => {
-    render(<Harness initialStepIndex={2} values={completeMentorValues} />);
-    const title = await heading('服務與專長');
-    // StepHeading: left-aligned, 500 weight, takes focus like the old title.
-    expect(title).toHaveAttribute('data-step-heading');
-    expect(title).toHaveClass('font-medium', 'text-22', '@3xl:text-28');
-    expect(title).not.toHaveClass('text-center', 'font-bold');
-    expect(title).not.toHaveTextContent('*');
-    expect(screen.queryByText('Hi Jack')).toBeNull();
-    // The other steps keep the centered title and the greeting (#1005).
+  it.each([
+    { index: 0, title: '身分資料' },
+    { index: 1, title: '基本資料' },
+    { index: 2, title: '服務與專長' },
+    { index: 3, title: '工作經驗' },
+    { index: 4, title: '教育經歷' },
+    { index: 5, title: '個人連結' },
+  ])(
+    'left-aligns the title of $title with no greeting (#1021, #1060)',
+    async ({ index, title }) => {
+      render(
+        <Harness initialStepIndex={index} values={completeMentorValues} />
+      );
+      const el = await heading(title);
+      expect(el).toHaveAttribute('data-step-heading');
+      expect(el).toHaveClass('font-medium', 'text-22', '@3xl:text-28');
+      expect(el).not.toHaveClass('text-center', 'font-bold');
+      expect(el).not.toHaveTextContent('*');
+      expect(screen.queryByText(/^Hi/)).toBeNull();
+    }
+  );
+
+  it('lays 基本資料 out like the Design Hub: 頭像, 導師規範, 地區 / 工作年資 / 產業 in one row, 關於我 (#1060)', async () => {
+    render(<Harness initialStepIndex={1} values={completeMentorValues} />);
+    await heading('基本資料');
+    const order = [
+      screen.getByTestId('avatar-section'),
+      screen.getByTestId('mentor-guidelines-card'),
+      screen.getByTestId('combobox-location'),
+      screen.getByTestId('select-years_of_experience'),
+      screen.getByTestId('select-industry'),
+      screen.getByRole('textbox'),
+    ];
+    for (let i = 1; i < order.length; i += 1) {
+      expect(
+        order[i - 1].compareDocumentPosition(order[i]) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+    }
+    // One 1 : 1 : 1.2 row on a wide card, two columns on a tablet, stacked on
+    // a phone; 產業 takes one cell like the others.
+    const row = document.getElementById('location')?.parentElement;
+    expect(row).toHaveClass(
+      'grid-cols-1',
+      'md:grid-cols-2',
+      '@3xl:grid-cols-[1fr_1fr_1.2fr]'
+    );
+    expect(document.getElementById('industry')?.parentElement).toBe(row);
+    expect(document.getElementById('industry')?.className).not.toMatch(
+      /col-span/
+    );
+  });
+
+  it('puts the red * before every required label on 身分資料 and 基本資料 (#1060)', async () => {
+    const { unmount } = render(<Harness />);
+    await heading('身分資料');
+    for (const label of ['姓名', 'LinkedIn 個人頁連結']) {
+      expect(screen.getByText(label, { selector: 'p' }).textContent).toBe(
+        `* ${label}`
+      );
+    }
+    unmount();
+
+    render(<Harness initialStepIndex={1} values={completeMentorValues} />);
+    await heading('基本資料');
+    for (const label of ['真人頭像', '地區', '工作年資', '產業', '關於我']) {
+      expect(screen.getByText(label, { selector: 'p' }).textContent).toBe(
+        `* ${label}`
+      );
+    }
+  });
+
+  it('reports and focuses the unchecked 導師規範 before the fields under it (#1060)', async () => {
+    render(
+      <Harness
+        initialStepIndex={1}
+        values={{
+          ...completeMentorValues,
+          agreed_guidelines: false,
+          about: '',
+        }}
+      />
+    );
+    await heading('基本資料');
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
-    const work = await heading('工作經驗');
-    expect(work).toHaveClass('text-center');
+    expect(
+      await screen.findByText('請先閱讀並勾選同意導師規範')
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.getByRole('checkbox', { name: /我已閱讀並同意導師規範/ })
+      ).toHaveFocus()
+    );
+    expect(trackFormValidationFailed).toHaveBeenCalledWith(
+      expect.objectContaining({
+        step: 2,
+        invalidKeys: ['agreed_guidelines', 'about'],
+      })
+    );
   });
 
   it('shows 已選 N / 10 after each label with a one-line hint, the red * and the prototype picker on 服務與專長 (#1021)', async () => {
@@ -476,18 +611,20 @@ describe('MentorOnboardingWizard (#992)', () => {
     const skill = document.getElementById('have_skill') as HTMLElement;
     expect(topic).not.toBeNull();
     expect(skill).not.toBeNull();
-    // Label 14px / 500, count 12px right after it, hint 12px under it.
+    // Label 16px / 500, count 14px right after it, hint 14px under it (#1067).
     expect(within(topic).getByText('我能提供的服務')).toHaveClass(
-      'text-sm',
+      'text-base',
+      'leading-6',
       'font-medium'
     );
     expect(within(topic).getByText('已選 2 / 10')).toHaveClass(
-      'text-xs',
-      'text-text-tertiary'
+      'text-sm',
+      'leading-5',
+      'text-text-secondary'
     );
     expect(
       within(topic).getByText('選擇最有把握協助的項目。 建議選擇 2–4 項。')
-    ).toHaveClass('text-xs', 'text-text-secondary', 'leading-[20.4px]');
+    ).toHaveClass('text-sm', 'text-text-secondary', 'leading-5');
     expect(within(skill).getByText('專業能力')).toBeInTheDocument();
     expect(within(skill).getByText('已選 3 / 10')).toBeInTheDocument();
     expect(
@@ -647,5 +784,27 @@ describe('MentorOnboardingWizard (#992)', () => {
     fireEvent.submit(form as HTMLFormElement);
     expect(await heading('基本資料')).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+});
+
+describe('MentorOnboardingWizard analytics feature (#1055)', () => {
+  beforeEach(() => {
+    Element.prototype.scrollIntoView = vi.fn();
+  });
+
+  it('marks the shared work section as onboarding', async () => {
+    render(<Harness initialStepIndex={3} />);
+    expect(await screen.findByTestId('job-experience-section')).toHaveAttribute(
+      'data-analytics-feature-prop',
+      'onboarding'
+    );
+  });
+
+  it('marks the shared education section as onboarding', async () => {
+    render(<Harness initialStepIndex={4} />);
+    expect(await screen.findByTestId('education-section')).toHaveAttribute(
+      'data-analytics-feature-prop',
+      'onboarding'
+    );
   });
 });

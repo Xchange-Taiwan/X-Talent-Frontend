@@ -258,3 +258,71 @@ test('link variant stays text-only and underlines on hover', () => {
   expect(button).toHaveClass('text-brand-500');
   expect(button).toHaveClass('hover:underline');
 });
+
+describe('cancel and dangerSoft variants (#1061)', () => {
+  test('cancel: #F5F5F5 fill on desktop, no fill on mobile, #474D57 text, 44px / 16px / 14px Regular', () => {
+    render(<Button variant="cancel">取消預約</Button>);
+    const button = screen.getByRole('button', { name: '取消預約' });
+
+    // Mobile: transparent; from sm up: background-bottom (#F5F5F5).
+    expect(button).toHaveClass(
+      'bg-transparent',
+      'sm:bg-background-bottom',
+      'text-text-secondary',
+      'text-sm',
+      'font-normal',
+      'h-11',
+      'rounded-2xl'
+    );
+    expect(button).not.toHaveClass('font-medium');
+    expect(button).not.toHaveClass('bg-status-error-default');
+    expect(button).not.toHaveClass('text-text-white');
+  });
+
+  test('dangerSoft: pale red #FEEFEC fill, dark red #A33018 text, 44px / 16px / 14px Regular', () => {
+    render(<Button variant="dangerSoft">婉拒預約</Button>);
+    const button = screen.getByRole('button', { name: '婉拒預約' });
+
+    expect(button).toHaveClass(
+      'bg-status-error-surface',
+      'text-status-error-text',
+      'text-sm',
+      'font-normal',
+      'h-11',
+      'rounded-2xl'
+    );
+    expect(button).not.toHaveClass('font-medium');
+    expect(button).not.toHaveClass('bg-status-error-default');
+    expect(button).not.toHaveClass('text-text-white');
+  });
+
+  test.each(['cancel', 'dangerSoft'] as const)(
+    '%s keeps the shared one-ring keyboard focus and a visible hover fill',
+    (variant) => {
+      render(<Button variant={variant}>焦點</Button>);
+      const button = screen.getByRole('button', { name: '焦點' });
+
+      expect(button).toHaveClass(
+        'focus-visible:ring-2',
+        'focus-visible:ring-ring',
+        'focus-visible:ring-offset-0'
+      );
+      expect(button.className).toMatch(/hover:/);
+    }
+  );
+
+  test('destructive is unchanged: solid error fill, white text, medium weight (delete account relies on it)', () => {
+    render(<Button variant="destructive">刪除帳號</Button>);
+    const button = screen.getByRole('button', { name: '刪除帳號' });
+
+    expect(button).toHaveClass(
+      'bg-status-error-default',
+      'text-text-white',
+      'font-medium',
+      'hover:bg-status-error-active'
+    );
+    expect(button).not.toHaveClass('bg-status-error-surface');
+    expect(button).not.toHaveClass('text-status-error-text');
+    expect(button).not.toHaveClass('font-normal');
+  });
+});

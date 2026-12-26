@@ -59,6 +59,10 @@ export function ReservationFeedbackHeaderToggle({
           aria-expanded={isExpanded}
           aria-controls={panelId}
           onClick={onToggle}
+          data-analytics-click="reservation_feedback_toggle"
+          data-analytics-location="reservation_history_card_header"
+          data-analytics-feature="reservation"
+          data-analytics-param-action={isExpanded ? 'collapse' : 'expand'}
           className={cn(
             'text-text-secondary hover:bg-background-bottom hover:text-text-primary focus-visible:ring-brand-500 inline-flex size-7 items-center justify-center rounded-md transition-colors focus-visible:ring-2 focus-visible:outline-none',
             isExpanded && 'bg-background-bottom text-text-primary'
@@ -99,6 +103,10 @@ export function ReservationFeedbackBottomToggle({
       aria-expanded={isExpanded}
       aria-controls={panelId}
       onClick={onToggle}
+      data-analytics-click="reservation_feedback_toggle"
+      data-analytics-location="reservation_history_card_bottom"
+      data-analytics-feature="reservation"
+      data-analytics-param-action={isExpanded ? 'collapse' : 'expand'}
       className={cn(
         'text-text-primary hover:bg-background-bottom inline-flex h-9 w-full items-center justify-center gap-1 rounded-2xl px-3 text-xs font-medium transition-colors sm:text-sm',
         FOCUS_RING_NO_OFFSET_CLASSES
@@ -146,6 +154,9 @@ function renderNoticeWithFeedbackLink(notice: string): React.ReactNode {
         target="_blank"
         rel="noopener noreferrer"
         className="text-brand-700 font-medium underline underline-offset-2 hover:opacity-80"
+        data-analytics-click="reservation_feedback_form_link"
+        data-analytics-location="reservation_feedback_block"
+        data-analytics-feature="reservation"
       >
         {FEEDBACK_LINK_LABEL}
       </a>

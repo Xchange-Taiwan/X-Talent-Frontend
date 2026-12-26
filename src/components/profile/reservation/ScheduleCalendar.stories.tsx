@@ -55,6 +55,33 @@ export const ProfileSize: Story = {
   },
 };
 
+/**
+ * 導師個人頁預約卡的月曆：傳入 `analytics` 後，選日期與換月份送出
+ * `button_click`（`profile_booking_date_select`／`profile_booking_month_change`，
+ * 帶 `mentor_id`、`button_location=profile_booking_card`，不送日期值），
+ * 載入失敗的「重新嘗試」標記為 `schedule_calendar_retry`（X-Tracker #1030）。
+ * 外觀與 ProfileSize 相同。
+ */
+export const ProfileBookingWithAnalytics: Story = {
+  args: {
+    selected: today.toDate(),
+    showTodayStyle: true,
+    size: 'profile',
+    highlightAvailableDates: true,
+    disableEmptyDates: true,
+    allowedDates: [
+      formattedTodayStr,
+      formattedTomorrowStr,
+      formattedNextWeekStr,
+    ],
+    analytics: {
+      buttonIdPrefix: 'profile_booking',
+      location: 'profile_booking_card',
+      mentorId: '7482008160728084',
+    },
+  },
+};
+
 export const Loading: Story = {
   args: {
     selected: today.toDate(),

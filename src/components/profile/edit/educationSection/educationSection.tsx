@@ -140,9 +140,15 @@ export function SchoolComboboxField({
 interface Props {
   form: UseFormReturn<ProfileFormValues>;
   isMentor: boolean;
+  /** GA `feature` for the remove flow; the mentor wizard passes `onboarding`. */
+  analyticsFeature?: 'profile' | 'onboarding';
 }
 
-export const EducationSection = ({ form, isMentor }: Props) => {
+export const EducationSection = ({
+  form,
+  isMentor,
+  analyticsFeature = 'profile',
+}: Props) => {
   const {
     control,
     formState: { errors },
@@ -284,6 +290,7 @@ export const EducationSection = ({ form, isMentor }: Props) => {
               {canRemove && (
                 <div className="mt-6">
                   <ConfirmDialog
+                    analyticsFeature={analyticsFeature}
                     title="要刪除這筆學歷嗎？"
                     description="您確定要移除這個區塊嗎？"
                     onConfirm={() => {
@@ -297,8 +304,11 @@ export const EducationSection = ({ form, isMentor }: Props) => {
                     trigger={
                       <Button
                         type="button"
-                        variant="destructive"
+                        variant="dangerSoft"
                         className="focus-visible:ring-offset-0"
+                        data-analytics-click="profile_edit_remove_education"
+                        data-analytics-location="education_section"
+                        data-analytics-feature={analyticsFeature}
                       >
                         <TrashIcon className="mr-2 size-5" />
                         移除

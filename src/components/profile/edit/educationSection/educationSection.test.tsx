@@ -156,9 +156,11 @@ type EducationEntry = z.infer<typeof educationSchema>;
 function EducationSectionHarness({
   initialItems = [],
   isMentor = true,
+  analyticsFeature,
 }: {
   initialItems?: EducationEntry[];
   isMentor?: boolean;
+  analyticsFeature?: 'profile' | 'onboarding';
 }) {
   const form = useForm<ProfileFormInput, unknown, ProfileFormValues>({
     resolver: zodResolver(createProfileFormSchema(isMentor)),
@@ -172,13 +174,38 @@ function EducationSectionHarness({
   return (
     <Form {...form}>
       <form onSubmit={(e) => e.preventDefault()}>
-        <EducationSection form={form} isMentor={isMentor} />
+        <EducationSection
+          form={form}
+          isMentor={isMentor}
+          analyticsFeature={analyticsFeature}
+        />
       </form>
     </Form>
   );
 }
 
 describe('EducationSection (#959)', () => {
+  it('styles 移除 as the pale-red soft button while the 確認 confirm stays solid destructive (#1061)', () => {
+    render(<EducationSectionHarness isMentor={false} />);
+    fireEvent.click(screen.getByRole('button', { name: '新增教育經歷' }));
+
+    const remove = screen.getByRole('button', { name: '移除' });
+    expect(remove).toHaveClass(
+      'bg-status-error-surface',
+      'text-status-error-text',
+      'font-normal',
+      'h-11',
+      'rounded-2xl'
+    );
+    expect(remove).not.toHaveClass('bg-status-error-default');
+
+    fireEvent.click(remove);
+    expect(screen.getByRole('button', { name: '確認' })).toHaveClass(
+      'bg-status-error-default',
+      'text-text-white'
+    );
+  });
+
   it('keeps focus on the list after removing an entry (#1007 QA)', async () => {
     render(<EducationSectionHarness isMentor={false} />);
     const add = screen.getByRole('button', { name: '新增教育經歷' });
@@ -348,5 +375,65 @@ describe('EducationSection (#959)', () => {
     expect(trigger.querySelector('svg.lucide-chevrons-up-down')).toBeNull();
     // Placeholder stays text-tertiary grey.
     expect(screen.getByText('請選擇學校')).toHaveClass('text-text-tertiary');
+  });
+});
+
+describe('EducationSection analytics (#1055)', () => {
+  it('tags the remove button', () => {
+    render(
+      <EducationSectionHarness
+        isMentor={false}
+        initialItems={[
+          {
+            id: 1,
+            school: '測試大學',
+            subject: '測試學系',
+            education_period_start: '2016',
+            education_period_end: '2020',
+          },
+        ]}
+      />
+    );
+
+    const remove = screen.getByRole('button', { name: '移除' });
+    expect(remove).toHaveAttribute(
+      'data-analytics-click',
+      'profile_edit_remove_education'
+    );
+    expect(remove).toHaveAttribute(
+      'data-analytics-location',
+      'education_section'
+    );
+    expect(remove).toHaveAttribute('data-analytics-feature', 'profile');
+  });
+
+  it('tags the remove flow as onboarding inside the mentor wizard', () => {
+    render(
+      <EducationSectionHarness
+        isMentor={false}
+        analyticsFeature="onboarding"
+        initialItems={[
+          {
+            id: 1,
+            school: '測試大學',
+            subject: '測試學系',
+            education_period_start: '2016',
+            education_period_end: '2020',
+          },
+        ]}
+      />
+    );
+
+    const remove = screen.getByRole('button', { name: '移除' });
+    expect(remove).toHaveAttribute('data-analytics-feature', 'onboarding');
+    fireEvent.click(remove);
+    expect(screen.getByRole('button', { name: '確認' })).toHaveAttribute(
+      'data-analytics-feature',
+      'onboarding'
+    );
+    expect(screen.getByRole('button', { name: '取消' })).toHaveAttribute(
+      'data-analytics-feature',
+      'onboarding'
+    );
   });
 });
