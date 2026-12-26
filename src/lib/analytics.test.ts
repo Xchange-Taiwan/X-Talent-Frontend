@@ -139,7 +139,7 @@ describe('analytics', () => {
           page_path: '/mentor-pool?filter_skills=frontend',
           page_location: `${window.location.origin}/mentor-pool?filter_skills=frontend`,
           page_title: '尋找導師 | XChange Talent Pool',
-          user_role: 'guest',
+          auth_state: 'loading',
         },
       ]);
     });
@@ -172,19 +172,19 @@ describe('analytics', () => {
       // Mount-time trackEvent before external clarity.ms tag script loads buffers IArguments in window.clarity.q
       trackEvent({ name: 'sign_up_started', feature: 'auth' });
 
-      expect(window.clarity?.q).toHaveLength(3);
+      // No `user_role` tag while the session is still loading (auth_state: 'loading')
+      expect(window.clarity?.q).toHaveLength(2);
       expect(Object.prototype.toString.call(window.clarity?.q?.[0])).toBe(
         '[object Arguments]'
       );
       expect((window.clarity?.q ?? []).map(toDataLayerTuple)).toEqual([
         ['event', 'sign_up_started'],
         ['set', 'feature', 'auth'],
-        ['set', 'user_role', 'guest'],
       ]);
 
       // Subsequent initClarity with same ID is idempotent and preserves existing queued commands
       expect(initClarity('k8v2x9p1q0')).toBe(true);
-      expect(window.clarity?.q).toHaveLength(3);
+      expect(window.clarity?.q).toHaveLength(2);
     });
   });
 
@@ -196,7 +196,7 @@ describe('analytics', () => {
         page_path: '/mentor-pool',
         page_location: 'https://xtalent.tw/mentor-pool',
         page_title: 'X-Talent | 站在前輩的肩膀上',
-        user_role: 'guest',
+        auth_state: 'loading',
       });
     });
 
@@ -213,7 +213,7 @@ describe('analytics', () => {
           page_path: '/about',
           page_location: `${window.location.origin}/about`,
           page_title: '關於 X-Talent',
-          user_role: 'guest',
+          auth_state: 'loading',
         },
       ]);
     });
@@ -228,7 +228,7 @@ describe('analytics', () => {
         page_path: '/profile/7482008160728084',
         page_location: 'https://xtalent.tw/profile/7482008160728084',
         page_title: 'User Profile',
-        user_role: 'guest',
+        auth_state: 'loading',
       });
 
       mockGtag.mockClear();
@@ -241,7 +241,7 @@ describe('analytics', () => {
         page_location:
           'https://xtalent.tw/profile/7482008160728084/edit?mentor-onboarding=true',
         page_title: 'Profile Edit',
-        user_role: 'guest',
+        auth_state: 'loading',
       });
 
       expect(
@@ -269,7 +269,7 @@ describe('analytics', () => {
         page_path: '/mentor-pool',
         page_location: `${window.location.origin}/`,
         page_title: 'X-Talent | 站在前輩的肩膀上',
-        user_role: 'guest',
+        auth_state: 'loading',
       });
       expect(mockClarity).not.toHaveBeenCalled();
     });
@@ -301,11 +301,15 @@ describe('analytics', () => {
         page_path: '/',
         page_location: `${window.location.origin}/`,
         page_title: 'X-Talent | 站在前輩的肩膀上',
-        user_role: 'guest',
+        auth_state: 'loading',
       });
       expect(mockClarity).toHaveBeenCalledWith('event', 'button_click');
       expect(mockClarity).toHaveBeenCalledWith('set', 'feature', 'auth');
-      expect(mockClarity).toHaveBeenCalledWith('set', 'user_role', 'guest');
+      expect(mockClarity).not.toHaveBeenCalledWith(
+        'set',
+        'user_role',
+        expect.anything()
+      );
       expect(mockClarity).toHaveBeenCalledWith(
         'set',
         'button_id',
@@ -403,7 +407,7 @@ describe('analytics', () => {
         page_path: '/',
         page_location: `${window.location.origin}/`,
         page_title: 'X-Talent | 站在前輩的肩膀上',
-        user_role: 'guest',
+        auth_state: 'loading',
       });
 
       const socialPayload = getAnalyticsClickPayloadFromElement(
@@ -475,17 +479,23 @@ describe('analytics', () => {
         },
       });
 
+      // Metadata can never set identity params: user_role is composed centrally
+      // and omitted while the session is still loading.
       expect(mockGtag).toHaveBeenCalledWith('event', 'login', {
         feature: 'auth',
         method: 'Google',
-        user_role: 'mentee',
+        auth_state: 'loading',
         page_location: `${window.location.origin}/`,
         page_title: 'X-Talent | 站在前輩的肩膀上',
       });
       expect(mockClarity).toHaveBeenCalledWith('event', 'login');
       expect(mockClarity).toHaveBeenCalledWith('set', 'feature', 'auth');
       expect(mockClarity).toHaveBeenCalledWith('set', 'method', 'Google');
-      expect(mockClarity).toHaveBeenCalledWith('set', 'user_role', 'mentee');
+      expect(mockClarity).not.toHaveBeenCalledWith(
+        'set',
+        'user_role',
+        expect.anything()
+      );
       expect(mockClarity).not.toHaveBeenCalledWith(
         'set',
         'email',
@@ -514,7 +524,7 @@ describe('analytics', () => {
         },
       ]);
 
-      // Subsequent events automatically carry user_id & user_role
+      // Subsequent events automatically carry user_id, user_role & auth_state
       trackPageView('/mentor-pool', { title: '尋找導師' });
       expect(toDataLayerTuple(window.dataLayer?.[3])).toEqual([
         'event',
@@ -524,6 +534,7 @@ describe('analytics', () => {
           page_location: `${window.location.origin}/mentor-pool`,
           page_title: '尋找導師',
           user_id: '999998',
+          auth_state: 'authenticated',
           user_role: 'mentor',
         },
       ]);
@@ -544,7 +555,7 @@ describe('analytics', () => {
         },
       ]);
 
-      // Post-logout events omit user_id and attach user_role: 'guest'
+      // Post-logout events omit user_id and attach auth_state/user_role: 'guest'
       trackPageView('/', { title: 'X-Talent 首頁' });
       expect(toDataLayerTuple(window.dataLayer?.[5])).toEqual([
         'event',
@@ -553,6 +564,7 @@ describe('analytics', () => {
           page_path: '/',
           page_location: `${window.location.origin}/`,
           page_title: 'X-Talent 首頁',
+          auth_state: 'guest',
           user_role: 'guest',
         },
       ]);
@@ -657,7 +669,7 @@ describe('analytics', () => {
       expect(mockGtag).toHaveBeenCalledTimes(1);
     });
 
-    it('validates VALID_EVENT_NAME_PATTERN and attaches user_role: guest by default in trackEvent (#902)', () => {
+    it('validates VALID_EVENT_NAME_PATTERN and attaches auth_state: loading before the session resolves in trackEvent (#902)', () => {
       for (const invalidName of [
         '',
         '   ',
@@ -680,13 +692,17 @@ describe('analytics', () => {
 
       expect(mockGtag).toHaveBeenCalledWith('event', 'sign_up_started', {
         feature: 'auth',
-        user_role: 'guest',
+        auth_state: 'loading',
         page_location: `${window.location.origin}/`,
         page_title: 'X-Talent | 站在前輩的肩膀上',
       });
       expect(mockClarity).toHaveBeenCalledWith('event', 'sign_up_started');
       expect(mockClarity).toHaveBeenCalledWith('set', 'feature', 'auth');
-      expect(mockClarity).toHaveBeenCalledWith('set', 'user_role', 'guest');
+      expect(mockClarity).not.toHaveBeenCalledWith(
+        'set',
+        'user_role',
+        expect.anything()
+      );
     });
 
     it('overrides page_location and page_title on non-page_view events so gtag never reads raw URL secrets or profile names', () => {
@@ -709,7 +725,7 @@ describe('analytics', () => {
         mentor_id: '7482008160728084',
         page_location: `${window.location.origin}/profile/7482008160728084`,
         page_title: 'User Profile',
-        user_role: 'guest',
+        auth_state: 'loading',
       });
     });
 
@@ -732,7 +748,7 @@ describe('analytics', () => {
           rating: 'good',
           page_location: `${window.location.origin}/`,
           page_title: 'X-Talent | 站在前輩的肩膀上',
-          user_role: 'guest',
+          auth_state: 'loading',
         }
       );
       expect(mockClarity).not.toHaveBeenCalled();
@@ -946,6 +962,111 @@ describe('analytics', () => {
       upgradeClaritySession('user@example.com');
       upgradeClaritySession('avatar_upload_failed');
       expect(clarityCalls).toEqual([['upgrade', 'avatar_upload_failed']]);
+    });
+  });
+
+  describe('identity params: user_id, auth_state, user_role, last_login_user_id (composed centrally)', () => {
+    const COOKIE = 'xt_luid';
+
+    afterEach(() => {
+      document.cookie = `${COOKIE}=; Path=/; Max-Age=0`;
+    });
+
+    it('attaches last_login_user_id from the cookie to every event, including guest and loading events', () => {
+      document.cookie = `${COOKIE}=v1.999998.1800000000.1800000000; Path=/`;
+
+      trackEvent({ name: 'sign_up_started', feature: 'auth' });
+      expect(mockGtag).toHaveBeenLastCalledWith(
+        'event',
+        'sign_up_started',
+        expect.objectContaining({
+          auth_state: 'loading',
+          last_login_user_id: '999998',
+        })
+      );
+
+      clearAnalyticsUser();
+      trackPageView('/mentor-pool', { title: '尋找導師' });
+      const [, , payload] = mockGtag.mock.calls.at(-1) as [
+        string,
+        string,
+        Record<string, unknown>,
+      ];
+      expect(payload).toMatchObject({
+        auth_state: 'guest',
+        user_role: 'guest',
+        last_login_user_id: '999998',
+      });
+      expect(payload).not.toHaveProperty('user_id');
+    });
+
+    it('omits last_login_user_id when the cookie is missing or malformed', () => {
+      trackEvent({ name: 'sign_up_started', feature: 'auth' });
+      expect(mockGtag.mock.calls.at(-1)?.[2]).not.toHaveProperty(
+        'last_login_user_id'
+      );
+
+      document.cookie = `${COOKIE}=v1.leak@example.com.1.1; Path=/`;
+      trackEvent({ name: 'sign_up_started', feature: 'auth' });
+      expect(mockGtag.mock.calls.at(-1)?.[2]).not.toHaveProperty(
+        'last_login_user_id'
+      );
+    });
+
+    it.each(['eyJhbGciOiJIUzI1NiJ9', 'guest', 'null', 'undefined'])(
+      'omits a tampered cookie id %j that passes the cookie format but fails the analytics user-id rule',
+      (tamperedId) => {
+        document.cookie = `${COOKIE}=v1.${tamperedId}.1800000000.1800000000; Path=/`;
+        trackEvent({ name: 'sign_up_started', feature: 'auth' });
+        expect(mockGtag.mock.calls.at(-1)?.[2]).not.toHaveProperty(
+          'last_login_user_id'
+        );
+      }
+    );
+
+    it('attaches the authenticated user_id centrally and ignores identity keys in metadata', () => {
+      document.cookie = `${COOKIE}=v1.999998.1800000000.1800000000; Path=/`;
+      setAnalyticsUserContext({ userId: '777', userRole: 'mentee' });
+
+      trackEvent({
+        name: 'mentor_card_click',
+        feature: 'mentor_pool',
+        metadata: {
+          user_id: '123',
+          USER_ROLE: 'mentor',
+          auth_state: 'guest',
+          last_login_user_id: '555',
+        },
+      });
+
+      const [, , payload] = mockGtag.mock.calls.at(-1) as [
+        string,
+        string,
+        Record<string, unknown>,
+      ];
+      expect(payload).not.toHaveProperty('USER_ROLE');
+      expect(payload).toMatchObject({
+        user_id: '777',
+        auth_state: 'authenticated',
+        user_role: 'mentee',
+        last_login_user_id: '999998',
+      });
+      expect(sanitizeAnalyticsMetadata({ user_id: '123' })).toEqual({});
+    });
+
+    it('keeps the authenticated state across a same-account re-sync (useSession().update())', () => {
+      setAnalyticsUserContext({ userId: '777', userRole: 'mentee' });
+      setAnalyticsUserContext({ userId: '777', userRole: 'mentor' });
+
+      trackEvent({ name: 'profile_update_submitted', feature: 'profile' });
+      expect(mockGtag).toHaveBeenLastCalledWith(
+        'event',
+        'profile_update_submitted',
+        expect.objectContaining({
+          auth_state: 'authenticated',
+          user_role: 'mentor',
+        })
+      );
     });
   });
 });

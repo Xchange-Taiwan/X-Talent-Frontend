@@ -159,6 +159,7 @@ describe('PageViewTracker', () => {
         page_path: '/mentor-pool',
         page_title: '尋找導師 | XChange Talent Pool',
         user_id: '999998',
+        auth_state: 'authenticated',
         user_role: 'mentor',
       })
     );
@@ -647,7 +648,11 @@ describe('PageViewTracker', () => {
       expect(mockGtag).toHaveBeenLastCalledWith(
         'event',
         'mentor_card_click',
-        expect.objectContaining({ user_id: '999998', user_role: 'mentor' })
+        expect.objectContaining({
+          user_id: '999998',
+          auth_state: 'authenticated',
+          user_role: 'mentor',
+        })
       );
 
       const serialized = JSON.stringify([
@@ -759,6 +764,116 @@ describe('PageViewTracker', () => {
         user_role: 'mentor',
       });
       expect(Sentry.setTag).toHaveBeenLastCalledWith('user_role', 'mentor');
+    });
+
+    describe('auth_state on events (ADR 0003)', () => {
+      afterEach(() => {
+        vi.useRealTimers();
+      });
+
+      it('marks the timeout-fallback page_view as loading without guessing user_role', () => {
+        vi.useFakeTimers();
+        mockUseSession.mockReturnValue(
+          fromPartial<SessionContextValue>({ data: null, status: 'loading' })
+        );
+
+        render(<PageViewTracker gaId="G-TEST866001" />);
+        act(() => {
+          vi.advanceTimersByTime(INITIAL_SESSION_RESOLVE_TIMEOUT_MS);
+        });
+
+        expect(pageViewCalls()).toHaveLength(1);
+        const params = pageViewCalls()[0][2];
+        expect(params).toMatchObject({ auth_state: 'loading' });
+        expect(params).not.toHaveProperty('user_role');
+        expect(params).not.toHaveProperty('user_id');
+      });
+
+      it('keeps authenticated while the same session refetches (status flips to loading)', () => {
+        mockUseSession.mockReturnValue(
+          fromPartial<SessionContextValue>({
+            data: { user: { id: '999998', isMentor: false } },
+            status: 'authenticated',
+          })
+        );
+        const { rerender } = render(<PageViewTracker gaId="G-TEST866001" />);
+
+        mockUseSession.mockReturnValue(
+          fromPartial<SessionContextValue>({ data: null, status: 'loading' })
+        );
+        rerender(<PageViewTracker gaId="G-TEST866001" />);
+
+        trackEvent({ name: 'mentor_card_click', feature: 'mentor_pool' });
+        expect(mockGtag).toHaveBeenLastCalledWith(
+          'event',
+          'mentor_card_click',
+          expect.objectContaining({
+            user_id: '999998',
+            auth_state: 'authenticated',
+            user_role: 'mentee',
+          })
+        );
+      });
+
+      it('switches account A → B without passing through guest', () => {
+        mockUseSession.mockReturnValue(
+          fromPartial<SessionContextValue>({
+            data: { user: { id: '777001', isMentor: true } },
+            status: 'authenticated',
+          })
+        );
+        const { rerender } = render(<PageViewTracker gaId="G-TEST866001" />);
+
+        mockUseSession.mockReturnValue(
+          fromPartial<SessionContextValue>({
+            data: { user: { id: '777002', isMentor: false } },
+            status: 'authenticated',
+          })
+        );
+        rerender(<PageViewTracker gaId="G-TEST866001" />);
+
+        expect(mockGtag).toHaveBeenCalledWith('config', 'G-TEST866001', {
+          send_page_view: false,
+          user_id: '777002',
+          user_role: 'mentee',
+        });
+        trackEvent({ name: 'mentor_card_click', feature: 'mentor_pool' });
+        const params = mockGtag.mock.lastCall?.[2];
+        expect(params).toMatchObject({
+          user_id: '777002',
+          auth_state: 'authenticated',
+          user_role: 'mentee',
+        });
+      });
+
+      it('switches events to guest immediately on RefreshTokenError', () => {
+        mockUseSession.mockReturnValue(
+          fromPartial<SessionContextValue>({
+            data: { user: { id: '999998', isMentor: true } },
+            status: 'authenticated',
+          })
+        );
+        const { rerender } = render(<PageViewTracker gaId="G-TEST866001" />);
+
+        mockUseSession.mockReturnValue(
+          fromPartial<SessionContextValue>({
+            data: {
+              error: 'RefreshTokenError',
+              user: { id: '999998', isMentor: true },
+            },
+            status: 'authenticated',
+          })
+        );
+        rerender(<PageViewTracker gaId="G-TEST866001" />);
+
+        trackEvent({ name: 'mentor_card_click', feature: 'mentor_pool' });
+        const params = mockGtag.mock.lastCall?.[2];
+        expect(params).toMatchObject({
+          auth_state: 'guest',
+          user_role: 'guest',
+        });
+        expect(params).not.toHaveProperty('user_id');
+      });
     });
   });
 });
