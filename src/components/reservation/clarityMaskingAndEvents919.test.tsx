@@ -330,6 +330,7 @@ describe('#919 Search zero-results, Email verification, OAuth failures, and sche
           result_count: 0,
           has_keyword: true,
           active_filter_count: 2,
+          filter_skills: 'backend,frontend',
         },
       });
       expect(trackEvent).toHaveBeenCalledWith({
@@ -338,6 +339,7 @@ describe('#919 Search zero-results, Email verification, OAuth failures, and sche
         metadata: {
           has_keyword: true,
           active_filter_count: 2,
+          filter_skills: 'backend,frontend',
         },
       });
     });
@@ -391,6 +393,7 @@ describe('#919 Search zero-results, Email verification, OAuth failures, and sche
         result_count: 1,
         has_keyword: false,
         active_filter_count: 1,
+        filter_topics: 'career_transition',
       },
     });
 

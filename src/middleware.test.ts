@@ -1003,6 +1003,14 @@ describe('middleware public routes', () => {
       const setCookieHeader = response.headers.get('set-cookie') ?? '';
       expect(setCookieHeader).toContain('next-auth.session-token=;');
       expect(setCookieHeader).toContain('__Secure-next-auth.session-token=;');
+      // Browsers ignore any change to a `__Secure-` cookie without `Secure`,
+      // so the broken session stayed on HTTPS sites (#1068).
+      const secureCookie = response.headers
+        .getSetCookie()
+        .find((value) => value.startsWith('__Secure-next-auth.session-token='));
+      expect(secureCookie).toMatch(/;\s*Secure/i);
+      expect(secureCookie).toMatch(/Path=\/(;|$)/i);
+      expect(secureCookie).toMatch(/Expires=Thu, 01 Jan 1970|Max-Age=0/i);
       expect(setCookieHeader).toContain(`${SESSION_HINT_COOKIE}=;`);
     }
   );

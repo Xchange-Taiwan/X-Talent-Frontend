@@ -52,6 +52,11 @@ function EditPageActions({
   tabIndex?: number;
 }) {
   const inHeader = placement === 'header';
+  // Same ids from both spots; the location tells header from bottom bar
+  // (X-Tracker #1038). Click counts only; saves are profile_update_submitted.
+  const analyticsLocation = inHeader
+    ? 'profile_edit_header'
+    : 'profile_edit_save_bar';
   return (
     <div
       className={cn(
@@ -73,6 +78,9 @@ function EditPageActions({
         )}
         onClick={onBack}
         disabled={isSaving}
+        data-analytics-click="profile_edit_cancel_click"
+        data-analytics-feature="profile"
+        data-analytics-location={analyticsLocation}
       >
         取消
       </Button>
@@ -90,6 +98,9 @@ function EditPageActions({
         form={EDIT_PROFILE_FORM_ID}
         loading={isSaving}
         disabled={submitDisabled}
+        data-analytics-click="profile_edit_save_click"
+        data-analytics-feature="profile"
+        data-analytics-location={analyticsLocation}
       >
         {isSaving ? (
           <>

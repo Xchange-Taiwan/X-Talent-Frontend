@@ -73,6 +73,9 @@ function PasswordResetForm() {
           shape="pill"
           loading={isSubmitting}
           className="min-w-[135px] px-6"
+          data-analytics-click="password_reset_submit_click"
+          data-analytics-feature="auth"
+          data-analytics-location="password_reset"
         >
           {isSubmitting ? '處理中...' : '更改密碼'}
         </Button>
@@ -93,7 +96,13 @@ export default function Page() {
           <PasswordResetForm />
         </Suspense>
 
-        <Link href={SIGNIN_HREF} className={linkStyle}>
+        <Link
+          href={SIGNIN_HREF}
+          className={linkStyle}
+          data-analytics-click="password_reset_back_to_signin"
+          data-analytics-location="password_reset"
+          data-analytics-feature="auth"
+        >
           返回登入頁
         </Link>
       </div>

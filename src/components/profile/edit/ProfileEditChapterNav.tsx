@@ -250,6 +250,10 @@ export const ProfileEditChapterNav = React.forwardRef<
                 type="button"
                 aria-current={isActive ? 'location' : undefined}
                 onClick={() => handleSelect(chapter.id)}
+                data-analytics-click="profile_edit_chapter_nav"
+                data-analytics-location="profile_edit_chapter_nav"
+                data-analytics-feature="profile"
+                data-analytics-param-chapter={chapter.id}
                 onFocus={handleItemFocus}
                 className={cn(
                   FOCUS_RING_NO_OFFSET_CLASSES,

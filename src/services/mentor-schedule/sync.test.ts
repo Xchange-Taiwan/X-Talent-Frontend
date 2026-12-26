@@ -115,6 +115,13 @@ describe('mentor-schedule sync', () => {
       expect(fetchMentorSchedule).toHaveBeenCalledWith(ref, controller.signal);
     });
 
+    it('rejects when the read fails, so callers can tell it from an empty month (#1072)', async () => {
+      const error = new ApiError(500, 'Internal server error');
+      vi.mocked(fetchMentorSchedule).mockRejectedValueOnce(error);
+
+      await expect(loadMonthSchedule(ref)).rejects.toBe(error);
+    });
+
     it('does not touch the read model - caching is not this function’s job', async () => {
       vi.mocked(fetchMentorSchedule).mockResolvedValue({
         segments: segment(MAY_2026, 1),
@@ -197,7 +204,7 @@ describe('mentor-schedule sync', () => {
 
       expect(outcome.ok).toBe(true);
       if (outcome.ok) {
-        expect(outcome.raws.map((r) => r.id)).toEqual([10]);
+        expect(outcome.raws?.map((r) => r.id)).toEqual([10]);
       }
       // Pure transport contract: syncMonthSchedule returns raws without mutating global scheduleReadModel
       expect(scheduleReadModel.get(ref)).toBeUndefined();
@@ -227,6 +234,22 @@ describe('mentor-schedule sync', () => {
       });
 
       expect(fetchMentorSchedule).toHaveBeenCalledWith(ref, undefined);
+    });
+
+    it('reports the save as successful, with no rows, when only the read after it fails (#1072)', async () => {
+      vi.mocked(saveMentorSchedule).mockResolvedValue(undefined);
+      vi.mocked(deleteMentorSchedule).mockResolvedValue(undefined);
+      vi.mocked(fetchMentorSchedule).mockRejectedValueOnce(
+        new ApiError(500, 'Internal server error')
+      );
+
+      await expect(
+        syncMonthSchedule({
+          ref,
+          upsertPayload: createMockUpsertPayload(),
+          deleteIds: [1],
+        })
+      ).resolves.toEqual({ ok: true, raws: null });
     });
 
     it('should skip save and delete when payload and delete IDs are empty, and still reload', async () => {
@@ -372,13 +395,13 @@ describe('mentor-schedule sync', () => {
       expect(results[0].monthKey).toBe('2026-05');
       expect(results[0].outcome.ok).toBe(true);
       if (results[0].outcome.ok) {
-        expect(results[0].outcome.raws.map((r) => r.id)).toEqual([1]);
+        expect(results[0].outcome.raws?.map((r) => r.id)).toEqual([1]);
       }
 
       expect(results[1].monthKey).toBe('2026-06');
       expect(results[1].outcome.ok).toBe(true);
       if (results[1].outcome.ok) {
-        expect(results[1].outcome.raws.map((r) => r.id)).toEqual([2]);
+        expect(results[1].outcome.raws?.map((r) => r.id)).toEqual([2]);
       }
 
       // Pure transport contract: syncMonths does not write directly to global scheduleReadModel

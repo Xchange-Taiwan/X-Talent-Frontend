@@ -85,6 +85,10 @@ export function RoleSelectorCards({
               disabled={disabled}
               aria-pressed={selected}
               data-testid={`onboarding-role-${option.role}`}
+              data-analytics-click="onboarding_role_select"
+              data-analytics-feature="onboarding"
+              data-analytics-location="onboarding"
+              data-analytics-param-role={option.role}
               onClick={() => onChange(option.role)}
               className={cn(
                 FOCUS_RING_NO_OFFSET_CLASSES,

@@ -68,7 +68,7 @@ export function MentorGuidelinesCard({
       data-testid="mentor-guidelines-card"
       className={cn('bg-background-hover rounded-[10px] px-4 py-3', className)}
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-1 gap-y-3">
         <div className="flex items-center gap-2.5">
           <Checkbox
             id={checkboxId}
@@ -89,6 +89,10 @@ export function MentorGuidelinesCard({
           aria-expanded={expanded}
           aria-controls={detailsId}
           onClick={() => setExpanded((prev) => !prev)}
+          data-analytics-click="mentor_guidelines_toggle"
+          data-analytics-location="mentor_guidelines_card"
+          data-analytics-feature="onboarding"
+          data-analytics-param-action={expanded ? 'collapse' : 'expand'}
           className={cn(
             FOCUS_RING_NO_OFFSET_CLASSES,
             'text-brand-700 hover:text-brand-500 inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors'

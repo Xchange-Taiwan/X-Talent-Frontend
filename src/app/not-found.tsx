@@ -20,13 +20,23 @@ export default function NotFoundPage() {
             {/* Shared primary / outline Buttons (#1010): colours, 44px
                 height, 16px radius and the single no-offset focus ring. */}
             <Button asChild className="gap-2">
-              <Link href="/">
+              <Link
+                href="/"
+                data-analytics-click="not_found_home"
+                data-analytics-location="not_found"
+                data-analytics-feature="navigation"
+              >
                 <Home className="size-4" aria-hidden="true" />
                 返回首頁
               </Link>
             </Button>
             <Button asChild variant="outline" className="gap-2">
-              <Link href="/mentor-pool">
+              <Link
+                href="/mentor-pool"
+                data-analytics-click="not_found_mentor_pool"
+                data-analytics-location="not_found"
+                data-analytics-feature="navigation"
+              >
                 <Search className="size-4" aria-hidden="true" />
                 探索導師
               </Link>

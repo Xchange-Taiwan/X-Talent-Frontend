@@ -81,6 +81,9 @@ export function DeleteAccountDialogView({
             <button
               type="button"
               className="ml-1 underline"
+              data-analytics-click="delete_account_go_reservations"
+              data-analytics-location="delete_account_dialog"
+              data-analytics-feature="auth"
               onClick={() => {
                 handleClose();
                 router.push(RESERVATION_MENTEE_HREF);
@@ -103,6 +106,9 @@ export function DeleteAccountDialogView({
                 variant="outline"
                 onClick={handleClose}
                 disabled={isSubmitting}
+                data-analytics-click="delete_account_cancel"
+                data-analytics-feature="auth"
+                data-analytics-location="delete_account_dialog"
               >
                 取消
               </Button>
@@ -111,6 +117,9 @@ export function DeleteAccountDialogView({
                 variant="destructive"
                 onClick={initiateGoogleReauth}
                 disabled={isSubmitting}
+                data-analytics-click="delete_account_google_reauth"
+                data-analytics-feature="auth"
+                data-analytics-location="delete_account_dialog"
               >
                 {isSubmitting ? '處理中…' : '前往 Google 驗證並刪除帳號'}
               </Button>
@@ -159,6 +168,9 @@ export function DeleteAccountDialogView({
                   variant="outline"
                   onClick={handleClose}
                   disabled={isSubmitting}
+                  data-analytics-click="delete_account_cancel"
+                  data-analytics-feature="auth"
+                  data-analytics-location="delete_account_dialog"
                 >
                   取消
                 </Button>
@@ -166,6 +178,9 @@ export function DeleteAccountDialogView({
                   type="submit"
                   variant="destructive"
                   disabled={isSubmitting}
+                  data-analytics-click="delete_account_confirm"
+                  data-analytics-feature="auth"
+                  data-analytics-location="delete_account_dialog"
                 >
                   {isSubmitting ? '處理中…' : '確認刪除帳號'}
                 </Button>

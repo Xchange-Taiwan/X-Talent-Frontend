@@ -66,10 +66,19 @@ export function OnboardingLeaveDialog({
               variant="outline"
               className="border-brand-600 text-brand-700 hover:bg-brand-50 hover:text-brand-700 min-w-[76px] font-normal"
               onClick={onStay}
+              data-analytics-click="onboarding_leave_stay"
+              data-analytics-location="onboarding_leave_dialog"
+              data-analytics-feature="onboarding"
             >
               繼續填寫
             </Button>
-            <Button type="button" onClick={onLeave}>
+            <Button
+              type="button"
+              onClick={onLeave}
+              data-analytics-click="onboarding_leave_confirm"
+              data-analytics-location="onboarding_leave_dialog"
+              data-analytics-feature="onboarding"
+            >
               離開
             </Button>
           </div>

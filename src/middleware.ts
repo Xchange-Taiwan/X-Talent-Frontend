@@ -258,7 +258,15 @@ function syncLastLoginCookie(
 
 function scrubBrokenSessionCookies(response: NextResponse): void {
   response.cookies.delete('next-auth.session-token');
-  response.cookies.delete('__Secure-next-auth.session-token');
+  // Browsers ignore any change to a `__Secure-` cookie that lacks `Secure`,
+  // deletion included, so a plain delete() left it in place on HTTPS (#1068).
+  response.cookies.set('__Secure-next-auth.session-token', '', {
+    path: '/',
+    secure: true,
+    httpOnly: true,
+    sameSite: 'lax',
+    expires: new Date(0),
+  });
 }
 
 export const config = {

@@ -44,4 +44,34 @@ describe('MentorGuidelinesCard (#961 & #970)', () => {
     );
     expect(screen.getByText('成長計畫')).toBeInTheDocument();
   });
+
+  it('keeps 查看規範 on the checkbox row at 390px with a 4px minimum gap (#1060)', () => {
+    render(<MentorGuidelinesCard checked={false} onCheckedChange={vi.fn()} />);
+    expect(
+      screen.getByRole('button', { name: '查看規範' }).parentElement
+    ).toHaveClass('flex-wrap', 'justify-between', 'gap-x-1', 'gap-y-3');
+  });
+});
+
+describe('MentorGuidelinesCard analytics (#1055)', () => {
+  // The card only appears in the mentor wizard and /auth/onboarding, so it
+  // belongs to onboarding, like the other events on those pages.
+  it('tags the guidelines toggle with the action about to happen', () => {
+    render(<MentorGuidelinesCard checked={false} onCheckedChange={vi.fn()} />);
+
+    const toggle = screen.getByRole('button', { name: '查看規範' });
+    expect(toggle).toHaveAttribute(
+      'data-analytics-click',
+      'mentor_guidelines_toggle'
+    );
+    expect(toggle).toHaveAttribute(
+      'data-analytics-location',
+      'mentor_guidelines_card'
+    );
+    expect(toggle).toHaveAttribute('data-analytics-feature', 'onboarding');
+    expect(toggle).toHaveAttribute('data-analytics-param-action', 'expand');
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('data-analytics-param-action', 'collapse');
+  });
 });

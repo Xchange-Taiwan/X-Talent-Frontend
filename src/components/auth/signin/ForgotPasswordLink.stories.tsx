@@ -14,6 +14,7 @@ const meta: Meta<typeof ForgotPasswordLink> = {
 export default meta;
 type Story = StoryObj<typeof ForgotPasswordLink>;
 
+/** GA（X-Tracker #1035）：送 `signin_forgot_password_link`（`signin_form`），帶 link_url。 */
 export const Default: Story = {
   render: () => (
     <FormMockWrapper defaultValues={{ password: '' }} fieldName="password">

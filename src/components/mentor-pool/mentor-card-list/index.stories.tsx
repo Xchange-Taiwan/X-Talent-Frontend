@@ -40,6 +40,16 @@ export const ShortList: Story = {
   },
 };
 
+/** 平板直式（768px）扣掉左右留白後的寬度：兩張卡都要完整顯示。 */
+export const TabletTwoColumns: Story = {
+  args: {
+    mentors: mockMentors.slice(0, 2),
+  },
+  globals: {
+    viewport: { value: 'tablet', isRotated: false },
+  },
+};
+
 export const FilteredSkillPrioritized: Story = {
   args: {
     mentors: mockMentors.slice(0, 3),

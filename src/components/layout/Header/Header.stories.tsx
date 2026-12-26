@@ -116,6 +116,18 @@ export const GuestState: Story = {
   },
 };
 
+// 2b. Guest on a phone (#1061): 註冊 / 登入 sit next to the menu button.
+export const MobileGuestState: Story = {
+  parameters: {
+    viewport: { defaultViewport: 'mobile1' },
+    auth: {
+      status: 'unauthenticated',
+      session: null,
+      sessionHint: undefined,
+    },
+  },
+};
+
 // 3. Mentor Session
 export const MentorSession: Story = {
   parameters: {
