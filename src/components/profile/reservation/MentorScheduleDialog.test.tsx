@@ -2,7 +2,11 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { fromPartial } from '@total-typescript/shoehorn';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { trackEvent } from '@/lib/analytics';
+import {
+  getAnalyticsClickPayloadFromElement,
+  trackButtonClick,
+  trackEvent,
+} from '@/lib/analytics';
 import {
   BookingCalendarReader,
   MentorScheduleEditor,
@@ -29,8 +33,12 @@ vi.mock('@/components/ui/use-toast', async () => {
   return useToastMockFactory();
 });
 
-vi.mock('@/lib/analytics', () => ({
+// Keep the real click-payload parser (#1036 tests read the declarative
+// attributes through it); only the senders are mocked.
+vi.mock('@/lib/analytics', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/analytics')>()),
   trackEvent: vi.fn(),
+  trackButtonClick: vi.fn(),
   upgradeClaritySession: vi.fn(),
 }));
 
@@ -150,6 +158,7 @@ describe('MentorScheduleDialog', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.unstubAllGlobals();
     vi.clearAllMocks();
   });
 
@@ -1050,5 +1059,253 @@ describe('MentorScheduleDialog', () => {
 
     expect(resetSpy).not.toHaveBeenCalled();
     expect(onOpenChangeSpy).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * X-Tracker #1036: mentor schedule clicks. Click counts only; whether the
+ * schedule really saved stays on reservation_schedule_saved / the DB (#950).
+ */
+describe('MentorScheduleDialog GA clicks (X-Tracker #1036)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-07-26T08:00:00'));
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+      }
+    );
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.clearAllMocks();
+  });
+
+  const renderDialog = (
+    schedule: MentorScheduleEditor = createMockSchedule(),
+    reader: BookingCalendarReader = mockReader
+  ) =>
+    render(
+      <MentorScheduleDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        reader={reader}
+        schedule={schedule}
+      />
+    );
+
+  const slotRow = (label: string) =>
+    screen.getByText(label).closest('[role="button"]') as HTMLElement;
+
+  const payloadOf = (el: Element) => getAnalyticsClickPayloadFromElement(el);
+
+  // Found by its icon, so a tracking attribute on the wrong element fails.
+  const plusButton = () =>
+    document.querySelector('.lucide-plus')!.closest('button') as HTMLElement;
+
+  const editOpenCall = {
+    buttonId: 'mentor_schedule_slot_edit_open',
+    feature: 'reservation',
+    location: 'mentor_schedule_dialog',
+  };
+
+  it('slot row click sends mentor_schedule_slot_edit_open exactly once', () => {
+    renderDialog();
+    fireEvent.click(slotRow('10:00 – 10:30'));
+    expect(trackButtonClick).toHaveBeenCalledTimes(1);
+    expect(trackButtonClick).toHaveBeenCalledWith(editOpenCall);
+    // The row is tracked in code only, so the document listener cannot
+    // count it a second time.
+    expect(payloadOf(slotRow('10:00 – 10:30'))).toBeNull();
+  });
+
+  it.each(['Enter', ' '])(
+    'slot row keyboard %j sends mentor_schedule_slot_edit_open once',
+    (key) => {
+      renderDialog();
+      fireEvent.keyDown(slotRow('10:00 – 10:30'), { key });
+      expect(trackButtonClick).toHaveBeenCalledTimes(1);
+      expect(trackButtonClick).toHaveBeenCalledWith(editOpenCall);
+    }
+  );
+
+  it('slot row with a reservation (prompt instead of edit) still counts as the row click', () => {
+    renderDialog();
+    fireEvent.click(slotRow('11:00 – 11:30'));
+    expect(trackButtonClick).toHaveBeenCalledTimes(1);
+    expect(trackButtonClick).toHaveBeenCalledWith(editOpenCall);
+  });
+
+  it('slot row sends nothing while saving', () => {
+    renderDialog(createMockSchedule({ isSaving: true }));
+    fireEvent.click(slotRow('10:00 – 10:30'));
+    fireEvent.keyDown(slotRow('10:00 – 10:30'), { key: 'Enter' });
+    expect(trackButtonClick).not.toHaveBeenCalled();
+  });
+
+  it('a slot row tracking failure does not block opening the editor', () => {
+    vi.mocked(trackButtonClick).mockImplementationOnce(() => {
+      throw new Error('ga down');
+    });
+    renderDialog();
+    fireEvent.click(slotRow('10:00 – 10:30'));
+    // Proves the throwing path really ran.
+    expect(trackButtonClick).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('編輯時段')).toBeInTheDocument();
+  });
+
+  it('delete (X) sends mentor_schedule_slot_delete, and nothing while saving', () => {
+    const { unmount } = renderDialog();
+    const del = within(slotRow('10:00 – 10:30')).getByRole('button');
+    expect(payloadOf(del)).toEqual({
+      buttonId: 'mentor_schedule_slot_delete',
+      feature: 'reservation',
+      location: 'mentor_schedule_dialog',
+    });
+    // Clicking X must not also fire the row's code-tracked edit_open.
+    fireEvent.click(del);
+    expect(trackButtonClick).not.toHaveBeenCalled();
+    unmount();
+
+    renderDialog(createMockSchedule({ isSaving: true }));
+    expect(
+      payloadOf(within(slotRow('10:00 – 10:30')).getByRole('button'))
+    ).toBeNull();
+  });
+
+  it('X on a slot with a reservation still sends mentor_schedule_slot_delete', () => {
+    renderDialog();
+    const del = within(slotRow('11:00 – 11:30')).getByRole('button');
+    expect(payloadOf(del)).toEqual({
+      buttonId: 'mentor_schedule_slot_delete',
+      feature: 'reservation',
+      location: 'mentor_schedule_dialog',
+    });
+    fireEvent.click(del);
+    expect(trackButtonClick).not.toHaveBeenCalled();
+  });
+
+  it('a past slot row sends nothing and has no X', () => {
+    const pastSlot: ParsedMentorTimeslot = fromPartial({
+      id: 9,
+      occurrenceId: 'occ-9',
+      occurrenceUnix: 1784990000,
+      start: new Date('2026-07-26T07:00:00'),
+      end: new Date('2026-07-26T07:30:00'),
+      durationMinutes: 30,
+      type: 'ALLOW',
+    });
+    renderDialog(
+      createMockSchedule({
+        draftForSelectedDate: [pastSlot, ...mockDraftForSelectedDate],
+      })
+    );
+    const row = screen
+      .getByText('07:00 – 07:30')
+      .closest('[aria-disabled]') as HTMLElement;
+    expect(row).not.toBeNull();
+    fireEvent.click(row);
+    fireEvent.keyDown(row, { key: 'Enter' });
+    expect(trackButtonClick).not.toHaveBeenCalled();
+    expect(payloadOf(row)).toBeNull();
+    expect(within(row).queryByRole('button')).toBeNull();
+  });
+
+  it('＋ sends mentor_schedule_slot_add_open, and nothing when disabled', () => {
+    const { unmount } = renderDialog();
+    const addBtn = plusButton();
+    expect(payloadOf(addBtn!)).toEqual({
+      buttonId: 'mentor_schedule_slot_add_open',
+      feature: 'reservation',
+      location: 'mentor_schedule_dialog',
+    });
+    unmount();
+
+    renderDialog(createMockSchedule({ isSaving: true }));
+    expect(payloadOf(plusButton())).toBeNull();
+  });
+
+  it('AddSlotModal 建立 sends mentor_schedule_slot_add_confirm (取消 stays untracked, P2)', () => {
+    renderDialog();
+    fireEvent.click(plusButton());
+    expect(payloadOf(screen.getByRole('button', { name: '建立' }))).toEqual({
+      buttonId: 'mentor_schedule_slot_add_confirm',
+      feature: 'reservation',
+      location: 'add_slot_modal',
+    });
+    const addDialog = screen.getByRole('dialog', { name: '新增可預約時段' });
+    expect(
+      payloadOf(within(addDialog).getByRole('button', { name: '取消' }))
+    ).toBeNull();
+  });
+
+  it('EditSlotModal 完成 sends mentor_schedule_slot_edit_confirm (取消 stays untracked, P2)', () => {
+    renderDialog();
+    fireEvent.click(slotRow('10:00 – 10:30'));
+    expect(payloadOf(screen.getByRole('button', { name: '完成' }))).toEqual({
+      buttonId: 'mentor_schedule_slot_edit_confirm',
+      feature: 'reservation',
+      location: 'edit_slot_modal',
+    });
+    const editDialog = screen.getByRole('dialog', { name: '編輯時段' });
+    expect(
+      payloadOf(within(editDialog).getByRole('button', { name: '取消' }))
+    ).toBeNull();
+  });
+
+  it('儲存 sends mentor_schedule_save_click; nothing while loading the month or saving', () => {
+    const { unmount } = renderDialog();
+    expect(payloadOf(screen.getByRole('button', { name: '儲存' }))).toEqual({
+      buttonId: 'mentor_schedule_save_click',
+      feature: 'reservation',
+      location: 'mentor_schedule_dialog',
+    });
+    unmount();
+
+    const loading = renderDialog(createMockSchedule(), {
+      ...mockReader,
+      slotsSnapshot: { ...mockReader.slotsSnapshot, monthLoaded: false },
+    });
+    expect(payloadOf(screen.getByRole('button', { name: '儲存' }))).toBeNull();
+    loading.unmount();
+
+    renderDialog(createMockSchedule({ isSaving: true }));
+    expect(
+      payloadOf(screen.getByRole('button', { name: '儲存中...' }))
+    ).toBeNull();
+  });
+
+  it('footer 取消 and the error-state 關閉 both send mentor_schedule_cancel', () => {
+    const expected = {
+      buttonId: 'mentor_schedule_cancel',
+      feature: 'reservation',
+      location: 'mentor_schedule_dialog',
+    };
+    const { unmount } = renderDialog();
+    const main = screen.getAllByRole('dialog')[0];
+    expect(
+      payloadOf(within(main).getByRole('button', { name: '取消' }))
+    ).toEqual(expected);
+    unmount();
+
+    renderDialog(createMockSchedule(), { ...mockReader, hasError: true });
+    // The header X also reads 關閉 (sr-only); the footer one has no icon.
+    const footerClose = screen
+      .getAllByRole('button', { name: '關閉' })
+      .find((b) => !b.querySelector('svg'));
+    expect(payloadOf(footerClose!)).toEqual(expected);
+  });
+
+  it('取消 sends nothing while saving', () => {
+    renderDialog(createMockSchedule({ isSaving: true }));
+    const main = screen.getAllByRole('dialog')[0];
+    expect(
+      payloadOf(within(main).getByRole('button', { name: '取消' }))
+    ).toBeNull();
   });
 });
