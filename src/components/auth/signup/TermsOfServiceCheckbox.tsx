@@ -34,6 +34,9 @@ export default function TermsOfServiceCheckbox({
               href={PRIVACY_HREF}
               target="_blank"
               rel="noreferrer"
+              data-analytics-click="signup_privacy_link"
+              data-analytics-location="signup_form"
+              data-analytics-feature="auth"
               className={TERMS_LINK_CLASSES}
             >
               隱私權政策
@@ -43,6 +46,9 @@ export default function TermsOfServiceCheckbox({
               href={TERMS_HREF}
               target="_blank"
               rel="noreferrer"
+              data-analytics-click="signup_terms_link"
+              data-analytics-location="signup_form"
+              data-analytics-feature="auth"
               className={TERMS_LINK_CLASSES}
             >
               服務條款

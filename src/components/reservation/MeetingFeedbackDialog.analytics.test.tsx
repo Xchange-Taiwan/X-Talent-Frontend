@@ -171,7 +171,8 @@ describe('MeetingFeedbackDialog GA clicks (X-Tracker #1037)', () => {
     );
   });
 
-  it('step 2 上一步 / 送出回饋 and edit 取消 / 儲存 are not tracked in this ticket', () => {
+  // X-Tracker #1059 tags 送出回饋 / 儲存; 上一步 and 取消 stay untracked.
+  it('step 2 送出回饋 and edit 儲存 send #1059 ids; 上一步 / 取消 send nothing', () => {
     const { unmount } = render(
       <MeetingFeedbackDialog reservation={reservation} />
     );
@@ -181,9 +182,13 @@ describe('MeetingFeedbackDialog GA clicks (X-Tracker #1037)', () => {
     expect(
       payloadOf(screen.getByRole('button', { name: '上一步' }))
     ).toBeNull();
-    expect(
-      payloadOf(screen.getByRole('button', { name: '送出回饋' }))
-    ).toBeNull();
+    expect(payloadOf(screen.getByRole('button', { name: '送出回饋' }))).toEqual(
+      {
+        buttonId: 'feedback_submit_click',
+        feature: 'reservation',
+        location: 'meeting_feedback_dialog',
+      }
+    );
     unmount();
 
     render(
@@ -191,7 +196,11 @@ describe('MeetingFeedbackDialog GA clicks (X-Tracker #1037)', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: '編輯' }));
     expect(payloadOf(screen.getByRole('button', { name: '取消' }))).toBeNull();
-    expect(payloadOf(screen.getByRole('button', { name: '儲存' }))).toBeNull();
+    expect(payloadOf(screen.getByRole('button', { name: '儲存' }))).toEqual({
+      buttonId: 'feedback_edit_save_click',
+      feature: 'reservation',
+      location: 'meeting_feedback_dialog',
+    });
   });
 
   it('falls back to reservation.viewerRole MENTOR when viewerRole is omitted', () => {
