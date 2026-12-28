@@ -101,6 +101,12 @@ export const MenteeCompletedView: Story = {
   },
 };
 
+export const MenteeCompletedMobileView: Story = {
+  name: '學員完成頁手機版（按鈕上下排，#1002）',
+  args: { ...MenteeCompletedView.args },
+  globals: { viewport: { value: 'mobile390', isRotated: false } },
+};
+
 export const FreshMenteePresetAvatarCompletedView: Story = {
   name: '新註冊學員完成引導（預設插畫 default_1 + 無工作經驗, #973）',
   args: {

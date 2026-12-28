@@ -273,9 +273,29 @@ describe('ProfileCardUI design parity (#1004)', () => {
     const footer = screen.getByTestId('mentee-card-footer');
     fireEvent.click(within(footer).getByRole('button', { name: '編輯資料' }));
     expect(actions.onEditProfile).toHaveBeenCalledOnce();
-    // The page CTAs keep their layout (#1002 still open).
     expect(screen.getByRole('button', { name: '開始尋找導師' })).toBeVisible();
     expect(screen.getByRole('button', { name: '前往個人頁' })).toBeVisible();
+  });
+
+  it('stacks the learner CTAs full width (max 320px) at 520px and below, primary first (#1002)', () => {
+    renderCompletion();
+    const find = screen.getByRole('button', { name: '開始尋找導師' });
+    const goToProfile = screen.getByRole('button', { name: '前往個人頁' });
+    const row = find.parentElement!;
+    expect(goToProfile.parentElement).toBe(row);
+    // DOM order drives both the visual stack and the tab order.
+    expect(
+      find.compareDocumentPosition(goToProfile) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    // Side by side, 12px apart, on wider screens.
+    expect(row).toHaveClass('flex', 'justify-center', 'gap-3');
+    // Design Hub: column, stretched, 320px cap at 520px and below.
+    expect(row).toHaveClass(
+      '[@media(max-width:520px)]:max-w-[320px]',
+      '[@media(max-width:520px)]:flex-col',
+      '[@media(max-width:520px)]:items-stretch'
+    );
   });
 
   it('uses the 28px/36px heading with the stacked check on small screens for both completion pages', () => {

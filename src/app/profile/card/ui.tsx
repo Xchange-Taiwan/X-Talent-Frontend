@@ -153,7 +153,8 @@ export default function ProfileCardUI({
         />
       </div>
 
-      <div className="mx-auto flex max-w-[560px] flex-wrap justify-center gap-3">
+      {/* Design Hub (#1002): stacked, up to 320px wide, at 520px and below. */}
+      <div className="mx-auto flex max-w-[560px] flex-wrap justify-center gap-3 [@media(max-width:520px)]:max-w-[320px] [@media(max-width:520px)]:flex-col [@media(max-width:520px)]:items-stretch">
         <Button
           loading={pendingCta === 'mentors'}
           data-analytics-click="profile_card_find_mentors"
