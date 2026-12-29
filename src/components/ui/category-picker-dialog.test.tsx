@@ -124,6 +124,7 @@ describe('CategoryPickerDialog (#1021)', () => {
       'max-sm:h-[min(74dvh,660px)]',
       '[@media(max-height:520px)]:h-[calc(100dvh-16px)]'
     );
+    expect(dialog).not.toHaveClass('max-h-[90dvh]');
 
     const list = within(dialog).getByText('選項1').closest('.overflow-y-auto');
     expect(list).toHaveClass('min-h-0', 'flex-1');

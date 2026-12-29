@@ -58,6 +58,8 @@ export interface CategoryMultiSelectProps {
    * control (48px on phones, 44px from `md`). `responsive`: a 44px search
    * box and 44px rows on phones, 40px from `sm`, in the primary text colour
    * (the onboarding picker dialog, #1021 / #1069).
+   * `responsive` also draws group-header focus rings inside, so the scrolling
+   * list does not clip them.
    */
   density?: CategoryMultiSelectDensity;
   /** Extra classes for the search `<input>`, e.g. a placeholder tracking. */
