@@ -194,7 +194,7 @@ export const StackedInsideStepForm: Story = {
 };
 
 export const RequiredIndicatorSuffix: Story = {
-  name: 'RequiredIndicator 後置星號（編輯頁姓名、學員第 4 步）',
+  name: 'RequiredIndicator 後置星號（編輯頁姓名）',
   render: () => (
     <p className="text-text-primary text-sm font-bold">
       姓名

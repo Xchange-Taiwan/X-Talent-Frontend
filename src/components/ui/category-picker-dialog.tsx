@@ -100,6 +100,8 @@ export function CategoryPickerDialog({
           'max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:h-[min(74dvh,660px)] max-sm:w-full max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0',
           'max-sm:gap-4 max-sm:rounded-t-[20px] max-sm:rounded-b-none max-sm:border-0 max-sm:px-5 max-sm:pt-[22px] max-sm:pb-[max(20px,env(safe-area-inset-bottom))]',
           'max-sm:data-[state=closed]:slide-out-to-bottom max-sm:data-[state=open]:slide-in-from-bottom max-sm:data-[state=closed]:zoom-out-100 max-sm:data-[state=open]:zoom-in-100',
+          // Short screens (a phone on its side): give the options the room.
+          '[@media(max-height:520px)]:h-[calc(100dvh-16px)] [@media(max-height:520px)]:gap-2.5 [@media(max-height:520px)]:py-3 [@media(max-height:520px)]:[&>button]:top-1',
           // The sheet itself takes focus on phones; it is not a control, so no ring.
           'focus:outline-none',
           CLOSE_BUTTON_CLASSES

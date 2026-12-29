@@ -228,7 +228,7 @@ export const Step2AvatarErrorMobile390: Story = {
   play: clickNext,
 };
 
-/** 導師第 3 步（#1021）：欄位名後接「已選 N / 10」與一行提示。 */
+/** 導師第 3 步（#1069）：欄位名前有紅色 *、後面接「已選 N / 10」，沒有提示文字。 */
 export const Step3Expertise: Story = {
   name: '第 3 步：服務與專長',
   render: () => (
