@@ -286,5 +286,28 @@ describe('CategoryMultiSelect density (#1021)', () => {
       'min-h-11',
       'sm:min-h-10'
     );
+    // The scrolling list would clip a focus ring drawn outside the header.
+    expect(screen.getByRole('button', { name: /水果/ })).toHaveClass(
+      'focus-visible:ring-inset'
+    );
+  });
+
+  it('caps the option list at 320px unless listClassName replaces the cap', () => {
+    const list = () => screen.getByText('蘋果').closest('.overflow-y-auto');
+    const { unmount } = renderDensity();
+    expect(list()).toHaveClass('max-h-80');
+    unmount();
+
+    render(
+      <CategoryMultiSelect
+        categories={CATEGORIES}
+        value={[]}
+        onChange={vi.fn()}
+        listClassName="min-h-0 flex-1"
+        defaultExpanded
+      />
+    );
+    expect(list()).toHaveClass('min-h-0', 'flex-1');
+    expect(list()).not.toHaveClass('max-h-80');
   });
 });

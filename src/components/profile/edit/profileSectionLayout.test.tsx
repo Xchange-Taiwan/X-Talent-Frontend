@@ -80,7 +80,7 @@ describe('useProfileSectionLayout (#1007)', () => {
       inlineHeaderClass: 'mb-3 sm:mb-4',
       inlineHeaderWithSubtitleClass: 'mb-1',
       inlineSubtitleClass: 'mb-3 sm:mb-4',
-      // Mentee step 4 (技能 / 主題) keeps its 24px rhythm.
+      // 技能 / 主題 popover pickers; mentee step 4 has its own spacing (#1069).
       preferenceListClass: 'space-y-6',
       addButtonClass: STACKED_ADD_BUTTON_CLASSES,
     });

@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -119,6 +119,10 @@ describe('CategoryPickerDialog (#1021)', () => {
     render(<Harness categories={MANY} />);
     const dialog = await openDialog(user);
     expect(dialog).toHaveClass('flex', 'flex-col', 'overflow-hidden');
+    expect(dialog).toHaveClass(
+      'h-[min(584px,calc(100dvh-32px))]',
+      'max-sm:h-[min(74dvh,660px)]'
+    );
 
     const list = within(dialog).getByText('選項1').closest('.overflow-y-auto');
     expect(list).toHaveClass('min-h-0', 'flex-1');
@@ -296,7 +300,10 @@ describe('CategoryPickerDialog (#1021)', () => {
 
 // #1069 item 7: phones get a bottom sheet. One dialog, restyled below `sm`.
 describe('CategoryPickerDialog on phones (#1069)', () => {
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
 
   it('focuses the sheet, not the search box, so the keyboard stays closed', async () => {
     const original = window.matchMedia;
@@ -311,6 +318,38 @@ describe('CategoryPickerDialog on phones (#1069)', () => {
     // The sheet is only a focus container: no browser outline around it.
     expect(dialog).toHaveClass('focus:outline-none');
     expect(within(dialog).getByPlaceholderText('搜尋技能')).not.toHaveFocus();
+  });
+
+  it('sits on top of the on-screen keyboard and shrinks to fit', async () => {
+    const original = window.matchMedia;
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
+      ...original(query),
+      matches: query === '(max-width: 639.98px)',
+    }));
+    const viewport = Object.assign(new EventTarget(), {
+      height: window.innerHeight,
+      offsetTop: 0,
+    });
+    vi.stubGlobal('visualViewport', viewport);
+    const user = userEvent.setup();
+    render(<Harness />);
+    const dialog = await openDialog(user);
+    expect(dialog.style.bottom).toBe('');
+
+    viewport.height = window.innerHeight - 300;
+    act(() => {
+      viewport.dispatchEvent(new Event('resize'));
+    });
+    expect(dialog).toHaveStyle({
+      bottom: '300px',
+      maxHeight: `${window.innerHeight - 312}px`,
+    });
+
+    viewport.height = window.innerHeight;
+    act(() => {
+      viewport.dispatchEvent(new Event('resize'));
+    });
+    expect(dialog.style.bottom).toBe('');
   });
 
   it('sticks to the bottom edge, full width, with a full-width 完成', async () => {

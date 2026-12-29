@@ -16,6 +16,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
+import { useKeyboardInset } from '@/hooks/useKeyboardInset';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { cn } from '@/lib/utils';
 
 export interface CategoryPickerDialogProps {
@@ -31,6 +33,8 @@ export interface CategoryPickerDialogProps {
   maxSelected?: number;
   flat?: boolean;
   searchPlaceholder?: string;
+  /** Shown when the search matches nothing. */
+  emptyText?: string;
   disabled?: boolean;
 }
 
@@ -40,6 +44,9 @@ const limitReachedText = (selected: number, max: number): string =>
 
 /** Below Tailwind `sm`, where the `max-sm:` classes make this a sheet. */
 const SHEET_QUERY = '(max-width: 639.98px)';
+
+/** Page left visible above the sheet while the on-screen keyboard is up, in px. */
+const SHEET_TOP_GAP = 12;
 
 /**
  * The shared dialog's × is a bare 16px icon. Design Hub: an 18px icon in a 40px
@@ -63,7 +70,8 @@ const CLOSE_BUTTON_CLASSES = cn(
  *
  * Radix traps focus inside, closes on Esc and returns focus to the trigger.
  * Focus starts on the search box, or on the sheet itself on phones so the
- * keyboard does not cover the list.
+ * keyboard stays down. When the keyboard does open (searching), the sheet sits
+ * on top of it and shrinks to fit, so 「完成」 is never hidden behind it.
  */
 export function CategoryPickerDialog({
   trigger,
@@ -76,8 +84,12 @@ export function CategoryPickerDialog({
   maxSelected = 10,
   flat = false,
   searchPlaceholder = '搜尋',
+  emptyText,
   disabled = false,
 }: CategoryPickerDialogProps): React.ReactElement {
+  const isSheet = useMediaQuery(SHEET_QUERY);
+  const { inset, viewportHeight } = useKeyboardInset(open && isSheet);
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
@@ -92,14 +104,19 @@ export function CategoryPickerDialog({
           'focus:outline-none',
           CLOSE_BUTTON_CLASSES
         )}
+        style={
+          isSheet && inset > 0
+            ? { bottom: inset, maxHeight: viewportHeight - SHEET_TOP_GAP }
+            : undefined
+        }
         onOpenAutoFocus={(event) => {
-          if (!window.matchMedia(SHEET_QUERY).matches) return;
+          if (!isSheet) return;
           event.preventDefault();
           (event.currentTarget as HTMLElement | null)?.focus();
         }}
       >
         <DialogHeader className="space-y-0 text-left">
-          <DialogTitle className="flex flex-wrap items-baseline gap-x-2 pr-10 text-xl leading-7 font-medium">
+          <DialogTitle className="flex flex-wrap items-baseline gap-x-2 pr-10 text-xl leading-7 font-medium tracking-[0.02em]">
             {title}
             <span
               aria-live="polite"
@@ -121,6 +138,7 @@ export function CategoryPickerDialog({
           onChange={onChange}
           maxSelected={maxSelected}
           searchPlaceholder={searchPlaceholder}
+          emptyText={emptyText}
           limitHelperText={limitReachedText}
           // 40px search box and rows, 44px on phones.
           density="responsive"
@@ -135,7 +153,7 @@ export function CategoryPickerDialog({
           <DialogClose asChild>
             <Button
               type="button"
-              className="min-w-[76px] max-sm:h-12 max-sm:w-full"
+              className="min-w-[76px] max-sm:h-12 max-sm:w-full max-sm:text-base"
             >
               完成
             </Button>

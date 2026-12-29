@@ -98,6 +98,14 @@ describe('MentorOnboardingWizard 服務與專長 with the real picker (#1021)', 
       within(dialog).getByRole('button', { name: /^服務/ })
     ).toHaveAttribute('aria-expanded', 'true');
 
+    // A search with no match names what is being searched.
+    const search = within(dialog).getByPlaceholderText('搜尋服務');
+    fireEvent.change(search, { target: { value: 'zzz' } });
+    expect(
+      within(dialog).getByText('找不到符合的服務，請換個關鍵字')
+    ).toBeInTheDocument();
+    fireEvent.change(search, { target: { value: '' } });
+
     fireEvent.click(within(dialog).getByRole('checkbox', { name: '履歷健檢' }));
     expect(within(topic).getByText('已選 1 / 10')).toBeInTheDocument();
     expect(within(dialog).getByText('已選 1 / 10')).toBeInTheDocument();

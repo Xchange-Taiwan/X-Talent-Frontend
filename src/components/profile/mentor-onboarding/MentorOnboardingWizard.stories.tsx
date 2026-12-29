@@ -253,7 +253,7 @@ export const Step3ExpertiseWithChips: Story = {
   ),
 };
 
-/** 未選就按下一步：兩欄都維持必填，錯誤訊息照舊。 */
+/** 未選就按下一步：兩欄都必填，各欄標題下顯示自己的漏選提示，新增按鈕外框變紅（#1069）。 */
 export const Step3ExpertiseValidationErrors: Story = {
   name: '第 3 步：未選就按下一步（必填）',
   render: () => (

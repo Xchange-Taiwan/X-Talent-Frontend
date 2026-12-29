@@ -154,18 +154,22 @@ export function CompactCategoryPicker({
     </Button>
   );
 
+  // 「新增技能」 -> 「技能」: names the dialog and its no-match line.
+  const itemName = addLabel.replace(/^新增/, '');
+
   const picker = isOnboarding ? (
     <CategoryPickerDialog
       trigger={addButton}
       open={open}
       onOpenChange={setOpen}
-      title={addLabel.replace(/^新增/, '選擇')}
+      title={`選擇${itemName}`}
       categories={categories}
       flat={flat}
       value={value}
       onChange={handleSelectChange}
       maxSelected={maxSelected}
       searchPlaceholder={searchPlaceholder}
+      emptyText={`找不到符合的${itemName}，請換個關鍵字`}
       disabled={disabled}
     />
   ) : (
