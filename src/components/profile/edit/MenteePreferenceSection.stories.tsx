@@ -203,9 +203,9 @@ export const WizardPositionsChecklistWithHeading: Story = {
   ),
 };
 
-/** 學員第 4 步：兩欄並排、計數跟在欄位名後、置中對話框選擇器（#1021）。 */
+/** 學員第 4 步：兩欄上下排、計數跟在欄位名後；選擇器桌機置中、手機從底部展開（#1069）。 */
 export const WizardPreferencesDialog: Story = {
-  name: '多步驟：技能與主題用置中對話框選擇器（preferencePicker dialog，#1021）',
+  name: '多步驟：技能與主題用對話框選擇器（preferencePicker dialog，#1069）',
   render: () => (
     <PreferenceDemo
       initialPositions={['frontend_engineer']}

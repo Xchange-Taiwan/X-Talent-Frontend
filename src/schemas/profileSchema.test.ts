@@ -121,12 +121,12 @@ describe('createProfileFormSchema conditional validations (Mentor vs Mentee)', (
     const issues = result.error!.issues;
     expect(
       issues.some(
-        (i) => i.path[0] === 'have_topic' && i.message === '請至少選擇一個主題'
+        (i) => i.path[0] === 'have_topic' && i.message === '請至少選擇一項服務'
       )
     ).toBe(true);
     expect(
       issues.some(
-        (i) => i.path[0] === 'have_skill' && i.message === '請至少選擇一個技能'
+        (i) => i.path[0] === 'have_skill' && i.message === '請至少選擇一項技能'
       )
     ).toBe(true);
   });
@@ -537,8 +537,8 @@ describe('createProfileFormSchema onboarding mode (#836 / #970 / #980)', () => {
       expect(byPath.get('location')).toBe('請選擇地區');
       expect(byPath.get('years_of_experience')).toBe('請選擇您的年資區間');
       expect(byPath.get('want_position')).toBe('請至少選擇一個職位');
-      expect(byPath.get('want_skill')).toBe('請至少選擇一個技能');
-      expect(byPath.get('want_topic')).toBe('請至少選擇一個主題');
+      expect(byPath.get('want_skill')).toBe('請至少選擇一項技能');
+      expect(byPath.get('want_topic')).toBe('請至少選擇一項主題');
     }
   });
 

@@ -30,16 +30,14 @@ function ControlledDemo({
   maxSelected = 10,
   singleSelect = false,
   variant,
-  presentation,
-  countText,
+  invalid,
 }: {
   initialValue: string[];
   addLabel: string;
   maxSelected?: number;
   singleSelect?: boolean;
-  variant?: 'default' | 'editor' | 'onboarding' | 'mentor-onboarding';
-  presentation?: 'popover' | 'dialog';
-  countText?: string;
+  variant?: 'default' | 'editor' | 'onboarding';
+  invalid?: boolean;
 }) {
   const [selected, setSelected] = useState<string[]>(initialValue);
   return (
@@ -53,8 +51,7 @@ function ControlledDemo({
         singleSelect={singleSelect}
         searchPlaceholder="搜尋項目"
         variant={variant}
-        presentation={presentation}
-        countText={countText}
+        invalid={invalid}
       />
     </div>
   );
@@ -119,7 +116,7 @@ const openAddButton = async ({
 };
 
 /**
- * 新手引導（#1021）：置中對話框，標題「選擇技能」加即時「已選 N / 10」、搜尋框、
+ * 新手引導，學員和導師共用（#1069）：桌機、平板置中，手機從底部展開。標題「選擇技能」加即時「已選 N / 10」、搜尋框、
  * 分組預設展開含每組計數、「完成」與右上 ×。選取立即套用，完成、× 、Esc 都只是關閉。
  */
 export const DialogPresentation: Story = {
@@ -128,24 +125,20 @@ export const DialogPresentation: Story = {
     <ControlledDemo
       initialValue={['resume_check']}
       addLabel="新增技能"
-      presentation="dialog"
       variant="onboarding"
-      countText=""
     />
   ),
   play: openAddButton,
 };
 
 export const DialogPresentationMobile390: Story = {
-  name: '對話框選擇器（手機 390px）',
+  name: '對話框選擇器（手機 390px，從底部展開）',
   globals: { viewport: { value: 'mobile390', isRotated: false } },
   render: () => (
     <ControlledDemo
       initialValue={['resume_check']}
       addLabel="新增技能"
-      presentation="dialog"
       variant="onboarding"
-      countText=""
     />
   ),
   play: openAddButton,
@@ -158,55 +151,33 @@ export const DialogLimitReached: Story = {
       initialValue={['resume_check', 'portfolio_review']}
       addLabel="新增技能"
       maxSelected={2}
-      presentation="dialog"
       variant="onboarding"
-      countText=""
     />
   ),
   play: openAddButton,
 };
 
-/** 學員第 4 步的樣式：36px / 13px 小標籤、44px 新增按鈕、不顯示計數（計數在欄位名後）。 */
+/** 新手引導欄位：32px 標籤（手機 36px），44px 新增按鈕接在標籤後面，不顯示計數。 */
 export const OnboardingVariant: Story = {
   name: '新手引導樣式（onboarding）',
   render: () => (
     <ControlledDemo
       initialValue={['resume_check', 'portfolio_review', 'career_planning']}
       addLabel="新增技能"
-      presentation="dialog"
       variant="onboarding"
-      countText=""
     />
   ),
 };
 
-/**
- * 導師第 3 步（#1021，導師原型）：38px 標籤、44px 新增按鈕；選擇器是按鈕旁 360px 下拉，
- * 分組預設展開含計數，底部「已選 N 項，最多 10 項」，沒有完成與 ×；640px 以下改為底部面板。
- */
-export const MentorOnboardingVariant: Story = {
-  name: '導師新手引導下拉（mentor-onboarding）',
+/** 漏填時新增按鈕變紅；錯誤文字由欄位顯示。 */
+export const OnboardingVariantInvalid: Story = {
+  name: '新手引導樣式（漏填）',
   render: () => (
     <ControlledDemo
-      initialValue={['resume_check', 'career_planning']}
-      addLabel="新增技能"
-      variant="mentor-onboarding"
-      countText=""
+      initialValue={[]}
+      addLabel="新增服務"
+      variant="onboarding"
+      invalid
     />
   ),
-  play: openAddButton,
-};
-
-export const MentorOnboardingVariantMobile390: Story = {
-  name: '導師新手引導底部面板（手機 390px）',
-  globals: { viewport: { value: 'mobile390', isRotated: false } },
-  render: () => (
-    <ControlledDemo
-      initialValue={['resume_check']}
-      addLabel="新增技能"
-      variant="mentor-onboarding"
-      countText=""
-    />
-  ),
-  play: openAddButton,
 };

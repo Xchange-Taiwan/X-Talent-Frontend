@@ -17,7 +17,11 @@ import {
   type ProfileFormValues,
 } from '@/schemas/profileSchema';
 
-import { FieldError, OnboardingPickerField } from './OnboardingPickerField';
+import {
+  FieldError,
+  ONBOARDING_PICKER_LIST_CLASSES,
+  OnboardingPickerField,
+} from './OnboardingPickerField';
 import { useProfileSectionLayout } from './profileSectionLayout';
 import { Section } from './Section';
 
@@ -53,9 +57,8 @@ export interface MenteePreferenceSectionProps {
   positionHeadingId?: string;
   /**
    * How skills and topics are picked. `popover` (default): the anchored
-   * popover, as in the profile editor. `dialog`: mentee onboarding step 4
-   * (#1021): the two fields side by side on desktop, the count right after
-   * each label, and a centered dialog picker.
+   * popover, as in the profile editor. `dialog`: mentee onboarding step 4:
+   * the field shared with the mentor wizard, one under the other (#1069).
    */
   preferencePicker?: 'popover' | 'dialog';
   /**
@@ -176,51 +179,28 @@ function MenteePreferenceSectionInner({
       {showPreferences && isDialog && (
         <div
           data-testid="mentee-preference-panel"
-          // Two columns above 600px, one below, 24px apart (prototype).
-          className="grid grid-cols-1 gap-6 min-[601px]:grid-cols-2"
+          className={ONBOARDING_PICKER_LIST_CLASSES}
         >
           <OnboardingPickerField
-            requiredPosition="suffix"
-            id="want_skill"
+            form={form}
+            name="want_skill"
             label="想加強的技能"
             required={requirePreferences}
-            count={`已選 ${skills.length} / ${MENTEE_MAX_WANT_TAGS}`}
-            error={skillError}
-          >
-            <CompactCategoryPicker
-              categories={wantSkillCategories}
-              value={skills}
-              onChange={(next) =>
-                setList('want_skill', next.slice(0, MENTEE_MAX_WANT_TAGS))
-              }
-              maxSelected={MENTEE_MAX_WANT_TAGS}
-              addLabel="新增技能"
-              searchPlaceholder="搜尋技能"
-              variant="onboarding"
-              presentation="dialog"
-            />
-          </OnboardingPickerField>
+            categories={wantSkillCategories}
+            maxSelected={MENTEE_MAX_WANT_TAGS}
+            addLabel="新增技能"
+            searchPlaceholder="搜尋技能"
+          />
           <OnboardingPickerField
-            requiredPosition="suffix"
-            id="want_topic"
+            form={form}
+            name="want_topic"
             label="想了解的主題"
             required={requirePreferences}
-            count={`已選 ${topics.length} / ${MENTEE_MAX_WANT_TAGS}`}
-            error={topicError}
-          >
-            <CompactCategoryPicker
-              categories={wantTopicCategories}
-              value={topics}
-              onChange={(next) =>
-                setList('want_topic', next.slice(0, MENTEE_MAX_WANT_TAGS))
-              }
-              maxSelected={MENTEE_MAX_WANT_TAGS}
-              addLabel="新增主題"
-              searchPlaceholder="搜尋主題"
-              variant="onboarding"
-              presentation="dialog"
-            />
-          </OnboardingPickerField>
+            categories={wantTopicCategories}
+            maxSelected={MENTEE_MAX_WANT_TAGS}
+            addLabel="新增主題"
+            searchPlaceholder="搜尋主題"
+          />
         </div>
       )}
 

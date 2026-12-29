@@ -10,7 +10,6 @@ import {
   AvatarFieldError,
   AvatarSection,
 } from '@/components/profile/edit/AvatarSection';
-import { CategoryMultiSelectField } from '@/components/profile/edit/CategoryMultiSelectField';
 import { FieldLengthCounter } from '@/components/profile/edit/FieldLengthCounter';
 import {
   ComboboxField,
@@ -24,7 +23,10 @@ import {
   LazyLinksSection,
 } from '@/components/profile/edit/lazySections';
 import { MentorGuidelinesCard } from '@/components/profile/edit/MentorGuidelinesCard';
-import { OnboardingPickerField } from '@/components/profile/edit/OnboardingPickerField';
+import {
+  ONBOARDING_PICKER_LIST_CLASSES,
+  OnboardingPickerField,
+} from '@/components/profile/edit/OnboardingPickerField';
 import { RequiredIndicator } from '@/components/profile/edit/RequiredIndicator';
 import { Section } from '@/components/profile/edit/Section';
 import { totalWorkSpanOptions } from '@/constant/seniority';
@@ -181,10 +183,6 @@ export function MentorOnboardingWizard({
     name: 'agreed_guidelines',
   });
   const guidelinesError = form.formState.errors.agreed_guidelines?.message;
-  const [watchedHaveTopic, watchedHaveSkill] = useWatch({
-    control: form.control,
-    name: ['have_topic', 'have_skill'],
-  });
 
   return (
     <>
@@ -357,45 +355,28 @@ export function MentorOnboardingWizard({
         )}
 
         {currentStep.id === 'expertise' && (
-          // Both fields stay required (red * and the schema); the pickers are the
-          // prototype's anchored dropdown (a bottom sheet on phones) (#1021).
-          <div className="space-y-6">
+          // The field shared with the mentee step 4 (#1069).
+          <div className={ONBOARDING_PICKER_LIST_CLASSES}>
             <OnboardingPickerField
-              id="have_topic"
+              form={form}
+              name="have_topic"
               label="我能提供的服務"
               required
-              count={`已選 ${watchedHaveTopic?.length ?? 0} / ${MENTOR_MAX_HAVE_TAGS}`}
-              hint="選擇最有把握協助的項目。 建議選擇 2–4 項。"
-            >
-              <CategoryMultiSelectField
-                form={form}
-                name="have_topic"
-                categories={haveTopicCategories}
-                maxSelected={MENTOR_MAX_HAVE_TAGS}
-                addLabel="新增服務"
-                pickerTitle="搜尋並選擇服務"
-                searchPlaceholder="搜尋選項"
-                variant="mentor-onboarding"
-              />
-            </OnboardingPickerField>
+              categories={haveTopicCategories}
+              maxSelected={MENTOR_MAX_HAVE_TAGS}
+              addLabel="新增服務"
+              searchPlaceholder="搜尋服務"
+            />
             <OnboardingPickerField
-              id="have_skill"
+              form={form}
+              name="have_skill"
               label="專業能力"
               required
-              count={`已選 ${watchedHaveSkill?.length ?? 0} / ${MENTOR_MAX_HAVE_TAGS}`}
-              hint="加入學員可能搜尋的技能。 建議選擇 3–8 項。"
-            >
-              <CategoryMultiSelectField
-                form={form}
-                name="have_skill"
-                categories={haveSkillCategories}
-                maxSelected={MENTOR_MAX_HAVE_TAGS}
-                addLabel="新增技能"
-                pickerTitle="搜尋並選擇技能"
-                searchPlaceholder="搜尋選項"
-                variant="mentor-onboarding"
-              />
-            </OnboardingPickerField>
+              categories={haveSkillCategories}
+              maxSelected={MENTOR_MAX_HAVE_TAGS}
+              addLabel="新增技能"
+              searchPlaceholder="搜尋技能"
+            />
           </div>
         )}
 

@@ -25,8 +25,8 @@ import type { Category } from '@/types/category';
 
 import { MentorOnboardingWizard } from './MentorOnboardingWizard';
 
-// Step 3 end to end with the real picker (#1021): the prototype's anchored
-// dropdown, the live 「已選 N / 10」 after each label, and required rules.
+// Step 3 end to end with the real picker (#1021, #1069): the dialog shared
+// with the mentee wizard, the live 「已選 N / 10」 after each label, and required rules.
 
 const TOPICS: Category[] = [
   {
@@ -81,79 +81,103 @@ describe('MentorOnboardingWizard 服務與專長 with the real picker (#1021)', 
     Element.prototype.scrollIntoView = vi.fn();
   });
 
-  it('opens an anchored dropdown (not a modal dialog) and keeps the count after the label in sync', async () => {
+  it('opens the same dialog as the mentee wizard and keeps both counts in sync (#1069)', async () => {
     render(<Harness />);
     const topic = document.getElementById('have_topic') as HTMLElement;
     expect(within(topic).getByText('已選 0 / 10')).toBeInTheDocument();
 
     fireEvent.click(within(topic).getByRole('button', { name: '新增服務' }));
-    const popover = await screen.findByTestId('onboarding-picker-popover');
+    const dialog = await screen.findByTestId('category-picker-dialog');
     // Portalled to <body>, so the card's fixed height and overflow never clip it.
-    expect(screen.getByTestId('step-form-card')).not.toContainElement(popover);
-    expect(screen.queryByTestId('category-picker-dialog')).toBeNull();
+    expect(screen.getByTestId('step-form-card')).not.toContainElement(dialog);
     expect(
-      within(popover).getByRole('button', { name: /服務/ })
+      within(dialog).getByRole('heading', { name: /選擇服務/ })
+    ).toBeInTheDocument();
+    expect(within(dialog).getByPlaceholderText('搜尋服務')).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole('button', { name: /^服務/ })
     ).toHaveAttribute('aria-expanded', 'true');
-    expect(
-      within(popover).getByText('已選 0 項，最多 10 項')
-    ).toBeInTheDocument();
 
-    fireEvent.click(
-      within(popover).getByRole('checkbox', { name: '履歷健檢' })
-    );
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: '履歷健檢' }));
     expect(within(topic).getByText('已選 1 / 10')).toBeInTheDocument();
-    expect(
-      within(popover).getByText('已選 1 項，最多 10 項')
-    ).toBeInTheDocument();
-    // The chip is on the page and the other field is untouched.
-    expect(within(topic).getByText('履歷健檢')).toBeInTheDocument();
+    expect(within(dialog).getByText('已選 1 / 10')).toBeInTheDocument();
+    // The other field is untouched.
     const skill = document.getElementById('have_skill') as HTMLElement;
     expect(within(skill).getByText('已選 0 / 10')).toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: '完成' }));
+    await waitFor(() =>
+      expect(screen.queryByTestId('category-picker-dialog')).toBeNull()
+    );
+    // The chip is on the page.
+    expect(within(topic).getByText('履歷健檢')).toBeInTheDocument();
   });
 
-  it('stops at 10 items and lets one be removed with its chip ×', async () => {
+  it('stops at 10 items and lets one be removed again', async () => {
     render(<Harness />);
     const skill = document.getElementById('have_skill') as HTMLElement;
     fireEvent.click(within(skill).getByRole('button', { name: '新增技能' }));
-    const popover = await screen.findByTestId('onboarding-picker-popover');
+    const dialog = await screen.findByTestId('category-picker-dialog');
     for (let i = 0; i < 10; i += 1) {
       fireEvent.click(
-        within(popover).getByRole('checkbox', { name: `技能${i}` })
+        within(dialog).getByRole('checkbox', { name: `技能${i}` })
       );
     }
     expect(within(skill).getByText('已選 10 / 10')).toBeInTheDocument();
     expect(
-      within(popover).getByText('已選 10 項，最多 10 項；請先移除其他項目。')
-    ).toBeInTheDocument();
-    expect(
-      within(popover).getByRole('checkbox', { name: '技能10' })
+      within(dialog).getByRole('checkbox', { name: '技能10' })
     ).toBeDisabled();
 
-    fireEvent.click(within(popover).getByRole('checkbox', { name: '技能3' }));
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: '技能3' }));
     expect(within(skill).getByText('已選 9 / 10')).toBeInTheDocument();
     expect(
-      within(popover).getByRole('checkbox', { name: '技能10' })
+      within(dialog).getByRole('checkbox', { name: '技能10' })
     ).toBeEnabled();
   });
 
-  it('keeps both fields required: next with nothing picked shows the existing messages and stays on the step', async () => {
+  it('names what is missing in each field, in a row that is always there, and clears only the fixed one (#1069)', async () => {
     render(<Harness />);
+    const topic = document.getElementById('have_topic') as HTMLElement;
+    const skill = document.getElementById('have_skill') as HTMLElement;
+    // The row takes its height before there is an error, so the buttons below
+    // do not move when the message appears.
+    const topicError = within(topic).getByTestId('onboarding-picker-error');
+    expect(topicError).toBeEmptyDOMElement();
+    expect(topicError).toHaveClass('min-h-5', 'mt-0.5', 'mb-1');
+    // Same spacing between the two fields as the mentee step 4.
+    expect(topic.parentElement).toHaveClass(
+      'gap-7',
+      'sm:gap-8',
+      '[@media(max-height:680px)]:gap-3'
+    );
+
     fireEvent.click(await screen.findByRole('button', { name: '下一步' }));
-    expect(await screen.findByText('請至少選擇一個主題')).toBeInTheDocument();
-    expect(screen.getByText('請至少選擇一個技能')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(topicError).toHaveTextContent('請至少選擇一項服務')
+    );
+    expect(
+      within(skill).getByTestId('onboarding-picker-error')
+    ).toHaveTextContent('請至少選擇一項技能');
+    const addTopic = within(topic).getByRole('button', { name: '新增服務' });
+    expect(addTopic).toHaveAttribute('aria-invalid', 'true');
+    expect(addTopic).toHaveAccessibleDescription('請至少選擇一項服務');
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(
       '服務與專長'
     );
-    // Fixing one clears its message.
-    const topic = document.getElementById('have_topic') as HTMLElement;
-    fireEvent.click(within(topic).getByRole('button', { name: '新增服務' }));
-    const popover = await screen.findByTestId('onboarding-picker-popover');
-    fireEvent.click(
-      within(popover).getByRole('checkbox', { name: '模擬面試' })
-    );
+
+    // Fixing one clears its message only.
+    fireEvent.click(addTopic);
+    const dialog = await screen.findByTestId('category-picker-dialog');
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: '模擬面試' }));
+    await waitFor(() => expect(topicError).toBeEmptyDOMElement());
+    expect(addTopic).not.toHaveAttribute('aria-invalid');
+    expect(screen.getByText('請至少選擇一項技能')).toBeInTheDocument();
+
+    // Removing that pick again brings its message back.
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: '模擬面試' }));
     await waitFor(() =>
-      expect(screen.queryByText('請至少選擇一個主題')).toBeNull()
+      expect(topicError).toHaveTextContent('請至少選擇一項服務')
     );
-    expect(screen.getByText('請至少選擇一個技能')).toBeInTheDocument();
+    expect(addTopic).toHaveAttribute('aria-invalid', 'true');
   });
 });

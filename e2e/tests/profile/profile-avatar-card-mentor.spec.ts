@@ -1329,8 +1329,8 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
     // Step 3: services and skills.
     await expectWizardStep(page, '服務與專長');
     await clickWizardNext(page);
-    await expect(page.getByText('請至少選擇一個主題')).toBeVisible();
-    await expect(page.getByText('請至少選擇一個技能')).toBeVisible();
+    await expect(page.getByText('請至少選擇一項服務')).toBeVisible();
+    await expect(page.getByText('請至少選擇一項技能')).toBeVisible();
     expect(submittedPayload).toBeNull();
 
     // Select at least one topic in '我能提供的服務' (#have_topic)
@@ -1338,11 +1338,11 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
       .locator('#have_topic')
       .getByRole('button', { name: '新增服務' })
       .click();
-    // Anchored dropdown with every group expanded (mentor prototype, #1021):
-    // no 完成 button, Esc closes it and keeps the pick.
+    // The dialog shared with the mentee wizard (#1069): 完成 closes it and
+    // keeps the pick.
     const topicDialog = page.getByRole('dialog');
     await topicDialog.getByRole('checkbox').first().click();
-    await page.keyboard.press('Escape');
+    await topicDialog.getByRole('button', { name: '完成' }).click();
     await expect(topicDialog).toBeHidden();
 
     // 3. Select at least one skill in '專業能力' (#have_skill)

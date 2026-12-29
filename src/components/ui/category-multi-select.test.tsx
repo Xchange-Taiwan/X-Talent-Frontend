@@ -250,7 +250,7 @@ describe('CategoryMultiSelect expanded and footer options (#1021)', () => {
 });
 
 describe('CategoryMultiSelect density (#1021)', () => {
-  const renderDensity = (density?: 'default' | 'compact' | 'touch') =>
+  const renderDensity = (density?: 'default' | 'compact' | 'responsive') =>
     render(
       <CategoryMultiSelect
         categories={CATEGORIES}
@@ -281,9 +281,13 @@ describe('CategoryMultiSelect density (#1021)', () => {
     expect(input).toHaveClass('placeholder:tracking-[0.02em]');
   });
 
-  it('touch makes the search box and every row 44px', () => {
-    renderDensity('touch');
-    expect(screen.getByPlaceholderText('搜尋')).toHaveClass('h-11', 'md:h-11');
-    expect(screen.getByText('蘋果').closest('label')).toHaveClass('min-h-11');
+  it('responsive: 44px search box and rows on phones, 40px from sm (#1069)', () => {
+    renderDensity('responsive');
+    const input = screen.getByPlaceholderText('搜尋');
+    expect(input).toHaveClass('h-11', 'sm:h-10', 'md:h-10');
+    expect(screen.getByText('蘋果').closest('label')).toHaveClass(
+      'min-h-11',
+      'sm:min-h-10'
+    );
   });
 });

@@ -333,14 +333,14 @@ export const createProfileFormSchema = (
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['have_topic'],
-          message: '請至少選擇一個主題',
+          message: '請至少選擇一項服務',
         });
       }
       if (data.have_skill.length < 1) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['have_skill'],
-          message: '請至少選擇一個技能',
+          message: '請至少選擇一項技能',
         });
       }
       if (data.work_experiences.length < 1) {
@@ -392,14 +392,14 @@ export const createProfileFormSchema = (
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['want_skill'],
-          message: '請至少選擇一個技能',
+          message: '請至少選擇一項技能',
         });
       }
       if (data.want_topic.length < 1) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['want_topic'],
-          message: '請至少選擇一個主題',
+          message: '請至少選擇一項主題',
         });
       }
     }

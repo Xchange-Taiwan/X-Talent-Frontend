@@ -109,14 +109,14 @@ export const CompactDensity: Story = {
   ),
 };
 
-/** `density="touch"`：搜尋框與每一列都是 44px（手機底部面板）。 */
-export const TouchDensity: Story = {
-  name: '密度 touch：搜尋框與列高 44px（#1021）',
+/** `density="responsive"`：手機的搜尋框與每一列 44px，sm 以上 40px（新手引導選擇器）。 */
+export const ResponsiveDensity: Story = {
+  name: '密度 responsive：手機 44px、桌機 40px（#1069）',
   render: (args) => (
     <CategoryMultiSelectDemo
       {...args}
       defaultExpanded
-      density="touch"
+      density="responsive"
       limitHelperText={() => ''}
     />
   ),

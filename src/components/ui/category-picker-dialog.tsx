@@ -38,16 +38,21 @@ export interface CategoryPickerDialogProps {
 const limitReachedText = (selected: number, max: number): string =>
   selected >= max ? `已達上限 ${max} 項，取消其他項目以繼續選擇` : '';
 
+/** Below Tailwind `sm`, where the `max-sm:` classes make this a sheet. */
+const SHEET_QUERY = '(max-width: 639.98px)';
+
 /**
- * Centered dialog picker for the onboarding wizards (Bonny 12/09 prototype,
- * #1021): title with a live 「已選 N / 10」, the searchable list with every
- * group expanded and a per-group count, 「完成」 bottom right and × top right.
- * Selections apply live, exactly like the popover picker, so 「完成」, × and
- * Esc all just close the dialog and keep what is checked. The profile editor
- * keeps the anchored popover (CompactCategoryPicker `presentation="popover"`).
+ * The skill / topic / service picker of both onboarding wizards (#1021,
+ * #1069): title with a live 「已選 N / 10」, the searchable list with every
+ * group expanded and a per-group count, 「完成」 and ×. Centered on tablet and
+ * desktop, a bottom sheet on phones. The height is fixed and only the options
+ * scroll, so the search box and 「完成」 stay in place while searching.
+ * Selections apply live, so 「完成」, × and Esc all just close it and keep what
+ * is checked. The profile editor keeps its anchored popover.
  *
- * Radix traps focus inside, closes on Esc, returns focus to the trigger and
- * starts on the search box (the first focusable element).
+ * Radix traps focus inside, closes on Esc and returns focus to the trigger.
+ * Focus starts on the search box, or on the sheet itself on phones so the
+ * keyboard does not cover the list.
  */
 export function CategoryPickerDialog({
   trigger,
@@ -68,13 +73,19 @@ export function CategoryPickerDialog({
       <DialogContent
         data-testid="category-picker-dialog"
         className={cn(
-          // 520px wide, 16px radius, 28px padding and 24px between parts on
-          // phones too; the prototype's soft blue-grey shadow.
-          'shadow-onboarding-picker-dialog w-[calc(100%-32px)] max-w-[520px] gap-6 rounded-2xl p-7 sm:rounded-2xl'
+          'shadow-onboarding-picker-dialog flex h-[min(584px,calc(100dvh-32px))] max-w-[520px] flex-col gap-5 overflow-hidden rounded-2xl p-7',
+          'max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:h-[74dvh] max-sm:w-full max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0',
+          'max-sm:gap-4 max-sm:rounded-t-[20px] max-sm:rounded-b-none max-sm:border-0 max-sm:px-5 max-sm:pt-[22px] max-sm:pb-[max(20px,env(safe-area-inset-bottom))]',
+          'max-sm:data-[state=closed]:slide-out-to-bottom max-sm:data-[state=open]:slide-in-from-bottom max-sm:data-[state=closed]:zoom-out-100 max-sm:data-[state=open]:zoom-in-100'
         )}
+        onOpenAutoFocus={(event) => {
+          if (!window.matchMedia(SHEET_QUERY).matches) return;
+          event.preventDefault();
+          (event.currentTarget as HTMLElement | null)?.focus();
+        }}
       >
         <DialogHeader className="space-y-0 text-left">
-          <DialogTitle className="flex flex-wrap items-baseline gap-x-2 text-xl leading-5 font-medium">
+          <DialogTitle className="flex flex-wrap items-baseline gap-x-2 pr-8 text-xl leading-7 font-medium">
             {title}
             <span
               aria-live="polite"
@@ -97,8 +108,10 @@ export function CategoryPickerDialog({
           maxSelected={maxSelected}
           searchPlaceholder={searchPlaceholder}
           limitHelperText={limitReachedText}
-          // Prototype: 40px search box, placeholder at 0.02em tracking.
-          density="compact"
+          // 40px search box and rows, 44px on phones.
+          density="responsive"
+          className="min-h-0 flex-1"
+          listClassName="max-h-none min-h-0 flex-1"
           searchInputClassName="placeholder:tracking-[0.02em]"
           defaultExpanded
           disabled={disabled}
@@ -106,7 +119,10 @@ export function CategoryPickerDialog({
 
         <div className="flex justify-end">
           <DialogClose asChild>
-            <Button type="button" className="min-w-[76px]">
+            <Button
+              type="button"
+              className="min-w-[76px] max-sm:h-12 max-sm:w-full"
+            >
               完成
             </Button>
           </DialogClose>

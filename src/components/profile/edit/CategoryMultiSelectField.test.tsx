@@ -24,7 +24,7 @@ interface Values {
   have_topic: string[];
 }
 
-function Harness({ variant }: { variant?: 'mentor-onboarding' }) {
+function Harness() {
   const form = useForm<Values>({
     defaultValues: { have_topic: ['resume', 'interview'] },
   });
@@ -38,7 +38,6 @@ function Harness({ variant }: { variant?: 'mentor-onboarding' }) {
           maxSelected={10}
           addLabel="新增服務"
           searchPlaceholder="搜尋服務"
-          variant={variant}
         />
       </form>
     </Form>
@@ -90,24 +89,6 @@ describe('CategoryMultiSelectField (#1007)', () => {
     ).toHaveAttribute('aria-expanded', 'false');
     expect(within(popover).queryByRole('button', { name: '完成' })).toBeNull();
     expect(within(popover).queryByRole('button', { name: '關閉' })).toBeNull();
-    expect(screen.queryByTestId('category-picker-dialog')).toBeNull();
-  });
-
-  it('opens the mentor onboarding picker with variant "mentor-onboarding" (#1021)', async () => {
-    render(<Harness variant="mentor-onboarding" />);
-    // Count after the field label, not under the button.
-    expect(screen.queryByText('已選 2 / 10')).toBeNull();
-    expect(screen.getByText('履歷健檢').closest('li')).toHaveClass(
-      'min-h-[38px]'
-    );
-    fireEvent.click(screen.getByRole('button', { name: '新增服務' }));
-    const popover = await screen.findByTestId('onboarding-picker-popover');
-    expect(
-      within(popover).getByRole('button', { name: /職涯/ })
-    ).toHaveAttribute('aria-expanded', 'true');
-    expect(
-      within(popover).getByText('已選 2 項，最多 10 項')
-    ).toBeInTheDocument();
     expect(screen.queryByTestId('category-picker-dialog')).toBeNull();
   });
 });
