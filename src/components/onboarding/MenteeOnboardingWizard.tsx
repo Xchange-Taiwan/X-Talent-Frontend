@@ -270,8 +270,8 @@ export function MenteeOnboardingWizard({
             required
             part={currentStep.id === 'positions' ? 'positions' : 'preferences'}
             // Step 3 lists every position on the page as grouped checkboxes
-            // (#996 / #1014); step 4 has the two 「＋新增」 fields side by side
-            // with a centered dialog picker (#1021).
+            // (#996 / #1014); step 4 stacks the two 「＋新增」 fields shared
+            // with the mentor wizard (#1069).
             positionPicker="checklist"
             positionHeadingId={POSITIONS_HEADING_ID}
             preferencePicker="dialog"

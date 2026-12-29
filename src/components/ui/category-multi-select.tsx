@@ -5,7 +5,10 @@ import * as React from 'react';
 
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
-import { FOCUS_WITHIN_RING_NO_OFFSET_CLASSES } from '@/lib/ui/focusRing';
+import {
+  FOCUS_RING_NO_OFFSET_CLASSES,
+  FOCUS_WITHIN_RING_NO_OFFSET_CLASSES,
+} from '@/lib/ui/focusRing';
 import { cn } from '@/lib/utils';
 import type { Category, CategoryOption } from '@/types/category';
 
@@ -13,14 +16,13 @@ import { toggleLimitedSelection } from './category-selection';
 
 export type { Category, CategoryOption } from '@/types/category';
 
-export type CategoryMultiSelectDensity = 'default' | 'compact' | 'touch';
+export type CategoryMultiSelectDensity = 'default' | 'responsive';
 
 /** Search box height per density; both heights are set so `md:h-11` cannot win. */
 const SEARCH_INPUT_DENSITY_CLASSES: Record<CategoryMultiSelectDensity, string> =
   {
     default: '',
-    compact: 'text-text-primary h-10 md:h-10',
-    touch: 'text-text-primary h-11 md:h-11',
+    responsive: 'text-text-primary h-11 sm:h-10 md:h-10',
   };
 
 export interface CategoryMultiSelectProps {
@@ -53,14 +55,17 @@ export interface CategoryMultiSelectProps {
   defaultExpanded?: boolean;
   /**
    * Size of the search box and the option rows. `default`: the shared form
-   * control (48px on phones, 44px from `md`). `compact`: a 40px search box at
-   * every width (the onboarding anchored popover and centered dialog).
-   * `touch`: a 44px search box and 44px rows (the onboarding bottom sheet).
-   * `compact` and `touch` also use the primary text colour (#1021).
+   * control (48px on phones, 44px from `md`). `responsive`: a 44px search
+   * box and 44px rows on phones, 40px from `sm`, in the primary text colour
+   * (the onboarding picker dialog, #1021 / #1069).
+   * `responsive` also draws group-header focus rings inside, so the scrolling
+   * list does not clip them.
    */
   density?: CategoryMultiSelectDensity;
   /** Extra classes for the search `<input>`, e.g. a placeholder tracking. */
   searchInputClassName?: string;
+  /** Sizing classes for the scrolling option list, instead of its 320px cap. */
+  listClassName?: string;
   className?: string;
   disabled?: boolean;
 }
@@ -104,7 +109,7 @@ function FlatList({
             <label
               className={cn(
                 'flex cursor-pointer items-center gap-3 px-4 py-2',
-                density === 'touch' && 'min-h-11',
+                density === 'responsive' && 'min-h-11 sm:min-h-10',
                 itemDisabled && 'cursor-not-allowed opacity-50',
                 !itemDisabled && 'hover:bg-background-bottom'
               )}
@@ -136,6 +141,7 @@ export function CategoryMultiSelect({
   defaultExpanded = false,
   density = 'default',
   searchInputClassName,
+  listClassName,
   className,
   disabled = false,
 }: CategoryMultiSelectProps): React.ReactElement {
@@ -224,7 +230,7 @@ export function CategoryMultiSelect({
         </div>
       </div>
 
-      <div className="max-h-80 overflow-y-auto">
+      <div className={cn('overflow-y-auto', listClassName ?? 'max-h-80')}>
         {flat && (
           <FlatList
             options={filteredCategories.flatMap((c) => c.options)}
@@ -262,6 +268,12 @@ export function CategoryMultiSelect({
                   disabled={isSearching || disabled}
                   className={cn(
                     'flex w-full items-center justify-between px-4 py-3 text-left',
+                    // Inset: the scrolling list would clip a ring drawn outside.
+                    density === 'responsive' &&
+                      cn(
+                        FOCUS_RING_NO_OFFSET_CLASSES,
+                        'rounded-lg focus-visible:ring-inset'
+                      ),
                     !isSearching && !disabled && 'hover:bg-background-bottom'
                   )}
                 >
@@ -298,7 +310,8 @@ export function CategoryMultiSelect({
                           <label
                             className={cn(
                               'flex cursor-pointer items-center gap-3 px-8 py-2',
-                              density === 'touch' && 'min-h-11',
+                              density === 'responsive' &&
+                                'min-h-11 max-sm:px-[18px] sm:min-h-10',
                               itemDisabled && 'cursor-not-allowed opacity-50',
                               !itemDisabled && 'hover:bg-background-bottom'
                             )}

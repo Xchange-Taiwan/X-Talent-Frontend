@@ -39,23 +39,6 @@ vi.mock('@/components/profile/edit/AvatarSection', async (importOriginal) => ({
     />
   ),
 }));
-vi.mock('@/components/profile/edit/CategoryMultiSelectField', () => ({
-  CategoryMultiSelectField: ({
-    name,
-    variant,
-    addLabel,
-  }: {
-    name: string;
-    variant?: string;
-    addLabel?: string;
-  }) => (
-    <div
-      data-testid={`multiselect-${name}`}
-      data-variant={variant}
-      data-add-label={addLabel}
-    />
-  ),
-}));
 vi.mock('@/components/profile/edit/Fields', async (importOriginal) => {
   const actual =
     await importOriginal<typeof import('@/components/profile/edit/Fields')>();
@@ -595,7 +578,7 @@ describe('MentorOnboardingWizard (#992)', () => {
     );
   });
 
-  it('shows 已選 N / 10 after each label with a one-line hint, the red * and the prototype picker on 服務與專長 (#1021)', async () => {
+  it('shows 已選 N / 10 after each label, the red * before it and no hint line on 服務與專長 (#1021, #1069)', async () => {
     render(
       <Harness
         initialStepIndex={2}
@@ -611,7 +594,7 @@ describe('MentorOnboardingWizard (#992)', () => {
     const skill = document.getElementById('have_skill') as HTMLElement;
     expect(topic).not.toBeNull();
     expect(skill).not.toBeNull();
-    // Label 16px / 500, count 14px right after it, hint 14px under it (#1067).
+    // Label 16px / 500, count 14px right after it (#1067).
     expect(within(topic).getByText('我能提供的服務')).toHaveClass(
       'text-base',
       'leading-6',
@@ -622,39 +605,22 @@ describe('MentorOnboardingWizard (#992)', () => {
       'leading-5',
       'text-text-secondary'
     );
-    expect(
-      within(topic).getByText('選擇最有把握協助的項目。 建議選擇 2–4 項。')
-    ).toHaveClass('text-sm', 'text-text-secondary', 'leading-5');
     expect(within(skill).getByText('專業能力')).toBeInTheDocument();
     expect(within(skill).getByText('已選 3 / 10')).toBeInTheDocument();
-    expect(
-      within(skill).getByText('加入學員可能搜尋的技能。 建議選擇 3–8 項。')
-    ).toBeInTheDocument();
     // Required stays required: red * before each label (and not read aloud).
     for (const field of [topic, skill]) {
       const star = within(field).getByText('*', { exact: false });
       expect(star).toHaveClass('text-status-error-default');
       expect(star).toHaveAttribute('aria-hidden', 'true');
     }
-    // The old "至少選擇 1 項，最多 10 項" subtitle is gone; the pickers use the
-    // prototype dropdown, not the centered dialog.
-    expect(screen.queryByText(/至少選擇 1 項/)).toBeNull();
-    expect(screen.getByTestId('multiselect-have_topic')).toHaveAttribute(
-      'data-variant',
-      'mentor-onboarding'
-    );
-    expect(screen.getByTestId('multiselect-have_topic')).toHaveAttribute(
-      'data-add-label',
-      '新增服務'
-    );
-    expect(screen.getByTestId('multiselect-have_skill')).toHaveAttribute(
-      'data-variant',
-      'mentor-onboarding'
-    );
-    expect(screen.getByTestId('multiselect-have_skill')).toHaveAttribute(
-      'data-add-label',
-      '新增技能'
-    );
+    // No hint, suggested count or limit line under the labels (#1069).
+    expect(screen.queryByText(/建議選擇|至少選擇 1 項|最多 10 項/)).toBeNull();
+    expect(
+      within(topic).getByRole('button', { name: '新增服務' })
+    ).toBeInTheDocument();
+    expect(
+      within(skill).getByRole('button', { name: '新增技能' })
+    ).toBeInTheDocument();
   });
 
   it('renders no avatar error row while the avatar is fine', async () => {

@@ -374,8 +374,15 @@ describe('MenteeOnboardingWizard (#993)', () => {
     fireEvent.click(await screen.findByRole('button', { name: '完成建立' }));
 
     const alerts = await screen.findAllByRole('alert');
-    expect(alerts.map((el) => el.textContent)).toEqual(
-      expect.arrayContaining(['請至少選擇一個技能', '請至少選擇一個主題'])
+    // One message inside each field, and no combined one (#1069).
+    expect(alerts).toHaveLength(2);
+    const skill = document.getElementById('want_skill') as HTMLElement;
+    const topic = document.getElementById('want_topic') as HTMLElement;
+    expect(within(skill).getByRole('alert')).toHaveTextContent(
+      '請至少選擇一項技能'
+    );
+    expect(within(topic).getByRole('alert')).toHaveTextContent(
+      '請至少選擇一項主題'
     );
     expect(onSubmit).not.toHaveBeenCalled();
 
@@ -388,9 +395,9 @@ describe('MenteeOnboardingWizard (#993)', () => {
     );
 
     await waitFor(() =>
-      expect(screen.queryByText('請至少選擇一個技能')).not.toBeInTheDocument()
+      expect(screen.queryByText('請至少選擇一項技能')).not.toBeInTheDocument()
     );
-    expect(screen.getByText('請至少選擇一個主題')).toBeInTheDocument();
+    expect(screen.getByText('請至少選擇一項主題')).toBeInTheDocument();
   });
 
   it('lets the learner pick skills and topics even without a position (#1000)', async () => {
@@ -566,18 +573,22 @@ describe('MenteeOnboardingWizard (#993)', () => {
   });
 
   describe('交流偏好 (#1021)', () => {
-    it('has a left-aligned title without a greeting, and the two fields side by side from 601px', async () => {
+    it('has a left-aligned title without a greeting, and the two fields stacked at every width (#1069)', async () => {
       render(<Harness initialStepIndex={3} values={completeValues} />);
       const title = await heading('交流偏好');
       expect(title).not.toHaveClass('text-center');
       expect(screen.queryByText('Hi 陳大明')).not.toBeInTheDocument();
 
       const panel = screen.getByTestId('mentee-preference-panel');
+      expect(panel).toHaveClass('flex', 'flex-col');
+      // Design Hub: 28px between the fields on phones, 32px from sm, 12px on
+      // short screens.
       expect(panel).toHaveClass(
-        'grid',
-        'grid-cols-1',
-        'min-[601px]:grid-cols-2'
+        'gap-7',
+        'sm:gap-8',
+        '[@media(max-height:680px)]:gap-3'
       );
+      expect(panel.className).not.toMatch(/grid/);
       expect(panel.children).toHaveLength(2);
       expect(
         within(panel.children[0] as HTMLElement).getByText('想加強的技能')
@@ -596,10 +607,10 @@ describe('MenteeOnboardingWizard (#993)', () => {
       );
       await heading('交流偏好');
       const skillLabel = screen.getByText('想加強的技能');
-      // The * follows the label on this step, as in the prototype (#1060).
-      expect(skillLabel.textContent).toMatch(/^想加強的技能\s*\*$/);
+      // The * comes before the label, same as the mentor step (#1069).
+      expect(skillLabel.textContent).toMatch(/^\*\s*想加強的技能$/);
       expect(screen.getByText('想了解的主題').textContent).toMatch(
-        /^想了解的主題\s*\*$/
+        /^\*\s*想了解的主題$/
       );
       const skillCount = screen.getByText('已選 2 / 10');
       // 16px label, 14px #474D57 count, as on the Design Hub (#1067).
@@ -711,8 +722,8 @@ describe('MenteeOnboardingWizard (#993)', () => {
         />
       );
       fireEvent.click(await screen.findByRole('button', { name: '完成建立' }));
-      expect(await screen.findByText('請至少選擇一個技能')).toBeInTheDocument();
-      expect(screen.getByText('請至少選擇一個主題')).toBeInTheDocument();
+      expect(await screen.findByText('請至少選擇一項技能')).toBeInTheDocument();
+      expect(screen.getByText('請至少選擇一項主題')).toBeInTheDocument();
     });
   });
 });

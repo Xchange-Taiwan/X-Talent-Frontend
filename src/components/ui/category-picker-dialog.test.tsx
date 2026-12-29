@@ -1,7 +1,7 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Button } from '@/components/ui/button';
 import type { Category } from '@/components/ui/category-multi-select';
@@ -85,13 +85,8 @@ describe('CategoryPickerDialog (#1021)', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
     const dialog = await openDialog(user);
-    // 520px max, 16px radius, 28px padding, even on phones.
-    expect(dialog).toHaveClass(
-      'max-w-[520px]',
-      'w-[calc(100%-32px)]',
-      'rounded-2xl',
-      'p-7'
-    );
+    // Tablet and desktop: centered, 520px wide, 16px radius, 28px padding.
+    expect(dialog).toHaveClass('max-w-[520px]', 'rounded-2xl', 'p-7');
     expect(
       within(dialog).getByRole('heading', { name: /選擇技能/ })
     ).toBeInTheDocument();
@@ -117,6 +112,30 @@ describe('CategoryPickerDialog (#1021)', () => {
     expect(
       within(dialog).getByRole('button', { name: '關閉' })
     ).toBeInTheDocument();
+  });
+
+  it('keeps the search box and 完成 in place: only the option list scrolls (#1069)', async () => {
+    const user = userEvent.setup();
+    render(<Harness categories={MANY} />);
+    const dialog = await openDialog(user);
+    expect(dialog).toHaveClass('flex', 'flex-col', 'overflow-hidden');
+    expect(dialog).toHaveClass(
+      'h-[min(584px,calc(100dvh-32px))]',
+      'max-sm:h-[min(74dvh,660px)]',
+      '[@media(max-height:520px)]:h-[calc(100dvh-16px)]'
+    );
+    expect(dialog).not.toHaveClass('max-h-[90dvh]');
+
+    const list = within(dialog).getByText('選項1').closest('.overflow-y-auto');
+    expect(list).toHaveClass('min-h-0', 'flex-1');
+    expect(list).not.toHaveClass('max-h-80');
+    expect(list?.parentElement).toHaveClass('min-h-0', 'flex-1');
+    expect(list).not.toContainElement(
+      within(dialog).getByPlaceholderText('搜尋技能')
+    );
+    expect(list).not.toContainElement(
+      within(dialog).getByRole('button', { name: '完成' })
+    );
   });
 
   it('starts keyboard focus in the search box', async () => {
@@ -278,5 +297,79 @@ describe('CategoryPickerDialog (#1021)', () => {
     dialog = await openDialog(user);
     expect(within(dialog).getByPlaceholderText('搜尋技能')).toHaveValue('');
     expect(within(dialog).getAllByRole('checkbox')).toHaveLength(5);
+  });
+});
+
+// #1069 item 7: phones get a bottom sheet. One dialog, restyled below `sm`.
+describe('CategoryPickerDialog on phones (#1069)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('focuses the sheet, not the search box, so the keyboard stays closed', async () => {
+    const original = window.matchMedia;
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
+      ...original(query),
+      matches: query === '(max-width: 639.98px)',
+    }));
+    const user = userEvent.setup();
+    render(<Harness />);
+    const dialog = await openDialog(user);
+    await waitFor(() => expect(dialog).toHaveFocus());
+    // The sheet is only a focus container: no browser outline around it.
+    expect(dialog).toHaveClass('focus:outline-none');
+    expect(within(dialog).getByPlaceholderText('搜尋技能')).not.toHaveFocus();
+  });
+
+  it('sits on top of the on-screen keyboard and shrinks to fit', async () => {
+    const original = window.matchMedia;
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
+      ...original(query),
+      matches: query === '(max-width: 639.98px)',
+    }));
+    const viewport = Object.assign(new EventTarget(), {
+      height: window.innerHeight,
+      offsetTop: 0,
+    });
+    vi.stubGlobal('visualViewport', viewport);
+    const user = userEvent.setup();
+    render(<Harness />);
+    const dialog = await openDialog(user);
+    expect(dialog.style.bottom).toBe('');
+
+    viewport.height = window.innerHeight - 300;
+    act(() => {
+      viewport.dispatchEvent(new Event('resize'));
+    });
+    expect(dialog).toHaveStyle({
+      bottom: '300px',
+      maxHeight: `${window.innerHeight - 312}px`,
+    });
+
+    viewport.height = window.innerHeight;
+    act(() => {
+      viewport.dispatchEvent(new Event('resize'));
+    });
+    expect(dialog.style.bottom).toBe('');
+  });
+
+  it('sticks to the bottom edge, full width, with a full-width 完成', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    const dialog = await openDialog(user);
+    expect(dialog).toHaveClass(
+      'max-sm:bottom-0',
+      'max-sm:top-auto',
+      'max-sm:left-0',
+      'max-sm:w-full',
+      'max-sm:max-w-none',
+      'max-sm:rounded-t-[20px]',
+      'max-sm:rounded-b-none'
+    );
+    expect(within(dialog).getByRole('button', { name: '完成' })).toHaveClass(
+      'max-sm:w-full',
+      'max-sm:h-12'
+    );
   });
 });

@@ -228,7 +228,7 @@ export const Step2AvatarErrorMobile390: Story = {
   play: clickNext,
 };
 
-/** 導師第 3 步（#1021）：欄位名後接「已選 N / 10」與一行提示。 */
+/** 導師第 3 步（#1069）：欄位名前有紅色 *、後面接「已選 N / 10」，沒有提示文字。 */
 export const Step3Expertise: Story = {
   name: '第 3 步：服務與專長',
   render: () => (
@@ -253,7 +253,7 @@ export const Step3ExpertiseWithChips: Story = {
   ),
 };
 
-/** 未選就按下一步：兩欄都維持必填，錯誤訊息照舊。 */
+/** 未選就按下一步：兩欄都必填，各欄標題下顯示自己的漏選提示，新增按鈕外框變紅（#1069）。 */
 export const Step3ExpertiseValidationErrors: Story = {
   name: '第 3 步：未選就按下一步（必填）',
   render: () => (
@@ -272,7 +272,7 @@ const openPicker =
       .find((b) => b.textContent?.includes(text))
       ?.click();
     if (tick.length === 0) return;
-    // The popover / sheet is portalled to <body>.
+    // The dialog is portalled to <body>.
     await new Promise((resolve) => setTimeout(resolve, 150));
     for (const label of tick) {
       const box = Array.from(
@@ -287,9 +287,9 @@ const openPicker =
     }
   };
 
-/** 「＋新增服務」：按鈕下方展開 360px 下拉（非置中對話框），分組預設展開；個人資料編輯頁不變。 */
-export const Step3ExpertiseServiceDropdown: Story = {
-  name: '第 3 步：新增服務下拉選擇器（桌機）',
+/** 「＋新增服務」：和學員第 4 步共用的置中對話框（#1069）；個人資料編輯頁不變。 */
+export const Step3ExpertiseServiceDialog: Story = {
+  name: '第 3 步：選擇服務對話框（#1069）',
   render: () => (
     <WizardStory
       initialStepIndex={2}
@@ -299,20 +299,8 @@ export const Step3ExpertiseServiceDropdown: Story = {
   play: openPicker('新增服務'),
 };
 
-/** 「＋新增技能」：下方放不下 427px 高的清單，自動翻到按鈕上方。 */
-export const Step3ExpertiseSkillDropdown: Story = {
-  name: '第 3 步：新增技能下拉選擇器（桌機，翻到按鈕上方）',
-  render: () => (
-    <WizardStory
-      initialStepIndex={2}
-      values={{ ...filledValues, have_topic: [], have_skill: [] }}
-    />
-  ),
-  play: openPicker('新增技能'),
-};
-
-export const Step3ExpertiseServiceDropdownSelected: Story = {
-  name: '第 3 步：新增服務下拉選擇器（已勾 2 項）',
+export const Step3ExpertiseServiceDialogSelected: Story = {
+  name: '第 3 步：選擇服務對話框（已勾 2 項）',
   render: () => (
     <WizardStory
       initialStepIndex={2}
@@ -322,8 +310,8 @@ export const Step3ExpertiseServiceDropdownSelected: Story = {
   play: openPicker('新增服務', ['履歷健檢', '職涯規劃']),
 };
 
-export const Step3ExpertiseSkillDropdownLimit: Story = {
-  name: '第 3 步：新增技能下拉選擇器（已達 10 項）',
+export const Step3ExpertiseSkillDialogLimit: Story = {
+  name: '第 3 步：選擇技能對話框（已達 10 項）',
   render: () => (
     <WizardStory
       initialStepIndex={2}
@@ -361,9 +349,9 @@ export const Step3ExpertiseMobile390: Story = {
   ),
 };
 
-/** 手機 390×844：選擇器改為底部面板，有「搜尋並選擇…」標題、× 與「完成選擇」。 */
+/** 手機 390×844：同一個對話框改從底部展開，搜尋欄和滿寬的「完成」固定（#1069）。 */
 export const Step3ExpertiseSkillSheetMobile390: Story = {
-  name: '第 3 步：新增技能底部面板（手機 390px）',
+  name: '第 3 步：選擇技能從底部展開（手機 390px）',
   globals: { viewport: { value: 'mobile390', isRotated: false } },
   render: () => (
     <div className="mx-auto w-[390px]">

@@ -294,9 +294,9 @@ export const Step3PositionsFullCatalogMobile390: Story = {
   ),
 };
 
-/** 桌機左右兩欄；「已選 N / 10」跟在欄位名後面（#1021）。 */
+/** 兩欄上下排，和導師第 3 步共用同一個欄位元件（#1069）。 */
 export const Step4Preferences: Story = {
-  name: '第 4 步：交流偏好（兩欄並排、計數跟在欄位名後，#1021）',
+  name: '第 4 步：交流偏好（兩欄上下排，#1069）',
   render: () => <WizardStory initialStepIndex={3} values={filled} />,
 };
 
@@ -311,7 +311,7 @@ export const Step4PreferencesEmpty: Story = {
 };
 
 export const Step4PreferencesMobile390: Story = {
-  name: '第 4 步：交流偏好（手機 390px 單欄，#1021）',
+  name: '第 4 步：交流偏好（手機 390px）',
   globals: { viewport: { value: 'mobile390', isRotated: false } },
   render: () => (
     <div className="mx-auto w-[390px]">
@@ -341,7 +341,7 @@ export const Step4SkillDialog: Story = {
 };
 
 export const Step4SkillDialogMobile390: Story = {
-  name: '第 4 步：選擇技能對話框（手機 390px，#1021）',
+  name: '第 4 步：選擇技能從底部展開（手機 390px，#1069）',
   globals: { viewport: { value: 'mobile390', isRotated: false } },
   render: () => (
     <div className="mx-auto w-[390px]">

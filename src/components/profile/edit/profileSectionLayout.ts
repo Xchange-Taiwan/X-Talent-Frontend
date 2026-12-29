@@ -49,8 +49,8 @@ export interface ProfileSectionStyles {
   inlineSubtitleClass: string;
   /**
    * Gap between the mentee 技能 / 主題 pickers. The editor matches the 28px
-   * between 職位 and 技能, so all three are evenly spaced (#1007); the
-   * wizard step 4 keeps its 24px.
+   * between 職位 and 技能, so all three are evenly spaced (#1007).
+   * Not used by the wizard step 4, which has its own spacing (#1069).
    */
   preferenceListClass: string;
 }

@@ -15,11 +15,6 @@ vi.mock('@/components/profile/edit/AvatarSection', async (importOriginal) => ({
   >()),
   AvatarSection: () => <div data-testid="avatar-section" />,
 }));
-vi.mock('@/components/profile/edit/CategoryMultiSelectField', () => ({
-  CategoryMultiSelectField: ({ name }: { name: string }) => (
-    <div data-testid={`multiselect-${name}`} />
-  ),
-}));
 vi.mock('@/components/profile/edit/Fields', async (importOriginal) => {
   const actual =
     await importOriginal<typeof import('@/components/profile/edit/Fields')>();

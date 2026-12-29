@@ -250,7 +250,7 @@ describe('CategoryMultiSelect expanded and footer options (#1021)', () => {
 });
 
 describe('CategoryMultiSelect density (#1021)', () => {
-  const renderDensity = (density?: 'default' | 'compact' | 'touch') =>
+  const renderDensity = (density?: 'default' | 'responsive') =>
     render(
       <CategoryMultiSelect
         categories={CATEGORIES}
@@ -272,18 +272,43 @@ describe('CategoryMultiSelect density (#1021)', () => {
     );
   });
 
-  it('compact makes the search box 40px at every width and takes extra input classes', () => {
-    renderDensity('compact');
+  it('responsive: 44px search box and rows on phones, 40px from sm, plus extra input classes (#1069)', () => {
+    renderDensity('responsive');
     const input = screen.getByPlaceholderText('搜尋');
-    expect(input).toHaveClass('h-10', 'md:h-10', 'text-text-primary');
+    expect(input).toHaveClass('h-11', 'sm:h-10', 'md:h-10');
+    expect(input).toHaveClass(
+      'text-text-primary',
+      'placeholder:tracking-[0.02em]'
+    );
     expect(input).not.toHaveClass('h-12');
     expect(input).not.toHaveClass('md:h-11');
-    expect(input).toHaveClass('placeholder:tracking-[0.02em]');
+    expect(screen.getByText('蘋果').closest('label')).toHaveClass(
+      'min-h-11',
+      'max-sm:px-[18px]',
+      'sm:min-h-10'
+    );
+    // The scrolling list would clip a focus ring drawn outside the header.
+    expect(screen.getByRole('button', { name: /水果/ })).toHaveClass(
+      'focus-visible:ring-inset'
+    );
   });
 
-  it('touch makes the search box and every row 44px', () => {
-    renderDensity('touch');
-    expect(screen.getByPlaceholderText('搜尋')).toHaveClass('h-11', 'md:h-11');
-    expect(screen.getByText('蘋果').closest('label')).toHaveClass('min-h-11');
+  it('caps the option list at 320px unless listClassName replaces the cap', () => {
+    const list = () => screen.getByText('蘋果').closest('.overflow-y-auto');
+    const { unmount } = renderDensity();
+    expect(list()).toHaveClass('max-h-80');
+    unmount();
+
+    render(
+      <CategoryMultiSelect
+        categories={CATEGORIES}
+        value={[]}
+        onChange={vi.fn()}
+        listClassName="min-h-0 flex-1"
+        defaultExpanded
+      />
+    );
+    expect(list()).toHaveClass('min-h-0', 'flex-1');
+    expect(list()).not.toHaveClass('max-h-80');
   });
 });
