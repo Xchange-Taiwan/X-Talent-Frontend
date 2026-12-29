@@ -284,6 +284,7 @@ describe('CategoryMultiSelect density (#1021)', () => {
     expect(input).not.toHaveClass('md:h-11');
     expect(screen.getByText('蘋果').closest('label')).toHaveClass(
       'min-h-11',
+      'max-sm:px-[18px]',
       'sm:min-h-10'
     );
     // The scrolling list would clip a focus ring drawn outside the header.

@@ -311,7 +311,7 @@ export function CategoryMultiSelect({
                             className={cn(
                               'flex cursor-pointer items-center gap-3 px-8 py-2',
                               density === 'responsive' &&
-                                'min-h-11 sm:min-h-10',
+                                'min-h-11 max-sm:px-[18px] sm:min-h-10',
                               itemDisabled && 'cursor-not-allowed opacity-50',
                               !itemDisabled && 'hover:bg-background-bottom'
                             )}

@@ -146,7 +146,7 @@ export function CategoryPickerDialog({
           limitHelperText={limitReachedText}
           // 40px search box and rows, 44px on phones.
           density="responsive"
-          className="min-h-0 flex-1"
+          className="min-h-0 flex-1 overflow-hidden"
           listClassName="min-h-0 flex-1"
           searchInputClassName="placeholder:tracking-[0.02em]"
           defaultExpanded
