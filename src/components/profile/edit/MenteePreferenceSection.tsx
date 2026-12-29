@@ -1,12 +1,7 @@
 'use client';
 
 import React from 'react';
-import {
-  type FieldPath,
-  type UseFormReturn,
-  useFormState,
-  useWatch,
-} from 'react-hook-form';
+import type { UseFormReturn } from 'react-hook-form';
 
 import type { Category } from '@/components/ui/category-multi-select';
 import { CompactCategoryPicker } from '@/components/ui/compact-category-picker';
@@ -17,13 +12,14 @@ import {
   type ProfileFormValues,
 } from '@/schemas/profileSchema';
 
+import { FieldError } from './FieldError';
 import {
-  FieldError,
   ONBOARDING_PICKER_LIST_CLASSES,
   OnboardingPickerField,
 } from './OnboardingPickerField';
 import { useProfileSectionLayout } from './profileSectionLayout';
 import { Section } from './Section';
+import { useTagListField } from './useTagListField';
 
 export interface MenteePreferenceSectionProps {
   form: UseFormReturn<ProfileFormValues>;
@@ -69,11 +65,6 @@ export interface MenteePreferenceSectionProps {
   positionListClassName?: string;
 }
 
-type WantField = Extract<
-  FieldPath<ProfileFormValues>,
-  'want_position' | 'want_skill' | 'want_topic'
->;
-
 /**
  * Mentee interests: positions, skills and topics as three independent lists
  * (#1000). The backend only stores flat `want_*` arrays until it can keep
@@ -98,34 +89,14 @@ function MenteePreferenceSectionInner({
   const showPositions = part !== 'preferences';
   const showPreferences = part !== 'positions';
 
-  const [positions = [], skills = [], topics = []] = useWatch({
-    control: form.control,
-    name: ['want_position', 'want_skill', 'want_topic'],
-  });
-  const { errors, isSubmitted } = useFormState({ control: form.control });
-
-  const setList = (field: WantField, next: string[]) => {
-    form.setValue(field, next, {
-      shouldDirty: true,
-      shouldValidate: isSubmitted,
-    });
-    if (next.length > 0) form.clearErrors(field);
-  };
-
-  const errorText = (field: WantField) => {
-    const fieldError = errors[field];
-    const message = fieldError?.message ?? fieldError?.root?.message;
-    return message ? String(message) : null;
-  };
-  const positionError = errorText('want_position');
+  const positions = useTagListField(
+    form,
+    'want_position',
+    MENTEE_MAX_WANT_POSITIONS
+  );
+  const skills = useTagListField(form, 'want_skill', MENTEE_MAX_WANT_TAGS);
+  const topics = useTagListField(form, 'want_topic', MENTEE_MAX_WANT_TAGS);
   const isChecklist = positionPicker === 'checklist';
-  const positionCountText = `已選 ${positions.length} / ${MENTEE_MAX_WANT_POSITIONS}`;
-  // The slice is a deliberate second guard: the pickers already stop at the
-  // limit, but the form must never hold more than 10 positions.
-  const onPositionsChange = (next: string[]) =>
-    setList('want_position', next.slice(0, MENTEE_MAX_WANT_POSITIONS));
-  const skillError = errorText('want_skill');
-  const topicError = errorText('want_topic');
   const isDialog = preferencePicker === 'dialog';
 
   return (
@@ -140,15 +111,15 @@ function MenteePreferenceSectionInner({
         >
           <InlineCategoryChecklist
             categories={wantPositionCategories}
-            value={positions}
-            onChange={onPositionsChange}
+            value={positions.selected}
+            onChange={positions.onChange}
             maxSelected={MENTEE_MAX_WANT_POSITIONS}
-            invalid={Boolean(positionError)}
-            describedBy={positionError ? positionErrorId : undefined}
+            invalid={Boolean(positions.error)}
+            describedBy={positions.error ? positionErrorId : undefined}
             emptyText="目前沒有可選擇的職位"
             className={positionListClassName}
           />
-          <FieldError id={positionErrorId} message={positionError} />
+          <FieldError id={positionErrorId} message={positions.error} />
         </div>
       )}
 
@@ -163,15 +134,15 @@ function MenteePreferenceSectionInner({
           <div className="space-y-2">
             <CompactCategoryPicker
               categories={wantPositionCategories}
-              value={positions}
-              onChange={onPositionsChange}
+              value={positions.selected}
+              onChange={positions.onChange}
               maxSelected={MENTEE_MAX_WANT_POSITIONS}
               addLabel="新增職位"
               searchPlaceholder="搜尋職位"
               variant={pickerVariant}
-              countText={positionCountText}
+              countText={`已選 ${positions.selected.length} / ${MENTEE_MAX_WANT_POSITIONS}`}
             />
-            <FieldError id={positionErrorId} message={positionError} />
+            <FieldError id={positionErrorId} message={positions.error} />
           </div>
         </Section>
       )}
@@ -219,17 +190,15 @@ function MenteePreferenceSectionInner({
             <div className="space-y-2">
               <CompactCategoryPicker
                 categories={wantSkillCategories}
-                value={skills}
-                onChange={(next) =>
-                  setList('want_skill', next.slice(0, MENTEE_MAX_WANT_TAGS))
-                }
+                value={skills.selected}
+                onChange={skills.onChange}
                 maxSelected={MENTEE_MAX_WANT_TAGS}
                 addLabel="新增技能"
                 searchPlaceholder="搜尋技能"
                 variant={pickerVariant}
-                countText={`已選 ${skills.length} / ${MENTEE_MAX_WANT_TAGS}`}
+                countText={`已選 ${skills.selected.length} / ${MENTEE_MAX_WANT_TAGS}`}
               />
-              <FieldError message={skillError} />
+              <FieldError message={skills.error} />
             </div>
           </Section>
 
@@ -243,17 +212,15 @@ function MenteePreferenceSectionInner({
             <div className="space-y-2">
               <CompactCategoryPicker
                 categories={wantTopicCategories}
-                value={topics}
-                onChange={(next) =>
-                  setList('want_topic', next.slice(0, MENTEE_MAX_WANT_TAGS))
-                }
+                value={topics.selected}
+                onChange={topics.onChange}
                 maxSelected={MENTEE_MAX_WANT_TAGS}
                 addLabel="新增主題"
                 searchPlaceholder="搜尋主題"
                 variant={pickerVariant}
-                countText={`已選 ${topics.length} / ${MENTEE_MAX_WANT_TAGS}`}
+                countText={`已選 ${topics.selected.length} / ${MENTEE_MAX_WANT_TAGS}`}
               />
-              <FieldError message={topicError} />
+              <FieldError message={topics.error} />
             </div>
           </Section>
         </div>

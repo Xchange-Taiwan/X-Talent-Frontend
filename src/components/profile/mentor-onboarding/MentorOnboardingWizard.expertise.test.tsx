@@ -158,6 +158,8 @@ describe('MentorOnboardingWizard 服務與專長 with the real picker (#1021)', 
     expect(
       within(skill).getByTestId('onboarding-picker-error')
     ).toHaveTextContent('請至少選擇一項技能');
+    // One message per field, and no combined one.
+    expect(screen.getAllByRole('alert')).toHaveLength(2);
     const addTopic = within(topic).getByRole('button', { name: '新增服務' });
     expect(addTopic).toHaveAttribute('aria-invalid', 'true');
     expect(addTopic).toHaveAccessibleDescription('請至少選擇一項服務');

@@ -374,8 +374,15 @@ describe('MenteeOnboardingWizard (#993)', () => {
     fireEvent.click(await screen.findByRole('button', { name: '完成建立' }));
 
     const alerts = await screen.findAllByRole('alert');
-    expect(alerts.map((el) => el.textContent)).toEqual(
-      expect.arrayContaining(['請至少選擇一項技能', '請至少選擇一項主題'])
+    // One message inside each field, and no combined one (#1069).
+    expect(alerts).toHaveLength(2);
+    const skill = document.getElementById('want_skill') as HTMLElement;
+    const topic = document.getElementById('want_topic') as HTMLElement;
+    expect(within(skill).getByRole('alert')).toHaveTextContent(
+      '請至少選擇一項技能'
+    );
+    expect(within(topic).getByRole('alert')).toHaveTextContent(
+      '請至少選擇一項主題'
     );
     expect(onSubmit).not.toHaveBeenCalled();
 

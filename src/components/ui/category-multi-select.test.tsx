@@ -250,7 +250,7 @@ describe('CategoryMultiSelect expanded and footer options (#1021)', () => {
 });
 
 describe('CategoryMultiSelect density (#1021)', () => {
-  const renderDensity = (density?: 'default' | 'compact' | 'responsive') =>
+  const renderDensity = (density?: 'default' | 'responsive') =>
     render(
       <CategoryMultiSelect
         categories={CATEGORIES}
@@ -272,19 +272,16 @@ describe('CategoryMultiSelect density (#1021)', () => {
     );
   });
 
-  it('compact makes the search box 40px at every width and takes extra input classes', () => {
-    renderDensity('compact');
-    const input = screen.getByPlaceholderText('搜尋');
-    expect(input).toHaveClass('h-10', 'md:h-10', 'text-text-primary');
-    expect(input).not.toHaveClass('h-12');
-    expect(input).not.toHaveClass('md:h-11');
-    expect(input).toHaveClass('placeholder:tracking-[0.02em]');
-  });
-
-  it('responsive: 44px search box and rows on phones, 40px from sm (#1069)', () => {
+  it('responsive: 44px search box and rows on phones, 40px from sm, plus extra input classes (#1069)', () => {
     renderDensity('responsive');
     const input = screen.getByPlaceholderText('搜尋');
     expect(input).toHaveClass('h-11', 'sm:h-10', 'md:h-10');
+    expect(input).toHaveClass(
+      'text-text-primary',
+      'placeholder:tracking-[0.02em]'
+    );
+    expect(input).not.toHaveClass('h-12');
+    expect(input).not.toHaveClass('md:h-11');
     expect(screen.getByText('蘋果').closest('label')).toHaveClass(
       'min-h-11',
       'sm:min-h-10'

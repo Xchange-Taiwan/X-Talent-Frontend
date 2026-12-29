@@ -23,14 +23,15 @@ export interface CompactCategoryPickerProps {
   onChange: (next: string[]) => void;
   addLabel: string;
   maxSelected?: number;
+  /** Not used by `onboarding`. */
   singleSelect?: boolean;
   flat?: boolean;
   searchPlaceholder?: string;
+  /** Not used by `onboarding`, whose dialog has its own limit line. */
   limitHelperText?: (selected: number, max: number) => string;
   /**
-   * Count line under the add button. Defaults to 「已選 N / 10」 for `default`
-   * and `editor`, and to none for `onboarding`, whose field puts the count
-   * after its label (#1021).
+   * Count line under the add button, 「已選 N / 10」 by default. Not used by
+   * `onboarding`, whose field puts the count after its label (#1021).
    */
   countText?: string;
   disabled?: boolean;
@@ -38,7 +39,7 @@ export interface CompactCategoryPickerProps {
   /**
    * `editor`: Design Hub profile-editor metrics (#1007): 40px chips with
    * 400 weight, a 44px add button 16px below them, and the count on its own
-   * row under the button. `default` keeps the multi-step wizard look.
+   * row under the button. `default`: the plain look, 38px chips.
    * `onboarding`: the skill / topic / service fields of both onboarding
    * wizards (#1069): 32px chips (36px on phones) with the 44px add button
    * right after them on the same line, and the shared CategoryPickerDialog
@@ -206,7 +207,7 @@ export function CompactCategoryPicker({
       className={cn(
         // Editor: flex gap, not space-y, because the chip list cancels its 2px
         // focus-ring padding with a negative margin, which would eat a
-        // space-y margin. The wizards keep the original spacing.
+        // space-y margin.
         isEditor && 'flex flex-col gap-4',
         // Onboarding: chips and the add button wrap together as one row.
         isOnboarding && 'flex flex-wrap items-center gap-2',

@@ -114,6 +114,24 @@ describe('CategoryPickerDialog (#1021)', () => {
     ).toBeInTheDocument();
   });
 
+  it('keeps the search box and 完成 in place: only the option list scrolls (#1069)', async () => {
+    const user = userEvent.setup();
+    render(<Harness categories={MANY} />);
+    const dialog = await openDialog(user);
+    expect(dialog).toHaveClass('flex', 'flex-col', 'overflow-hidden');
+
+    const list = within(dialog).getByText('選項1').closest('.overflow-y-auto');
+    expect(list).toHaveClass('min-h-0', 'flex-1');
+    expect(list).not.toHaveClass('max-h-80');
+    expect(list?.parentElement).toHaveClass('min-h-0', 'flex-1');
+    expect(list).not.toContainElement(
+      within(dialog).getByPlaceholderText('搜尋技能')
+    );
+    expect(list).not.toContainElement(
+      within(dialog).getByRole('button', { name: '完成' })
+    );
+  });
+
   it('starts keyboard focus in the search box', async () => {
     const user = userEvent.setup();
     render(<Harness />);
@@ -290,6 +308,8 @@ describe('CategoryPickerDialog on phones (#1069)', () => {
     render(<Harness />);
     const dialog = await openDialog(user);
     await waitFor(() => expect(dialog).toHaveFocus());
+    // The sheet is only a focus container: no browser outline around it.
+    expect(dialog).toHaveClass('focus:outline-none');
     expect(within(dialog).getByPlaceholderText('搜尋技能')).not.toHaveFocus();
   });
 

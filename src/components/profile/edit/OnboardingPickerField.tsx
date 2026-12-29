@@ -1,31 +1,12 @@
 import React from 'react';
-import { type UseFormReturn, useFormState, useWatch } from 'react-hook-form';
+import type { UseFormReturn } from 'react-hook-form';
 
 import type { Category } from '@/components/ui/category-multi-select';
 import { CompactCategoryPicker } from '@/components/ui/compact-category-picker';
 import type { ProfileFormValues } from '@/schemas/profileSchema';
 
 import { RequiredIndicator } from './RequiredIndicator';
-
-/** Error line under a picker (`role="alert"`), or nothing. */
-export function FieldError({
-  message,
-  id,
-}: {
-  message: string | null;
-  id?: string;
-}) {
-  if (!message) return null;
-  return (
-    <p
-      id={id}
-      role="alert"
-      className="text-status-error-default text-sm font-medium"
-    >
-      {message}
-    </p>
-  );
-}
+import { useTagListField } from './useTagListField';
 
 /**
  * The column holding a step's two picker fields, in both wizards. Design Hub:
@@ -65,20 +46,11 @@ export function OnboardingPickerField({
 }: OnboardingPickerFieldProps) {
   const labelId = React.useId();
   const errorId = React.useId();
-  const selected = useWatch({ control: form.control, name }) ?? [];
-  const { errors, isSubmitted } = useFormState({ control: form.control, name });
-  const fieldError = errors[name];
-  const error = fieldError?.message ?? fieldError?.root?.message;
-
-  const handleChange = (next: string[]) => {
-    // The picker already stops at the limit; the form must never hold more.
-    const limited = next.slice(0, maxSelected);
-    form.setValue(name, limited, {
-      shouldDirty: true,
-      shouldValidate: isSubmitted,
-    });
-    if (limited.length > 0) form.clearErrors(name);
-  };
+  const { selected, error, onChange } = useTagListField(
+    form,
+    name,
+    maxSelected
+  );
 
   return (
     <div id={name} className="min-w-0">
@@ -113,7 +85,7 @@ export function OnboardingPickerField({
           variant="onboarding"
           categories={categories}
           value={selected}
-          onChange={handleChange}
+          onChange={onChange}
           maxSelected={maxSelected}
           addLabel={addLabel}
           searchPlaceholder={searchPlaceholder}

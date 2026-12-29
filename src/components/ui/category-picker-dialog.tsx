@@ -42,6 +42,17 @@ const limitReachedText = (selected: number, max: number): string =>
 const SHEET_QUERY = '(max-width: 639.98px)';
 
 /**
+ * The shared dialog's × is a bare 16px icon. Design Hub: an 18px icon in a 40px
+ * round button, 44px on phones, level with the title. It is the only direct
+ * child button of the dialog (「完成」 sits in its own row).
+ */
+const CLOSE_BUTTON_CLASSES = cn(
+  '[&>button]:text-text-secondary [&>button]:hover:bg-background-bottom [&>button]:flex [&>button]:size-10 [&>button]:items-center [&>button]:justify-center [&>button]:rounded-full [&>button]:bg-transparent [&>button]:opacity-100',
+  'max-sm:[&>button]:top-[15px] max-sm:[&>button]:right-2.5 max-sm:[&>button]:size-11',
+  '[&>button>svg]:size-[18px]'
+);
+
+/**
  * The skill / topic / service picker of both onboarding wizards (#1021,
  * #1069): title with a live 「已選 N / 10」, the searchable list with every
  * group expanded and a per-group count, 「完成」 and ×. Centered on tablet and
@@ -74,9 +85,12 @@ export function CategoryPickerDialog({
         data-testid="category-picker-dialog"
         className={cn(
           'shadow-onboarding-picker-dialog flex h-[min(584px,calc(100dvh-32px))] max-w-[520px] flex-col gap-5 overflow-hidden rounded-2xl p-7',
-          'max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:h-[74dvh] max-sm:w-full max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0',
+          'max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:h-[min(74dvh,660px)] max-sm:w-full max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0',
           'max-sm:gap-4 max-sm:rounded-t-[20px] max-sm:rounded-b-none max-sm:border-0 max-sm:px-5 max-sm:pt-[22px] max-sm:pb-[max(20px,env(safe-area-inset-bottom))]',
-          'max-sm:data-[state=closed]:slide-out-to-bottom max-sm:data-[state=open]:slide-in-from-bottom max-sm:data-[state=closed]:zoom-out-100 max-sm:data-[state=open]:zoom-in-100'
+          'max-sm:data-[state=closed]:slide-out-to-bottom max-sm:data-[state=open]:slide-in-from-bottom max-sm:data-[state=closed]:zoom-out-100 max-sm:data-[state=open]:zoom-in-100',
+          // The sheet itself takes focus on phones; it is not a control, so no ring.
+          'focus:outline-none',
+          CLOSE_BUTTON_CLASSES
         )}
         onOpenAutoFocus={(event) => {
           if (!window.matchMedia(SHEET_QUERY).matches) return;
@@ -85,12 +99,12 @@ export function CategoryPickerDialog({
         }}
       >
         <DialogHeader className="space-y-0 text-left">
-          <DialogTitle className="flex flex-wrap items-baseline gap-x-2 pr-8 text-xl leading-7 font-medium">
+          <DialogTitle className="flex flex-wrap items-baseline gap-x-2 pr-10 text-xl leading-7 font-medium">
             {title}
             <span
               aria-live="polite"
               aria-atomic="true"
-              className="text-text-tertiary text-xs leading-[18px] font-normal tracking-normal tabular-nums"
+              className="text-text-secondary text-sm leading-5 font-normal tracking-normal tabular-nums"
             >
               已選 {value.length} / {maxSelected}
             </span>
@@ -111,7 +125,7 @@ export function CategoryPickerDialog({
           // 40px search box and rows, 44px on phones.
           density="responsive"
           className="min-h-0 flex-1"
-          listClassName="max-h-none min-h-0 flex-1"
+          listClassName="min-h-0 flex-1"
           searchInputClassName="placeholder:tracking-[0.02em]"
           defaultExpanded
           disabled={disabled}

@@ -37,8 +37,8 @@ export function CategoryMultiSelectField<T extends FieldValues>({
   addLabel,
   searchPlaceholder,
 }: CategoryMultiSelectFieldProps<T>) {
-  // The profile editor uses the Design Hub chip metrics (#1007); the
-  // multi-step wizards keep their own picker look.
+  // The profile editor uses the Design Hub chip metrics (#1007). The
+  // onboarding wizards do not come here: see OnboardingPickerField (#1069).
   const { pickerVariant } = useProfileSectionLayout();
   return (
     <FormField

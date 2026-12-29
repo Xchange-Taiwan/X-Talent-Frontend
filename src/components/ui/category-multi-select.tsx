@@ -16,13 +16,12 @@ import { toggleLimitedSelection } from './category-selection';
 
 export type { Category, CategoryOption } from '@/types/category';
 
-export type CategoryMultiSelectDensity = 'default' | 'compact' | 'responsive';
+export type CategoryMultiSelectDensity = 'default' | 'responsive';
 
 /** Search box height per density; both heights are set so `md:h-11` cannot win. */
 const SEARCH_INPUT_DENSITY_CLASSES: Record<CategoryMultiSelectDensity, string> =
   {
     default: '',
-    compact: 'text-text-primary h-10 md:h-10',
     responsive: 'text-text-primary h-11 sm:h-10 md:h-10',
   };
 
@@ -56,15 +55,14 @@ export interface CategoryMultiSelectProps {
   defaultExpanded?: boolean;
   /**
    * Size of the search box and the option rows. `default`: the shared form
-   * control (48px on phones, 44px from `md`). `compact`: a 40px search box at
-   * every width. `responsive`: a 44px search box and 44px rows on phones,
-   * 40px from `sm` (the onboarding picker dialog, #1069). `compact` and
-   * `responsive` also use the primary text colour (#1021).
+   * control (48px on phones, 44px from `md`). `responsive`: a 44px search
+   * box and 44px rows on phones, 40px from `sm`, in the primary text colour
+   * (the onboarding picker dialog, #1021 / #1069).
    */
   density?: CategoryMultiSelectDensity;
   /** Extra classes for the search `<input>`, e.g. a placeholder tracking. */
   searchInputClassName?: string;
-  /** Extra classes for the scrolling option list, e.g. to lift its 320px cap. */
+  /** Sizing classes for the scrolling option list, instead of its 320px cap. */
   listClassName?: string;
   className?: string;
   disabled?: boolean;
@@ -230,7 +228,7 @@ export function CategoryMultiSelect({
         </div>
       </div>
 
-      <div className={cn('max-h-80 overflow-y-auto', listClassName)}>
+      <div className={cn('overflow-y-auto', listClassName ?? 'max-h-80')}>
         {flat && (
           <FlatList
             options={filteredCategories.flatMap((c) => c.options)}
