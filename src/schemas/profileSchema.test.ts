@@ -237,6 +237,48 @@ describe('educationSchema school field (free-text school name)', () => {
   });
 });
 
+describe('jobSchema and educationSchema fields that are no longer preselected (#1008)', () => {
+  const messagesByPath = (
+    issues: { path: (string | number)[]; message: string }[]
+  ) => new Map(issues.map((issue) => [issue.path.join('.'), issue.message]));
+
+  it('rejects a job without an end year or a location', () => {
+    const result = jobSchema.safeParse({
+      id: 1,
+      job: 'Engineer',
+      company: 'XChange',
+      job_period_start: '2020',
+      job_period_end: '',
+      industry: 'software',
+      job_location: '',
+      description: 'Frontend',
+    });
+    expect(result.success).toBe(false);
+    if (result.success) return;
+    expect(messagesByPath(result.error.issues)).toEqual(
+      new Map([
+        ['job_period_end', '請選擇結束年份'],
+        ['job_location', '請輸入工作地點'],
+      ])
+    );
+  });
+
+  it('rejects an education entry without an end year', () => {
+    const result = educationSchema.safeParse({
+      id: 1,
+      subject: '醫學工程',
+      school: '中原大學',
+      education_period_start: '2012',
+      education_period_end: '',
+    });
+    expect(result.success).toBe(false);
+    if (result.success) return;
+    expect(messagesByPath(result.error.issues)).toEqual(
+      new Map([['education_period_end', '請選擇結束年份']])
+    );
+  });
+});
+
 describe('jobSchema and educationSchema chronological period rules (#898)', () => {
   const validJob = {
     id: 1,

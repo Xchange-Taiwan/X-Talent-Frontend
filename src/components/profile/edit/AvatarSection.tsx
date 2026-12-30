@@ -337,6 +337,7 @@ export const AvatarSection = <T extends FieldValues>({
           name={name}
           avatarUrl={customFilePreviewUrl ?? avatarUrl}
           onFileChange={onFileChange}
+          inputRef={uploadInputRef}
         />
       </div>
     </Section>
