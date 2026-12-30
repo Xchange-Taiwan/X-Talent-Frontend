@@ -10,8 +10,10 @@ import {
   clickWizardPrev,
   expectCardTopBelowHeader,
   expectWizardStep,
+  fillCareerStep,
   measureStepCard,
   pickFirstCategoryOption,
+  pickOnboardingLocation,
   scrollToBottom,
   WIZARD_TAG_CATALOG,
 } from '../../helpers/wizard';
@@ -97,9 +99,8 @@ async function walkStepsAndBack(page: Page, evidencePrefix: string) {
   await clickWizardNext(page);
   await expectCardTopBelowHeader(page, '職涯背景');
 
-  // Step 2: fill 工作年資, then → 3
-  await page.getByText('請選擇您的年資區間').click();
-  await page.getByRole('option', { name: '1 年以下' }).click();
+  // Step 2: fill 地區 and 工作年資, then → 3
+  await fillCareerStep(page);
   await scrollToBottom(page);
   await clickWizardNext(page);
   await expectCardTopBelowHeader(page, '探索職位');
@@ -263,6 +264,8 @@ test.describe('failed 下一步 on 職涯背景 (#1005)', () => {
       await gotoOnboarding(page);
       await clickWizardNext(page);
       await expectWizardStep(page, '職涯背景');
+      // 地區 comes first and is empty too (#1008): fill it so 年資 is the one focused.
+      await pickOnboardingLocation(page);
 
       await scrollToBottom(page);
       await clickWizardNext(page);
@@ -271,7 +274,7 @@ test.describe('failed 下一步 on 職涯背景 (#1005)', () => {
       await expect(years).toHaveAttribute('aria-invalid', 'true');
       await expect(years).toBeFocused();
       await expect(years).toHaveCSS('border-top-color', 'rgb(238, 57, 17)');
-      await expect(page.getByText('請選擇您的年資區間').first()).toBeVisible();
+      await expect(page.getByText('請選擇工作年資').first()).toBeVisible();
 
       await page.waitForTimeout(600);
       const gap = await page.evaluate(() => {
@@ -355,8 +358,7 @@ test.describe('完成建立 jumps back to an invalid step (#1003, #1005)', () =>
       // Walk to the last step with valid data.
       await clickWizardNext(page);
       await expectWizardStep(page, '職涯背景');
-      await page.getByText('請選擇您的年資區間').click();
-      await page.getByRole('option', { name: '1 年以下' }).click();
+      await fillCareerStep(page);
       await clickWizardNext(page);
       await expectWizardStep(page, '探索職位');
       await checkFirstPosition(page);
@@ -460,8 +462,7 @@ async function gotoPositionsStep(
   await gotoOnboarding(page, { catalog: LONG_POSITION_CATALOG, withBanner });
   await clickWizardNext(page);
   await expectWizardStep(page, '職涯背景');
-  await page.getByText('請選擇您的年資區間').click();
-  await page.getByRole('option', { name: '1 年以下' }).click();
+  await fillCareerStep(page);
   await clickWizardNext(page);
   // Waits for the step change's smooth scroll to settle, with the card top
   // and progress bar below the header.

@@ -828,7 +828,7 @@ describe('reservationService API Error Handling', () => {
         id: '902',
         name: 'Alex Wang',
         avatar: undefined,
-        roleLine: 'Product Designer, 1~3 年',
+        roleLine: 'Product Designer, 1–3 年',
         viewerRole: 'MENTOR',
       });
       expect(pendingItems[1]).toMatchObject({

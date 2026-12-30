@@ -100,7 +100,7 @@ export function SchoolComboboxField({
               className={FORM_COMBOBOX_TRIGGER_CLASSES}
             >
               <span className={cn(!field.value && 'text-text-tertiary')}>
-                {field.value || '請選擇學校'}
+                {field.value || '請選擇'}
               </span>
               <ChevronDown className="ml-2 size-4 shrink-0 opacity-50" />
             </Button>
@@ -155,7 +155,7 @@ export const EducationSection = ({
   } = form;
   // The multi-step wizards keep their own label scale; the profile editor
   // uses the Design Hub card label (13px / 500).
-  const { fieldLabelClass: labelClass } = useProfileSectionLayout();
+  const { fieldLabelClass: labelClass, stacked } = useProfileSectionLayout();
 
   const { fields, move, append, remove, createPeriodChangeHandlers } =
     useRepeatablePeriodSection(form, { arrayName: 'educations' });
@@ -168,7 +168,7 @@ export const EducationSection = ({
       subject: '',
       school: '',
       education_period_start: '',
-      education_period_end: 'now',
+      education_period_end: '',
     });
   };
 
@@ -177,9 +177,7 @@ export const EducationSection = ({
       title={EDUCATION_SECTION_TITLE}
       required={isMentor}
       optional={!isMentor}
-      subtitle={
-        isMentor ? '補充與服務主題相關的背景。建議 1–2 筆。' : undefined
-      }
+      subtitle={isMentor && !stacked ? '補充與服務主題相關的背景。' : undefined}
       variant="option-a"
     >
       <SectionEmptyHint show={isMentor && fields.length === 0}>
@@ -242,7 +240,7 @@ export const EducationSection = ({
                       >
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue placeholder="請選擇年份" />
+                            <SelectValue placeholder="請選擇" />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
@@ -269,7 +267,7 @@ export const EducationSection = ({
                       >
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue placeholder="請選擇年份" />
+                            <SelectValue placeholder="請選擇" />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>

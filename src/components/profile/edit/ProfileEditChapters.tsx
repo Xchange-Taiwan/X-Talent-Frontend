@@ -170,7 +170,7 @@ export function ProfileEditMentorChapters({
           noBorderTop
           title="我能提供的服務"
           required
-          subtitle="選擇最有把握協助的項目。建議選擇 2–4 項。"
+          subtitle="選擇最有把握協助的項目。"
         >
           <CategoryMultiSelectField
             form={form}
@@ -188,7 +188,7 @@ export function ProfileEditMentorChapters({
           noBorderTop
           title="專業能力"
           required
-          subtitle="加入學員可能搜尋的技能。建議選擇 3–8 項。"
+          subtitle="加入學員可能搜尋的技能。"
         >
           <CategoryMultiSelectField
             form={form}

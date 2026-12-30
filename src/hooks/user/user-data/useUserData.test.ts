@@ -343,7 +343,7 @@ describe('useUserData caching', () => {
     );
 
     expect(result.current.userData?.location).toBe('台灣');
-    expect(result.current.userData?.years_of_experience).toBe('5~10 年');
+    expect(result.current.userData?.years_of_experience).toBe('5–10 年');
     expect(result.current.userData?.industries).toEqual([
       {
         subject_group: '軟體及網路相關業',
@@ -610,7 +610,7 @@ describe('useUserData caching', () => {
     expect(firstProjected).not.toBeNull();
     expect(firstProjected?.job_title).toBe('Staff Product Designer');
     expect(firstProjected?.company).toBe('XChange');
-    expect(firstProjected?.years_of_experience).toBe('5~10 年');
+    expect(firstProjected?.years_of_experience).toBe('5–10 年');
     expect(firstProjected?.years_of_experience_code).toBe('FIVE_TO_TEN');
     expect(firstProjected?.location).toBe('台灣');
     expect(firstProjected?.location_code).toBe('TWN');

@@ -16,7 +16,7 @@ export const SOCIAL_PLATFORM_SPECS = {
     allowedHosts: ['instagram.com'],
   },
   twitter: {
-    label: 'X (formerly Twitter)',
+    label: 'X (Twitter)',
     allowedHosts: ['twitter.com', 'x.com'],
   },
   youtube: {
@@ -48,13 +48,13 @@ export const SOCIAL_PLATFORM_SHORT_LABELS: Readonly<
 export const SOCIAL_PLATFORM_PLACEHOLDERS: Readonly<
   Record<keyof typeof SOCIAL_PLATFORM_SPECS, string>
 > = {
-  linkedin: 'https://linkedin.com/in/yourname',
-  facebook: 'https://facebook.com/yourname',
-  instagram: 'https://instagram.com/yourname',
+  linkedin: 'https://www.linkedin.com/in/yourname',
+  facebook: 'https://www.facebook.com/yourname',
+  instagram: 'https://www.instagram.com/yourname',
   twitter: 'https://x.com/yourname',
-  youtube: 'https://youtube.com/@yourname',
-  github: 'https://github.com/yourname',
-  website: 'https://your-portfolio.com',
+  youtube: 'https://www.youtube.com/@yourchannel',
+  github: 'github.com/yourname',
+  website: 'https://example.com',
 };
 
 export type SocialPlatformKey = keyof typeof SOCIAL_PLATFORM_SPECS;

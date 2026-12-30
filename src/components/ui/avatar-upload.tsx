@@ -1,7 +1,7 @@
 import { Camera, ImageIcon } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
-import { useRef, useState } from 'react';
+import { type RefObject, useRef, useState } from 'react';
 import { Control, FieldValues, Path, useController } from 'react-hook-form';
 
 import { useObjectUrl } from '@/hooks/useObjectUrl';
@@ -87,6 +87,11 @@ interface AvatarUploadProps<T extends FieldValues> {
   appearance?: AvatarUploadAppearance;
   /** Render the field error under the avatar (default `true`). */
   showError?: boolean;
+  /**
+   * Ref to the hidden file input, so a button outside the avatar (the mentor
+   * wizard's 上傳照片) can open the same file picker.
+   */
+  inputRef?: RefObject<HTMLInputElement>;
 }
 
 const AvatarUpload = <T extends FieldValues>({
@@ -96,13 +101,15 @@ const AvatarUpload = <T extends FieldValues>({
   onFileChange,
   appearance = 'default',
   showError = true,
+  inputRef,
 }: AvatarUploadProps<T>) => {
   const compact = appearance !== 'default';
   const classes = APPEARANCE_CLASSES[appearance];
   const { field, fieldState } = useController({ control, name });
   const errorMessage = fieldState.error?.message;
 
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const ownInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = inputRef ?? ownInputRef;
   const currentFile =
     typeof File !== 'undefined' && (field.value as unknown) instanceof File
       ? (field.value as unknown as File)

@@ -251,7 +251,7 @@ describe('mentorCardModel (#896)', () => {
         job_title: 'Principal Engineer',
         company: 'Acme',
         is_mentor: true,
-        years_of_experience: '5~10 年',
+        years_of_experience: '5–10 年',
         location: '台灣',
         industry: '設計及創意相關業',
         want_position: [],
@@ -262,14 +262,14 @@ describe('mentorCardModel (#896)', () => {
       };
 
       const normalized = normalizeMentorFromProfile(legacyUser);
-      expect(normalized.years_of_experience).toBe('5~10 年');
+      expect(normalized.years_of_experience).toBe('5–10 年');
       expect(normalized.location).toBe('台灣');
       expect(normalized.industry).toBe('設計及創意相關業');
 
       const card = projectMentorCard(normalized, {
         labelMap: CATALOG_LABEL_MAP,
       });
-      expect(card.yearsOfExperienceLabel).toBe('5~10 年');
+      expect(card.yearsOfExperienceLabel).toBe('5–10 年');
       expect(card.tags).toEqual(['職涯諮詢', 'TypeScript']);
     });
   });

@@ -139,7 +139,7 @@ describe('profileProjection (#945)', () => {
       });
 
       expect(projected.years_of_experience_code).toBe('FIVE_TO_TEN');
-      expect(projected.years_of_experience).toBe('5~10 年');
+      expect(projected.years_of_experience).toBe('5–10 年');
 
       expect(projected.location_code).toBe('TWN');
       expect(projected.location).toBe('台灣');
@@ -612,11 +612,11 @@ describe('profileProjection (#945)', () => {
         resolveMenteeExperienceSummary(
           {
             workExperiences: [],
-            years_of_experience: '1~3 年',
+            years_of_experience: '1–3 年',
           },
           2026
         )
-      ).toBe('1~3 年');
+      ).toBe('1–3 年');
 
       expect(
         resolveMenteeExperienceSummary(
@@ -633,7 +633,7 @@ describe('profileProjection (#945)', () => {
                 is_primary: true,
               },
             ],
-            years_of_experience: '1~3 年',
+            years_of_experience: '1–3 年',
           },
           2026
         )
@@ -664,11 +664,11 @@ describe('profileProjection (#945)', () => {
                 is_primary: false,
               },
             ],
-            years_of_experience: '3~5 年',
+            years_of_experience: '3–5 年',
           },
           2026
         )
-      ).toBe('3~5 年');
+      ).toBe('3–5 年');
 
       expect(
         resolveMenteeLatestRole(
@@ -856,7 +856,7 @@ describe('Mentee welcome card projections (#972)', () => {
         resolveMenteeCardMeta(
           fromPartial<UserType>({
             location: ' 台灣 ',
-            years_of_experience: '1~3 年',
+            years_of_experience: '1–3 年',
             workExperiences: [],
           })
         )
@@ -924,7 +924,7 @@ describe('Mentee welcome card projections (#972)', () => {
       ).toEqual({ location: '日本' });
       expect(
         resolveMenteeCardMeta(
-          fromPartial<UserType>({ years_of_experience: '3~5 年' })
+          fromPartial<UserType>({ years_of_experience: '3–5 年' })
         )
       ).toEqual({ years: '3–5 年' });
       expect(resolveMenteeCardMeta(fromPartial<UserType>({}))).toEqual({});

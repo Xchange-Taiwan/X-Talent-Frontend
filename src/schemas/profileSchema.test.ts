@@ -68,7 +68,7 @@ describe('createProfileFormSchema mentor avatar requirement', () => {
     expect(result.success).toBe(true);
   });
 
-  it('mentor with neither avatar nor avatarFile fails with 請上傳真人照片，預設頭像僅供預覽', () => {
+  it('mentor with neither avatar nor avatarFile fails with 請上傳本人照片', () => {
     const result = createProfileFormSchema(true).safeParse({
       ...baseData,
       ...mentorRequiredFields,
@@ -77,7 +77,7 @@ describe('createProfileFormSchema mentor avatar requirement', () => {
     });
     expect(result.success).toBe(false);
     const issue = result.error!.issues.find((i) => i.path[0] === 'avatarFile');
-    expect(issue?.message).toBe('請上傳真人照片，預設頭像僅供預覽');
+    expect(issue?.message).toBe('請上傳本人照片');
   });
 
   it('mentee with neither avatar nor avatarFile passes', () => {
@@ -333,7 +333,7 @@ describe('jobSchema and educationSchema chronological period rules (#898)', () =
 });
 
 describe('createProfileFormSchema Option A Mentor vs Mentee rules (#959)', () => {
-  it('blocks mentor with preset illustration avatar and returns 請上傳真人照片，預設頭像僅供預覽', () => {
+  it('blocks mentor with preset illustration avatar and returns 請上傳本人照片', () => {
     const result = createProfileFormSchema(true).safeParse({
       ...baseData,
       ...mentorRequiredFields,
@@ -342,7 +342,7 @@ describe('createProfileFormSchema Option A Mentor vs Mentee rules (#959)', () =>
     });
     expect(result.success).toBe(false);
     const issue = result.error?.issues.find((i) => i.path[0] === 'avatarFile');
-    expect(issue?.message).toBe('請上傳真人照片，預設頭像僅供預覽');
+    expect(issue?.message).toBe('請上傳本人照片');
   });
 
   it('allows mentor to save even when hidden Mentee want_* arrays are empty', () => {
@@ -442,7 +442,7 @@ it('enforces agreed_guidelines === true during mentor onboarding (D-1, #961)', (
     blocked.error?.issues.some(
       (i) =>
         i.path[0] === 'agreed_guidelines' &&
-        i.message === '請先閱讀並勾選同意導師規範'
+        i.message === '請閱讀並勾選同意導師規範'
     )
   ).toBe(true);
 
@@ -473,7 +473,7 @@ describe('createProfileFormSchema LinkedIn requirement for first-time mentor cre
     const issue = blocked.error?.issues.find(
       (i) => i.path[0] === 'links' && i.path[1] === 'linkedin'
     );
-    expect(issue?.message).toBe('請填寫 LinkedIn 個人頁連結');
+    expect(issue?.message).toBe('請輸入 LinkedIn 連結');
   });
 
   it('still rejects a non-LinkedIn host during mentor onboarding', () => {
@@ -533,9 +533,9 @@ describe('createProfileFormSchema onboarding mode (#836 / #970 / #980)', () => {
       const byPath = new Map(
         missingFields.error.issues.map((i) => [i.path.join('.'), i.message])
       );
-      expect(byPath.get('name')).toBe('請輸入姓名');
+      expect(byPath.get('name')).toBe('請填寫 1–20 字的姓名');
       expect(byPath.get('location')).toBe('請選擇地區');
-      expect(byPath.get('years_of_experience')).toBe('請選擇您的年資區間');
+      expect(byPath.get('years_of_experience')).toBe('請選擇工作年資');
       expect(byPath.get('want_position')).toBe('請至少選擇一個職位');
       expect(byPath.get('want_skill')).toBe('請至少選擇一項技能');
       expect(byPath.get('want_topic')).toBe('請至少選擇一項主題');

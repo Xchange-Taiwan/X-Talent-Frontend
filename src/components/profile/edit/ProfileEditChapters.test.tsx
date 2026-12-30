@@ -332,12 +332,8 @@ describe('ProfileEditMentorChapters (#1007)', () => {
     for (const title of ['我能提供的服務', '專業能力']) {
       expect(requiredStar(title)).toHaveTextContent('*');
     }
-    expect(
-      screen.getByText('選擇最有把握協助的項目。建議選擇 2–4 項。')
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText('加入學員可能搜尋的技能。建議選擇 3–8 項。')
-    ).toBeInTheDocument();
+    expect(screen.getByText('選擇最有把握協助的項目。')).toBeInTheDocument();
+    expect(screen.getByText('加入學員可能搜尋的技能。')).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: /新增服務/ })
     ).toBeInTheDocument();

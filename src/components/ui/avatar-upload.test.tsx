@@ -158,7 +158,7 @@ describe('AvatarUpload compact error (#1005)', () => {
     React.useEffect(() => {
       setError('avatar', {
         type: 'manual',
-        message: '請上傳真人照片，預設頭像僅供預覽',
+        message: '請上傳本人照片',
       });
     }, [setError]);
     return (
@@ -168,7 +168,7 @@ describe('AvatarUpload compact error (#1005)', () => {
 
   it('keeps the avatar column at the avatar width so the error cannot push the title aside', async () => {
     const { container } = render(<CompactWithError />);
-    const error = await screen.findByText('請上傳真人照片，預設頭像僅供預覽');
+    const error = await screen.findByText('請上傳本人照片');
 
     // The column is exactly the avatar size (64 / 88px)...
     const root = container.firstElementChild as HTMLElement;

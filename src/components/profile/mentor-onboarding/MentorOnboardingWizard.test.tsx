@@ -239,7 +239,7 @@ describe('MentorOnboardingWizard (#992)', () => {
     fireEvent.click(await screen.findByRole('button', { name: '下一步' }));
 
     expect(await screen.findByText('請輸入姓名')).toBeInTheDocument();
-    expect(screen.getByText('請填寫 LinkedIn 個人頁連結')).toBeInTheDocument();
+    expect(screen.getByText('請輸入 LinkedIn 連結')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(
       '身分資料'
     );
@@ -334,9 +334,7 @@ describe('MentorOnboardingWizard (#992)', () => {
       />
     );
     expect(await heading('基本資料')).toBeInTheDocument();
-    const hint = screen.getByText(
-      '成為導師需使用本人真實照片，請點擊相機圖示上傳照片。'
-    );
+    const hint = screen.getByText('預覽頭像不能代替本人照片');
     expect(hint).toBeInTheDocument();
     // Prototype typography (#1015): 14px / 400 / secondary, 1.6 line height.
     expect(hint).toHaveClass(
@@ -349,13 +347,13 @@ describe('MentorOnboardingWizard (#992)', () => {
     // No fixed max width: the text column fills the space beside the avatar.
     expect(hint.className).not.toMatch(/max-w-/);
     expect(hint.parentElement).toHaveClass('min-w-0', 'flex-1');
-    const title = screen.getByText('真人頭像', { selector: 'p' });
+    const title = screen.getByText('真人照片', { selector: 'p' });
     expect(title).toHaveClass('text-sm', 'font-medium', 'text-text-primary');
     expect(title).not.toHaveClass('font-bold');
 
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
     expect(
-      await screen.findByText('請先閱讀並勾選同意導師規範')
+      await screen.findByText('請閱讀並勾選同意導師規範')
     ).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(
       '基本資料'
@@ -458,16 +456,14 @@ describe('MentorOnboardingWizard (#992)', () => {
     expect(await heading('基本資料')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
 
-    const error = await screen.findByText('請上傳真人照片，預設頭像僅供預覽');
+    const error = await screen.findByText('請上傳本人照片');
     expect(error).toHaveAttribute('role', 'alert');
     // AvatarSection no longer renders it next to the 64px avatar column.
     const avatar = screen.getByTestId('avatar-section');
     expect(avatar).toHaveAttribute('data-inline-error', 'false');
     expect(avatar).not.toContainElement(error);
     // It is not in the text column either, so the title and hint never move.
-    const hint = screen.getByText(
-      '成為導師需使用本人真實照片，請點擊相機圖示上傳照片。'
-    );
+    const hint = screen.getByText('預覽頭像不能代替本人照片');
     expect(hint.parentElement).not.toContainElement(error);
     // Full-width row below the avatar + text row, in the same block.
     const row = avatar.parentElement as HTMLElement;
@@ -542,7 +538,7 @@ describe('MentorOnboardingWizard (#992)', () => {
 
     render(<Harness initialStepIndex={1} values={completeMentorValues} />);
     await heading('基本資料');
-    for (const label of ['真人頭像', '地區', '工作年資', '產業', '關於我']) {
+    for (const label of ['真人照片', '地區', '工作年資', '產業', '關於我']) {
       expect(screen.getByText(label, { selector: 'p' }).textContent).toBe(
         `* ${label}`
       );
@@ -563,7 +559,7 @@ describe('MentorOnboardingWizard (#992)', () => {
     await heading('基本資料');
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
     expect(
-      await screen.findByText('請先閱讀並勾選同意導師規範')
+      await screen.findByText('請閱讀並勾選同意導師規範')
     ).toBeInTheDocument();
     await waitFor(() =>
       expect(

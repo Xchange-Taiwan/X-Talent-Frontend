@@ -32,9 +32,9 @@ export const Default: Story = {
           <SelectGroup>
             <SelectLabel>年資 (Work Span)</SelectLabel>
             <SelectItem value="below-1">1 年以下</SelectItem>
-            <SelectItem value="1-3">1~3 年</SelectItem>
-            <SelectItem value="3-5">3~5 年</SelectItem>
-            <SelectItem value="5-10">5~10 年</SelectItem>
+            <SelectItem value="1-3">1–3 年</SelectItem>
+            <SelectItem value="3-5">3–5 年</SelectItem>
+            <SelectItem value="5-10">5–10 年</SelectItem>
             <SelectItem value="above-10">10 年以上</SelectItem>
           </SelectGroup>
         </SelectContent>
@@ -95,8 +95,8 @@ export const FieldSpec: Story = {
           <SelectValue placeholder="選擇年資範圍" />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="1-3">1~3 年</SelectItem>
-          <SelectItem value="3-5">3~5 年</SelectItem>
+          <SelectItem value="1-3">1–3 年</SelectItem>
+          <SelectItem value="3-5">3–5 年</SelectItem>
         </SelectContent>
       </Select>
       <Select {...args}>
@@ -123,7 +123,7 @@ export const PlaceholderVsValue: Story = {
           <SelectValue placeholder="選擇工作年資" />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="1-3">1~3 年</SelectItem>
+          <SelectItem value="1-3">1–3 年</SelectItem>
         </SelectContent>
       </Select>
       <Select {...args} defaultValue="1-3">
@@ -131,7 +131,7 @@ export const PlaceholderVsValue: Story = {
           <SelectValue placeholder="選擇工作年資" />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="1-3">1~3 年</SelectItem>
+          <SelectItem value="1-3">1–3 年</SelectItem>
         </SelectContent>
       </Select>
     </div>

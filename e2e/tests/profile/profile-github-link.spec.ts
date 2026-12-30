@@ -675,7 +675,7 @@ test('Mentor 編輯頁與導師個人頁均顯示 7 個平台個人連結（含 
     'LinkedIn',
     'Facebook',
     'Instagram',
-    'X (formerly Twitter)',
+    'X (Twitter)',
     'YouTube',
     'GitHub',
     '個人網站',

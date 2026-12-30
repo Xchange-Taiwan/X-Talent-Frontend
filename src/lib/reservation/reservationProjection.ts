@@ -987,7 +987,7 @@ export function buildReservationFixture(
     id = 'res-fixture-1',
     name = '王小明 (Alvin Wang)',
     avatar,
-    roleLine = 'Senior Frontend Engineer, 3~5 年',
+    roleLine = 'Senior Frontend Engineer, 3–5 年',
     dtstart = 1704099600,
     dtend = dtstart + 3600,
     scheduleId = 101,

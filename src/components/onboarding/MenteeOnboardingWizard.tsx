@@ -150,7 +150,6 @@ export function MenteeOnboardingWizard({
               id={POSITIONS_HEADING_ID}
               title="你想探索什麼職位？"
               required
-              subtitle="可複選"
               aside={
                 <span
                   aria-live="polite"
@@ -170,7 +169,7 @@ export function MenteeOnboardingWizard({
           <>
             {/*
             Bonny 12/09 prototype (#1015): the avatar, 個人頭像, the outlined
-            編輯頭像 pill and the hint are one trigger that opens the dialog with
+            編輯頭像 pill are one trigger that opens the dialog with
             上傳照片 and the preset illustrations.
           */}
             <AvatarSection
@@ -184,7 +183,6 @@ export function MenteeOnboardingWizard({
                   ? watchedName
                   : undefined
               }
-              hint="可上傳照片，或點擊頭像選擇預設插畫。"
               onFileChange={onAvatarFileChange}
               onSelectPresetAvatar={onSelectPresetAvatar}
             />
@@ -225,6 +223,7 @@ export function MenteeOnboardingWizard({
               <ComboboxField
                 form={form}
                 name="location"
+                title="選擇地區"
                 placeholder="請選擇"
                 searchPlaceholder="搜尋地區"
                 options={locationOptions}
@@ -239,7 +238,7 @@ export function MenteeOnboardingWizard({
               <SelectField
                 form={form}
                 name="years_of_experience"
-                placeholder="請選擇您的年資區間"
+                placeholder="請選擇"
                 options={totalWorkSpanOptions}
               />
             </Section>
@@ -248,7 +247,6 @@ export function MenteeOnboardingWizard({
               variant="inline"
               className="sm:col-span-2"
               title="產業"
-              optional
             >
               <SelectField
                 form={form}

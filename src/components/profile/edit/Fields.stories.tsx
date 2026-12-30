@@ -313,7 +313,7 @@ export const TextFieldClarityMasked: StoryObj<typeof TextField> = {
         <TextField
           control={form.control}
           name="name"
-          placeholder="請填入您的姓名"
+          placeholder="請輸入姓名"
         />
       )}
     />

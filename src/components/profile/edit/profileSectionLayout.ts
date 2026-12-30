@@ -29,7 +29,7 @@ export interface ProfileSectionStyles {
   pickerVariant: 'default' | 'editor';
   /** 「選填」 badge on optional sections; the editor marks only required ones. */
   showOptionalBadge: boolean;
-  /** 「請新增至少一項…」 hint; the wizard subtitle already says it. */
+  /** 「請新增至少一項…」 hint; the wizard shows only the 「新增」 button. */
   showEmptyHint: boolean;
   /** 「新增工作經驗／教育經歷」 button. */
   addButtonClass: string;

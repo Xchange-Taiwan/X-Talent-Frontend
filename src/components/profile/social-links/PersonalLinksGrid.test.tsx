@@ -29,7 +29,7 @@ describe('PersonalLinksGrid', () => {
     expect(linkedinLink).not.toHaveAttribute('data-analytics-param-user-id');
     expect(linkedinLink).not.toHaveAttribute('data-analytics-param-mentor-id');
 
-    const xLink = screen.getByRole('link', { name: 'X (formerly Twitter)' });
+    const xLink = screen.getByRole('link', { name: 'X (Twitter)' });
     expect(xLink).toHaveAttribute('href', 'https://x.com/zahra');
     expect(xLink).toHaveTextContent('X');
 

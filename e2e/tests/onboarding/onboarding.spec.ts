@@ -11,6 +11,7 @@ import { captureWelcomeCardAtRestBothViewports } from '../../helpers/welcomeCard
 import {
   clickWizardNext,
   expectWizardStep,
+  fillCareerStep,
   pickFirstCategoryOption,
 } from '../../helpers/wizard';
 
@@ -238,7 +239,7 @@ test('個人資料 step with empty name → 下一步 shows inline validation er
   await nameInput.fill('');
   await clickWizardNext(page);
 
-  await expect(page.getByText('請輸入姓名')).toBeVisible();
+  await expect(page.getByText('請填寫 1–20 字的姓名')).toBeVisible();
   await expectWizardStep(page, '個人資料');
 });
 
@@ -298,12 +299,11 @@ test('complete the 4-step Mentee onboarding → saves the picked preset avatar &
   await captureEvidence(page, 'onboarding-wizard-step1-profile');
   await clickWizardNext(page);
 
-  // Step 2: 職涯背景 (地區 defaults to 台灣; 工作年資 is required)
+  // Step 2: 職涯背景 (地區 and 工作年資 are required, neither is preselected #1008)
   await expectWizardStep(page, '職涯背景');
   // Left-aligned title only, no 「Hi 名字」 (#1060).
   await expect(page.getByText('Hi Test User')).toHaveCount(0);
-  await page.getByText('請選擇您的年資區間').click();
-  await page.getByRole('option', { name: '1 年以下' }).click();
+  await fillCareerStep(page);
   await clickWizardNext(page);
 
   // Step 3: 探索職位 — several positions allowed again (#1000)

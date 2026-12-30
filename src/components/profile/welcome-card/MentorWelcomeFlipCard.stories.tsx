@@ -33,7 +33,7 @@ const sampleMentor: UserType = {
   about:
     '你好，我是 Zahra，目前在 CreativeUX Design Studio 擔任 Senior UX Designer，累積超過七年的數位產品設計經驗。喜歡從使用者研究出發，將複雜問題轉化為清楚、實用的產品體驗。',
   location: '臺灣',
-  years_of_experience: '5~10 年',
+  years_of_experience: '5–10 年',
   want_position: [],
   want_skill: [],
   want_topic: [],

@@ -24,7 +24,7 @@ const sampleMentee: UserType = {
   is_mentor: false,
   about:
     '我是一名正在累積產品設計經驗的設計師，喜歡透過研究理解使用者的需求。\n\n希望與不同領域的夥伴交流，精進作品集敘事、設計系統與跨部門合作的能力。',
-  years_of_experience: '1~3 年',
+  years_of_experience: '1–3 年',
   location: '臺灣',
   industry: '設計及創意相關業',
   want_position: [

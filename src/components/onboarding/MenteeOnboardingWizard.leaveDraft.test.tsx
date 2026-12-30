@@ -344,7 +344,7 @@ describe('MenteeOnboardingWizard draft (#1022)', () => {
       vi.advanceTimersByTime(500);
     });
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
-    expect(await screen.findByText('請輸入姓名')).toBeVisible();
+    expect(await screen.findByText('請填寫 1–20 字的姓名')).toBeVisible();
     expect(
       screen.getByRole('button', { name: '繼續上次填寫' }).parentElement
     ).not.toHaveClass('-mt-6');

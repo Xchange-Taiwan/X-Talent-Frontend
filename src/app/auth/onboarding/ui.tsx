@@ -118,7 +118,7 @@ function OnboardingIdentitySection({
         required
         headerAction={
           <span className="text-text-tertiary text-xs tabular-nums">
-            {nameLen}/20
+            {nameLen} / 20
           </span>
         }
       >
@@ -127,7 +127,7 @@ function OnboardingIdentitySection({
           name="name"
           maxLength={20}
           autoComplete="name"
-          placeholder="請填入您的姓名"
+          placeholder="請輸入姓名"
           readOnly={isAccountLoading}
         />
       </Section>
@@ -333,6 +333,7 @@ export default function OnboardingUI({
                 <ComboboxField
                   form={form}
                   name="location"
+                  title="選擇地區"
                   placeholder="請選擇"
                   searchPlaceholder="搜尋地區"
                   options={locationOptions}
@@ -348,7 +349,7 @@ export default function OnboardingUI({
                 <SelectField
                   form={form}
                   name="years_of_experience"
-                  placeholder="請選擇您的年資區間"
+                  placeholder="請選擇"
                   options={totalWorkSpanOptions}
                 />
               </Section>

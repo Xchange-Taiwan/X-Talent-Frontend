@@ -176,7 +176,7 @@ describe('MenteeOnboardingWizard (#993)', () => {
     const onStepViewed = vi.fn();
     render(<Harness onStepViewed={onStepViewed} />);
     fireEvent.click(await screen.findByRole('button', { name: '下一步' }));
-    expect(await screen.findByText('請輸入姓名')).toBeInTheDocument();
+    expect(await screen.findByText('請填寫 1–20 字的姓名')).toBeInTheDocument();
     expect(trackFormValidationFailed).toHaveBeenCalledWith(
       expect.objectContaining({
         feature: 'onboarding',
@@ -190,7 +190,7 @@ describe('MenteeOnboardingWizard (#993)', () => {
       target: { value: '陳大明' },
     });
     await waitFor(() =>
-      expect(screen.queryByText('請輸入姓名')).not.toBeInTheDocument()
+      expect(screen.queryByText('請填寫 1–20 字的姓名')).not.toBeInTheDocument()
     );
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
     expect(await heading('職涯背景')).toBeInTheDocument();
@@ -219,8 +219,8 @@ describe('MenteeOnboardingWizard (#993)', () => {
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(
       '職涯背景'
     );
-    // 產業 stays optional.
-    expect(screen.getByText('選填')).toBeInTheDocument();
+    // 產業 stays optional (not in invalidKeys above), without a 選填 badge (#1008).
+    expect(screen.queryByText('選填')).not.toBeInTheDocument();
   });
 
   it('asks for a position on 探索職位 and for skills/topics on 交流偏好', async () => {
@@ -241,7 +241,7 @@ describe('MenteeOnboardingWizard (#993)', () => {
     expect(await screen.findByText('請至少選擇一個職位')).toBeInTheDocument();
   });
 
-  it('shows the prototype heading on 探索職位: left-aligned question, inline count, 「可複選」, red * and no greeting (#1021)', async () => {
+  it('shows the prototype heading on 探索職位: left-aligned question, inline count, no 「可複選」 (#1008), red * and no greeting (#1021)', async () => {
     render(
       <Harness
         initialStepIndex={2}
@@ -257,9 +257,9 @@ describe('MenteeOnboardingWizard (#993)', () => {
     const count = screen.getByText('已選 0 / 10');
     expect(title).not.toContainElement(count);
     expect(count.parentElement).toBe(title.parentElement);
-    // 14px #474D57 count, 16px subtitle, as on the Design Hub (#1067).
+    // 14px #474D57 count, as on the Design Hub (#1067).
     expect(count).toHaveClass('text-sm', 'leading-5', 'text-text-secondary');
-    expect(screen.getByText('可複選')).toHaveClass('text-base', 'leading-6');
+    expect(screen.queryByText('可複選')).not.toBeInTheDocument();
     // The old section label is gone, but the red * stays (aria-hidden).
     expect(screen.queryByText('有興趣多了解的職位')).not.toBeInTheDocument();
     const star = title.querySelector('span[aria-hidden="true"]');

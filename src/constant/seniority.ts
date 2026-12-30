@@ -5,9 +5,9 @@ import { enumToOptionsArray } from '@/lib/utils';
  */
 export enum TotalWorkSpanEnum {
   BELOW_ONE_YEAR = '1 年以下',
-  ONE_TO_THREE = '1~3 年',
-  THREE_TO_FIVE = '3~5 年',
-  FIVE_TO_TEN = '5~10 年',
+  ONE_TO_THREE = '1–3 年',
+  THREE_TO_FIVE = '3–5 年',
+  FIVE_TO_TEN = '5–10 年',
   OVER_TEN_YEAR = '10 年以上',
 }
 

@@ -405,7 +405,7 @@ describe('ProfilePageUI - mentee B-1 v2 display sections and mentor gating (#598
             company: 'Flow Studio',
             about: '喜歡透過研究理解使用者需求。',
             industry: '設計及創意相關業',
-            years_of_experience: '1~3 年',
+            years_of_experience: '1–3 年',
             location: '臺灣',
             workExperiences: [
               {
@@ -1108,7 +1108,7 @@ describe('ProfilePageUI - mentor summary bar and feedback tabs (#736)', () => {
           userData: buildUserData({
             is_mentor: true,
             about: '關於導師的介紹文字',
-            years_of_experience: '5~10 年',
+            years_of_experience: '5–10 年',
             location: '台灣',
             industry: '設計及創意相關業',
             industries: [
@@ -1278,7 +1278,7 @@ describe('ProfilePageUI - mentor summary bar and feedback tabs (#736)', () => {
         {...baseProps({
           userData: buildUserData({
             is_mentor: true,
-            years_of_experience: '5~10 年',
+            years_of_experience: '5–10 年',
             location: '台灣',
             stats: {
               completed_meeting_count: 0,
@@ -1323,7 +1323,7 @@ describe('ProfilePageUI - mentor summary bar and feedback tabs (#736)', () => {
         {...baseProps({
           userData: buildUserData({
             is_mentor: true,
-            years_of_experience: '5~10 年',
+            years_of_experience: '5–10 年',
             location: '台灣',
             stats: {
               completed_meeting_count: 25,
@@ -1357,7 +1357,7 @@ describe('ProfilePageUI - mentor summary bar and feedback tabs (#736)', () => {
         {...baseProps({
           userData: buildUserData({
             is_mentor: true,
-            years_of_experience: '5~10 年',
+            years_of_experience: '5–10 年',
             location: '台灣',
             stats: {
               completed_meeting_count: 0,
@@ -1401,7 +1401,7 @@ describe('ProfilePageUI - mentor summary bar and feedback tabs (#736)', () => {
           userData: buildUserData({
             is_mentor: false,
             about: '學員自我介紹',
-            years_of_experience: '1~3 年',
+            years_of_experience: '1–3 年',
             industry: '軟體及網路相關業',
           }),
           isIdentityResolved: true,
@@ -1748,7 +1748,7 @@ describe('ProfilePageUI feature flags disabled behavior (#913)', () => {
           userData: buildUserData({
             is_mentor: true,
             about: '資深產品設計經驗分享',
-            years_of_experience: '5~10 年',
+            years_of_experience: '5–10 年',
             location: '台灣',
             stats: {
               completed_meeting_count: 18,

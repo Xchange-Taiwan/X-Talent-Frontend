@@ -3,7 +3,7 @@
 import { Camera } from 'lucide-react';
 import Image from 'next/image';
 import { useSession } from 'next-auth/react';
-import React, { type ReactNode, useRef, useState } from 'react';
+import React, { type ReactNode, type RefObject, useRef, useState } from 'react';
 import {
   Control,
   FieldValues,
@@ -141,6 +141,8 @@ interface AvatarSectionBaseProps<T extends FieldValues> {
    * the page renders `AvatarFieldError` itself, as the profile editor does.
    */
   inlineError?: boolean;
+  /** Mentor upload only: the hidden file input, for a separate 上傳照片 button. */
+  uploadInputRef?: RefObject<HTMLInputElement>;
 }
 
 type AvatarSectionProps<T extends FieldValues> = AvatarSectionBaseProps<T> &
@@ -158,6 +160,7 @@ export const AvatarSection = <T extends FieldValues>({
   hint,
   id,
   inlineError = true,
+  uploadInputRef,
 }: AvatarSectionProps<T>) => {
   // Map the variant once: the mentee dialog and the mentor upload each only
   // know `default` / `onboarding` (dialog) and `compact` / `onboarding` (upload).
@@ -328,6 +331,7 @@ export const AvatarSection = <T extends FieldValues>({
           onFileChange={onFileChange}
           appearance={uploadAppearance}
           showError={inlineError}
+          inputRef={uploadInputRef}
         />
       </div>
     );

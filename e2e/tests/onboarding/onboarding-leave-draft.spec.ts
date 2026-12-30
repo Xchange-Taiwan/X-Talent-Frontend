@@ -2,7 +2,11 @@ import { expect, type Page, test } from '@playwright/test';
 
 import { captureEvidence } from '../../helpers/evidence';
 import { gotoMenteeOnboarding } from '../../helpers/menteeOnboarding';
-import { clickWizardNext, expectWizardStep } from '../../helpers/wizard';
+import {
+  clickWizardNext,
+  expectWizardStep,
+  fillCareerStep,
+} from '../../helpers/wizard';
 
 /**
  * #1022: leaving the mentee onboarding through the header asks 離開資料建立,
@@ -19,13 +23,12 @@ function headerFindMentorLink(page: Page) {
   return page.getByRole('banner').getByRole('link', { name: '尋找導師' });
 }
 
-/** Step 1 → step 2 with a changed name and the 年資 picked. */
+/** Step 1 → step 2 with a changed name, 地區 and 年資 picked. */
 async function fillStepOneAndGoToStepTwo(page: Page): Promise<void> {
   await page.locator('input[name="name"]').fill(TYPED_NAME);
   await clickWizardNext(page);
   await expectWizardStep(page, '職涯背景');
-  await page.getByText('請選擇您的年資區間').click();
-  await page.getByRole('option', { name: '1 年以下' }).click();
+  await fillCareerStep(page);
 }
 
 /** The draft is written after a short debounce: wait until it holds step 2. */

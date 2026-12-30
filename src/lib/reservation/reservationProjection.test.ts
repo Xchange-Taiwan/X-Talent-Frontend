@@ -90,7 +90,7 @@ describe('reservationProjection architectural purity (#932)', () => {
 
 describe('reservationProjection formatting helpers (#932)', () => {
   it('formats standard reservation date/time and pending-feedback date/time with invalid dtend fallback', () => {
-    expect(formatExperience('THREE_TO_FIVE')).toBe('3~5 年');
+    expect(formatExperience('THREE_TO_FIVE')).toBe('3–5 年');
     expect(formatExperience('UNKNOWN')).toBe('');
 
     expect(formatDateTime(DTSTART, DTEND)).toEqual({
@@ -124,7 +124,7 @@ describe('mapToReservation pre-projected viewer, counterparty & cancellation fie
     expect(asMentee).toMatchObject({
       id: '42',
       name: 'Alice Mentor',
-      roleLine: 'Staff Engineer, 5~10 年',
+      roleLine: 'Staff Engineer, 5–10 年',
       viewerRole: 'MENTEE',
       normalizedViewerRole: 'mentee',
       counterpartyUserId: '20',
@@ -142,7 +142,7 @@ describe('mapToReservation pre-projected viewer, counterparty & cancellation fie
     expect(asMentor).toMatchObject({
       id: '42',
       name: 'Bob Mentee',
-      roleLine: 'Product Designer, 1~3 年',
+      roleLine: 'Product Designer, 1–3 年',
       viewerRole: 'MENTOR',
       normalizedViewerRole: 'mentor',
       counterpartyUserId: '10',
@@ -310,7 +310,7 @@ describe('pending feedback extraction, candidate projection & sorting (#932)', (
       id: '501',
       name: 'Emily Chen',
       avatar: undefined,
-      roleLine: 'UX Designer, 3~5 年',
+      roleLine: 'UX Designer, 3–5 年',
       viewerRole: 'MENTOR',
       normalizedViewerRole: 'mentor',
       counterpartyUserId: '88',

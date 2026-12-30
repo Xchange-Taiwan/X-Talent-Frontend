@@ -150,7 +150,7 @@ describe('mapReservationFeedbackDto (#888)', () => {
     ).toEqual({
       name: 'Zahra Mirzakhani',
       avatar: undefined,
-      roleLine: 'Staff UX Researcher, 5~10 年',
+      roleLine: 'Staff UX Researcher, 5–10 年',
       counterpartyUserId: 42,
     });
 

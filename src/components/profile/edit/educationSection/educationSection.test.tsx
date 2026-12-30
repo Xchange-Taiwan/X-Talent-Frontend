@@ -374,7 +374,8 @@ describe('EducationSection (#959)', () => {
     expect(trigger.querySelector('svg.lucide-chevron-down')).not.toBeNull();
     expect(trigger.querySelector('svg.lucide-chevrons-up-down')).toBeNull();
     // Placeholder stays text-tertiary grey.
-    expect(screen.getByText('請選擇學校')).toHaveClass('text-text-tertiary');
+    expect(screen.getByRole('combobox')).toHaveTextContent('請選擇');
+    expect(screen.getByText('請選擇')).toHaveClass('text-text-tertiary');
   });
 });
 

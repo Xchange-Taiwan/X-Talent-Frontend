@@ -141,7 +141,7 @@ describe('EditProfileContainer unsaved-changes interception (integration, real h
     );
 
     // Dirty the form through a real, unmocked field.
-    const nameInput = await screen.findByPlaceholderText('請填入您的姓名');
+    const nameInput = await screen.findByPlaceholderText('請輸入姓名');
     fireEvent.change(nameInput, { target: { value: 'Jonas' } });
     await waitFor(() => expect(nameInput).toHaveValue('Jonas'));
 
@@ -175,7 +175,7 @@ describe('EditProfileContainer unsaved-changes interception (integration, real h
         initialTagCatalog={{} as unknown as TagCatalogsByBucket}
       />
     );
-    const nameInput = await screen.findByPlaceholderText('請填入您的姓名');
+    const nameInput = await screen.findByPlaceholderText('請輸入姓名');
     fireEvent.change(nameInput, { target: { value: 'Jonas' } });
     await waitFor(() => expect(nameInput).toHaveValue('Jonas'));
     fireEvent.click(screen.getByRole('button', { name: '取消' }));
@@ -448,7 +448,7 @@ describe('EditProfileContainer unsaved-changes interception (integration, real h
         />
       </>
     );
-    const nameInput = await screen.findByPlaceholderText('請填入您的姓名');
+    const nameInput = await screen.findByPlaceholderText('請輸入姓名');
 
     // Nothing typed yet: the link is not intercepted.
     fireEvent.click(screen.getByRole('link', { name: '尋找導師' }));
@@ -490,7 +490,7 @@ describe('EditProfileContainer unsaved-changes interception (integration, real h
         />
       );
 
-      const nameInput = await screen.findByPlaceholderText('請填入您的姓名');
+      const nameInput = await screen.findByPlaceholderText('請輸入姓名');
       fireEvent.change(nameInput, { target: { value: '' } });
 
       fireEvent.submit(container.querySelector('form')!);

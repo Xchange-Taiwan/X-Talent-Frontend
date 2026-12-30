@@ -911,6 +911,8 @@ describe('useOnboardingForm (single-form + commitProfileMutation #905)', () => {
     rerender();
 
     act(() => {
+      // No preselected 地區 any more (#1008), so pick it like a user would.
+      result.current.form.setValue('location', 'TWN');
       result.current.form.setValue('years_of_experience', '1_3');
       result.current.form.setValue('industry', 'TECH');
       result.current.form.setValue('want_position', ['pos1']);

@@ -68,7 +68,7 @@ const mockMentorUserData: UserType = {
   about:
     '在 Google 帶前端團隊六年，熟悉大型產品的效能與設計系統。樂意陪你準備面試、檢視作品集，也聊聊從工程師走向技術主管的路。',
   location: '臺灣',
-  years_of_experience: '5~10 年',
+  years_of_experience: '5–10 年',
   want_position: [],
   want_skill: [],
   want_topic: [],

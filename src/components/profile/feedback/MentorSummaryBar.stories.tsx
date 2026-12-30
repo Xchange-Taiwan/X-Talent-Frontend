@@ -19,7 +19,7 @@ export const FourColumnsWithRatings: Story = {
     ratingAverage: 8.5,
     ratingCount: 12,
     completedMeetingCount: 128,
-    yearsOfExperience: '5~10 年',
+    yearsOfExperience: '5–10 年',
     location: '台灣',
   },
 };
@@ -29,7 +29,7 @@ export const ThreeColumnsZeroRatings: Story = {
     ratingAverage: null,
     ratingCount: 0,
     completedMeetingCount: 128,
-    yearsOfExperience: '5~10 年',
+    yearsOfExperience: '5–10 年',
     location: '台灣',
   },
 };
@@ -39,7 +39,7 @@ export const ThreeColumnsZeroSessions: Story = {
     ratingAverage: 8.8,
     ratingCount: 5,
     completedMeetingCount: 0,
-    yearsOfExperience: '5~10 年',
+    yearsOfExperience: '5–10 年',
     location: '台灣',
   },
 };
@@ -49,7 +49,7 @@ export const NewMentorZeroSessionsAndZeroRatings: Story = {
     ratingAverage: null,
     ratingCount: 0,
     completedMeetingCount: 0,
-    yearsOfExperience: '3~5 年',
+    yearsOfExperience: '3–5 年',
     location: '台灣',
   },
 };
@@ -59,7 +59,7 @@ export const RatingHiddenWhenFeedbackDisabled: Story = {
     ratingAverage: 9.2,
     ratingCount: 18,
     completedMeetingCount: 128,
-    yearsOfExperience: '5~10 年',
+    yearsOfExperience: '5–10 年',
     location: '台灣',
     includeRating: false,
   },

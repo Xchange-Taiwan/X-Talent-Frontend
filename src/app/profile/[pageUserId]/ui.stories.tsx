@@ -67,7 +67,7 @@ const mockMentorUserData: UserType = {
   personal_statement: `歡迎預約一對一諮詢！
 1. 請事先準備想討論的問題清單
 2. 若需作品集健檢，請於預約留言附上連結`,
-  years_of_experience: '5~10 年',
+  years_of_experience: '5–10 年',
   location: '台灣',
   industry: '設計及創意相關業',
   industries: [{ subject_group: 'design', subject: '設計及創意相關業' }],
@@ -137,7 +137,7 @@ const mockMenteeUserData: UserType = {
   is_mentor: false,
   about:
     '目前擔任前端工程師，專注於 React 與 TypeScript 開發，希望能向資深工程師請教大型系統架構設計與跨國團隊協作經驗。',
-  years_of_experience: '1~3 年',
+  years_of_experience: '1–3 年',
   location: '台灣',
   industry: '網際網路 / 軟體',
   want_position: [

@@ -25,7 +25,7 @@ const sampleMentor: UserType = {
   about:
     '你好，我是怡君，目前在 XChange 擔任 Senior Product Designer，累積超過七年的數位產品設計經驗。\n\n從平面設計走向 UX 的過程中，我也曾經面對轉職的不確定與作品集整理的挑戰。',
   personal_statement: '歡迎帶著作品集或想聊的職涯問題來交流。',
-  years_of_experience: '7~10 年',
+  years_of_experience: '7–10 年',
   location: '臺灣',
   industry: '設計及創意相關業',
   want_position: [],

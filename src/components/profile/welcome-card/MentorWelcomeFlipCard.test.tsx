@@ -110,7 +110,7 @@ describe('MentorWelcomeFlipCard layout decisions (#1004)', () => {
     company: 'CreativeUX',
     about: '樂意陪你梳理作品集與職涯下一步。',
     location: '臺灣',
-    years_of_experience: '5~10 年',
+    years_of_experience: '5–10 年',
     is_mentor: true,
     have_topic: [{ subject_group: 'portfolio', subject: '作品集檢視' }],
     have_skill: [{ subject_group: 'ux', subject: 'UX Research' }],

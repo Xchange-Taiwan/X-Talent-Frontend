@@ -114,14 +114,14 @@ export const LeftSide: Story = {
                     type="checkbox"
                     className="bg-background-bottom rounded border"
                   />
-                  <span>1~3 年</span>
+                  <span>1–3 年</span>
                 </label>
                 <label className="text-text-secondary flex cursor-pointer items-center gap-2 text-sm">
                   <input
                     type="checkbox"
                     className="bg-background-bottom rounded border"
                   />
-                  <span>3~5 年</span>
+                  <span>3–5 年</span>
                 </label>
                 <label className="text-text-secondary flex cursor-pointer items-center gap-2 text-sm">
                   <input
@@ -129,7 +129,7 @@ export const LeftSide: Story = {
                     defaultChecked
                     className="bg-background-bottom rounded border"
                   />
-                  <span>5~10 年</span>
+                  <span>5–10 年</span>
                 </label>
                 <label className="text-text-secondary flex cursor-pointer items-center gap-2 text-sm">
                   <input

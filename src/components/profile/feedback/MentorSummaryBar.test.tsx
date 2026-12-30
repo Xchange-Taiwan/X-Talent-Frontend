@@ -11,7 +11,7 @@ describe('MentorSummaryBar (#736)', () => {
         ratingAverage={8.5}
         ratingCount={12}
         completedMeetingCount={128}
-        yearsOfExperience="5~10 年"
+        yearsOfExperience="5–10 年"
         location="台灣"
       />
     );
@@ -38,7 +38,7 @@ describe('MentorSummaryBar (#736)', () => {
         ratingAverage={8.5}
         ratingCount={12}
         completedMeetingCount={128}
-        yearsOfExperience="5~10 年"
+        yearsOfExperience="5–10 年"
         location="台灣"
       />
     );
@@ -77,7 +77,7 @@ describe('MentorSummaryBar (#736)', () => {
         ratingAverage={8.5}
         ratingCount={0}
         completedMeetingCount={128}
-        yearsOfExperience="5~10 年"
+        yearsOfExperience="5–10 年"
         location="台灣"
       />
     );
@@ -100,7 +100,7 @@ describe('MentorSummaryBar (#736)', () => {
         ratingAverage={9.1}
         ratingCount={5}
         completedMeetingCount={0}
-        yearsOfExperience="5~10 年"
+        yearsOfExperience="5–10 年"
         location="台灣"
       />
     );
@@ -122,7 +122,7 @@ describe('MentorSummaryBar (#736)', () => {
         ratingAverage={null}
         ratingCount={0}
         completedMeetingCount={0}
-        yearsOfExperience="3~5 年"
+        yearsOfExperience="3–5 年"
         location="台灣"
       />
     );
