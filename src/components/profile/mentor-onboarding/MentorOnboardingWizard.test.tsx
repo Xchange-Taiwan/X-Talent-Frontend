@@ -47,8 +47,8 @@ vi.mock('@/components/profile/edit/Fields', async (importOriginal) => {
     SelectField: ({ name }: { name: string }) => (
       <div data-testid={`select-${name}`} />
     ),
-    ComboboxField: ({ name }: { name: string }) => (
-      <div data-testid={`combobox-${name}`} />
+    ComboboxField: ({ name, title }: { name: string; title?: string }) => (
+      <div data-testid={`combobox-${name}`} data-title={title} />
     ),
   };
 });
@@ -202,6 +202,27 @@ describe('MentorOnboardingWizard (#992)', () => {
       'aria-valuetext',
       '第 1 步，共 6 步：歡迎註冊成為導師'
     );
+  });
+
+  it('keeps only the Design Hub copy: no LinkedIn purpose, 關於我 count or all-optional note (#1008)', async () => {
+    const step1 = render(<Harness />);
+    await heading('歡迎註冊成為導師');
+    expect(screen.queryByText(/方便學員認識/)).not.toBeInTheDocument();
+    step1.unmount();
+
+    const step2 = render(<Harness initialStepIndex={1} />);
+    await heading('基本資料');
+    expect(screen.getByPlaceholderText('請輸入自我介紹')).toBeInTheDocument();
+    expect(screen.queryByText('0 字')).not.toBeInTheDocument();
+    expect(screen.getByTestId('combobox-location')).toHaveAttribute(
+      'data-title',
+      '選擇地區'
+    );
+    step2.unmount();
+
+    render(<Harness initialStepIndex={5} />);
+    await heading('個人連結');
+    expect(screen.queryByText(/以下皆為選填/)).not.toBeInTheDocument();
   });
 
   it('shows the prototype progress bar (#1015): six named steps and a compact caption', async () => {
