@@ -133,7 +133,10 @@ describe('scripts/check-security-audit', () => {
   });
 
   it('waives only the listed html-minifier-terser advisories, not the whole module', () => {
-    const auditWith = (advisoryId, severity = 'high') =>
+    const auditWith = (
+      advisoryId,
+      { severity = 'high', moduleName = 'html-minifier-terser' } = {}
+    ) =>
       JSON.stringify({
         metadata: {
           vulnerabilities: {
@@ -149,11 +152,11 @@ describe('scripts/check-security-audit', () => {
           3001: {
             id: 3001,
             severity,
-            module_name: 'html-minifier-terser',
+            module_name: moduleName,
             github_advisory_id: advisoryId,
             patched_versions: '<0.0.0',
             findings: [
-              { paths: ['. > @storybook/nextjs > html-minifier-terser@6.1.0'] },
+              { paths: [`. > @storybook/nextjs > ${moduleName}@6.1.0`] },
             ],
           },
         },
@@ -164,9 +167,18 @@ describe('scripts/check-security-audit', () => {
       expect(waived.passed).toBe(true);
       expect(waived.waivedHigh).toHaveLength(1);
 
-      expect(evaluatePnpmAuditJson(auditWith(id, 'critical')).passed).toBe(
-        false
+      const critical = evaluatePnpmAuditJson(
+        auditWith(id, { severity: 'critical' })
       );
+      expect(critical.passed).toBe(false);
+      expect(critical.blockingCritical).toHaveLength(1);
+      expect(critical.waivedHigh).toHaveLength(0);
+
+      const otherModule = evaluatePnpmAuditJson(
+        auditWith(id, { moduleName: 'html-minifier' })
+      );
+      expect(otherModule.passed).toBe(false);
+      expect(otherModule.blockingHigh).toHaveLength(1);
     }
 
     const future = evaluatePnpmAuditJson(auditWith('GHSA-new0-new0-new0'));

@@ -17,14 +17,15 @@ export const DEFAULT_ALLOWED_HIGH_MODULES = new Set([
 ]);
 
 /**
- * Single High advisories waived by ID, so any new advisory on the same module still blocks:
+ * Single High advisories waived by ID and module, so a new advisory on the same module, or the
+ * same advisory on another module, still blocks:
  * - html-minifier-terser (<=8.0.0 inside @storybook/builder-webpack5 -> html-webpack-plugin):
  *   dev-only Storybook dependency, no upstream fix published yet (2026-12-30).
  *   Remove both IDs once a patched version is available.
  */
-export const DEFAULT_ALLOWED_HIGH_ADVISORIES = new Set([
-  'GHSA-8hjf-fpv2-qp3w',
-  'GHSA-fqqw-8w82-9whr',
+export const DEFAULT_ALLOWED_HIGH_ADVISORIES = new Map([
+  ['GHSA-8hjf-fpv2-qp3w', 'html-minifier-terser'],
+  ['GHSA-fqqw-8w82-9whr', 'html-minifier-terser'],
 ]);
 
 export function evaluatePnpmAuditJson(
@@ -99,7 +100,7 @@ export function evaluatePnpmAuditJson(
     } else if (severity === 'high') {
       if (
         allowedHighModules.has(entry.module) ||
-        allowedHighAdvisories.has(entry.id)
+        allowedHighAdvisories.get(entry.id) === entry.module
       ) {
         waivedHigh.push(entry);
       } else {
