@@ -1298,7 +1298,7 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
     // First-time mentor creation is a 6-step wizard (#992). Even though
     // session.user.isMentor is false, ?mentor-onboarding=true opens it and
     // marks Header 成為導師 as current page (#961).
-    await expectWizardStep(page, '身分資料');
+    await expectWizardStep(page, '歡迎註冊成為導師');
     await expect(
       page.getByRole('banner').getByRole('link', { name: '成為導師' })
     ).toHaveAttribute('aria-current', 'page');
@@ -1557,7 +1557,7 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
     );
     // The 「建立導師資料」 eyebrow was removed (#1005, Jack 12/01).
     await expect(page.getByText('建立導師資料')).toHaveCount(0);
-    await expectWizardStep(page, '身分資料');
+    await expectWizardStep(page, '歡迎註冊成為導師');
     await expect(headerBecomeMentor).toHaveAttribute('aria-current', 'page');
     await captureEvidence(page, 'become-mentor-wizard-step1');
 
@@ -1620,10 +1620,10 @@ async function openMentorWizardWithData(page: Page): Promise<void> {
   );
 
   await page.goto(`/profile/${USER_ID}/edit?mentor-onboarding=true`);
-  await expectWizardStep(page, '身分資料');
+  await expectWizardStep(page, '歡迎註冊成為導師');
 }
 
-/** From 身分資料, walks 下一步 to 工作經驗 (step 4). */
+/** From 歡迎註冊成為導師, walks 下一步 to 工作經驗 (step 4). */
 async function walkMentorWizardToWork(page: Page): Promise<void> {
   await page
     .getByPlaceholder('https://www.linkedin.com/in/yourname')
@@ -2010,7 +2010,7 @@ test.describe('Mentor onboarding wizard: 離開資料建立 and draft (#1022)', 
 
     // Back on the wizard: step 1 offers the draft and restores the step.
     await page.goto(`/profile/${USER_ID}/edit?mentor-onboarding=true`);
-    await expectWizardStep(page, '身分資料');
+    await expectWizardStep(page, '歡迎註冊成為導師');
     const resume = page.getByRole('button', { name: '繼續上次填寫' });
     await expect(resume).toBeVisible();
     await resume.click();

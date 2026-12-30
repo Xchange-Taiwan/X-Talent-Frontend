@@ -223,7 +223,7 @@ describe('EditProfileContainer unsaved-changes interception (integration, real h
 
     // The wizard is lazy-loaded; wait for step 1.
     expect(
-      await screen.findByRole('heading', { level: 2, name: '身分資料' })
+      await screen.findByRole('heading', { level: 2, name: '歡迎註冊成為導師' })
     ).toBeInTheDocument();
     const nameInput = screen.getByPlaceholderText('請輸入姓名');
     fireEvent.change(nameInput, { target: { value: 'Jonas' } });
@@ -244,7 +244,7 @@ describe('EditProfileContainer unsaved-changes interception (integration, real h
       expect(screen.queryByText('離開資料建立')).not.toBeInTheDocument()
     );
     expect(
-      screen.getByRole('heading', { level: 2, name: '身分資料' })
+      screen.getByRole('heading', { level: 2, name: '歡迎註冊成為導師' })
     ).toBeInTheDocument();
     expect(screen.getByPlaceholderText('請輸入姓名')).toHaveValue('Jonas');
 
@@ -294,7 +294,10 @@ describe('EditProfileContainer unsaved-changes interception (integration, real h
 
     it('replaces the unsaved-changes dialog: a header link asks 離開資料建立 on step 1 even when nothing was typed, and 離開 follows the link', async () => {
       renderMentorWizard();
-      await screen.findByRole('heading', { level: 2, name: '身分資料' });
+      await screen.findByRole('heading', {
+        level: 2,
+        name: '歡迎註冊成為導師',
+      });
 
       fireEvent.click(screen.getByRole('link', { name: '尋找導師' }));
 

@@ -272,7 +272,10 @@ describe('EditProfileContainer mentor-only section visibility', () => {
       );
 
     // The wizard is lazy-loaded (kept out of the edit page chunk).
-    const title = await findByRole('heading', { level: 2, name: '身分資料' });
+    const title = await findByRole('heading', {
+      level: 2,
+      name: '歡迎註冊成為導師',
+    });
     expect(title).toBeInTheDocument();
     expect(title.closest('.bg-background-onboarding')).not.toBeNull();
     expect(getByRole('progressbar', { name: '資料建立進度' })).toHaveAttribute(

@@ -24,7 +24,7 @@ import type { ProfileFormValues } from '@/schemas/profileSchema';
 export const MENTOR_ONBOARDING_STEPS = [
   {
     id: 'identity',
-    title: '身分資料',
+    title: '歡迎註冊成為導師',
     label: '姓名與 LinkedIn',
     icon: UserRound,
     fields: ['name', 'links.linkedin'],

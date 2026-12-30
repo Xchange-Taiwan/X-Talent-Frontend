@@ -184,29 +184,29 @@ describe('MentorOnboardingWizard (#992)', () => {
 
   it('uses the prototype phone buttons (#1020): 48px / 16px on a narrow card, 44px / 14px once the card is 48rem wide', async () => {
     render(<Harness />);
-    await heading('身分資料');
+    await heading('歡迎註冊成為導師');
 
     const next = screen.getByRole('button', { name: '下一步' });
     // `@max-3xl` is the card container (< 48rem); wide cards keep 44px / 14px.
     expect(next).toHaveClass('@max-3xl:h-12', '@max-3xl:text-base');
   });
 
-  it('starts on 身分資料 with 姓名 and a required LinkedIn field', async () => {
+  it('starts on 歡迎註冊成為導師 with 姓名 and a required LinkedIn field', async () => {
     render(<Harness />);
-    expect(await heading('身分資料')).toBeInTheDocument();
+    expect(await heading('歡迎註冊成為導師')).toBeInTheDocument();
     expect(screen.getByPlaceholderText('請輸入姓名')).toBeInTheDocument();
     expect(
       screen.getByPlaceholderText('https://www.linkedin.com/in/yourname')
     ).toBeInTheDocument();
     expect(screen.getByRole('progressbar')).toHaveAttribute(
       'aria-valuetext',
-      '第 1 步，共 6 步：身分資料'
+      '第 1 步，共 6 步：歡迎註冊成為導師'
     );
   });
 
   it('shows the prototype progress bar (#1015): six named steps and a compact caption', async () => {
     render(<Harness />);
-    await heading('身分資料');
+    await heading('歡迎註冊成為導師');
     const stepper = screen.getByTestId('step-stepper');
     for (const name of [
       '姓名與 LinkedIn',
@@ -241,7 +241,7 @@ describe('MentorOnboardingWizard (#992)', () => {
     expect(await screen.findByText('請輸入姓名')).toBeInTheDocument();
     expect(screen.getByText('請輸入 LinkedIn 連結')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(
-      '身分資料'
+      '歡迎註冊成為導師'
     );
     expect(trackFormValidationFailed).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -263,7 +263,7 @@ describe('MentorOnboardingWizard (#992)', () => {
       await screen.findByText(/請輸入有效的 LinkedIn HTTPS 網址/)
     ).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(
-      '身分資料'
+      '歡迎註冊成為導師'
     );
   });
 
@@ -286,7 +286,7 @@ describe('MentorOnboardingWizard (#992)', () => {
     expect(screen.queryByText('請填寫關於我')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: '上一步' }));
-    expect(await heading('身分資料')).toBeInTheDocument();
+    expect(await heading('歡迎註冊成為導師')).toBeInTheDocument();
     expect(screen.getByPlaceholderText('請輸入姓名')).toHaveValue('Jack');
 
     // Each page is reported once as onboarding_step_viewed (going back does not repeat step 1)
@@ -474,7 +474,7 @@ describe('MentorOnboardingWizard (#992)', () => {
   });
 
   it.each([
-    { index: 0, title: '身分資料' },
+    { index: 0, title: '歡迎註冊成為導師' },
     { index: 1, title: '基本資料' },
     { index: 2, title: '服務與專長' },
     { index: 3, title: '工作經驗' },
@@ -526,9 +526,9 @@ describe('MentorOnboardingWizard (#992)', () => {
     );
   });
 
-  it('puts the red * before every required label on 身分資料 and 基本資料 (#1060)', async () => {
+  it('puts the red * before every required label on 歡迎註冊成為導師 and 基本資料 (#1060)', async () => {
     const { unmount } = render(<Harness />);
-    await heading('身分資料');
+    await heading('歡迎註冊成為導師');
     for (const label of ['姓名', 'LinkedIn 個人頁連結']) {
       expect(screen.getByText(label, { selector: 'p' }).textContent).toBe(
         `* ${label}`
@@ -729,7 +729,7 @@ describe('MentorOnboardingWizard (#992)', () => {
 
   it('has a hidden submit button so Enter advances in real browsers (implicit submission)', async () => {
     const { container } = render(<Harness />);
-    await heading('身分資料');
+    await heading('歡迎註冊成為導師');
     const submit = container.querySelector('form button[type="submit"]');
     expect(submit).not.toBeNull();
     expect(submit).toHaveAttribute('aria-hidden', 'true');
