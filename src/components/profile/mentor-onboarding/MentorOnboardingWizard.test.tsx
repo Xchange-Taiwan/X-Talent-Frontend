@@ -47,8 +47,8 @@ vi.mock('@/components/profile/edit/Fields', async (importOriginal) => {
     SelectField: ({ name }: { name: string }) => (
       <div data-testid={`select-${name}`} />
     ),
-    ComboboxField: ({ name }: { name: string }) => (
-      <div data-testid={`combobox-${name}`} />
+    ComboboxField: ({ name, title }: { name: string; title?: string }) => (
+      <div data-testid={`combobox-${name}`} data-title={title} />
     ),
   };
 });
@@ -184,29 +184,50 @@ describe('MentorOnboardingWizard (#992)', () => {
 
   it('uses the prototype phone buttons (#1020): 48px / 16px on a narrow card, 44px / 14px once the card is 48rem wide', async () => {
     render(<Harness />);
-    await heading('身分資料');
+    await heading('歡迎註冊成為導師');
 
     const next = screen.getByRole('button', { name: '下一步' });
     // `@max-3xl` is the card container (< 48rem); wide cards keep 44px / 14px.
     expect(next).toHaveClass('@max-3xl:h-12', '@max-3xl:text-base');
   });
 
-  it('starts on 身分資料 with 姓名 and a required LinkedIn field', async () => {
+  it('starts on 歡迎註冊成為導師 with 姓名 and a required LinkedIn field', async () => {
     render(<Harness />);
-    expect(await heading('身分資料')).toBeInTheDocument();
+    expect(await heading('歡迎註冊成為導師')).toBeInTheDocument();
     expect(screen.getByPlaceholderText('請輸入姓名')).toBeInTheDocument();
     expect(
       screen.getByPlaceholderText('https://www.linkedin.com/in/yourname')
     ).toBeInTheDocument();
     expect(screen.getByRole('progressbar')).toHaveAttribute(
       'aria-valuetext',
-      '第 1 步，共 6 步：身分資料'
+      '第 1 步，共 6 步：歡迎註冊成為導師'
     );
+  });
+
+  it('keeps only the Design Hub copy: no LinkedIn purpose, 關於我 count or all-optional note (#1008)', async () => {
+    const step1 = render(<Harness />);
+    await heading('歡迎註冊成為導師');
+    expect(screen.queryByText(/方便學員認識/)).not.toBeInTheDocument();
+    step1.unmount();
+
+    const step2 = render(<Harness initialStepIndex={1} />);
+    await heading('基本資料');
+    expect(screen.getByPlaceholderText('請輸入自我介紹')).toBeInTheDocument();
+    expect(screen.queryByText('0 字')).not.toBeInTheDocument();
+    expect(screen.getByTestId('combobox-location')).toHaveAttribute(
+      'data-title',
+      '選擇地區'
+    );
+    step2.unmount();
+
+    render(<Harness initialStepIndex={5} />);
+    await heading('個人連結');
+    expect(screen.queryByText(/以下皆為選填/)).not.toBeInTheDocument();
   });
 
   it('shows the prototype progress bar (#1015): six named steps and a compact caption', async () => {
     render(<Harness />);
-    await heading('身分資料');
+    await heading('歡迎註冊成為導師');
     const stepper = screen.getByTestId('step-stepper');
     for (const name of [
       '姓名與 LinkedIn',
@@ -239,9 +260,9 @@ describe('MentorOnboardingWizard (#992)', () => {
     fireEvent.click(await screen.findByRole('button', { name: '下一步' }));
 
     expect(await screen.findByText('請輸入姓名')).toBeInTheDocument();
-    expect(screen.getByText('請填寫 LinkedIn 個人頁連結')).toBeInTheDocument();
+    expect(screen.getByText('請輸入 LinkedIn 連結')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(
-      '身分資料'
+      '歡迎註冊成為導師'
     );
     expect(trackFormValidationFailed).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -263,7 +284,7 @@ describe('MentorOnboardingWizard (#992)', () => {
       await screen.findByText(/請輸入有效的 LinkedIn HTTPS 網址/)
     ).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(
-      '身分資料'
+      '歡迎註冊成為導師'
     );
   });
 
@@ -286,7 +307,7 @@ describe('MentorOnboardingWizard (#992)', () => {
     expect(screen.queryByText('請填寫關於我')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: '上一步' }));
-    expect(await heading('身分資料')).toBeInTheDocument();
+    expect(await heading('歡迎註冊成為導師')).toBeInTheDocument();
     expect(screen.getByPlaceholderText('請輸入姓名')).toHaveValue('Jack');
 
     // Each page is reported once as onboarding_step_viewed (going back does not repeat step 1)
@@ -334,9 +355,7 @@ describe('MentorOnboardingWizard (#992)', () => {
       />
     );
     expect(await heading('基本資料')).toBeInTheDocument();
-    const hint = screen.getByText(
-      '成為導師需使用本人真實照片，請點擊相機圖示上傳照片。'
-    );
+    const hint = screen.getByText('預覽頭像不能代替本人照片');
     expect(hint).toBeInTheDocument();
     // Prototype typography (#1015): 14px / 400 / secondary, 1.6 line height.
     expect(hint).toHaveClass(
@@ -349,13 +368,13 @@ describe('MentorOnboardingWizard (#992)', () => {
     // No fixed max width: the text column fills the space beside the avatar.
     expect(hint.className).not.toMatch(/max-w-/);
     expect(hint.parentElement).toHaveClass('min-w-0', 'flex-1');
-    const title = screen.getByText('真人頭像', { selector: 'p' });
+    const title = screen.getByText('真人照片', { selector: 'p' });
     expect(title).toHaveClass('text-sm', 'font-medium', 'text-text-primary');
     expect(title).not.toHaveClass('font-bold');
 
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
     expect(
-      await screen.findByText('請先閱讀並勾選同意導師規範')
+      await screen.findByText('請閱讀並勾選同意導師規範')
     ).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(
       '基本資料'
@@ -456,18 +475,24 @@ describe('MentorOnboardingWizard (#992)', () => {
       />
     );
     expect(await heading('基本資料')).toBeInTheDocument();
+    const upload = screen.getByRole('button', { name: '上傳照片' });
+    expect(upload).toHaveClass('border-brand-600', 'text-brand-700');
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
 
-    const error = await screen.findByText('請上傳真人照片，預設頭像僅供預覽');
+    const error = await screen.findByText('請上傳本人照片');
+    // 上傳照片 turns red with the error (Design Hub, #1008).
+    expect(upload).toHaveClass(
+      'border-status-error-default',
+      'text-status-error-text'
+    );
+    expect(upload).not.toHaveClass('border-brand-600');
     expect(error).toHaveAttribute('role', 'alert');
     // AvatarSection no longer renders it next to the 64px avatar column.
     const avatar = screen.getByTestId('avatar-section');
     expect(avatar).toHaveAttribute('data-inline-error', 'false');
     expect(avatar).not.toContainElement(error);
     // It is not in the text column either, so the title and hint never move.
-    const hint = screen.getByText(
-      '成為導師需使用本人真實照片，請點擊相機圖示上傳照片。'
-    );
+    const hint = screen.getByText('預覽頭像不能代替本人照片');
     expect(hint.parentElement).not.toContainElement(error);
     // Full-width row below the avatar + text row, in the same block.
     const row = avatar.parentElement as HTMLElement;
@@ -478,7 +503,7 @@ describe('MentorOnboardingWizard (#992)', () => {
   });
 
   it.each([
-    { index: 0, title: '身分資料' },
+    { index: 0, title: '歡迎註冊成為導師' },
     { index: 1, title: '基本資料' },
     { index: 2, title: '服務與專長' },
     { index: 3, title: '工作經驗' },
@@ -530,9 +555,9 @@ describe('MentorOnboardingWizard (#992)', () => {
     );
   });
 
-  it('puts the red * before every required label on 身分資料 and 基本資料 (#1060)', async () => {
+  it('puts the red * before every required label on 歡迎註冊成為導師 and 基本資料 (#1060)', async () => {
     const { unmount } = render(<Harness />);
-    await heading('身分資料');
+    await heading('歡迎註冊成為導師');
     for (const label of ['姓名', 'LinkedIn 個人頁連結']) {
       expect(screen.getByText(label, { selector: 'p' }).textContent).toBe(
         `* ${label}`
@@ -542,7 +567,7 @@ describe('MentorOnboardingWizard (#992)', () => {
 
     render(<Harness initialStepIndex={1} values={completeMentorValues} />);
     await heading('基本資料');
-    for (const label of ['真人頭像', '地區', '工作年資', '產業', '關於我']) {
+    for (const label of ['真人照片', '地區', '工作年資', '產業', '關於我']) {
       expect(screen.getByText(label, { selector: 'p' }).textContent).toBe(
         `* ${label}`
       );
@@ -563,7 +588,7 @@ describe('MentorOnboardingWizard (#992)', () => {
     await heading('基本資料');
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
     expect(
-      await screen.findByText('請先閱讀並勾選同意導師規範')
+      await screen.findByText('請閱讀並勾選同意導師規範')
     ).toBeInTheDocument();
     await waitFor(() =>
       expect(
@@ -733,7 +758,7 @@ describe('MentorOnboardingWizard (#992)', () => {
 
   it('has a hidden submit button so Enter advances in real browsers (implicit submission)', async () => {
     const { container } = render(<Harness />);
-    await heading('身分資料');
+    await heading('歡迎註冊成為導師');
     const submit = container.querySelector('form button[type="submit"]');
     expect(submit).not.toBeNull();
     expect(submit).toHaveAttribute('aria-hidden', 'true');

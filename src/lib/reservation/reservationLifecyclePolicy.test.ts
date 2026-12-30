@@ -40,7 +40,7 @@ function makeReservation(overrides: Partial<Reservation> = {}): Reservation {
   return fromPartial<Reservation>({
     id: 'res-1',
     name: 'Emily Chen',
-    roleLine: 'Senior UX Designer, 5~10 年',
+    roleLine: 'Senior UX Designer, 5–10 年',
     date: '2026/10/20',
     time: '19:00–19:30',
     messages: [],

@@ -193,7 +193,7 @@ function FocusRings() {
 
 /**
  * `heading` 欄位（#1021）：取代預設的步驟標題，改放自訂的
- * `StepHeading`（必填 *、後面的計數、副標題）。換步時焦點仍會移到帶有
+ * `StepHeading`（必填 *、後面的計數）。換步時焦點仍會移到帶有
  * `data-step-heading` 的標題；沒有這個元素時開發環境會在 console 警告。
  */
 export const HeadingSlot: Story = {
@@ -222,7 +222,6 @@ function HeadingSlotDemo() {
           <StepHeading
             title="你想探索什麼職位？"
             required
-            subtitle="可複選"
             aside={
               <span className="text-text-tertiary shrink-0 text-xs leading-[18px] tabular-nums">
                 已選 2 / 10

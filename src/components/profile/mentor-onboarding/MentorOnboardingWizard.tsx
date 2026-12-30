@@ -29,6 +29,7 @@ import {
 } from '@/components/profile/edit/OnboardingPickerField';
 import { RequiredIndicator } from '@/components/profile/edit/RequiredIndicator';
 import { Section } from '@/components/profile/edit/Section';
+import { Button } from '@/components/ui/button';
 import { totalWorkSpanOptions } from '@/constant/seniority';
 import { useOnboardingDraft } from '@/hooks/user/onboarding/useOnboardingDraft';
 import { useOnboardingLeavePrompt } from '@/hooks/user/onboarding/useOnboardingLeavePrompt';
@@ -45,6 +46,7 @@ import {
   isGooglePrefillAvatarUrl,
   isPresetAvatarUrl,
 } from '@/lib/avatar/avatarUrl';
+import { cn } from '@/lib/utils';
 import { MENTOR_MAX_HAVE_TAGS } from '@/schemas/profileSchema';
 import type { Category } from '@/types/category';
 import type { IndustryOption } from '@/types/tagCatalog';
@@ -76,11 +78,7 @@ function RealPhotoHint({ form }: { form: ProfileFormContext }) {
   }
 
   if (!watchedAvatar || isPresetAvatarUrl(watchedAvatar)) {
-    return (
-      <p className={REAL_PHOTO_HINT_CLASSES}>
-        成為導師需使用本人真實照片，請點擊相機圖示上傳照片。
-      </p>
-    );
+    return <p className={REAL_PHOTO_HINT_CLASSES}>預覽頭像不能代替本人照片</p>;
   }
 
   return null;
@@ -140,6 +138,7 @@ export function MentorOnboardingWizard({
   guard,
 }: MentorOnboardingWizardProps) {
   const leavePrompt = useOnboardingLeavePrompt(Boolean(guard));
+  const photoInputRef = useRef<HTMLInputElement>(null);
   // Report each wizard page once (1-based), like the mentee wizard does.
   const reportedStepViewsRef = useRef(new Set<number>());
   const controller = useStepFormController({
@@ -225,7 +224,6 @@ export function MentorOnboardingWizard({
               variant="inline"
               title="LinkedIn 個人頁連結"
               required
-              subtitle="會顯示在你的導師頁，方便學員認識你的經歷。"
             >
               <TextField
                 control={form.control}
@@ -259,13 +257,33 @@ export function MentorOnboardingWizard({
                   userName={userName}
                   onFileChange={onAvatarFileChange}
                   inlineError={false}
+                  uploadInputRef={photoInputRef}
                 />
                 {/* The text column takes the width left of the avatar (prototype). */}
                 <div className="min-w-0 flex-1 space-y-1">
-                  <p className="text-text-primary text-sm font-medium">
-                    <RequiredIndicator />
-                    真人頭像
-                  </p>
+                  {/* Design Hub (#1008): 真人照片 with its own upload button. */}
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                    <p className="text-text-primary text-sm font-medium">
+                      <RequiredIndicator />
+                      真人照片
+                    </p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      shape="pill"
+                      className={cn(
+                        'px-3.5',
+                        // Design Hub: red while 請上傳本人照片 shows.
+                        form.formState.errors.avatarFile
+                          ? 'border-status-error-default text-status-error-text hover:bg-status-error-surface hover:text-status-error-text'
+                          : 'border-brand-600 text-brand-700 hover:bg-brand-50 hover:text-brand-700'
+                      )}
+                      onClick={() => photoInputRef.current?.click()}
+                    >
+                      上傳照片
+                    </Button>
+                  </div>
                   <RealPhotoHint form={form} />
                 </div>
               </div>
@@ -304,7 +322,7 @@ export function MentorOnboardingWizard({
                 <ComboboxField
                   form={form}
                   name="location"
-                  placeholder="選擇地區"
+                  title="選擇地區"
                   searchPlaceholder="搜尋地區"
                   options={locationOptions}
                 />
@@ -318,7 +336,6 @@ export function MentorOnboardingWizard({
                 <SelectField
                   form={form}
                   name="years_of_experience"
-                  placeholder="選擇工作年資"
                   options={totalWorkSpanOptions}
                 />
               </Section>
@@ -326,7 +343,6 @@ export function MentorOnboardingWizard({
                 <SelectField
                   form={form}
                   name="industry"
-                  placeholder="選擇產業"
                   options={industries.map((i) => ({
                     value: i.subject_group,
                     label: i.subject,
@@ -335,20 +351,12 @@ export function MentorOnboardingWizard({
               </Section>
             </div>
 
-            <Section
-              id="about"
-              variant="inline"
-              title="關於我"
-              required
-              headerAction={
-                <FieldLengthCounter control={form.control} name="about" />
-              }
-            >
+            <Section id="about" variant="inline" title="關於我" required>
               <TextareaField
                 control={form.control}
                 name="about"
                 rows={6}
-                placeholder="介紹目前工作、能協助的問題與成為 Mentor 的原因。建議 150–300 字。"
+                placeholder="請輸入自我介紹"
               />
             </Section>
           </>
@@ -403,16 +411,11 @@ export function MentorOnboardingWizard({
         )}
 
         {currentStep.id === 'links' && (
-          <>
-            <p className="text-text-tertiary text-xs leading-relaxed">
-              以下皆為選填，會顯示在你的導師頁。
-            </p>
-            <LazyLinksSection
-              id="links"
-              form={form}
-              excludePlatforms={LINKEDIN_EXCLUDED}
-            />
-          </>
+          <LazyLinksSection
+            id="links"
+            form={form}
+            excludePlatforms={LINKEDIN_EXCLUDED}
+          />
         )}
       </StepForm>
       {guard && (

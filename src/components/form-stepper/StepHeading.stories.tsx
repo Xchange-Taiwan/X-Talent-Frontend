@@ -49,15 +49,14 @@ export const TitleOnly: Story = {
   ),
 };
 
-/** 學員第 3 步：標題＋紅色 *＋後面的「已選 N / 10」＋副標「可複選」（#1021）。 */
-export const RequiredCounterSubtitle: Story = {
-  name: '必填 * ＋計數＋副標題（學員第 3 步）',
+/** 學員第 3 步：標題＋紅色 *＋後面的「已選 N / 10」（#1021、#1008）。 */
+export const RequiredCounter: Story = {
+  name: '必填 * ＋計數（學員第 3 步）',
   render: () => (
     <CardFrame width={928}>
       <StepHeading
         title="你想探索什麼職位？"
         required
-        subtitle="可複選"
         aside={<Counter>已選 3 / 10</Counter>}
       />
     </CardFrame>
@@ -72,7 +71,6 @@ export const LongTitleWraps: Story = {
       <StepHeading
         title="你想先從哪一個職位開始探索，也想順便了解哪些相關的職涯方向？"
         required
-        subtitle="可複選"
         aside={<Counter>已選 10 / 10</Counter>}
       />
     </CardFrame>
@@ -91,7 +89,6 @@ export const Mobile390: Story = {
       <StepHeading
         title="你想探索什麼職位？"
         required
-        subtitle="可複選"
         aside={<Counter>已選 0 / 10</Counter>}
       />
     </CardFrame>

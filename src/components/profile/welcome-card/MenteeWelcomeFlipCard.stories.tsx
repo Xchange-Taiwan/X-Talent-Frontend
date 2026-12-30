@@ -31,7 +31,7 @@ const mentee: UserType = {
   about:
     '我是正在累積實務經驗的前端工程師，喜歡把想法做成可以使用的產品。目前正在整理作品集，也希望透過交流，更清楚自己下一步的職涯方向。',
   location: '台灣',
-  years_of_experience: '1~3 年',
+  years_of_experience: '1–3 年',
   workExperiences: [
     {
       job: 'Frontend Engineer',

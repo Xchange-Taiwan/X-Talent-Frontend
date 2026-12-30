@@ -8,7 +8,7 @@ describe('MenteeSummaryBar (#1006)', () => {
   it('arranges 經驗 and 地點 on one mobile row and 探索方向 on its own row under a divider, then three columns from md', () => {
     render(
       <MenteeSummaryBar
-        yearsOfExperience="1~3 年"
+        yearsOfExperience="1–3 年"
         location="臺灣"
         directionCount={2}
       />
@@ -32,7 +32,7 @@ describe('MenteeSummaryBar (#1006)', () => {
   it('renders 22px values on mobile (24px from md) at weight 600, keeps 年 the same size as the number, and uses weight 400 for 地點', () => {
     render(
       <MenteeSummaryBar
-        yearsOfExperience="1~3 年"
+        yearsOfExperience="1–3 年"
         location="臺灣"
         directionCount={2}
       />

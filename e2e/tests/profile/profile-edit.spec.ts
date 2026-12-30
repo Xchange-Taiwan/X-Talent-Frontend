@@ -428,9 +428,11 @@ test('學歷區塊 SearchableSelect 輸入學校別名（台大）可搜尋並�
   await customSchoolOption.click();
   await expect(schoolCombobox).toContainText('史丹佛大學');
 
-  // 填寫開始年份（結束年份預設為「迄今」）並送出儲存
+  // 填寫開始與結束年份（結束年份不預選，#1008）並送出儲存
   await educationsSection.getByRole('combobox', { name: '開始年份' }).click();
   await page.getByRole('option', { name: '2020' }).click();
+  await educationsSection.getByRole('combobox', { name: '結束年份' }).click();
+  await page.getByRole('option', { name: '至今' }).click();
 
   await clickEditSave(page);
 

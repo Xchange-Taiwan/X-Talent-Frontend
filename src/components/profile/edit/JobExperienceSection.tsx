@@ -78,6 +78,7 @@ export const JobExperienceSection = ({
     fieldLabelClass: labelClass,
     checkboxLabelClass,
     descriptionTextareaClass,
+    showExperienceSubtitle,
   } = useProfileSectionLayout();
 
   const { fields, move, append, remove, createPeriodChangeHandlers } =
@@ -113,9 +114,9 @@ export const JobExperienceSection = ({
       job: '',
       company: '',
       job_period_start: '',
-      job_period_end: 'now',
+      job_period_end: '',
       industry: '',
-      job_location: 'TWN',
+      job_location: '',
       description: '',
       is_primary: hasNoExperiences,
     });
@@ -127,7 +128,9 @@ export const JobExperienceSection = ({
       required={isMentor}
       optional={!isMentor}
       subtitle={
-        isMentor ? '補充與專業相關的工作經歷。建議至少 1 筆。' : undefined
+        isMentor && showExperienceSubtitle
+          ? '補充與專業相關的工作經歷。'
+          : undefined
       }
       variant="option-a"
     >
@@ -197,7 +200,7 @@ export const JobExperienceSection = ({
                       >
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue placeholder="請選擇年份" />
+                            <SelectValue placeholder="請選擇" />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
@@ -224,7 +227,7 @@ export const JobExperienceSection = ({
                       >
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue placeholder="至今" />
+                            <SelectValue placeholder="請選擇" />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
@@ -247,7 +250,6 @@ export const JobExperienceSection = ({
                   <SelectField
                     form={form}
                     name={`work_experiences.${index}.industry`}
-                    placeholder="請選擇產業"
                     options={industries.map((i) => ({
                       value: i.subject_group,
                       label: i.subject,
@@ -260,7 +262,6 @@ export const JobExperienceSection = ({
                   <SelectField
                     form={form}
                     name={`work_experiences.${index}.job_location`}
-                    placeholder="請選擇地區"
                     options={locations.map((loc) => ({
                       value: loc.value,
                       label: loc.text,

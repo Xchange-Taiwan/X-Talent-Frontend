@@ -38,7 +38,7 @@ export const SectionAddButton = React.forwardRef<
 
 /**
  * 「請新增至少一項…」 hint for an empty required repeatable section. Hidden
- * in a multi-step page, where the section subtitle already says it.
+ * in a multi-step page, whose heading and 「新增」 button already say it.
  */
 export function SectionEmptyHint({
   show,

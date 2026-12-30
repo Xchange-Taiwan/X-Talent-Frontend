@@ -68,9 +68,9 @@ export const CompactWithError: Story = {
       <AvatarUploadWrapper
         avatarUrl="/avatars/default_1.webp"
         appearance="compact"
-        errorMessage="請上傳真人照片，預設頭像僅供預覽"
+        errorMessage="請上傳本人照片"
       />
-      <p className="text-text-primary text-sm font-bold">真人頭像</p>
+      <p className="text-text-primary text-sm font-bold">真人照片</p>
     </div>
   ),
 };
@@ -105,7 +105,7 @@ export const OnboardingCompactWithError: Story = {
     <div className="flex items-center gap-7">
       <AvatarUploadWrapper
         appearance="onboarding"
-        errorMessage="請上傳真人照片，預設頭像僅供預覽"
+        errorMessage="請上傳本人照片"
       />
       <p className="text-text-primary text-sm font-medium">個人頭像</p>
     </div>

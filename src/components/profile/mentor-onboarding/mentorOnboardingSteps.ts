@@ -24,7 +24,7 @@ import type { ProfileFormValues } from '@/schemas/profileSchema';
 export const MENTOR_ONBOARDING_STEPS = [
   {
     id: 'identity',
-    title: '身分資料',
+    title: '歡迎註冊成為導師',
     label: '姓名與 LinkedIn',
     icon: UserRound,
     fields: ['name', 'links.linkedin'],
@@ -32,7 +32,6 @@ export const MENTOR_ONBOARDING_STEPS = [
   {
     id: 'basic',
     title: '基本資料',
-    progressLabel: '頭像與個人簡介',
     icon: MapPin,
     // In the order they appear on the page: 下一步 focuses the first invalid one.
     fields: [

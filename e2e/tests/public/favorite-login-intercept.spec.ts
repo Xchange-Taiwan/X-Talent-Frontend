@@ -10,6 +10,7 @@ import {
   checkFirstPosition,
   clickWizardNext,
   expectWizardStep,
+  fillCareerStep,
   pickFirstCategoryOption,
   WIZARD_TAG_CATALOG,
 } from '../../helpers/wizard';
@@ -659,8 +660,7 @@ test.describe('收藏登入攔截與狀態同步 (#756)', () => {
     await clickWizardNext(page);
 
     await expectWizardStep(page, '職涯背景');
-    await page.getByText('請選擇您的年資區間').click();
-    await page.getByRole('option', { name: '1 年以下' }).click();
+    await fillCareerStep(page);
     await clickWizardNext(page);
 
     await expectWizardStep(page, '探索職位');

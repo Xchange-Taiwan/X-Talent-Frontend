@@ -221,11 +221,11 @@ export const Step2CareerValidationErrors: Story = {
 };
 
 /**
- * Bonny 原型（#1021）：靠左的標題「你想探索什麼職位？」、後面跟「已選 N / 10」、
- * 副標「可複選」，沒有「Hi 名字」。照原型的標題加紅色 *：職位仍是必填。
+ * Bonny 原型（#1021）：靠左的標題「你想探索什麼職位？」、後面跟「已選 N / 10」，
+ * 沒有副標與「Hi 名字」（#1008）。照原型的標題加紅色 *：職位仍是必填。
  */
 export const Step3Positions: Story = {
-  name: '第 3 步：探索職位（靠左標題＋已選數＋可複選，#1021）',
+  name: '第 3 步：探索職位（靠左標題＋已選數，#1021）',
   render: () => (
     <WizardStory
       initialStepIndex={2}

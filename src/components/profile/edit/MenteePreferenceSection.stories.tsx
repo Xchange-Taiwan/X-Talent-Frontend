@@ -112,7 +112,6 @@ function PreferenceDemo({
               id={positionHeadingId}
               title="你想探索什麼職位？"
               required
-              subtitle="可複選"
               aside={
                 <span className="text-text-tertiary text-xs tabular-nums">
                   已選 {initialPositions.length} / 10

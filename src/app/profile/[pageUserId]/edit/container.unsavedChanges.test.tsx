@@ -141,7 +141,7 @@ describe('EditProfileContainer unsaved-changes interception (integration, real h
     );
 
     // Dirty the form through a real, unmocked field.
-    const nameInput = await screen.findByPlaceholderText('請填入您的姓名');
+    const nameInput = await screen.findByPlaceholderText('請輸入姓名');
     fireEvent.change(nameInput, { target: { value: 'Jonas' } });
     await waitFor(() => expect(nameInput).toHaveValue('Jonas'));
 
@@ -175,7 +175,7 @@ describe('EditProfileContainer unsaved-changes interception (integration, real h
         initialTagCatalog={{} as unknown as TagCatalogsByBucket}
       />
     );
-    const nameInput = await screen.findByPlaceholderText('請填入您的姓名');
+    const nameInput = await screen.findByPlaceholderText('請輸入姓名');
     fireEvent.change(nameInput, { target: { value: 'Jonas' } });
     await waitFor(() => expect(nameInput).toHaveValue('Jonas'));
     fireEvent.click(screen.getByRole('button', { name: '取消' }));
@@ -223,7 +223,7 @@ describe('EditProfileContainer unsaved-changes interception (integration, real h
 
     // The wizard is lazy-loaded; wait for step 1.
     expect(
-      await screen.findByRole('heading', { level: 2, name: '身分資料' })
+      await screen.findByRole('heading', { level: 2, name: '歡迎註冊成為導師' })
     ).toBeInTheDocument();
     const nameInput = screen.getByPlaceholderText('請輸入姓名');
     fireEvent.change(nameInput, { target: { value: 'Jonas' } });
@@ -244,7 +244,7 @@ describe('EditProfileContainer unsaved-changes interception (integration, real h
       expect(screen.queryByText('離開資料建立')).not.toBeInTheDocument()
     );
     expect(
-      screen.getByRole('heading', { level: 2, name: '身分資料' })
+      screen.getByRole('heading', { level: 2, name: '歡迎註冊成為導師' })
     ).toBeInTheDocument();
     expect(screen.getByPlaceholderText('請輸入姓名')).toHaveValue('Jonas');
 
@@ -294,7 +294,10 @@ describe('EditProfileContainer unsaved-changes interception (integration, real h
 
     it('replaces the unsaved-changes dialog: a header link asks 離開資料建立 on step 1 even when nothing was typed, and 離開 follows the link', async () => {
       renderMentorWizard();
-      await screen.findByRole('heading', { level: 2, name: '身分資料' });
+      await screen.findByRole('heading', {
+        level: 2,
+        name: '歡迎註冊成為導師',
+      });
 
       fireEvent.click(screen.getByRole('link', { name: '尋找導師' }));
 
@@ -448,7 +451,7 @@ describe('EditProfileContainer unsaved-changes interception (integration, real h
         />
       </>
     );
-    const nameInput = await screen.findByPlaceholderText('請填入您的姓名');
+    const nameInput = await screen.findByPlaceholderText('請輸入姓名');
 
     // Nothing typed yet: the link is not intercepted.
     fireEvent.click(screen.getByRole('link', { name: '尋找導師' }));
@@ -490,7 +493,7 @@ describe('EditProfileContainer unsaved-changes interception (integration, real h
         />
       );
 
-      const nameInput = await screen.findByPlaceholderText('請填入您的姓名');
+      const nameInput = await screen.findByPlaceholderText('請輸入姓名');
       fireEvent.change(nameInput, { target: { value: '' } });
 
       fireEvent.submit(container.querySelector('form')!);

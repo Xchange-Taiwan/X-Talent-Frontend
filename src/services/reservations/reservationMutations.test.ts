@@ -90,7 +90,7 @@ const makeMockReservation = (
 ): Reservation => ({
   id: 'res-123',
   name: 'Test Mentor',
-  roleLine: 'Designer, 1~3 年',
+  roleLine: 'Designer, 1–3 年',
   date: 'Mon, Jan 01, 2024',
   time: '9:00 am – 10:00 am',
   messages: [],

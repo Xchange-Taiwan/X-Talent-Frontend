@@ -359,7 +359,7 @@ describe('Feature flags disabled-mode safeguards (#913)', () => {
         ratingAverage={9.4}
         ratingCount={15}
         completedMeetingCount={32}
-        yearsOfExperience="5~10 年"
+        yearsOfExperience="5–10 年"
         location="台灣"
       />
     );

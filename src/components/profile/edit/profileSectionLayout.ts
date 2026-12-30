@@ -29,8 +29,10 @@ export interface ProfileSectionStyles {
   pickerVariant: 'default' | 'editor';
   /** 「選填」 badge on optional sections; the editor marks only required ones. */
   showOptionalBadge: boolean;
-  /** 「請新增至少一項…」 hint; the wizard subtitle already says it. */
+  /** 「請新增至少一項…」 hint; the wizard shows only the 「新增」 button. */
   showEmptyHint: boolean;
+  /** One line under 工作經驗／教育經歷; Design Hub has none in the wizard (#1008). */
+  showExperienceSubtitle: boolean;
   /** 「新增工作經驗／教育經歷」 button. */
   addButtonClass: string;
   /** Field label inside a work / education card (undefined = FormLabel default). */
@@ -59,6 +61,7 @@ const EDITOR_SECTION_STYLES: ProfileSectionStyles = {
   pickerVariant: 'editor',
   showOptionalBadge: false,
   showEmptyHint: true,
+  showExperienceSubtitle: true,
   addButtonClass: EDITOR_ADD_BUTTON_CLASSES,
   fieldLabelClass: EDITOR_FIELD_LABEL_CLASSES,
   checkboxLabelClass: EDITOR_FIELD_LABEL_CLASSES,
@@ -77,6 +80,7 @@ const WIZARD_SECTION_STYLES: ProfileSectionStyles = {
   pickerVariant: 'default',
   showOptionalBadge: true,
   showEmptyHint: false,
+  showExperienceSubtitle: false,
   addButtonClass: STACKED_ADD_BUTTON_CLASSES,
   // The wizards keep the FormLabel default scale.
   fieldLabelClass: undefined,

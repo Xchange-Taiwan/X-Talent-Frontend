@@ -13,7 +13,7 @@ type Story = StoryObj<typeof MenteeSummaryBar>;
 
 export const Default: Story = {
   args: {
-    yearsOfExperience: '1~3 年',
+    yearsOfExperience: '1–3 年',
     location: '臺灣',
     directionCount: 2,
   },

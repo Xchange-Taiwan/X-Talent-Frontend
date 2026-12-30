@@ -53,7 +53,7 @@ function makeReservation(
 
 describe('formatExperience', () => {
   it('valid TotalWorkSpanEnum key → returns mapped string', () => {
-    expect(formatExperience('THREE_TO_FIVE')).toBe('3~5 年');
+    expect(formatExperience('THREE_TO_FIVE')).toBe('3–5 年');
   });
 
   it('unknown/invalid key → returns empty string', () => {
@@ -608,7 +608,7 @@ describe('mapToReservation', () => {
 
       expect(result.name).toBe('Alice (Mentor)');
       expect(result.avatar).toBe('alice-avatar.png');
-      expect(result.roleLine).toBe('Engineer, 3~5 年');
+      expect(result.roleLine).toBe('Engineer, 3–5 年');
     });
 
     it('myUserId matches participant.user_id → counterparty should be sender', () => {
@@ -622,7 +622,7 @@ describe('mapToReservation', () => {
 
       expect(result.name).toBe('Bob (Mentee)');
       expect(result.avatar).toBe('bob-avatar.png');
-      expect(result.roleLine).toBe('Designer, 1~3 年');
+      expect(result.roleLine).toBe('Designer, 1–3 年');
     });
 
     it('myUserId is not provided → fallback to participant as counterparty', () => {
@@ -636,7 +636,7 @@ describe('mapToReservation', () => {
 
       expect(result.name).toBe('Alice (Mentor)');
       expect(result.avatar).toBe('alice-avatar.png');
-      expect(result.roleLine).toBe('Engineer, 3~5 年');
+      expect(result.roleLine).toBe('Engineer, 3–5 年');
     });
 
     it('myUserId is provided but unmatched → fallback to sender as counterparty', () => {
@@ -650,7 +650,7 @@ describe('mapToReservation', () => {
 
       expect(result.name).toBe('Bob (Mentee)');
       expect(result.avatar).toBe('bob-avatar.png');
-      expect(result.roleLine).toBe('Designer, 1~3 年');
+      expect(result.roleLine).toBe('Designer, 1–3 年');
     });
 
     it('when reservation.sender.user_id is null → does not crash and correctly identifies sender as counterparty', () => {
@@ -760,7 +760,7 @@ describe('resolveCounterpartyProfile', () => {
     const result = resolveCounterpartyProfile(reservation, 10);
     expect(result.name).toBe('Alice (Mentor)');
     expect(result.avatar).toBe('alice-avatar.png');
-    expect(result.roleLine).toBe('Engineer, 3~5 年');
+    expect(result.roleLine).toBe('Engineer, 3–5 年');
   });
 
   it('myUserId matches participant.user_id → counterparty is sender', () => {
@@ -771,7 +771,7 @@ describe('resolveCounterpartyProfile', () => {
     const result = resolveCounterpartyProfile(reservation, 20);
     expect(result.name).toBe('Bob (Mentee)');
     expect(result.avatar).toBe('bob-avatar.png');
-    expect(result.roleLine).toBe('Designer, 1~3 年');
+    expect(result.roleLine).toBe('Designer, 1–3 年');
   });
 
   it('myUserId is omitted → fallback to participant', () => {

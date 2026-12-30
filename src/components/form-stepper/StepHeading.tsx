@@ -14,24 +14,20 @@ export interface StepHeadingProps {
   required?: boolean;
   /** Inline after the title, e.g. the 「已選 N / 10」 counter. */
   aside?: ReactNode;
-  /** One line under the title, e.g. 「可複選」. */
-  subtitle?: string;
   className?: string;
 }
 
 /**
  * Left-aligned step heading of StepFormShell (Bonny mentee steps 3–4
  * prototype, #1021; every onboarding step since #1060): 22px (text-22) on
- * phones, 28px from a 48rem card, 500 weight, with an optional inline counter
- * and a subtitle under it. 24px (8px when a subtitle follows) separates it from
- * the fields. The shell moves focus to it when the step changes.
+ * phones, 28px from a 48rem card, 500 weight, with an optional inline counter.
+ * 24px separates it from the fields. The shell moves focus to it when the step changes.
  */
 export function StepHeading({
   title,
   id,
   required = false,
   aside,
-  subtitle,
   className,
 }: StepHeadingProps) {
   return (
@@ -61,11 +57,6 @@ export function StepHeading({
         </h2>
         {aside}
       </div>
-      {subtitle && (
-        <p className="text-text-secondary mt-2 text-base leading-6">
-          {subtitle}
-        </p>
-      )}
     </div>
   );
 }

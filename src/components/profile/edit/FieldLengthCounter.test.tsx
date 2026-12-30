@@ -27,9 +27,9 @@ function Harness() {
 }
 
 describe('FieldLengthCounter', () => {
-  it('shows len/max with a max and "len 字" without one, and updates live', () => {
+  it('shows len / max with a max and "len 字" without one, and updates live', () => {
     render(<Harness />);
-    expect(screen.getByText('4/20')).toBeInTheDocument();
+    expect(screen.getByText('4 / 20')).toBeInTheDocument();
     expect(screen.getByText('0 字')).toBeInTheDocument();
 
     act(() => {
@@ -68,10 +68,10 @@ describe('FieldLengthCounter tone (#1007)', () => {
 
   it('keeps the tertiary colour by default and accepts an override', () => {
     const { rerender } = render(<Toned />);
-    expect(screen.getByText('4/20')).toHaveClass('text-text-tertiary');
+    expect(screen.getByText('4 / 20')).toHaveClass('text-text-tertiary');
 
     rerender(<Toned className="text-text-secondary" />);
-    expect(screen.getByText('4/20')).toHaveClass('text-text-secondary');
-    expect(screen.getByText('4/20')).not.toHaveClass('text-text-tertiary');
+    expect(screen.getByText('4 / 20')).toHaveClass('text-text-secondary');
+    expect(screen.getByText('4 / 20')).not.toHaveClass('text-text-tertiary');
   });
 });

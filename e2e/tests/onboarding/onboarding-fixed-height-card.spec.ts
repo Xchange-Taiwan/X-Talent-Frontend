@@ -10,6 +10,7 @@ import {
   checkFirstPosition,
   clickWizardNext,
   expectWizardStep,
+  fillCareerStep,
 } from '../../helpers/wizard';
 
 /**
@@ -39,8 +40,7 @@ async function measureEveryStep(
 
   await clickWizardNext(page);
   await expectWizardStep(page, STEP_TITLES[1]);
-  await page.getByText('請選擇您的年資區間').click();
-  await page.getByRole('option', { name: '1 年以下' }).click();
+  await fillCareerStep(page);
   await settle();
   measurements.push(await measureOnboardingLayout(page));
 

@@ -3,7 +3,7 @@
 import { Camera } from 'lucide-react';
 import Image from 'next/image';
 import { useSession } from 'next-auth/react';
-import React, { type ReactNode, useRef, useState } from 'react';
+import React, { type RefObject, useRef, useState } from 'react';
 import {
   Control,
   FieldValues,
@@ -116,18 +116,15 @@ export function AvatarFieldError<T extends FieldValues>({
 
 /**
  * Which look the avatar has. `onboarding` is the registration wizard look
- * (Bonny 12/09 prototype, #1015) and comes in two forms that cannot be mixed:
- * Mentee (a single trigger button with `hint`, opening the preset / upload
- * dialog) and Mentor (`isMentor`, the compact upload avatar with the
+ * (Bonny 12/09 prototype, #1015) and comes in two forms:
+ * Mentee (a single trigger button opening the preset / upload dialog) and Mentor (`isMentor`, the compact upload avatar with the
  * prototype's ring and camera badge). The profile editor keeps
  * `default` / `card` / `compact`.
  */
-type AvatarSectionVariantProps =
-  | { variant?: 'default' | 'card' | 'compact'; hint?: never }
-  | { variant: 'onboarding'; isMentor: true; hint?: never }
-  | { variant: 'onboarding'; isMentor?: false; hint?: ReactNode };
+type AvatarSectionVariant = 'default' | 'card' | 'compact' | 'onboarding';
 
-interface AvatarSectionBaseProps<T extends FieldValues> {
+interface AvatarSectionProps<T extends FieldValues> {
+  variant?: AvatarSectionVariant;
   control: Control<T>;
   name: Path<T>;
   avatarUrlField?: Path<T>;
@@ -141,10 +138,9 @@ interface AvatarSectionBaseProps<T extends FieldValues> {
    * the page renders `AvatarFieldError` itself, as the profile editor does.
    */
   inlineError?: boolean;
+  /** Mentor upload only: the hidden file input, for a separate 上傳照片 button. */
+  uploadInputRef?: RefObject<HTMLInputElement>;
 }
-
-type AvatarSectionProps<T extends FieldValues> = AvatarSectionBaseProps<T> &
-  AvatarSectionVariantProps;
 
 export const AvatarSection = <T extends FieldValues>({
   control,
@@ -155,9 +151,9 @@ export const AvatarSection = <T extends FieldValues>({
   userName,
   isMentor,
   variant = 'default',
-  hint,
   id,
   inlineError = true,
+  uploadInputRef,
 }: AvatarSectionProps<T>) => {
   // Map the variant once: the mentee dialog and the mentor upload each only
   // know `default` / `onboarding` (dialog) and `compact` / `onboarding` (upload).
@@ -239,7 +235,6 @@ export const AvatarSection = <T extends FieldValues>({
             <OnboardingAvatarTrigger
               src={effectiveDisplayUrl}
               userName={userName}
-              hint={hint}
               onClick={openDialog}
             />
             {menteeError}
@@ -328,6 +323,7 @@ export const AvatarSection = <T extends FieldValues>({
           onFileChange={onFileChange}
           appearance={uploadAppearance}
           showError={inlineError}
+          inputRef={uploadInputRef}
         />
       </div>
     );
@@ -341,6 +337,7 @@ export const AvatarSection = <T extends FieldValues>({
           name={name}
           avatarUrl={customFilePreviewUrl ?? avatarUrl}
           onFileChange={onFileChange}
+          inputRef={uploadInputRef}
         />
       </div>
     </Section>

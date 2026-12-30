@@ -32,7 +32,7 @@ describe('AvatarCard (#898, #862)', () => {
     expect(allLinks.map((a) => a.getAttribute('aria-label'))).toEqual([
       'LinkedIn',
       'Facebook',
-      'X (formerly Twitter)',
+      'X (Twitter)',
       'GitHub',
       '個人網站',
     ]);
@@ -51,7 +51,7 @@ describe('AvatarCard (#898, #862)', () => {
     expect(githubAnchor).toHaveAttribute('rel', 'noopener noreferrer');
 
     const twitterAnchor = screen.getByRole('link', {
-      name: 'X (formerly Twitter)',
+      name: 'X (Twitter)',
     });
     expect(twitterAnchor).toHaveAttribute('href', 'https://x.com/hanalin');
     expect(twitterAnchor).toHaveAttribute('target', '_blank');

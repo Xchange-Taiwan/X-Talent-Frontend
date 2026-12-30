@@ -9,7 +9,6 @@ const meta: Meta<typeof OnboardingAvatarTrigger> = {
   args: {
     src: '/avatars/default_2.webp',
     userName: '陳大明',
-    hint: '可上傳照片，或點擊頭像選擇預設插畫。',
     onClick: () => {},
   },
 };
@@ -17,7 +16,7 @@ const meta: Meta<typeof OnboardingAvatarTrigger> = {
 export default meta;
 type Story = StoryObj<typeof OnboardingAvatarTrigger>;
 
-/** 學員註冊第 1 步（#1015）：92px 頭像、個人頭像、編輯頭像膠囊與提示合為一顆按鈕。 */
+/** 學員註冊第 1 步（#1015）：92px 頭像、個人頭像、編輯頭像膠囊合為一顆按鈕。 */
 export const Desktop: Story = {
   name: '桌機（92px 頭像）',
   render: (args) => (

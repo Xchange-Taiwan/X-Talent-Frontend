@@ -40,6 +40,22 @@ export async function clickWizardNext(
   await page.getByRole('button', { name, exact: true }).click();
 }
 
+/** Mentee onboarding step 2: 地區 starts empty (#1008), so pick 台灣. */
+export async function pickOnboardingLocation(page: Page): Promise<void> {
+  const location = page.locator('#location').getByRole('combobox');
+  await expect(location).toHaveText('請選擇');
+  await location.click();
+  await page.getByRole('option', { name: '台灣' }).click();
+  await expect(location).toHaveText('台灣');
+}
+
+/** Fills the two required fields of mentee step 2 (地區 and 工作年資). */
+export async function fillCareerStep(page: Page): Promise<void> {
+  await pickOnboardingLocation(page);
+  await page.locator('#years_of_experience').getByRole('combobox').click();
+  await page.getByRole('option', { name: '1 年以下' }).click();
+}
+
 /**
  * Opens an onboarding category picker by its add button (e.g. 新增技能),
  * which is a dialog with every group expanded (#1021), picks the first

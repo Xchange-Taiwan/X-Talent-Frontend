@@ -1298,23 +1298,28 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
     // First-time mentor creation is a 6-step wizard (#992). Even though
     // session.user.isMentor is false, ?mentor-onboarding=true opens it and
     // marks Header 成為導師 as current page (#961).
-    await expectWizardStep(page, '身分資料');
+    await expectWizardStep(page, '歡迎註冊成為導師');
     await expect(
       page.getByRole('banner').getByRole('link', { name: '成為導師' })
     ).toHaveAttribute('aria-current', 'page');
 
     // Step 1: LinkedIn is required for first-time mentors (#992).
     await clickWizardNext(page);
-    await expect(page.getByText('請填寫 LinkedIn 個人頁連結')).toBeVisible();
+    await expect(page.getByText('請輸入 LinkedIn 連結')).toBeVisible();
     await page
       .getByPlaceholder('https://www.linkedin.com/in/yourname')
       .fill('https://www.linkedin.com/in/test-mentee');
     await clickWizardNext(page);
 
-    // Step 2: guidelines and 關於我 are validated before leaving the page (#961).
+    // Step 2: 上傳照片 opens the avatar file picker (#1008).
     await expectWizardStep(page, '基本資料');
+    const fileChooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: '上傳照片', exact: true }).click();
+    await fileChooser;
+
+    // Guidelines and 關於我 are validated before leaving the page (#961).
     await clickWizardNext(page);
-    await expect(page.getByText('請先閱讀並勾選同意導師規範')).toBeVisible();
+    await expect(page.getByText('請閱讀並勾選同意導師規範')).toBeVisible();
     await expect(page.getByText('請填寫關於我')).toBeVisible();
     await page.getByRole('button', { name: '查看規範' }).click();
     await expect(page.getByText('真實身分')).toBeVisible();
@@ -1371,17 +1376,17 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
     await workSection
       .locator('input[name="work_experiences.0.company"]')
       .fill('XChange');
-    await workSection
-      .locator('button[role="combobox"]')
-      .filter({ hasText: '請選擇年份' })
-      .first()
-      .click();
+    // Every select starts on 請選擇 (#1008): 開始年份, 結束年份, 產業, 地點.
+    const workSelects = workSection.locator('button[role="combobox"]');
+    await expect(workSelects).toHaveText(Array(4).fill('請選擇'));
+    await workSelects.nth(0).click();
     await page.getByRole('option', { name: '2021' }).click();
-    await workSection
-      .locator('button[role="combobox"]')
-      .filter({ hasText: '請選擇產業' })
-      .click();
+    await workSelects.nth(1).click();
+    await page.getByRole('option', { name: '至今' }).click();
+    await workSelects.nth(2).click();
     await page.getByRole('option').first().click();
+    await workSelects.nth(3).click();
+    await page.getByRole('option', { name: '台灣' }).click();
     await workSection
       .locator('textarea[name="work_experiences.0.description"]')
       .fill('負責設計系統與前端架構');
@@ -1396,26 +1401,24 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
     await clickWizardNext(page);
     await expect(page.getByText('請填寫至少一項學歷')).toBeVisible();
     await eduSection.getByRole('button', { name: '新增' }).click();
-    await eduSection
-      .getByRole('combobox')
-      .filter({ hasText: '請選擇學校' })
-      .click();
+    // 學校名稱, 開始年份, 結束年份
+    const eduSelects = eduSection.getByRole('combobox');
+    await expect(eduSelects).toHaveText(Array(3).fill('請選擇'));
+    await eduSelects.nth(0).click();
     await page.getByRole('option', { name: '國立臺灣大學' }).click();
     await eduSection
       .locator('input[name="educations.0.subject"]')
       .fill('資訊工程學系');
-    await eduSection
-      .locator('button[role="combobox"]')
-      .filter({ hasText: '請選擇年份' })
-      .first()
-      .click();
+    await eduSelects.nth(1).click();
     await page.getByRole('option', { name: '2017' }).click();
+    await eduSelects.nth(2).click();
+    await page.getByRole('option', { name: '2021' }).click();
     await clickWizardNext(page);
 
     // Step 6: optional links (LinkedIn is not asked again), then submit.
     await expectWizardStep(page, '個人連結');
     await expect(
-      page.getByPlaceholder('https://facebook.com/yourname')
+      page.getByPlaceholder('https://www.facebook.com/yourname')
     ).toBeVisible({
       timeout: 15_000,
     });
@@ -1559,7 +1562,7 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
     );
     // The 「建立導師資料」 eyebrow was removed (#1005, Jack 12/01).
     await expect(page.getByText('建立導師資料')).toHaveCount(0);
-    await expectWizardStep(page, '身分資料');
+    await expectWizardStep(page, '歡迎註冊成為導師');
     await expect(headerBecomeMentor).toHaveAttribute('aria-current', 'page');
     await captureEvidence(page, 'become-mentor-wizard-step1');
 
@@ -1569,9 +1572,7 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
       .fill('https://www.linkedin.com/in/test-mentee');
     await clickWizardNext(page);
     await expectWizardStep(page, '基本資料');
-    await expect(
-      page.getByText('成為導師需使用本人真實照片，請點擊相機圖示上傳照片。')
-    ).toBeVisible();
+    await expect(page.getByText('預覽頭像不能代替本人照片')).toBeVisible();
 
     await captureEvidence(page, 'become-mentor-d1-edit', { fullPage: true });
 
@@ -1624,10 +1625,10 @@ async function openMentorWizardWithData(page: Page): Promise<void> {
   );
 
   await page.goto(`/profile/${USER_ID}/edit?mentor-onboarding=true`);
-  await expectWizardStep(page, '身分資料');
+  await expectWizardStep(page, '歡迎註冊成為導師');
 }
 
-/** From 身分資料, walks 下一步 to 工作經驗 (step 4). */
+/** From 歡迎註冊成為導師, walks 下一步 to 工作經驗 (step 4). */
 async function walkMentorWizardToWork(page: Page): Promise<void> {
   await page
     .getByPlaceholder('https://www.linkedin.com/in/yourname')
@@ -1873,11 +1874,9 @@ test.describe('Mentor onboarding step 2 layout (#1060)', () => {
       });
       await expect(checkbox).toBeFocused();
       await expect(checkbox).toBeInViewport({ ratio: 1 });
-      await expect(page.getByText('請先閱讀並勾選同意導師規範')).toBeInViewport(
-        {
-          ratio: 1,
-        }
-      );
+      await expect(page.getByText('請閱讀並勾選同意導師規範')).toBeInViewport({
+        ratio: 1,
+      });
       await expectWizardStep(page, '基本資料');
       await captureEvidence(
         page,
@@ -2016,7 +2015,7 @@ test.describe('Mentor onboarding wizard: 離開資料建立 and draft (#1022)', 
 
     // Back on the wizard: step 1 offers the draft and restores the step.
     await page.goto(`/profile/${USER_ID}/edit?mentor-onboarding=true`);
-    await expectWizardStep(page, '身分資料');
+    await expectWizardStep(page, '歡迎註冊成為導師');
     const resume = page.getByRole('button', { name: '繼續上次填寫' });
     await expect(resume).toBeVisible();
     await resume.click();

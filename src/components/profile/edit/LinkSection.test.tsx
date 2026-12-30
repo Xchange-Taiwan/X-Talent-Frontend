@@ -90,7 +90,7 @@ describe('LinksSection (#862)', () => {
 
       const labels = screen
         .getAllByText(
-          /^(LinkedIn|Facebook|Instagram|X \(formerly Twitter\)|YouTube|GitHub|個人網站)$/
+          /^(LinkedIn|Facebook|Instagram|X \(Twitter\)|YouTube|GitHub|個人網站)$/
         )
         .map((el) => el.textContent);
 
@@ -98,7 +98,7 @@ describe('LinksSection (#862)', () => {
         'LinkedIn',
         'Facebook',
         'Instagram',
-        'X (formerly Twitter)',
+        'X (Twitter)',
         'YouTube',
         'GitHub',
         '個人網站',
@@ -109,7 +109,7 @@ describe('LinksSection (#862)', () => {
       const linkedinInput = screen.getByLabelText('LinkedIn');
       expect(linkedinInput).toHaveAttribute(
         'placeholder',
-        'https://linkedin.com/in/yourname'
+        'https://www.linkedin.com/in/yourname'
       );
       expect(linkedinInput).toHaveAttribute('autocapitalize', 'none');
     }

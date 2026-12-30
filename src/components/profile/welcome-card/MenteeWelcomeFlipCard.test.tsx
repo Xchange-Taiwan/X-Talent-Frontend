@@ -20,7 +20,7 @@ const mentee = fromPartial<UserType>({
   avatar: 'default_3',
   about: '我是正在累積實務經驗的前端工程師，希望找導師聊聊作品集。',
   location: '台灣',
-  years_of_experience: '1~3 年',
+  years_of_experience: '1–3 年',
   workExperiences: [
     {
       job: 'Junior Web Developer',

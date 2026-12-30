@@ -124,7 +124,7 @@ function WizardStory({
 }
 
 export const Step1Identity: Story = {
-  name: '第 1 步：身分資料（姓名＋LinkedIn）',
+  name: '第 1 步：歡迎註冊成為導師（姓名＋LinkedIn）',
   render: () => <WizardStory />,
 };
 
@@ -159,7 +159,7 @@ export const Step2Basic: Story = {
  * 學員原型和所有桌機版仍是 82×44、14px（#1020）。
  */
 export const Step1IdentityMobile390: Story = {
-  name: '第 1 步：身分資料（手機 390px，按鈕 48px 高、文字 16px）',
+  name: '第 1 步：歡迎註冊成為導師（手機 390px，按鈕 48px 高、文字 16px）',
   globals: { viewport: { value: 'mobile390', isRotated: false } },
   render: () => (
     <div className="mx-auto w-[390px]">

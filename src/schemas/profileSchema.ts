@@ -240,11 +240,15 @@ export const createProfileFormSchema = (
   const isOnboardingMode = options?.mode === 'onboarding';
 
   return baseProfileFormObjectSchema.superRefine((data, ctx) => {
+    const effectiveIsMentor = isOnboardingMode
+      ? data.role === 'mentor'
+      : isMentor;
+
     if (data.name.length < 1) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['name'],
-        message: '請輸入姓名',
+        message: effectiveIsMentor ? '請輸入姓名' : '請填寫 1–20 字的姓名',
       });
     } else if (data.name.length > 20) {
       ctx.addIssue({
@@ -254,10 +258,6 @@ export const createProfileFormSchema = (
       });
     }
 
-    const effectiveIsMentor = isOnboardingMode
-      ? data.role === 'mentor'
-      : isMentor;
-
     if (effectiveIsMentor) {
       if (
         (isOnboardingMode || isMentorOnboarding) &&
@@ -266,7 +266,7 @@ export const createProfileFormSchema = (
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['agreed_guidelines'],
-          message: '請先閱讀並勾選同意導師規範',
+          message: '請閱讀並勾選同意導師規範',
         });
       }
       // First-time mentor creation (#992, D-1 step 1) requires a LinkedIn
@@ -284,7 +284,7 @@ export const createProfileFormSchema = (
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['links', 'linkedin'],
-          message: '請填寫 LinkedIn 個人頁連結',
+          message: '請輸入 LinkedIn 連結',
         });
       }
       if (
@@ -294,7 +294,7 @@ export const createProfileFormSchema = (
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['avatarFile'],
-          message: '請上傳真人照片，預設頭像僅供預覽',
+          message: '請上傳本人照片',
         });
       }
       if (!data.location?.trim()) {
@@ -308,9 +308,8 @@ export const createProfileFormSchema = (
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['years_of_experience'],
-          message: isOnboardingMode
-            ? '請選擇您的年資區間'
-            : isMentorOnboarding
+          message:
+            isOnboardingMode || isMentorOnboarding
               ? '請選擇工作年資'
               : '請選擇經驗',
         });
@@ -372,7 +371,7 @@ export const createProfileFormSchema = (
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['years_of_experience'],
-          message: '請選擇您的年資區間',
+          message: '請選擇工作年資',
         });
       }
     }
@@ -443,6 +442,5 @@ export const defaultValues: ProfileFormValues = {
 export const onboardingDefaultValues: ProfileFormValues = {
   ...defaultValues,
   role: 'mentee',
-  location: 'TWN',
   onboarding: true,
 };

@@ -199,14 +199,13 @@ describe('StepFormShell', () => {
       expect(screen.getByRole('heading', { name: '交流偏好' })).toHaveFocus();
     });
 
-    it('StepHeading is left-aligned, 500 weight, with the red * outside the name, an inline aside and a subtitle', () => {
+    it('StepHeading is left-aligned, 500 weight, with the red * outside the name and an inline aside', () => {
       render(
         <StepHeading
           id="h"
           title="你想探索什麼職位？"
           required
           aside={<span>已選 0 / 10</span>}
-          subtitle="可複選"
         />
       );
       const title = screen.getByRole('heading', { name: '你想探索什麼職位？' });
@@ -219,7 +218,6 @@ describe('StepFormShell', () => {
       expect(screen.getByText('已選 0 / 10').parentElement).toBe(
         title.parentElement
       );
-      expect(screen.getByText('可複選')).toHaveClass('text-text-secondary');
     });
   });
 

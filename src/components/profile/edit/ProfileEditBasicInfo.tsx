@@ -94,7 +94,7 @@ export function ProfileEditBasicInfo({
             name="name"
             maxLength={20}
             autoComplete="name"
-            placeholder="請填入您的姓名"
+            placeholder="請輸入姓名"
             className={PROFILE_EDIT_NAME_INPUT_CLASSES}
           />
         </Section>
@@ -119,7 +119,7 @@ export function ProfileEditBasicInfo({
           <ComboboxField
             form={form}
             name="location"
-            placeholder="選擇地區"
+            title="選擇地區"
             searchPlaceholder="搜尋地區"
             options={locationOptions}
           />
@@ -136,7 +136,6 @@ export function ProfileEditBasicInfo({
           <SelectField
             form={form}
             name="years_of_experience"
-            placeholder="選擇工作年資"
             options={totalWorkSpanOptions}
           />
         </Section>
@@ -153,7 +152,6 @@ export function ProfileEditBasicInfo({
           <SelectField
             form={form}
             name="industry"
-            placeholder="選擇產業"
             options={industries.map((i) => ({
               value: i.subject_group,
               label: i.subject,
@@ -190,9 +188,7 @@ export function ProfileEditAboutSection({
         rows={7}
         className="min-h-40 px-3.5 py-3"
         placeholder={
-          isMentor
-            ? '介紹目前工作、能協助的問題與成為 Mentor 的原因。建議 150–300 字。'
-            : '介紹自己、目前的方向與希望交流的內容…'
+          isMentor ? '請輸入自我介紹' : '介紹自己、目前的方向與希望交流的內容…'
         }
       />
     </Section>
