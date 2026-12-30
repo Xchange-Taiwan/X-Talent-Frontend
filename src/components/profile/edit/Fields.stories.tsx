@@ -178,12 +178,7 @@ export const SelectFieldWithSelectedValue: StoryObj<typeof SelectField> = {
       name="location"
       defaultValue="taipei"
       renderField={(form) => (
-        <SelectField
-          form={form}
-          name="location"
-          placeholder="請選擇地區"
-          options={locationOptions}
-        />
+        <SelectField form={form} name="location" options={locationOptions} />
       )}
     />
   ),
@@ -195,12 +190,7 @@ export const SelectFieldEmpty: StoryObj<typeof SelectField> = {
     <GenericFieldWrapper
       name="location"
       renderField={(form) => (
-        <SelectField
-          form={form}
-          name="location"
-          placeholder="請選擇地區"
-          options={locationOptions}
-        />
+        <SelectField form={form} name="location" options={locationOptions} />
       )}
     />
   ),
@@ -215,12 +205,7 @@ export const SelectFieldValidationError: StoryObj<typeof SelectField> = {
       triggerError={true}
       errorMessage="請選擇地區"
       renderField={(form) => (
-        <SelectField
-          form={form}
-          name="location"
-          placeholder="請選擇地區"
-          options={locationOptions}
-        />
+        <SelectField form={form} name="location" options={locationOptions} />
       )}
     />
   ),
@@ -253,7 +238,6 @@ export const ComboboxFieldWithSelectedValue: StoryObj<typeof ComboboxField> = {
         <ComboboxField
           form={form}
           name="location"
-          placeholder="請選擇地區"
           searchPlaceholder="搜尋地區"
           options={countryOptions}
         />
@@ -271,7 +255,6 @@ export const ComboboxFieldEmpty: StoryObj<typeof ComboboxField> = {
         <ComboboxField
           form={form}
           name="location"
-          placeholder="請選擇地區"
           searchPlaceholder="搜尋地區"
           options={countryOptions}
         />
@@ -292,7 +275,6 @@ export const ComboboxFieldValidationError: StoryObj<typeof ComboboxField> = {
         <ComboboxField
           form={form}
           name="location"
-          placeholder="請選擇地區"
           searchPlaceholder="搜尋地區"
           options={countryOptions}
         />

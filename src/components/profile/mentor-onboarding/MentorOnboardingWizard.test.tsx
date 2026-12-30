@@ -475,9 +475,17 @@ describe('MentorOnboardingWizard (#992)', () => {
       />
     );
     expect(await heading('基本資料')).toBeInTheDocument();
+    const upload = screen.getByRole('button', { name: '上傳照片' });
+    expect(upload).toHaveClass('border-brand-600', 'text-brand-700');
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
 
     const error = await screen.findByText('請上傳本人照片');
+    // 上傳照片 turns red with the error (Design Hub, #1008).
+    expect(upload).toHaveClass(
+      'border-status-error-default',
+      'text-status-error-text'
+    );
+    expect(upload).not.toHaveClass('border-brand-600');
     expect(error).toHaveAttribute('role', 'alert');
     // AvatarSection no longer renders it next to the 64px avatar column.
     const avatar = screen.getByTestId('avatar-section');

@@ -46,6 +46,7 @@ import {
   isGooglePrefillAvatarUrl,
   isPresetAvatarUrl,
 } from '@/lib/avatar/avatarUrl';
+import { cn } from '@/lib/utils';
 import { MENTOR_MAX_HAVE_TAGS } from '@/schemas/profileSchema';
 import type { Category } from '@/types/category';
 import type { IndustryOption } from '@/types/tagCatalog';
@@ -270,7 +271,14 @@ export function MentorOnboardingWizard({
                       type="button"
                       variant="outline"
                       size="sm"
-                      className="border-brand-600 text-brand-700 hover:bg-brand-50 hover:text-brand-700 rounded-full px-3.5 focus-visible:ring-offset-0"
+                      shape="pill"
+                      className={cn(
+                        'px-3.5',
+                        // Design Hub: red while 請上傳本人照片 shows.
+                        form.formState.errors.avatarFile
+                          ? 'border-status-error-default text-status-error-text hover:bg-status-error-surface hover:text-status-error-text'
+                          : 'border-brand-600 text-brand-700 hover:bg-brand-50 hover:text-brand-700'
+                      )}
                       onClick={() => photoInputRef.current?.click()}
                     >
                       上傳照片
