@@ -78,7 +78,7 @@ export const JobExperienceSection = ({
     fieldLabelClass: labelClass,
     checkboxLabelClass,
     descriptionTextareaClass,
-    stacked,
+    showExperienceSubtitle,
   } = useProfileSectionLayout();
 
   const { fields, move, append, remove, createPeriodChangeHandlers } =
@@ -127,7 +127,11 @@ export const JobExperienceSection = ({
       title={JOB_EXPERIENCE_SECTION_TITLE}
       required={isMentor}
       optional={!isMentor}
-      subtitle={isMentor && !stacked ? '補充與專業相關的工作經歷。' : undefined}
+      subtitle={
+        isMentor && showExperienceSubtitle
+          ? '補充與專業相關的工作經歷。'
+          : undefined
+      }
       variant="option-a"
     >
       <SectionEmptyHint show={isMentor && fields.length === 0}>
@@ -246,7 +250,6 @@ export const JobExperienceSection = ({
                   <SelectField
                     form={form}
                     name={`work_experiences.${index}.industry`}
-                    placeholder="請選擇"
                     options={industries.map((i) => ({
                       value: i.subject_group,
                       label: i.subject,
@@ -259,7 +262,6 @@ export const JobExperienceSection = ({
                   <SelectField
                     form={form}
                     name={`work_experiences.${index}.job_location`}
-                    placeholder="請選擇"
                     options={locations.map((loc) => ({
                       value: loc.value,
                       label: loc.text,

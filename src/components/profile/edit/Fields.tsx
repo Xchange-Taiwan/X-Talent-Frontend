@@ -153,7 +153,7 @@ export const SELECT_FIELD_ITEM_CLASSES = 'flex flex-col gap-2 space-y-0';
 export const SelectField = <T extends FieldValues>({
   form,
   name,
-  placeholder,
+  placeholder = '請選擇',
   options,
 }: SelectFieldProps<T>) => (
   <FormField

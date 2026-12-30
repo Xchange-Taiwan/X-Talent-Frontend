@@ -155,7 +155,8 @@ export const EducationSection = ({
   } = form;
   // The multi-step wizards keep their own label scale; the profile editor
   // uses the Design Hub card label (13px / 500).
-  const { fieldLabelClass: labelClass, stacked } = useProfileSectionLayout();
+  const { fieldLabelClass: labelClass, showExperienceSubtitle } =
+    useProfileSectionLayout();
 
   const { fields, move, append, remove, createPeriodChangeHandlers } =
     useRepeatablePeriodSection(form, { arrayName: 'educations' });
@@ -177,7 +178,11 @@ export const EducationSection = ({
       title={EDUCATION_SECTION_TITLE}
       required={isMentor}
       optional={!isMentor}
-      subtitle={isMentor && !stacked ? '補充與服務主題相關的背景。' : undefined}
+      subtitle={
+        isMentor && showExperienceSubtitle
+          ? '補充與服務主題相關的背景。'
+          : undefined
+      }
       variant="option-a"
     >
       <SectionEmptyHint show={isMentor && fields.length === 0}>

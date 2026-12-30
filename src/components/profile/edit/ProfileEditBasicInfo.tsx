@@ -120,7 +120,6 @@ export function ProfileEditBasicInfo({
             form={form}
             name="location"
             title="選擇地區"
-            placeholder="請選擇"
             searchPlaceholder="搜尋地區"
             options={locationOptions}
           />
@@ -137,7 +136,6 @@ export function ProfileEditBasicInfo({
           <SelectField
             form={form}
             name="years_of_experience"
-            placeholder="請選擇"
             options={totalWorkSpanOptions}
           />
         </Section>
@@ -154,7 +152,6 @@ export function ProfileEditBasicInfo({
           <SelectField
             form={form}
             name="industry"
-            placeholder="請選擇"
             options={industries.map((i) => ({
               value: i.subject_group,
               label: i.subject,

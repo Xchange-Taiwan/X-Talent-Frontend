@@ -2,8 +2,7 @@
 
 import { Camera } from 'lucide-react';
 import Image from 'next/image';
-import type { MouseEvent, ReactNode } from 'react';
-import { useId } from 'react';
+import type { MouseEvent } from 'react';
 
 import { shouldUnoptimizeAvatarSrc } from '@/lib/avatar/avatarUrl';
 import { FOCUS_RING_NO_OFFSET_CLASSES } from '@/lib/ui/focusRing';
@@ -12,29 +11,24 @@ import { cn } from '@/lib/utils';
 interface OnboardingAvatarTriggerProps {
   src: string;
   userName?: string;
-  /** The small line under the 編輯頭像 pill. */
-  hint?: ReactNode;
   onClick: (event: MouseEvent<HTMLElement>) => void;
 }
 
 /**
  * Mentee registration, step 1 (Bonny 12/09 prototype, #1015): the avatar, 個人頭像,
- * an outlined 編輯頭像 pill and the hint are ONE button that opens the preset /
- * upload dialog. The p-1 / -m-1 gutter keeps the 2px focus ring inside the card.
+ * and an outlined 編輯頭像 pill are ONE button that opens the preset / upload
+ * dialog. The p-1 / -m-1 gutter keeps the 2px focus ring inside the card.
  */
 export function OnboardingAvatarTrigger({
   src,
   userName,
-  hint,
   onClick,
 }: OnboardingAvatarTriggerProps) {
-  const hintId = useId();
   return (
     <button
       type="button"
       aria-label="編輯頭像"
       aria-haspopup="dialog"
-      aria-describedby={hint ? hintId : undefined}
       data-testid="onboarding-avatar-trigger"
       onClick={onClick}
       className={cn(
@@ -67,14 +61,6 @@ export function OnboardingAvatarTrigger({
           <Camera className="size-4" aria-hidden="true" />
           編輯頭像
         </span>
-        {hint && (
-          <span
-            id={hintId}
-            className="text-text-tertiary text-13 leading-relaxed"
-          >
-            {hint}
-          </span>
-        )}
       </span>
     </button>
   );

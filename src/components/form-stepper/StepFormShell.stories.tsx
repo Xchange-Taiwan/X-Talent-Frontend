@@ -222,7 +222,6 @@ function HeadingSlotDemo() {
           <StepHeading
             title="你想探索什麼職位？"
             required
-            subtitle="可複選"
             aside={
               <span className="text-text-tertiary shrink-0 text-xs leading-[18px] tabular-nums">
                 已選 2 / 10

@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 
+import { SectionLayoutProvider } from '@/components/form-layout/sectionLayout';
 import { Form, FormField } from '@/components/ui/form';
 import { INVALID_BORDER_CLASSES } from '@/lib/ui/invalidStyles';
 import {
@@ -185,6 +186,19 @@ function EducationSectionHarness({
 }
 
 describe('EducationSection (#959)', () => {
+  it('shows the mentor subtitle in the editor but not in the wizard (#1008)', () => {
+    const subtitle = '補充與服務主題相關的背景。';
+    const { unmount } = render(<EducationSectionHarness />);
+    expect(screen.getByText(subtitle)).toBeInTheDocument();
+    unmount();
+    render(
+      <SectionLayoutProvider value={{ stacked: true }}>
+        <EducationSectionHarness />
+      </SectionLayoutProvider>
+    );
+    expect(screen.queryByText(subtitle)).not.toBeInTheDocument();
+  });
+
   it('styles 移除 as the pale-red soft button while the 確認 confirm stays solid destructive (#1061)', () => {
     render(<EducationSectionHarness isMentor={false} />);
     fireEvent.click(screen.getByRole('button', { name: '新增教育經歷' }));

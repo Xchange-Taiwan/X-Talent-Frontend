@@ -507,22 +507,20 @@ describe('AvatarSection onboarding variant (#1015, Bonny 12/09 prototype)', () =
           isMentor={false}
           variant="onboarding"
           id="avatarFile"
-          hint="可上傳照片，或點擊頭像選擇預設插畫。"
           onSelectPresetAvatar={onSelectPresetAvatar}
         />
       </FormProvider>
     );
   }
 
-  it('Mentee: one trigger holds the 92px ring avatar, 個人頭像, the outlined 編輯頭像 pill and the hint', () => {
+  it('Mentee: one trigger holds the 92px ring avatar, 個人頭像, and the outlined 編輯頭像 pill', () => {
     render(<OnboardingMentee />);
 
     const trigger = screen.getByRole('button', { name: '編輯頭像' });
     expect(trigger).toHaveAttribute('aria-haspopup', 'dialog');
     expect(trigger).toHaveTextContent('個人頭像');
-    expect(trigger).toHaveAccessibleDescription(
-      '可上傳照片，或點擊頭像選擇預設插畫。'
-    );
+    // No hint line under the pill (#1008).
+    expect(trigger).not.toHaveAttribute('aria-describedby');
     // 3px white ring + card shadow; 76px on mobile, 92px from sm.
     expect(screen.getByTestId('onboarding-avatar-image')).toHaveClass(
       'size-[76px]',

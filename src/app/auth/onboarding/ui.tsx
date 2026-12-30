@@ -9,6 +9,7 @@ import { MenteeOnboardingWizard } from '@/components/onboarding/MenteeOnboarding
 import { RoleSelectorCards } from '@/components/onboarding/RoleSelectorCards';
 import { AvatarSection } from '@/components/profile/edit/AvatarSection';
 import { CategoryMultiSelectField } from '@/components/profile/edit/CategoryMultiSelectField';
+import { FieldLengthCounter } from '@/components/profile/edit/FieldLengthCounter';
 import {
   ComboboxField,
   SelectField,
@@ -86,7 +87,6 @@ function OnboardingIdentitySection({
     name: 'avatarFile',
   });
 
-  const nameLen = typeof watchedName === 'string' ? watchedName.length : 0;
   const hasGooglePrefillAvatar =
     isGooglePrefillAvatarUrl(watchedAvatar) && !watchedAvatarFile;
 
@@ -117,9 +117,7 @@ function OnboardingIdentitySection({
         title="姓名"
         required
         headerAction={
-          <span className="text-text-tertiary text-xs tabular-nums">
-            {nameLen} / 20
-          </span>
+          <FieldLengthCounter control={form.control} name="name" max={20} />
         }
       >
         <TextField
@@ -334,7 +332,6 @@ export default function OnboardingUI({
                   form={form}
                   name="location"
                   title="選擇地區"
-                  placeholder="請選擇"
                   searchPlaceholder="搜尋地區"
                   options={locationOptions}
                 />
@@ -349,7 +346,6 @@ export default function OnboardingUI({
                 <SelectField
                   form={form}
                   name="years_of_experience"
-                  placeholder="請選擇"
                   options={totalWorkSpanOptions}
                 />
               </Section>
@@ -364,7 +360,6 @@ export default function OnboardingUI({
                 <SelectField
                   form={form}
                   name="industry"
-                  placeholder="請選擇"
                   options={industries.map((i) => ({
                     value: i.subject_group,
                     label: i.subject,

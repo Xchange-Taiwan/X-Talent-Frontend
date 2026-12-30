@@ -1311,8 +1311,13 @@ test.describe('Profile Avatar Upload, Card Page & Become Mentor E2E (#790)', () 
       .fill('https://www.linkedin.com/in/test-mentee');
     await clickWizardNext(page);
 
-    // Step 2: guidelines and 關於我 are validated before leaving the page (#961).
+    // Step 2: 上傳照片 opens the avatar file picker (#1008).
     await expectWizardStep(page, '基本資料');
+    const fileChooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: '上傳照片', exact: true }).click();
+    await fileChooser;
+
+    // Guidelines and 關於我 are validated before leaving the page (#961).
     await clickWizardNext(page);
     await expect(page.getByText('請閱讀並勾選同意導師規範')).toBeVisible();
     await expect(page.getByText('請填寫關於我')).toBeVisible();

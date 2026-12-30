@@ -230,10 +230,8 @@ export const CompactMenteeAvatarUploadFailed: Story = {
   render: () => <MenteeAvatarUploadFailedStory variant="compact" />,
 };
 
-const ONBOARDING_HINT = '可上傳照片，或點擊頭像選擇預設插畫。';
-
 /**
- * 學員新手引導第 1 步（#1015）：頭像、「個人頭像」、外框「編輯頭像」按鈕和提示
+ * 學員新手引導第 1 步（#1015）：頭像、「個人頭像」、外框「編輯頭像」按鈕
  * 是同一個按鈕，點下去開對話框，裡面有「上傳照片」和 6 款預設插畫。
  */
 export const OnboardingMentee: Story = {
@@ -247,7 +245,6 @@ export const OnboardingMentee: Story = {
           control={form.control}
           name="avatarFile"
           isMentor={false}
-          hint={ONBOARDING_HINT}
           onSelectPresetAvatar={(url) =>
             form.setValue('avatar', url, { shouldDirty: true })
           }
@@ -272,7 +269,6 @@ export const OnboardingMenteeMobile390: Story = {
             control={form.control}
             name="avatarFile"
             isMentor={false}
-            hint={ONBOARDING_HINT}
             onSelectPresetAvatar={(url) =>
               form.setValue('avatar', url, { shouldDirty: true })
             }
@@ -296,7 +292,6 @@ export const OnboardingMenteeUploadFailed: Story = {
             control={form.control}
             name="avatarFile"
             isMentor={false}
-            hint={ONBOARDING_HINT}
             onSelectPresetAvatar={(url) =>
               form.setValue('avatar', url, { shouldDirty: true })
             }

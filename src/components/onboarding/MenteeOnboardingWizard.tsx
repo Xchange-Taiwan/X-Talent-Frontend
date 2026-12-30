@@ -224,7 +224,6 @@ export function MenteeOnboardingWizard({
                 form={form}
                 name="location"
                 title="選擇地區"
-                placeholder="請選擇"
                 searchPlaceholder="搜尋地區"
                 options={locationOptions}
               />
@@ -238,7 +237,6 @@ export function MenteeOnboardingWizard({
               <SelectField
                 form={form}
                 name="years_of_experience"
-                placeholder="請選擇"
                 options={totalWorkSpanOptions}
               />
             </Section>
@@ -251,7 +249,6 @@ export function MenteeOnboardingWizard({
               <SelectField
                 form={form}
                 name="industry"
-                placeholder="請選擇"
                 options={industryOptions}
               />
             </Section>

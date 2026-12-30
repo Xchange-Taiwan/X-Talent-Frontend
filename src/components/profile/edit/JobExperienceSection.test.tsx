@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 
+import { SectionLayoutProvider } from '@/components/form-layout/sectionLayout';
 import { Form } from '@/components/ui/form';
 import { FOCUS_RING_STRONG_COLOR_CLASSES } from '@/lib/ui/focusRing';
 import {
@@ -87,6 +88,19 @@ function Harness({
 }
 
 describe('JobExperienceSection', () => {
+  it('shows the mentor subtitle in the editor but not in the wizard (#1008)', () => {
+    const subtitle = '補充與專業相關的工作經歷。';
+    const { unmount } = render(<Harness />);
+    expect(screen.getByText(subtitle)).toBeInTheDocument();
+    unmount();
+    render(
+      <SectionLayoutProvider value={{ stacked: true }}>
+        <Harness />
+      </SectionLayoutProvider>
+    );
+    expect(screen.queryByText(subtitle)).not.toBeInTheDocument();
+  });
+
   it('renders the "工作經驗" title', () => {
     render(<Harness />);
     expect(screen.getByText('工作經驗')).toBeInTheDocument();
