@@ -131,4 +131,58 @@ describe('scripts/check-security-audit', () => {
     expect(missingAdvisoriesMap.passed).toBe(false);
     expect(missingAdvisoriesMap.unaccountedHigh).toBe(2);
   });
+
+  it('waives only the listed html-minifier-terser advisories, not the whole module', () => {
+    const auditWith = (
+      advisoryId,
+      { severity = 'high', moduleName = 'html-minifier-terser' } = {}
+    ) =>
+      JSON.stringify({
+        metadata: {
+          vulnerabilities: {
+            info: 0,
+            low: 0,
+            moderate: 0,
+            high: severity === 'high' ? 1 : 0,
+            critical: severity === 'critical' ? 1 : 0,
+            total: 1,
+          },
+        },
+        advisories: {
+          3001: {
+            id: 3001,
+            severity,
+            module_name: moduleName,
+            github_advisory_id: advisoryId,
+            patched_versions: '<0.0.0',
+            findings: [
+              { paths: [`. > @storybook/nextjs > ${moduleName}@6.1.0`] },
+            ],
+          },
+        },
+      });
+
+    for (const id of ['GHSA-8hjf-fpv2-qp3w', 'GHSA-fqqw-8w82-9whr']) {
+      const waived = evaluatePnpmAuditJson(auditWith(id));
+      expect(waived.passed).toBe(true);
+      expect(waived.waivedHigh).toHaveLength(1);
+
+      const critical = evaluatePnpmAuditJson(
+        auditWith(id, { severity: 'critical' })
+      );
+      expect(critical.passed).toBe(false);
+      expect(critical.blockingCritical).toHaveLength(1);
+      expect(critical.waivedHigh).toHaveLength(0);
+
+      const otherModule = evaluatePnpmAuditJson(
+        auditWith(id, { moduleName: 'html-minifier' })
+      );
+      expect(otherModule.passed).toBe(false);
+      expect(otherModule.blockingHigh).toHaveLength(1);
+    }
+
+    const future = evaluatePnpmAuditJson(auditWith('GHSA-new0-new0-new0'));
+    expect(future.passed).toBe(false);
+    expect(future.blockingHigh).toHaveLength(1);
+  });
 });
