@@ -432,7 +432,7 @@ test.describe('GA4 事件追蹤：page_view、scroll_depth [25,50,75,100]、核�
     expect(serialized).not.toContain('nestedSecret');
   });
 
-  test('已登入會員初次進站 page_view 等待 Session 解析附帶內部 user_id 與 user_role，且登出後恢復 guest (#866)', async ({
+  test('已登入會員初次進站 page_view 等待 Session 解析附帶內部 user_id、auth_state 與 user_role，且登出後恢復 guest (#866)', async ({
     page,
   }) => {
     await mockApiRoute(page, /\/v1\/users\/.*\/notifications\/unread-count/, {
@@ -472,6 +472,7 @@ test.describe('GA4 事件追蹤：page_view、scroll_depth [25,50,75,100]、核�
         params: {
           page_path: '/mentor-pool',
           user_id: '999998',
+          auth_state: 'authenticated',
           user_role: 'mentor',
         },
       });
@@ -513,6 +514,7 @@ test.describe('GA4 事件追蹤：page_view、scroll_depth [25,50,75,100]、核�
         name: 'page_view',
         params: {
           page_path: '/about',
+          auth_state: 'guest',
           user_role: 'guest',
         },
       });
@@ -523,7 +525,7 @@ test.describe('GA4 事件追蹤：page_view、scroll_depth [25,50,75,100]、核�
     expect(aboutPageView?.params.user_id).toBeUndefined();
   });
 
-  test('註冊頁初次掛載 sign_up_started 預設附帶 user_role: guest、支援 Clarity 預先佇列且不含危險 inline Clarity 腳本 (#902)', async ({
+  test('註冊頁初次掛載 sign_up_started 附帶 auth_state（loading 時不標 guest）、支援 Clarity 預先佇列且不含危險 inline Clarity 腳本 (#902)', async ({
     page,
   }) => {
     await page.addInitScript(() => {
@@ -552,7 +554,9 @@ test.describe('GA4 事件追蹤：page_view、scroll_depth [25,50,75,100]、核�
     );
     expect(hasInlineClaritySnippet).toBe(false);
 
-    // Mount-time sign_up_started carries default user_role: 'guest'
+    // Mount-time sign_up_started usually fires before the session resolves:
+    // it then carries auth_state: 'loading' and NO user_role (never mislabelled
+    // as guest). If the session already resolved, it is a plain guest event.
     await expect
       .poll(async () => {
         const events = await getDataLayerEvents(page);
@@ -560,13 +564,20 @@ test.describe('GA4 事件追蹤：page_view、scroll_depth [25,50,75,100]、核�
       })
       .toMatchObject({
         name: 'sign_up_started',
-        params: {
-          feature: 'auth',
-          user_role: 'guest',
-        },
+        params: { feature: 'auth' },
       });
+    const signUpStarted = (await getDataLayerEvents(page)).find(
+      (e) => e.name === 'sign_up_started'
+    );
+    expect(['loading', 'guest']).toContain(signUpStarted?.params.auth_state);
+    if (signUpStarted?.params.auth_state === 'loading') {
+      expect(signUpStarted.params.user_role).toBeUndefined();
+    } else {
+      expect(signUpStarted?.params.user_role).toBe('guest');
+    }
+    expect(signUpStarted?.params.user_id).toBeUndefined();
 
-    // Pre-script Clarity queue receives sign_up_started and user_role: 'guest'
+    // Pre-script Clarity queue receives sign_up_started
     const clarityQueue = await page.evaluate(() =>
       (window.clarity?.q ?? []).map((entry) =>
         Array.isArray(entry) ? entry : Array.from(entry)
@@ -574,7 +585,6 @@ test.describe('GA4 事件追蹤：page_view、scroll_depth [25,50,75,100]、核�
     );
     expect(clarityQueue).toContainEqual(['event', 'sign_up_started']);
     expect(clarityQueue).toContainEqual(['set', 'feature', 'auth']);
-    expect(clarityQueue).toContainEqual(['set', 'user_role', 'guest']);
 
     await captureEvidence(page, 'analytics-signup-started-guest-role');
   });

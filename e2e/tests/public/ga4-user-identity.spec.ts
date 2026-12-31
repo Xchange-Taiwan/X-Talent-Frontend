@@ -270,7 +270,8 @@ test.describe('GA4 會員身分識別 user_id、user_role 與 login/sign_up 認�
       page.locator('a[data-analytics-click="mentor_card"]').first()
     ).toBeVisible({ timeout: 15_000 });
 
-    // 1. 驗證 TelemetrySessionCoordinator（PageViewTracker 轉接器）已將內部 user_id 與 user_role='mentor' 同步至 GA4 config / set，且首筆進站 page_view 已附帶 user_id 與 user_role
+    // 1. 驗證 TelemetrySessionCoordinator（PageViewTracker 轉接器）已將內部 user_id 與 user_role='mentor' 同步至 GA4 config / set；
+    //    首筆進站 page_view 已附帶 user_id、auth_state 與 user_role
     await expect
       .poll(async () => {
         const { userSyncs } = await readPageDataLayer(page);
@@ -295,11 +296,23 @@ test.describe('GA4 會員身分識別 user_id、user_role 與 login/sign_up 認�
         params: {
           page_path: '/mentor-pool',
           user_id: USER_ID,
+          auth_state: 'authenticated',
           user_role: 'mentor',
+          last_login_user_id: USER_ID,
         },
       });
 
-    // 2. 觸發篩選標籤互動事件，驗證後續 GA4 事件皆自動附帶 user_id 與 user_role
+    // middleware 以伺服器 Set-Cookie 寫入最後登入者 cookie（非 httpOnly、host-only、Lax）
+    const lastLoginCookie = (await page.context().cookies()).find(
+      (c) => c.name === 'xt_luid'
+    );
+    expect(lastLoginCookie?.value).toMatch(
+      new RegExp(`^v1\\.${USER_ID}\\.\\d+\\.\\d+$`)
+    );
+    expect(lastLoginCookie?.httpOnly).toBe(false);
+    expect(lastLoginCookie?.sameSite).toBe('Lax');
+
+    // 2. 觸發篩選標籤互動事件，驗證後續 GA4 事件皆自動附帶 user_id、auth_state 與 user_role
     const firstChip = page
       .locator('[data-analytics-click="mentor_pool_popular_chip"]')
       .first();
@@ -316,6 +329,7 @@ test.describe('GA4 會員身分識別 user_id、user_role 與 login/sign_up 認�
         params: {
           feature: 'mentor_pool',
           user_id: USER_ID,
+          auth_state: 'authenticated',
           user_role: 'mentor',
         },
       });
@@ -373,8 +387,11 @@ test.describe('GA4 會員身分識別 user_id、user_role 與 login/sign_up 認�
       return Array.isArray(parsed) ? parsed : [];
     }, PRE_UNLOAD_DATALAYER_KEY);
 
-    if (preUnloadEntries.length > 0) {
-      const { userSyncs: preUnloadSyncs } = parseRawDataLayer(preUnloadEntries);
+    // 收據一定要抓到；不可因為沒抓到就跳過登出事件的斷言
+    expect(preUnloadEntries.length).toBeGreaterThan(0);
+    {
+      const { userSyncs: preUnloadSyncs, events: preUnloadEvents } =
+        parseRawDataLayer(preUnloadEntries);
       expect(
         preUnloadSyncs.some(
           (record) =>
@@ -382,7 +399,20 @@ test.describe('GA4 會員身分識別 user_id、user_role 與 login/sign_up 認�
             record.params.user_role === 'guest'
         )
       ).toBe(true);
+      // logout 事件在清除身分之前送出（仍是 authenticated）
+      expect(
+        preUnloadEvents.find((e) => e.name === 'logout')?.params
+      ).toMatchObject({
+        feature: 'auth',
+        user_id: USER_ID,
+        auth_state: 'authenticated',
+      });
     }
+
+    // 登出不刪最後登入者 cookie
+    expect(
+      (await page.context().cookies()).some((c) => c.name === 'xt_luid')
+    ).toBe(true);
 
     // 驗證登出後訪客頁面同步設定 user_id: null 與 user_role: 'guest'
     await expect
@@ -396,7 +426,7 @@ test.describe('GA4 會員身分識別 user_id、user_role 與 login/sign_up 認�
       })
       .toBe(true);
 
-    // 登出後以訪客身分點擊 Header 導覽至 /about，確認事件為 user_role: 'guest' 且絕不殘留舊 user_id
+    // 登出後以訪客身分點擊 Header 導覽至 /about，確認事件為 guest、絕不殘留舊 user_id，但帶 last_login_user_id
     const aboutNavLink = page
       .getByRole('link', { name: '關於 X-Talent' })
       .first();
@@ -421,7 +451,9 @@ test.describe('GA4 會員身分識別 user_id、user_role 與 login/sign_up 認�
         name: 'button_click',
         params: {
           button_id: 'header_nav_about',
+          auth_state: 'guest',
           user_role: 'guest',
+          last_login_user_id: USER_ID,
         },
       });
 
@@ -462,6 +494,7 @@ test.describe('GA4 會員身分識別 user_id、user_role 與 login/sign_up 認�
         params: {
           feature: 'auth',
           method: 'Email',
+          auth_state: 'guest',
           user_role: 'guest',
         },
       });
@@ -471,7 +504,7 @@ test.describe('GA4 會員身分識別 user_id、user_role 與 login/sign_up 認�
     expect(serializedSignUp).not.toContain('new-mentee@example.com');
     expect(serializedSignUp).not.toContain('Password1234');
 
-    // 2. Google OAuth 登入收斂為 login (method: 'Google', user_id: '889', user_role: 'mentee')
+    // 2. Google OAuth 登入收斂為 login (method: 'Google', user_id: '889', auth_state: 'authenticated', user_role: 'mentee')
     await mockGoogleCallbackServerAction(page, {
       code: '0',
       msg: 'ok',
@@ -511,6 +544,7 @@ test.describe('GA4 會員身分識別 user_id、user_role 與 login/sign_up 認�
           feature: 'auth',
           method: 'Google',
           user_id: '889',
+          auth_state: 'authenticated',
           user_role: 'mentee',
         },
       });

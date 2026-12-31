@@ -99,7 +99,8 @@ describe('AnalyticsBootstrap (#902)', () => {
     const clarityCommands = (window.clarity?.q ?? []).map(toQueueTuple);
     expect(clarityCommands).toContainEqual(['event', 'sign_up_started']);
     expect(clarityCommands).toContainEqual(['set', 'feature', 'auth']);
-    expect(clarityCommands).toContainEqual(['set', 'user_role', 'guest']);
+    // user_role is not tagged while the session is still loading
+    expect(clarityCommands).not.toContainEqual(['set', 'user_role', 'guest']);
   });
 
   it('rejects malformed or script-injection GA4 and Clarity IDs without rendering scripts or initializing globals', () => {

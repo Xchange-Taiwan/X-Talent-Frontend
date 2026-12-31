@@ -28,6 +28,7 @@ import {
 } from '@/lib/favorites';
 import { isAccountDeletionEnabled } from '@/lib/featureFlags';
 import { mentorFeedbackReadModel } from '@/lib/feedback/mentorFeedbackReadModel';
+import { clearLastLoginCookieInDocument } from '@/lib/lastLoginCookie';
 import { scheduleReadModel } from '@/lib/mentor-schedule/scheduleReadModel';
 import {
   captureFlowFailure as defaultCaptureFlowFailure,
@@ -768,6 +769,8 @@ export interface AuthLifecyclePort {
   trackEvent?: typeof defaultTrackEvent;
   setAnalyticsUserContext?: typeof defaultSetAnalyticsUserContext;
   clearAnalyticsUser?: typeof defaultClearAnalyticsUser;
+  /** Expires the `xt_luid` last-login analytics cookie (account deletion only). */
+  clearLastLoginCookie?: () => void;
   captureFailure?: typeof defaultCaptureFlowFailure;
   getSearch?: () => string;
   getOrigin?: () => string | undefined;
@@ -902,6 +905,7 @@ interface ResolvedAuthPort {
   trackEvent: typeof defaultTrackEvent;
   setAnalyticsUserContext: typeof defaultSetAnalyticsUserContext;
   clearAnalyticsUser: typeof defaultClearAnalyticsUser;
+  clearLastLoginCookie: () => void;
   captureFailure: typeof defaultCaptureFlowFailure;
   getSearch: () => string;
   getOrigin: () => string | undefined;
@@ -948,7 +952,10 @@ type InternalGoogleAuthIntentParams =
       email: string;
     };
 
-type RefreshTeardownFlightMap = Map<'refresh_token_error', Promise<void>>;
+type RefreshTeardownFlightMap = Map<
+  'refresh_token_error' | 'logout',
+  Promise<void>
+>;
 
 function createAuthLifecycleInternal(
   basePort: AuthLifecyclePort = {},
@@ -1024,6 +1031,10 @@ function createAuthLifecycleInternal(
         overrides?.clearAnalyticsUser ??
         basePort.clearAnalyticsUser ??
         fallbackClearAnalyticsUser,
+      clearLastLoginCookie:
+        overrides?.clearLastLoginCookie ??
+        basePort.clearLastLoginCookie ??
+        clearLastLoginCookieInDocument,
       captureFailure: (payload) => {
         const targetCapture =
           overrides?.captureFailure ??
@@ -1099,10 +1110,7 @@ function createAuthLifecycleInternal(
     resolved.trackEvent({
       name: 'login',
       feature: 'auth',
-      metadata: {
-        method,
-        user_role: userRole,
-      },
+      metadata: { method },
     });
 
     const origin = currentOrigin ?? resolved.getOrigin();
@@ -1147,7 +1155,36 @@ function createAuthLifecycleInternal(
       (() => resolved.authClient.postBackendLogout());
 
     clearHint();
-    resolved.clearAnalyticsUser();
+
+    // Identity-boundary events (best-effort telemetry; never blocks sign-out):
+    // - `logout` is sent while the GA4 user_id is still set, then cleared.
+    // - `session_expired` is sent after clearing: the identity is no longer verified.
+    if (reason === 'logout') {
+      try {
+        resolved.trackEvent({ name: 'logout', feature: 'auth' });
+      } catch {
+        // analytics must never block sign-out
+      }
+    }
+    try {
+      resolved.clearAnalyticsUser();
+    } catch {
+      // analytics must never block sign-out
+    }
+    if (reason === 'refresh_token_error') {
+      try {
+        resolved.trackEvent({ name: 'session_expired', feature: 'auth' });
+      } catch {
+        // analytics must never block sign-out
+      }
+    }
+    if (reason === 'delete_account_xc' || reason === 'delete_account_google') {
+      try {
+        resolved.clearLastLoginCookie();
+      } catch {
+        // best-effort
+      }
+    }
     flowStore.clearAll(resolved.storage);
     clearAllClientReadModels();
     // Unfinished onboarding drafts (#1022) go with a logout or a deleted
@@ -1176,6 +1213,14 @@ function createAuthLifecycleInternal(
           level: 'warning',
         });
       }
+      // The revalidate server action ran while the NextAuth JWT was still
+      // valid, so middleware may have re-issued xt_luid on its response.
+      // Clear it again before signOut (signOut may navigate away).
+      try {
+        resolved.clearLastLoginCookie();
+      } catch {
+        // best-effort
+      }
     }
 
     const resolvedCallbackUrl =
@@ -1194,8 +1239,8 @@ function createAuthLifecycleInternal(
     reason: SessionTeardownReason,
     options?: TerminateSessionOptions
   ): Promise<void> => {
-    if (reason === 'refresh_token_error') {
-      return singleFlight(inflightRefreshTeardown, 'refresh_token_error', () =>
+    if (reason === 'refresh_token_error' || reason === 'logout') {
+      return singleFlight(inflightRefreshTeardown, reason, () =>
         executeTerminate(reason, options)
       );
     }
@@ -1438,10 +1483,7 @@ function createAuthLifecycleInternal(
       resolved.trackEvent({
         name: 'sign_up',
         feature: 'auth',
-        metadata: {
-          method: 'Email',
-          user_role: 'guest',
-        },
+        metadata: { method: 'Email' },
       });
       flowStore.setVerificationEmail(values.email, resolved.storage);
       resolved.navigate(EMAIL_VERIFY_HREF);
@@ -1561,10 +1603,7 @@ function createAuthLifecycleInternal(
             resolved.trackEvent({
               name: 'sign_up',
               feature: 'auth',
-              metadata: {
-                method: 'Google',
-                user_role: 'guest',
-              },
+              metadata: { method: 'Google' },
             });
             flowStore.setVerificationEmail(
               outcome.data.auth.email ?? '',

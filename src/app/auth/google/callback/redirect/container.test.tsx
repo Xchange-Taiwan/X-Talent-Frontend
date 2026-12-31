@@ -250,7 +250,7 @@ describe('GoogleOAuthRedirectPage Component', () => {
   });
 
   describe('Signup Outcome', () => {
-    it('tracks sign_up (method: Google, user_role: guest), clears stale pending_auth_callback_url, stores email in sessionStorage, and redirects to email-verify', async () => {
+    it('tracks sign_up (method: Google), clears stale pending_auth_callback_url, stores email in sessionStorage, and redirects to email-verify', async () => {
       sessionStorage.setItem(
         PENDING_AUTH_CALLBACK_URL_KEY,
         '/reservation/mentee?tab=history&reservationId=101'
@@ -271,10 +271,7 @@ describe('GoogleOAuthRedirectPage Component', () => {
         expect(mockTrackEvent).toHaveBeenCalledWith({
           name: 'sign_up',
           feature: 'auth',
-          metadata: {
-            method: 'Google',
-            user_role: 'guest',
-          },
+          metadata: { method: 'Google' },
         });
         expect(sessionStorage.getItem(PENDING_VERIFICATION_EMAIL_KEY)).toBe(
           'signup@example.com'
@@ -320,10 +317,7 @@ describe('GoogleOAuthRedirectPage Component', () => {
         expect(mockTrackEvent).toHaveBeenCalledWith({
           name: 'login',
           feature: 'auth',
-          metadata: {
-            method: 'Google',
-            user_role: 'mentee',
-          },
+          metadata: { method: 'Google' },
         });
         expect(pushMock).toHaveBeenCalledWith('/auth/onboarding');
       });

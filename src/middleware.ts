@@ -14,6 +14,12 @@ import {
   getMaintenanceMode,
 } from '@/lib/globalConfig';
 import {
+  isLastLoginCookieEnabled,
+  LAST_LOGIN_COOKIE,
+  LAST_LOGIN_COOKIE_OPTIONS,
+  planLastLoginCookieWrite,
+} from '@/lib/lastLoginCookie';
+import {
   classifyPathname,
   evaluateMiddlewareGate,
   FIND_MENTOR_HREF,
@@ -165,6 +171,8 @@ export async function middleware(req: NextRequest) {
       response.cookies.delete(SESSION_HINT_COOKIE);
     }
 
+    syncLastLoginCookie(req, response, isLoggedIn ? token?.id : undefined);
+
     return response;
   }
 
@@ -201,7 +209,51 @@ export async function middleware(req: NextRequest) {
     response.cookies.delete(SESSION_HINT_COOKIE);
   }
 
+  syncLastLoginCookie(req, response, isLoggedIn ? token?.id : undefined);
+
   return response;
+}
+
+/**
+ * Keeps the `xt_luid` last-login analytics cookie in sync (see
+ * `src/lib/lastLoginCookie.ts`). Writes only for an authenticated user and only
+ * when the value must change (new user / renewal); never clears it on logout.
+ * Responses that carry this `Set-Cookie` (including the kill-switch deletion)
+ * are marked `Cache-Control: private, no-store` so a shared cache can never
+ * hand one user's cookie to another visitor.
+ * When the server-side kill switch is off, any existing cookie is deleted.
+ */
+function syncLastLoginCookie(
+  req: NextRequest,
+  response: NextResponse,
+  authenticatedUserId: unknown
+): void {
+  const current = req.cookies.get(LAST_LOGIN_COOKIE)?.value;
+
+  if (!isLastLoginCookieEnabled()) {
+    if (current !== undefined) {
+      response.cookies.delete(LAST_LOGIN_COOKIE);
+      response.headers.set('Cache-Control', 'private, no-store');
+    }
+    return;
+  }
+
+  if (authenticatedUserId === undefined || authenticatedUserId === null) {
+    return;
+  }
+
+  const write = planLastLoginCookieWrite(
+    authenticatedUserId,
+    current,
+    Math.floor(Date.now() / 1000)
+  );
+  if (!write) return;
+
+  response.cookies.set(LAST_LOGIN_COOKIE, write.value, {
+    ...LAST_LOGIN_COOKIE_OPTIONS,
+    maxAge: write.maxAge,
+  });
+  response.headers.set('Cache-Control', 'private, no-store');
 }
 
 function scrubBrokenSessionCookies(response: NextResponse): void {
