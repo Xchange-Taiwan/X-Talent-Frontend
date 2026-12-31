@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { render } from '@testing-library/react';
+import { fireEvent, render, waitFor } from '@testing-library/react';
 import { useSession } from 'next-auth/react';
 import React from 'react';
 import { useForm } from 'react-hook-form';
@@ -30,7 +30,7 @@ function Harness() {
   });
   return (
     <Form {...form}>
-      <form>
+      <form onSubmit={form.handleSubmit(() => undefined)}>
         <ProfileEditBasicInfo
           form={form}
           isMentor={false}
@@ -91,6 +91,28 @@ describe('ProfileEditBasicInfo field spacing (#1007)', () => {
       expect(header, id).toHaveClass('mb-3', 'sm:mb-4');
       expect(header, id).not.toHaveClass('mb-2');
     }
+  });
+
+  it('marks 地區 and 工作年資 as required for mentees and shows each message under its field (#828)', async () => {
+    const { container } = render(<Harness />);
+    const titleOf = (id: string) => container.querySelector(`#${id} > div > p`);
+    expect(titleOf('location')).toHaveTextContent('* 地區');
+    expect(titleOf('years_of_experience')).toHaveTextContent('* 工作年資');
+    expect(titleOf('industry')).not.toHaveTextContent('*');
+
+    fireEvent.submit(container.querySelector('form')!);
+
+    await waitFor(() =>
+      expect(container.querySelector('#location')).toHaveTextContent(
+        '請選擇地區'
+      )
+    );
+    expect(container.querySelector('#years_of_experience')).toHaveTextContent(
+      '請選擇工作年資'
+    );
+    expect(container.querySelector('#industry')).not.toHaveTextContent(
+      '請選擇產業'
+    );
   });
 
   it('shows the empty 經驗 / 產業 selects with a grey placeholder (#1010)', () => {

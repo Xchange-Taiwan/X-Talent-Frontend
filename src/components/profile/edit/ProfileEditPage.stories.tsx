@@ -288,6 +288,14 @@ export const MenteeInvalidSubmit: Story = {
   args: { initialValues: { ...filledValues, name: '' } },
 };
 
+/** Press 儲存變更: 地區 and 工作年資 show their messages (#828). */
+export const MenteeMissingRegionAndExperience: Story = {
+  name: '學員編輯頁（地區與工作年資未填）',
+  args: {
+    initialValues: { ...filledValues, location: '', years_of_experience: '' },
+  },
+};
+
 export const Saving: Story = {
   name: '儲存中',
   args: { initialValues: filledValues, isSaving: true },

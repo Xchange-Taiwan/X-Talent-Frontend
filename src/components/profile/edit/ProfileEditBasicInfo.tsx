@@ -34,6 +34,7 @@ export interface ProfileEditBasicInfoProps {
 /**
  * 基本資料 chapter of the profile editor (#1007): cover, avatar + name on one
  * row (the avatar error on its own row under them), then 地區 / 經驗 / 產業.
+ * 地區 and 經驗 are required for both roles; mentees see 經驗 as 工作年資 (#828).
  * Shared by `edit/container.tsx` and the `ProfileEditPage` story.
  */
 export function ProfileEditBasicInfo({
@@ -114,7 +115,7 @@ export function ProfileEditBasicInfo({
           title="地區"
           titleClassName={PROFILE_EDIT_FIELD_TITLE_CLASSES}
           headerClassName={PROFILE_EDIT_FIELD_HEADER_CLASSES}
-          required={isMentor}
+          required
         >
           <ComboboxField
             form={form}
@@ -128,10 +129,10 @@ export function ProfileEditBasicInfo({
         <Section
           id="years_of_experience"
           variant="inline"
-          title="經驗"
+          title={isMentor ? '經驗' : '工作年資'}
           titleClassName={PROFILE_EDIT_FIELD_TITLE_CLASSES}
           headerClassName={PROFILE_EDIT_FIELD_HEADER_CLASSES}
-          required={isMentor}
+          required
         >
           <SelectField
             form={form}
