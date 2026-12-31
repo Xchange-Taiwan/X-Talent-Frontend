@@ -738,14 +738,14 @@ describe('EditProfileContainer isMentorRole logic', () => {
         expect(queryByTestId('section-have_skill')).toBeInTheDocument();
         expect(queryByTestId('section-want_position')).not.toBeInTheDocument();
       } else {
-        // Verify NO asterisks on about, location, years_of_experience, and industry sections
+        // Mentees must fill 地區 and 工作年資 (#828); about and industry stay optional
         expect(getByTestId('section-about-title')).not.toHaveTextContent('*');
-        expect(getByTestId('section-location-title')).not.toHaveTextContent(
-          '*'
+        expect(getByTestId('section-location-title')).toHaveTextContent(
+          '* 地區'
         );
         expect(
           getByTestId('section-years_of_experience-title')
-        ).not.toHaveTextContent('*');
+        ).toHaveTextContent('* 工作年資');
         expect(getByTestId('section-industry-title')).not.toHaveTextContent(
           '*'
         );

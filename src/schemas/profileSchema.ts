@@ -359,21 +359,21 @@ export const createProfileFormSchema = (
       return;
     }
 
-    if (isOnboardingMode) {
-      if (!data.location?.trim()) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ['location'],
-          message: '請選擇地區',
-        });
-      }
-      if (!data.years_of_experience?.trim()) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ['years_of_experience'],
-          message: '請選擇工作年資',
-        });
-      }
+    // Mentees need 地區 and 工作年資 when they sign up and on every later edit
+    // (#828).
+    if (!data.location?.trim()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['location'],
+        message: '請選擇地區',
+      });
+    }
+    if (!data.years_of_experience?.trim()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['years_of_experience'],
+        message: '請選擇工作年資',
+      });
     }
 
     const requireMenteePosition =

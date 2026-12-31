@@ -81,6 +81,8 @@ function Harness({
     defaultValues: {
       ...defaultValues,
       name: '陳小華',
+      location: 'TWN',
+      years_of_experience: 'ONE_TO_THREE',
       want_position: initialPositions,
       want_skill: initialSkills,
       want_topic: initialTopics,

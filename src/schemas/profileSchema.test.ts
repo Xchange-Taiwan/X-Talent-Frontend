@@ -399,18 +399,36 @@ describe('createProfileFormSchema Option A Mentor vs Mentee rules (#959)', () =>
     expect(result.success).toBe(true);
   });
 
-  it('allows mentee to save with only name filled (location, years_of_experience, and want_* optional)', () => {
+  it('allows mentee to save with name, location and years_of_experience filled (want_* optional)', () => {
     const result = createProfileFormSchema(false).safeParse({
       ...defaultValues,
       name: '陳小華',
       avatar: '/avatars/default_3.webp',
-      location: '',
-      years_of_experience: '',
+      location: 'TWN',
+      years_of_experience: '1_3',
       want_position: [],
       want_skill: [],
       want_topic: [],
     });
     expect(result.success).toBe(true);
+  });
+
+  it.each([
+    ['location', '', '請選擇地區'],
+    ['location', '  ', '請選擇地區'],
+    ['location', undefined, '請選擇地區'],
+    ['years_of_experience', '', '請選擇工作年資'],
+    ['years_of_experience', '  ', '請選擇工作年資'],
+    ['years_of_experience', undefined, '請選擇工作年資'],
+  ])('blocks mentee save when %s is %j (#828)', (field, value, message) => {
+    const result = createProfileFormSchema(false).safeParse({
+      ...baseData,
+      [field]: value,
+    });
+    expect(result.success).toBe(false);
+    expect(
+      result.error!.issues.map((i) => ({ path: i.path, message: i.message }))
+    ).toEqual([{ path: [field], message }]);
   });
 
   it('lets a mentee pick up to 10 positions while skills and topics stay unbound (#1000)', () => {
@@ -420,6 +438,8 @@ describe('createProfileFormSchema Option A Mentor vs Mentee rules (#959)', () =>
       createProfileFormSchema(false).safeParse({
         ...defaultValues,
         name: '陳小華',
+        location: 'TWN',
+        years_of_experience: '1_3',
         want_position: tenPositions,
         want_skill: ['system_performance'],
         want_topic: ['upward_management'],
@@ -464,6 +484,8 @@ describe('createProfileFormSchema Option A Mentor vs Mentee rules (#959)', () =>
     const result = createProfileFormSchema(false).safeParse({
       ...defaultValues,
       name: '陳小華',
+      location: 'TWN',
+      years_of_experience: '1_3',
       want_position: ['ad_creative', 'intl_trade'],
       want_skill: [],
       want_topic: [],

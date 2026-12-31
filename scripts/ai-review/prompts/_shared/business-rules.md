@@ -24,7 +24,7 @@
   - **案例**：PR #641「mentor 需強制上傳頭像」正確位置是入口 2（`/profile/edit`，該 PR 也確實這樣做了），但同一份 PR 把同樣的邏輯又加了一份到入口 1（`/auth/onboarding`）——很可能就是把這兩個「onboarding」搞混了，這正是本文件最上面那條規則的真正成因。
   - **Reviewer 該做的事**：如果同一個「只該屬於某一邊」的需求同時出現在兩個入口，視為 Misplaced Implementation。
 
-- **Mentee 註冊建檔的必填欄位是姓名（最多 20 字）、地區、年資，以及目標職位、想學技能、想聊主題各至少 1 個、最多 10 個。** 見 `profileSchema.ts` 的 `mode: 'onboarding'` 分支。之後在編輯頁，目標職位在 dual-track 關閉時仍必填，技能與主題則不是必填。技能、主題與職位目前互不綁定，要等後端 #964 能按職位儲存。
+- **Mentee 註冊建檔的必填欄位是姓名（最多 20 字）、地區、年資，以及目標職位、想學技能、想聊主題各至少 1 個、最多 10 個。** 見 `profileSchema.ts` 的 `mode: 'onboarding'` 分支。之後在編輯頁，姓名、地區、年資仍必填（#828），目標職位在 dual-track 關閉時仍必填，技能與主題則不是必填。技能、主題與職位目前互不綁定，要等後端 #964 能按職位儲存。
   - **Reviewer 該做的事**：diff 若讓技能或主題依職位篩選、清空或驗證，先確認後端 #964 是否已完成；沒有就視為 Business Rule Violation。
 
 - **建檔草稿存在 localStorage，以「登入者 × 角色」分開，最後一次儲存後 7 天過期，而且不存上傳的照片。** 見 `src/lib/onboarding/onboardingDraftStorage.ts`：完成建立與登出會清掉草稿，登入時會清掉其他使用者的草稿；session 過期則刻意保留，讓同一個人登入後能繼續填。

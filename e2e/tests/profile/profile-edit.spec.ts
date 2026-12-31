@@ -493,6 +493,91 @@ test('編輯欄位後點擊導航列 → 顯示未儲存變更確認框，取消
   await expect(page).toHaveURL(`/profile/${USER_ID}`, { timeout: 15_000 });
 });
 
+// ─── Mentee required fields (#828) ───────────────────────────────────────────
+
+for (const viewport of [
+  { label: 'desktop', width: 1280, height: 720 },
+  { label: 'mobile', width: 390, height: 844 },
+]) {
+  test.describe(`學員必填欄位 @ ${viewport.width}px (#828)`, () => {
+    test.use({ viewport: { width: viewport.width, height: viewport.height } });
+
+    test('地區與工作年資未填 → 顯示提示且不送出；補齊後可儲存', async ({
+      page,
+    }) => {
+      await seedMockAuthSession(page, {
+        id: USER_ID,
+        name: 'Test User',
+        isMentor: false,
+        onBoarding: true,
+      });
+
+      const puts: Array<Record<string, unknown>> = [];
+      await page.route(/\/v1\/mentors\/1\/zh_TW\/profile/, (route) => {
+        const profile = makeProfile('Test User', false);
+        const saved = puts.at(-1);
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            ...profile,
+            data: {
+              ...profile.data,
+              location: saved?.location ?? '',
+              years_of_experience: saved?.years_of_experience ?? '',
+            },
+          }),
+        });
+      });
+      await mockDropdowns(page);
+      await page.route(/\/v1\/mentors\/1\/profile/, (route) => {
+        if (route.request().method() === 'PUT') {
+          puts.push(route.request().postDataJSON());
+        }
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ code: '0', msg: 'ok', data: null }),
+        });
+      });
+
+      await page.goto(PAGE_URL);
+      await expect(page.locator('input[name="name"]')).toHaveValue(
+        'Test User',
+        { timeout: 15_000 }
+      );
+
+      const location = page.locator('#location');
+      const years = page.locator('#years_of_experience');
+      await expect(location).toContainText('* 地區');
+      await expect(years).toContainText('* 工作年資');
+
+      await clickEditSave(page);
+      await expect(location.getByText('請選擇地區')).toBeVisible();
+      await expect(years.getByText('請選擇工作年資')).toBeVisible();
+      await expect(page).toHaveURL(PAGE_URL);
+      expect(puts).toHaveLength(0);
+      await captureEvidence(
+        page,
+        `profile-edit-mentee-required-${viewport.label}`
+      );
+
+      await location.getByRole('combobox').click();
+      await page.getByRole('option', { name: '台灣' }).click();
+      await expect(location.getByText('請選擇地區')).toHaveCount(0);
+      await years.getByRole('combobox').click();
+      await page.getByRole('option', { name: '1–3 年' }).click();
+      await expect(years.getByText('請選擇工作年資')).toHaveCount(0);
+
+      await clickEditSave(page);
+      await expect(page).toHaveURL(`/profile/${USER_ID}`, { timeout: 30_000 });
+      expect(puts).toHaveLength(1);
+      expect(puts[0]).toMatchObject({ location: 'TWN' });
+      expect(puts[0].years_of_experience).toBeTruthy();
+    });
+  });
+}
+
 // ─── Bottom save bar (#1007) ─────────────────────────────────────────────────
 
 const SAVE_BAR_VIEWPORTS = [
