@@ -97,7 +97,14 @@ export function EditSlotModal({
           <Button variant="outline" onClick={onClose}>
             取消
           </Button>
-          <Button onClick={() => onSubmit(form)}>完成</Button>
+          <Button
+            onClick={() => onSubmit(form)}
+            data-analytics-click="mentor_schedule_slot_edit_confirm"
+            data-analytics-feature="reservation"
+            data-analytics-location="edit_slot_modal"
+          >
+            完成
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

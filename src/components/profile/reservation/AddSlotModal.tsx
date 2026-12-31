@@ -133,7 +133,14 @@ export function AddSlotModal({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             取消
           </Button>
-          <Button onClick={() => onSubmit(form, weekly)}>建立</Button>
+          <Button
+            onClick={() => onSubmit(form, weekly)}
+            data-analytics-click="mentor_schedule_slot_add_confirm"
+            data-analytics-feature="reservation"
+            data-analytics-location="add_slot_modal"
+          >
+            建立
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

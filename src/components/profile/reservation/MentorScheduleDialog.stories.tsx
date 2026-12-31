@@ -13,6 +13,13 @@ import type { Reservation } from '@/types/reservation';
 
 import MentorScheduleDialog from './MentorScheduleDialog';
 
+/**
+ * GA 點擊（X-Tracker #1036，button_location=mentor_schedule_dialog）：
+ * 時段列 `mentor_schedule_slot_edit_open`（程式內送，滑鼠與 Enter／空白鍵各一次）、
+ * 刪除 X `mentor_schedule_slot_delete`、＋ `mentor_schedule_slot_add_open`、
+ * 儲存 `mentor_schedule_save_click`、頁尾取消／關閉 `mentor_schedule_cancel`。
+ * 停用或儲存中不送；儲存結果看 `reservation_schedule_saved`（#950）。
+ */
 const meta: Meta<typeof MentorScheduleDialog> = {
   title: '業務模組元件/個人檔案(Profile)/Reservation/MentorScheduleDialog',
   component: MentorScheduleDialog,

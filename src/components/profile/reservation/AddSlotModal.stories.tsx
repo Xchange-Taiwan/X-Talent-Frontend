@@ -25,6 +25,10 @@ const existingSlot: ParsedMentorTimeslot = {
   isRecurringInstance: false,
 };
 
+/**
+ * GA 點擊（X-Tracker #1036）：「建立」送 `mentor_schedule_slot_add_confirm`
+ * （button_location=add_slot_modal）；「取消」屬 P2，不追蹤。
+ */
 const meta: Meta<typeof AddSlotModal> = {
   title: '業務模組元件/個人檔案(Profile)/Reservation/AddSlotModal',
   component: AddSlotModal,
